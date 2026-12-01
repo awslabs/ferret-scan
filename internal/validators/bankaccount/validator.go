@@ -47,7 +47,6 @@ var (
 	reUSAccount = regexp.MustCompile(`\b\d{8,17}\b`)
 
 	// Helper patterns for false positive suppression.
-	rePhoneLike   = regexp.MustCompile(`\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}`)
 	reDateLike    = regexp.MustCompile(`\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}-\d{2}-\d{2}`)
 	reVersionLike = regexp.MustCompile(`\b[vV]?\d+\.\d+\.\d+`)
 	// reVersionPrefix matches a "v"/"v." version prefix bound to a digit at a

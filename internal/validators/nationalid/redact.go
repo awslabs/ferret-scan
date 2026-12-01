@@ -9,16 +9,6 @@ import "strings"
 // Valid, so the rule "a synthetic replacement fails the check" is written once against the same
 // validity test the scan uses.
 
-// IsType reports whether dataType is one of this validator's types.
-func IsType(dataType string) bool {
-	for _, t := range Types {
-		if t == dataType {
-			return true
-		}
-	}
-	return false
-}
-
 func isASCIIAlnum(c byte) bool {
 	return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
 }

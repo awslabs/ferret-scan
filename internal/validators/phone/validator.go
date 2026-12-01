@@ -19,7 +19,6 @@ import (
 // Pre-compiled regex patterns to avoid repeated compilation in hot paths.
 var (
 	phoneValidCharsPattern = regexp.MustCompile(`^[\d+\-.\s()]+$`)
-	phoneCleanPattern      = regexp.MustCompile(`[^\d+]`)
 	// reFictional555 matches the NANP reserved fictional exchange 555-0100..0199
 	// in cleaned-digit form ("55501" + two digits), anchored to a 7- or 10/11-digit
 	// number so it doesn't fire on an incidental "55501" run inside other digits.
@@ -1626,8 +1625,7 @@ func (v *Validator) AnalyzePhoneStructure(phone string, pattern phonePattern) ma
 // Helper methods
 func (v *Validator) cleanPhoneNumber(phone string) string {
 	// Remove all non-digit characters except '+'. This is the byte-scan
-	// equivalent of phoneCleanPattern.ReplaceAllString(phone, "") (regex
-	// `[^\d+]`), kept inline because cleanPhoneNumber is called many times per
+	// equivalent of the regex `[^\d+]` with ReplaceAllString(phone, ""), kept inline because cleanPhoneNumber is called many times per
 	// match on the hot path and the regex engine dominated those calls. ASCII
 	// digits and '+' are single-byte, and every other byte (including the lead
 	// bytes of multi-byte runes) is dropped — matching the regex's behavior of

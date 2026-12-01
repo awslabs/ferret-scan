@@ -650,6 +650,8 @@ func isCreditCardType(dataType string) bool {
 // Simple has no value to look at, so GITHUB -- an email provider type and a social
 // media platform -- takes the social media placeholder here. Render and Generate,
 // which have the value, write "[EMAIL-REDACTED]" for an address at github.com.
+//
+// kept (#1089): no production caller since #876; the replacement tests pin the placeholder table through it.
 func Simple(dataType string) string {
 	return simpleFor(dataType, "")
 }
@@ -818,6 +820,8 @@ func preserveIP(original string) string {
 // Generate, Render or RenderGroup with a scope instead (#886). This stays for a caller that needs an
 // independent draw: pkg/redact's gate samples it to show the generators are not constant and never
 // write a value that could be live.
+//
+// kept (#1089): called from pkg/redact's tests and the replacement tests only; production uses a scope.
 func Synthetic(original, dataType string) (string, error) {
 	g := generatorFor(dataType, textnorm.Fold(original))
 	stored, err := g.drawFrom(rand.Reader, 0)
@@ -1261,6 +1265,8 @@ func drawIP(s *source, attempt int) (string, error) {
 // first names, 2,333 last names). It keeps the original's title (Dr., Mr., Ms., ...), its number of
 // tokens (one; two; three or more, written First M. Last), a "Last, First" order and an all-upper or
 // all-lower case. It is an error, never a placeholder, when the databases cannot be loaded.
+//
+// kept (#1089): no production caller since #899; replacement/scope_test.go pins the name-database load error and concurrency through it.
 func SyntheticName(original string) (string, error) {
 	g := generatorFor("PERSON_NAME", original)
 	stored, err := g.drawFrom(rand.Reader, 0)

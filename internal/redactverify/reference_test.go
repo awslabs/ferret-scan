@@ -243,3 +243,101 @@ func occurrenceKinds3(hay, needle []byte) (standalone, edge, interior int) {
 	}
 	return standalone, edge, interior
 }
+
+// Survives reports whether value appears in written in any spelling this package recognises.
+//
+// Test-only since #1088: no redactor asks about one value without a Match, so this lives with the
+// reference implementations and pins the spellings independently of ResidualTypes.
+func Survives(written []byte, value string) bool { return survives(written, value) }
+
+func survives(written []byte, value string) bool {
+	if value == "" {
+		return false
+	}
+	// A standalone occurrence only. See occurrenceKinds: a value embedded in a longer token is a
+	// different token, and treating it as residue makes the artifact permanently unobtainable for a
+	// leak that is not one.
+	if c, _ := occurrenceKinds(written, []byte(value)); c > 0 {
+		return true
+	}
+	if w := utf16LE(value); len(w) > 0 {
+		if c, _ := occurrenceKinds(written, w); c > 0 {
+			return true
+		}
+	}
+	if w := utf16BE(value); len(w) > 0 {
+		if c, _ := occurrenceKinds(written, w); c > 0 {
+			return true
+		}
+	}
+	// XML character references. The variant set is shared with the office redactor rather than
+	// re-derived, because "which escapes matter" is one decision and two copies would drift.
+	for _, v := range embedded.XMLEscapeVariants(value) {
+		if v != value && bytes.Contains(written, []byte(v)) {
+			return true
+		}
+	}
+	return false
+}
+
+// altSpellings returns the non-literal spellings ResidualTypes recognises, each paired with the
+// replacement written the same way, so a substitution cannot turn a wide leak into a narrow one.
+func altSpellings(value, repl string) []spelling {
+	out := make([]spelling, 0, 3)
+	if le := utf16LE(value); len(le) > 0 {
+		out = append(out, spelling{string(le), string(utf16LE(repl))})
+	}
+	if be := utf16BE(value); len(be) > 0 {
+		out = append(out, spelling{string(be), string(utf16BE(repl))})
+	}
+	// XML character references. The replacement is escaped the same way so an escaped leak is not
+	// replaced by unescaped bytes that a later escape pass would mangle.
+	rv := embedded.XMLEscapeVariants(repl)
+	for i, v := range embedded.XMLEscapeVariants(value) {
+		if v == value {
+			continue
+		}
+		to := repl
+		if i < len(rv) {
+			to = rv[i]
+		}
+		out = append(out, spelling{v, to})
+	}
+	return out
+}
+
+// occurrenceKinds counts how many times needle appears in hay STANDALONE (no word byte abutting it on
+// either side) and how many times it appears EMBEDDED inside a longer token.
+//
+// This is the rule that both the predicate and the enforcer apply, and it exists because the repo's own
+// golden corpus proves a blind substring match is not safe. The fixture reports the 11-byte
+// INSURANCE_MEMBER_ID `BEEF1234567` on one line, and a separate decoy line reads
+// `cache blob 0xDEADBEEF12345678 evicted`, which internal/goldencorpus/corpus.go requires to stay
+// clean. The value occurs inside that hex constant. Rewriting it there corrupts data the tool was never
+// asked to touch — silently, at exit 0, under every strategy — while a length floor does not help,
+// because the value is far longer than any plausible floor.
+//
+// So: an EMBEDDED occurrence is not the reported value, it is a different token that happens to contain
+// those bytes. It is neither swept nor counted as residue. A STANDALONE occurrence is the value, and it
+// is both.
+func occurrenceKinds(hay, needle []byte) (standalone, embedded int) {
+	if len(needle) == 0 || len(hay) < len(needle) {
+		return 0, 0
+	}
+	for i := 0; i+len(needle) <= len(hay); {
+		j := bytes.Index(hay[i:], needle)
+		if j < 0 {
+			break
+		}
+		at := i + j
+		before := at > 0 && isWordByte(hay[at-1])
+		after := at+len(needle) < len(hay) && isWordByte(hay[at+len(needle)])
+		if before || after {
+			embedded++
+		} else {
+			standalone++
+		}
+		i = at + 1 // overlapping occurrences are counted, so a repeated value is not undercounted
+	}
+	return standalone, embedded
+}

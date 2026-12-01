@@ -574,16 +574,11 @@ func (dpc *DefaultPositionCorrelator) calculateDocumentPosition(index, length in
 
 // Helper functions for confidence calculation and matching algorithms
 
-func (dpc *DefaultPositionCorrelator) calculateExactMatchConfidence(targetText, originalText string) float64 {
-	return exactMatchConfidence(strings.Count(originalText, targetText))
-}
-
 // exactMatchConfidence scores an exact match from how many times its text occurs
 // in the document: a unique occurrence is trusted, a repeated one is discounted.
 //
-// Split out from calculateExactMatchConfidence so a caller that already knows the
-// occurrence count does not have to rescan the document to recompute it. The
-// arithmetic is unchanged.
+// Takes the count rather than the document so a caller that already knows the
+// occurrence count does not have to rescan the document to recompute it.
 func exactMatchConfidence(matchCount int) float64 {
 	// Base confidence for exact match
 	baseConfidence := 0.95

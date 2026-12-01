@@ -15,6 +15,8 @@ type SecureString struct {
 }
 
 // NewSecureString creates a new SecureString by copying s into a mutable byte slice.
+//
+// kept (#1089): nothing in production builds one; it is the only constructor of the type behind detector.Match.SecureText, and the tests use it.
 func NewSecureString(s string) *SecureString {
 	data := make([]byte, len(s))
 	copy(data, s)

@@ -86,7 +86,7 @@ type componentsLike struct {
 	LastName  string
 	Pattern   string
 	Cultural  []string
-	private   string //nolint:unused // deliberately unexported: reflection cannot set it
+	private   string //lint:ignore U1000 deliberately unexported: reflection cannot set it
 }
 
 // buildSource returns a document and a match sliced out of it, in the shape validators

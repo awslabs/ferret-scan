@@ -363,3 +363,23 @@ func TestPartsHoldingMatch(t *testing.T) {
 		t.Errorf("absent value resolved to %+v, want none", none)
 	}
 }
+
+// partsHoldingMatch returns the distinct Office parts holding text, in
+// first-occurrence order.
+//
+// Resolving only the FIRST occurrence is what leaked. A value present in two parts
+// -- say an SSN in both word/document.xml and docProps/core.xml -- produces two
+// matches, and strings.Index gave both the same offset, so both selected the same
+// part. The rewrite is scoped to the part it is recorded against, so
+// the other part kept the value in CLEARTEXT while the scan reported success and
+// exited 0. Which part leaked was decided by zip entry order, because extractedText
+// is concatenated in that order: reversing the two entries moved the residue from
+// docProps/core.xml to word/document.xml.
+//
+// The walk stops as soon as every part is accounted for. Without that bound this is
+// called once per match and scans the whole extracted text each time, so a document
+// dense in one repeated value would be quadratic in the number of matches -- the
+// shape already tracked for the redaction path, not one to add to.
+func partsHoldingMatch(extractedText string, textPositions []OfficeTextPosition, text string) []OfficeTextPosition {
+	return locateMatch(extractedText, textPositions, text, distinctPartCount(textPositions)).parts
+}

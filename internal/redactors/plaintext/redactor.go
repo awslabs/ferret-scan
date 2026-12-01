@@ -923,42 +923,6 @@ func (ptr *PlainTextRedactor) GetPositionCorrelationStats() map[string]interface
 	}
 }
 
-// calculateTextSimilarity calculates a coarse character-by-character
-// similarity between two text strings. Used for telemetry/metrics in
-// position-correlation logging, not as a security control.
-//
-// Implementation note: we compare rune-to-rune over both strings, indexed
-// by rune position rather than byte offset, so multi-byte UTF-8 sequences
-// produce the right answer. The previous implementation compared a rune
-// from the shorter string against a byte at the same byte offset of the
-// longer string, which silently produced wrong scores once either string
-// contained non-ASCII content.
-func (ptr *PlainTextRedactor) calculateTextSimilarity(text1, text2 string) float64 {
-	if text1 == text2 {
-		return 1.0
-	}
-
-	if len(text1) == 0 || len(text2) == 0 {
-		return 0.0
-	}
-
-	r1 := []rune(text1)
-	r2 := []rune(text2)
-	shorter, longer := r1, r2
-	if len(r1) > len(r2) {
-		shorter, longer = r2, r1
-	}
-
-	commonChars := 0
-	for i, char := range shorter {
-		if char == longer[i] {
-			commonChars++
-		}
-	}
-
-	return float64(commonChars) / float64(len(longer))
-}
-
 // writeRedactedOutput writes the redacted bytes atomically: into a temporary file beside the
 // destination, then rename. A failure therefore leaves the destination exactly as it was.
 //

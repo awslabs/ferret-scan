@@ -4,6 +4,7 @@
 package passport
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/awslabs/ferret-scan/v2/internal/detector"
@@ -739,78 +740,6 @@ func TestPassportValidator_IsPossibleFalsePositive(t *testing.T) {
 	}
 }
 
-func TestPassportValidator_GetLetterDigitPattern(t *testing.T) {
-	v := NewValidator()
-
-	tests := []struct {
-		text string
-		want string
-	}{
-		{"AB123456", "LL######"},
-		{"C12345678", "L########"},
-		{"short", ""},
-		{"FR1234567", "LL#######"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.text, func(t *testing.T) {
-			got := v.getLetterDigitPattern(tt.text)
-			if got != tt.want {
-				t.Errorf("getLetterDigitPattern(%q) = %q, want %q", tt.text, got, tt.want)
-			}
-		})
-	}
-}
-
-func TestPassportValidator_AreSimilarPatterns(t *testing.T) {
-	v := NewValidator()
-
-	tests := []struct {
-		name string
-		pat1 string
-		pat2 string
-		want bool
-	}{
-		{"Same prefix different last char", "C1234567A", "C1234567B", true},
-		{"Same letter-digit pattern", "AB123456", "CD654321", true},
-		{"Different patterns", "AB123456", "ABCDEFGH", false},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := v.areSimilarPatterns(tt.pat1, tt.pat2)
-			if got != tt.want {
-				t.Errorf("areSimilarPatterns(%q, %q) = %v, want %v", tt.pat1, tt.pat2, got, tt.want)
-			}
-		})
-	}
-}
-
-func TestPassportValidator_GetFormatDescription(t *testing.T) {
-	v := NewValidator()
-
-	tests := []struct {
-		country string
-		want    string
-	}{
-		{"US", "US passport (1 letter followed by 8 digits)"},
-		{"UK", "UK passport (9 digits)"},
-		{"Canada", "Canadian passport (2 letters followed by 6 digits)"},
-		{"EU", "EU passport (2 letters followed by 7 alphanumeric characters)"},
-		{"MRZ", "Machine Readable Zone format"},
-		{"Unknown", "Unknown passport format"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.country, func(t *testing.T) {
-			got := v.getFormatDescription(tt.country)
-			if got != tt.want {
-				t.Errorf("getFormatDescription(%q) = %q, want %q", tt.country, got, tt.want)
-			}
-		})
-	}
-}
-
 // ---------------------------------------------------------------------------
 // Tabular Data Detection
 // ---------------------------------------------------------------------------
@@ -1081,33 +1010,6 @@ func TestPassportValidator_GetKeywordWeight(t *testing.T) {
 // FindKeywords
 // ---------------------------------------------------------------------------
 
-func TestPassportValidator_FindKeywords(t *testing.T) {
-	v := NewValidator()
-
-	ctx := detector.ContextInfo{
-		FullLine:   "passport number: C12345678",
-		BeforeText: "visa application",
-		AfterText:  "",
-	}
-
-	found := v.findKeywords(ctx, v.positiveKeywords)
-	if len(found) == 0 {
-		t.Error("Expected to find positive keywords in context")
-	}
-
-	// "passport" should be in the found list
-	hasPassport := false
-	for _, kw := range found {
-		if kw == "passport" || kw == "passport number" {
-			hasPassport = true
-			break
-		}
-	}
-	if !hasPassport {
-		t.Error("Expected 'passport' or 'passport number' in found keywords")
-	}
-}
-
 // ---------------------------------------------------------------------------
 // Legacy Validate method (returns empty)
 // ---------------------------------------------------------------------------
@@ -1205,4 +1107,36 @@ func TestPassportValidator_SetObserver(t *testing.T) {
 	if v.observer != nil {
 		t.Error("observer should be nil after SetObserver(nil)")
 	}
+}
+
+// calculatePassportProximity calculates confidence boost based on proximity to
+// "passport" keyword. Test-only since #1088 (the hot path calls
+// calculatePassportProximityWith); it builds a lineContext and delegates.
+func (v *Validator) calculatePassportProximity(match string, context detector.ContextInfo) float64 {
+	return v.calculatePassportProximityWith(match, context, newLineContext(strings.ToLower(context.FullLine)))
+}
+
+// isInFormContext checks if the match appears to be in a form-like context.
+// The match argument is unused (form detection is a property of the line); it
+// is test-only since #1088 (the hot path calls isInFormContextLine).
+func (v *Validator) isInFormContext(match string, context detector.ContextInfo) bool {
+	return v.isInFormContextLine(strings.ToLower(context.FullLine))
+}
+
+// hasStrongPassportContext checks if there's strong contextual evidence this is
+// actually a passport. Test-only since #1088; derives the
+// per-line values and delegates to hasStrongPassportContextWith.
+func (v *Validator) hasStrongPassportContext(match string, context *detector.ContextInfo) bool {
+	if context == nil {
+		return false
+	}
+	lineLower := strings.ToLower(context.FullLine)
+	return v.hasStrongPassportContextWith(match, context, newLineContext(lineLower), v.isInFormContextLine(lineLower))
+}
+
+// isTabularData checks if the passport appears to be in a tabular format. The
+// match argument is unused (tabular structure is a property of the line); it is
+// test-only since #1088 (the hot path calls isTabularDataLine).
+func (v *Validator) isTabularData(line, match string) bool {
+	return v.isTabularDataLine(line)
 }

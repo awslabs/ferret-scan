@@ -23,14 +23,10 @@ func TestHashFileMatchesTheBufferedDigest(t *testing.T) {
 		t.Fatalf("write: %v", err)
 	}
 
-	want := GenerateDocumentHash(content)
+	sum := sha256.Sum256(content)
+	want := hex.EncodeToString(sum[:])
 	if got := HashFile(p); got != want {
 		t.Errorf("HashFile = %s, want %s (the digest of the same bytes)", got, want)
-	}
-
-	sum := sha256.Sum256(content)
-	if want != hex.EncodeToString(sum[:]) {
-		t.Errorf("GenerateDocumentHash is not sha256 of the content; the two must stay interchangeable")
 	}
 }
 

@@ -677,3 +677,9 @@ func TestLiteralSetHasAny(t *testing.T) {
 		}
 	}
 }
+
+// lexLiterals is lexSource without the backtick-text set, for the tests that pin the literal set.
+func lexLiterals(content string, lang sourceLanguage) (literalSet, string) {
+	lit, _, reason := lexSource(content, lang)
+	return lit, reason
+}

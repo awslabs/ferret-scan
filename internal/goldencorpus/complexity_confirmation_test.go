@@ -513,7 +513,6 @@ func TestGrowthRatioMissesASparseQuadratic(t *testing.T) {
 		base, big          uint64
 		rescansBase        int
 		rescansBig         int
-		baseN, bigN        int
 		ratio              float64
 		matchesB, matchesG int
 	}

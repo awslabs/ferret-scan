@@ -706,26 +706,6 @@ func (v *Validator) findKeywordsLower(lowerLine string, keywords []string) []str
 	return found
 }
 
-// findKeywords returns a list of keywords found in the context
-func (v *Validator) findKeywords(context detector.ContextInfo, keywords []string) []string {
-	var sb strings.Builder
-	sb.WriteString(context.BeforeText)
-	sb.WriteString(" ")
-	sb.WriteString(context.FullLine)
-	sb.WriteString(" ")
-	sb.WriteString(context.AfterText)
-	fullContext := strings.ToLower(sb.String())
-
-	var found []string
-	for _, keyword := range keywords {
-		if ipContainsKeyword(fullContext, keyword) {
-			found = append(found, keyword)
-		}
-	}
-
-	return found
-}
-
 // CalculateConfidence calculates the confidence score for a potential IP address
 func (v *Validator) CalculateConfidence(match string) (float64, map[string]bool) {
 	// Find the best matching pattern for this IP address
@@ -1020,25 +1000,6 @@ func (v *Validator) isSensitiveIP(ip string) bool {
 	return true
 }
 
-// hasIPContextSignalAt is the hot-path equivalent of hasIPContextSignal.
-//
-// The keyword half of the signal (does the line contain ANY positive IP
-// keyword?) is line-global, so the caller computes it ONCE per line and passes
-// it as lineHasPositiveKeyword — this avoids re-scanning a megabyte line for all
-// positive keywords on every match, which was the dominant O(n^2) cost. The
-// remaining half — a port (":8080") or CIDR ("/24") suffix immediately after the
-// address — is match-specific and is tested against the bounded slice starting
-// at the match's real end offset (the original used strings.Index's first
-// occurrence; the true offset is identical on normal input and strictly more
-// correct on duplicated tokens). The suffix regexes are ^-anchored, so the
-// MatchString call only inspects the start of the slice, not its whole length.
-func (v *Validator) hasIPContextSignalAt(lineHasPositiveKeyword bool, line string, matchEnd int) bool {
-	if lineHasPositiveKeyword {
-		return true
-	}
-	return hasStructuralSuffixAt(line, matchEnd)
-}
-
 // headerNamesIP reports whether the column header naming this match's column carries
 // an IP keyword.
 //
@@ -1119,53 +1080,6 @@ func hasStructuralSuffixAt(line string, matchEnd int) bool {
 			return true
 		}
 	}
-	return false
-}
-
-// isEmbeddedInString checks if an IP address match is embedded within a longer alphanumeric string
-// This helps filter out false positives like "AWS::EC2::Instance" where "::EC2" matches IPv6 pattern
-func (v *Validator) isEmbeddedInString(match, line string) bool {
-	matchIndex := strings.Index(line, match)
-	if matchIndex == -1 {
-		return false
-	}
-
-	// Check character before the match
-	if matchIndex > 0 {
-		charBefore := line[matchIndex-1]
-		// If the character before is alphanumeric, this IP is embedded in a longer string
-		if (charBefore >= 'a' && charBefore <= 'z') ||
-			(charBefore >= 'A' && charBefore <= 'Z') ||
-			(charBefore >= '0' && charBefore <= '9') {
-			return true
-		}
-	}
-
-	// Check character after the match
-	matchEnd := matchIndex + len(match)
-	if matchEnd < len(line) {
-		charAfter := line[matchEnd]
-		// If the character after is alphanumeric, this IP is embedded in a longer string
-		if (charAfter >= 'a' && charAfter <= 'z') ||
-			(charAfter >= 'A' && charAfter <= 'Z') ||
-			(charAfter >= '0' && charAfter <= '9') {
-			return true
-		}
-	}
-
-	// For a dotted-decimal IPv4 match, a '.' immediately before or after means the
-	// match is the leading/trailing four octets of a LONGER dotted sequence (e.g.
-	// "40.71.74.0" extracted from "40.71.74.0.99") — not a standalone IP. The
-	// previous alnum-only check missed this because '.' is not alphanumeric.
-	if strings.Contains(match, ".") && !strings.Contains(match, ":") {
-		if matchIndex > 0 && line[matchIndex-1] == '.' {
-			return true
-		}
-		if matchEnd < len(line) && line[matchEnd] == '.' {
-			return true
-		}
-	}
-
 	return false
 }
 

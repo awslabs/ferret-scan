@@ -423,15 +423,6 @@ func BuildFragmented(streams []FragmentedStream) ([]byte, error) {
 	return out, nil
 }
 
-// MustBuildFragmented is BuildFragmented for callers that cannot handle an error.
-func MustBuildFragmented(streams []FragmentedStream) []byte {
-	b, err := BuildFragmented(streams)
-	if err != nil {
-		panic(err)
-	}
-	return b
-}
-
 func freeTable(n int) []uint32 {
 	t := make([]uint32, n)
 	for i := range t {
@@ -556,12 +547,6 @@ func SummaryInformation(props map[uint32]string) []byte {
 	return propertySet(fmtidSummaryInformation, props, nil)
 }
 
-// SummaryInformationWithTimes additionally encodes FILETIME properties, so a test
-// can exercise the timestamp path.
-func SummaryInformationWithTimes(props map[uint32]string, times map[uint32]uint64) []byte {
-	return propertySet(fmtidSummaryInformation, props, times)
-}
-
 // SummaryInformationWide encodes the properties as VT_LPWSTR (UTF-16LE) rather than
 // VT_LPSTR, which is what Office writes for any value that is not representable in
 // the document's code page — in practice, most non-English names.
@@ -630,11 +615,6 @@ func propertySetWide(fmtid []byte, strs map[uint32]string) []byte {
 	copy(hdr[28:44], fmtid)
 	binary.LittleEndian.PutUint32(hdr[44:], 48)
 	return append(hdr, set.Bytes()...)
-}
-
-// DocSummaryInformation encodes a DocumentSummaryInformation property stream.
-func DocSummaryInformation(props map[uint32]string) []byte {
-	return propertySet(fmtidDocSummaryInformation, props, nil)
 }
 
 // DocSummaryInformationWithVectors additionally encodes VECTOR-valued string
@@ -968,15 +948,6 @@ func FileTimeValue(ft uint64) TypedValue {
 	return TypedValue{VT: VTFileTime, Bytes: b}
 }
 
-// Bool is a VT_BOOL value: what Office writes for a custom Yes/No.
-func Bool(v bool) TypedValue {
-	b := []byte{0x00, 0x00}
-	if v {
-		b = []byte{0xFF, 0xFF}
-	}
-	return TypedValue{VT: VTBool, Bytes: b}
-}
-
 // typedEntry encodes a typed value: its 2-byte type, 2 bytes of padding, then its bytes padded to 4.
 func typedEntry(tv TypedValue) []byte {
 	v := make([]byte, 4, 4+len(tv.Bytes)+3)
@@ -1092,12 +1063,6 @@ func propertySetStream(fmtids [][]byte, sets [][]byte) []byte {
 		out = append(out, s...)
 	}
 	return out
-}
-
-// UserDefinedPropertiesTyped is UserDefinedProperties plus typed custom properties: the stream holds
-// the user-defined set alone.
-func UserDefinedPropertiesTyped(strs map[string]string, typed map[string]TypedValue) []byte {
-	return propertySetStream([][]byte{fmtidUserDefined}, [][]byte{userDefinedSet(strs, typed)})
 }
 
 // DocSummaryInformationWithCustom encodes a DocumentSummaryInformation stream the way Office writes

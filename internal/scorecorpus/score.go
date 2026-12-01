@@ -39,7 +39,7 @@ const (
 // 111 TP — while making the degenerate case impossible.
 const minLabelBytes = 8
 
-// Label is one thing that must be found, keyed by (line, value, occurrence).
+// Label is one thing that must be found, keyed by (line, value).
 //
 // There is deliberately no byte span, because detector.Match has no offset field
 // at all — only LineNumber. Span-keyed truth would therefore have to be
@@ -53,8 +53,6 @@ type Label struct {
 	// Value is the exact bytes planted in Input at Line. Ground truth comes from
 	// the fixture's own content, never from what the scanner currently reports.
 	Value string
-	// Occurrence is the 1-based nth occurrence on that line; 0 means 1.
-	Occurrence int
 	// Types is the set of acceptable detector.Match.Type values (sub-types, e.g.
 	// VISA vs CREDIT_CARD). Membership, not equality, so a validator may refine
 	// its classification without breaking the corpus.
@@ -62,13 +60,6 @@ type Label struct {
 	// MinBand is the weakest acceptable band. BandLow means "must be reported at
 	// all" — the redaction floor, since redaction ignores confidence.
 	MinBand Band
-}
-
-func (l Label) occurrence() int {
-	if l.Occurrence <= 0 {
-		return 1
-	}
-	return 1
 }
 
 // Case is one labelled in-memory document.

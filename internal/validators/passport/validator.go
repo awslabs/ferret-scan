@@ -1186,52 +1186,6 @@ func isASCIIWordByte(c byte) bool {
 	return isASCIILetter(c) || (c >= '0' && c <= '9') || c == '_'
 }
 
-// Check if two passport patterns are similar (likely part of a test sequence)
-func (v *Validator) areSimilarPatterns(pat1, pat2 string) bool {
-	// If they're identical except for the last character, they're likely sequential
-	if len(pat1) == len(pat2) && len(pat1) >= 6 {
-		samePrefix := true
-		for i := 0; i < len(pat1)-1; i++ {
-			if pat1[i] != pat2[i] {
-				samePrefix = false
-				break
-			}
-		}
-		if samePrefix {
-			return true
-		}
-	}
-
-	// If they have the same pattern of letters and digits
-	letterPattern1 := v.getLetterDigitPattern(pat1)
-	letterPattern2 := v.getLetterDigitPattern(pat2)
-	if letterPattern1 != "" && letterPattern1 == letterPattern2 {
-		return true
-	}
-
-	return false
-}
-
-// Get the pattern of letters and digits (e.g., "AB123456" becomes "LL######")
-func (v *Validator) getLetterDigitPattern(text string) string {
-	if len(text) < 6 {
-		return ""
-	}
-
-	var pattern strings.Builder
-	for _, char := range text {
-		if unicode.IsLetter(char) {
-			pattern.WriteRune('L')
-		} else if unicode.IsDigit(char) {
-			pattern.WriteRune('#')
-		} else {
-			pattern.WriteRune(char)
-		}
-	}
-
-	return pattern.String()
-}
-
 // edgeWindow is the number of bytes of the line head/tail included when testing
 // whether a keyword straddles the boundary between the ±50-char context window
 // and the (potentially very long) full line. It must be >= the longest keyword
@@ -1495,13 +1449,6 @@ func (v *Validator) analyzeContext(match string, context detector.ContextInfo, l
 	return confidenceImpact
 }
 
-// calculatePassportProximity calculates confidence boost based on proximity to
-// "passport" keyword. Retained with its original signature for external
-// callers/tests; it builds a lineContext and delegates.
-func (v *Validator) calculatePassportProximity(match string, context detector.ContextInfo) float64 {
-	return v.calculatePassportProximityWith(match, context, newLineContext(strings.ToLower(context.FullLine)))
-}
-
 // calculatePassportProximityWith is the per-match proximity calculation used by
 // the hot path. lc carries the pre-lower-cased line (computed once per line)
 // and memoizes the per-line "variant present in line" scans.
@@ -1596,13 +1543,6 @@ func (v *Validator) getKeywordWeight(keyword string) float64 {
 	return 2 // Default weight for unlisted keywords
 }
 
-// isInFormContext checks if the match appears to be in a form-like context.
-// The match argument is unused (form detection is a property of the line); it
-// is kept for API compatibility with existing callers/tests.
-func (v *Validator) isInFormContext(match string, context detector.ContextInfo) bool {
-	return v.isInFormContextLine(strings.ToLower(context.FullLine))
-}
-
 // isInFormContextLine is the per-line form-context check operating on the
 // already-lower-cased line. Computed once per line in the hot path.
 func (v *Validator) isInFormContextLine(lineLower string) bool {
@@ -1619,17 +1559,6 @@ func (v *Validator) isInFormContextLine(lineLower string) bool {
 	}
 
 	return false
-}
-
-// hasStrongPassportContext checks if there's strong contextual evidence this is
-// actually a passport. Retained for external callers/tests; derives the
-// per-line values and delegates to hasStrongPassportContextWith.
-func (v *Validator) hasStrongPassportContext(match string, context *detector.ContextInfo) bool {
-	if context == nil {
-		return false
-	}
-	lineLower := strings.ToLower(context.FullLine)
-	return v.hasStrongPassportContextWith(match, context, newLineContext(lineLower), v.isInFormContextLine(lineLower))
 }
 
 // hasStrongPassportContextWith is the per-match strong-context check used by the
@@ -1719,21 +1648,6 @@ func (v *Validator) hasStrongPassportContextWith(match string, context *detector
 	}
 
 	return false
-}
-
-// findKeywords returns a list of keywords found in the context
-func (v *Validator) findKeywords(context detector.ContextInfo, keywords []string) []string {
-	fullContext := context.BeforeText + " " + context.FullLine + " " + context.AfterText
-	fullContext = strings.ToLower(fullContext)
-
-	var found []string
-	for _, keyword := range keywords {
-		if strings.Contains(fullContext, strings.ToLower(keyword)) {
-			found = append(found, keyword)
-		}
-	}
-
-	return found
 }
 
 // CalculateConfidence calculates the confidence score for a potential passport number
@@ -2208,24 +2122,6 @@ func (v *Validator) isPossibleFalsePositive(text string) bool {
 	return false
 }
 
-func (v *Validator) getFormatDescription(country string) string {
-	descriptions := map[string]string{
-		"US":      "US passport (1 letter followed by 8 digits)",
-		"UK":      "UK passport (9 digits)",
-		"Canada":  "Canadian passport (2 letters followed by 6 digits)",
-		"EU":      "EU passport (2 letters followed by 7 alphanumeric characters)",
-		"Generic": "Generic passport format (6-10 alphanumeric characters)",
-		"MRZ":     "Machine Readable Zone format",
-		"MRZ_TD3": "Machine Readable Zone TD3 format",
-	}
-
-	if desc, ok := descriptions[country]; ok {
-		return desc
-	}
-
-	return "Unknown passport format"
-}
-
 // isCommonWord checks if the match is a common English word that might be mistaken for a passport
 func (v *Validator) isCommonWord(match string) bool {
 	// Convert to lowercase for comparison
@@ -2244,13 +2140,6 @@ func (v *Validator) isCommonWord(match string) bool {
 	}
 
 	return false
-}
-
-// isTabularData checks if the passport appears to be in a tabular format. The
-// match argument is unused (tabular structure is a property of the line); it is
-// kept for API compatibility with existing callers/tests.
-func (v *Validator) isTabularData(line, match string) bool {
-	return v.isTabularDataLine(line)
 }
 
 // isTabularDataLine is the per-line tabular-structure check. Computed once per

@@ -44,7 +44,6 @@ var (
 	}
 
 	emailExtractPattern = regexp.MustCompile(`[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}`)
-	gpsCoordPattern     = regexp.MustCompile(`[+-]?\d+\.\d+`)
 	// gpsCoordRefPattern matches a decimal-degree coordinate with an adjacent
 	// N/S/E/W hemisphere reference (optionally a degree symbol), e.g. "40.7128 N"
 	// or "74.0060° W". The directional letter must sit next to the number — this

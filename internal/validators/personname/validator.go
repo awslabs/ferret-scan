@@ -526,19 +526,8 @@ func (v *Validator) CalculateConfidenceWithComponents(match string, components N
 	}
 
 	// Only proceed with expensive calculations if we have database matches
-	baseConfidence := 55.0
+	var baseConfidence float64
 	checks["has_known_name_component"] = true
-
-	// Apply pattern-specific confidence adjustments
-	baseConfidence += v.getPatternConfidenceBoost(components.Pattern)
-
-	// Apply database match bonuses
-	if checks["known_first_name"] {
-		baseConfidence += 12.5
-	}
-	if checks["known_last_name"] {
-		baseConfidence += 12.5
-	}
 
 	// SENSITIVE DATA FOCUSED: Determine confidence based on database matches
 	// At this point we know we have at least one database match
@@ -605,22 +594,6 @@ func (v *Validator) CalculateConfidenceWithComponents(match string, components N
 	}
 
 	return baseConfidence, checks
-}
-
-// getPatternConfidenceBoost returns confidence boost based on pattern type
-func (v *Validator) getPatternConfidenceBoost(patternName string) float64 {
-	switch patternName {
-	case "name_with_title", "name_with_title_and_particle", "name_with_multiple_titles":
-		return 10.0 // Titles indicate formal names
-	case "name_with_suffix":
-		return 8.0 // Suffixes are strong indicators
-	case "name_with_middle_initial":
-		return 5.0 // Middle initials are common in formal contexts
-	case "hyphenated_last_name", "name_with_apostrophe":
-		return 3.0 // Cultural variations are valid but less common
-	default:
-		return 0.0
-	}
 }
 
 // applyComponentAdjustments applies adjustments based on name components
