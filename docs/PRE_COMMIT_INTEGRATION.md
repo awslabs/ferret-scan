@@ -247,6 +247,8 @@ pass a commit it should block. A refusal fails once and says how to fix it; igno
 silently for a team that relies on it. A config in the user config directory is yours, not part of the
 change, and is not refused.
 
+To see what the hook would refuse before the first commit does, run `ferret-scan --check-config` from the repository root: it names the config file, says that pre-commit mode refuses it unless `--allow-project-config` is passed, and lists any configured value that would not take effect. It always reads the file; run with `PRE_COMMIT=1` (or `--pre-commit-mode`) and without `--allow-project-config` it also counts the refusal as a problem and exits 1, exactly as the hook would, so `PRE_COMMIT=1 ferret-scan --check-config` is a faithful dry run of the hook's config handling.
+
 A team that keeps a project config on purpose adds one argument:
 
 ```yaml
@@ -283,8 +285,8 @@ ferret-scan supplies a built-in one, which yields to what your config wrote:
 
 Command-line flags outrank both. The built-in profile does not set `respect_gitignore`, so pass
 `--respect-gitignore` (the published hook does) or set it in your config. `--list-profiles` marks the
-profile `precommit (built-in)`, and `--debug` names the active profile, why it was selected, and each
-setting it supplied.
+profile `precommit (built-in)`, `--check-config` names the profile a pre-commit run would select and why,
+and `--debug` names the active profile, why it was selected, and each setting it supplied.
 
 > **Changed in this release.** The built-in profile used to replace the config's `checks`,
 > `confidence_levels`, `redaction.strategy` and `redaction.output_dir`, and every profile turned a
