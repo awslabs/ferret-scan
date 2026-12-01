@@ -6,7 +6,8 @@ package kwmatch
 import (
 	"strings"
 	"testing"
-	"time"
+
+	"github.com/awslabs/ferret-scan/v2/internal/perfguard"
 )
 
 // A multi-word keyword must match the separator forms the same label takes in
@@ -176,40 +177,46 @@ func TestContainsFunc_ContinuesPastRejectedMatch(t *testing.T) {
 // cannot help when every keyword word IS present somewhere. Cost must stay
 // linear in input size.
 //
-// Wall-clock ratios are compared with generous slack because CI machines are
-// noisy; the failure this guards against is quadratic (ratio ~4 per doubling,
-// growing), not a 2.5x blip.
+// The growth is measured by internal/perfguard (CPU clock, GC off across the
+// readings, a ratio of minimums over DefaultPairs pairs), not by a wall-clock
+// ratio: the wall-clock form of this test read 9.7x for the CORRECT code on
+// macos-latest (main 0b3b1bc1, 2026-12-01) against a bound of 9, with a base
+// reading of 257µs that one scheduler blip could double. perfguard's package
+// comment carries the measurements behind each of its three choices.
+//
+// The inputs are 256,000 and 1,024,000 repetitions (2.3 MB and 9.2 MB) so the
+// base reading sits well above perfguard.MinMeasurableCPU on a fast runner and
+// the CPU clock is the one used: measured linux/amd64, 128k reps 3.1ms, 512k
+// 12.6ms, 4.0x per 4x of input at every size from 8k up. Linear reads ~4x,
+// quadratic ~16x; bound 9 is the geometric midpoint with a 2.2x margin on each
+// side, above the repository's ThinMargin rule of 1.5x.
 func TestContainsLower_NoQuadraticBlowup(t *testing.T) {
 	if testing.Short() {
 		t.Skip("timing test")
 	}
 	const kw = "member id"
+	const small, big = 256_000, 1_024_000 // 4x the input
+	const maxRatio = 9.0
 
 	// Anchor repeated with a separator that never leads to "id", plus one "id"
 	// far away so allWordsPresent cannot short-circuit the scan.
 	build := func(n int) string { return strings.Repeat("member_x ", n) + " id" }
-
-	measure := func(text string) time.Duration {
-		ContainsLower(text, kw) // warm caches
-		const iters = 5
-		best := time.Duration(1) << 62
-		for i := 0; i < iters; i++ {
-			start := time.Now()
-			ContainsLower(text, kw)
-			if d := time.Since(start); d < best {
-				best = d
-			}
-		}
-		return best
+	smallText, bigText := build(small), build(big)
+	if ContainsLower(smallText, kw) || ContainsLower(bigText, kw) {
+		t.Fatal("fixture: the keyword must never match, or the scan short-circuits and measures nothing")
 	}
 
-	small := measure(build(8000))
-	large := measure(build(32000)) // 4x the input
-
-	// Linear would be ~4x; quadratic would be ~16x. Allow a wide band for noise
-	// but still fail unambiguously on quadratic growth.
-	if small > 0 && float64(large)/float64(small) > 9 {
-		t.Errorf("scaling looks super-linear: 4x input cost %v vs %v (ratio %.1f)",
-			large, small, float64(large)/float64(small))
+	g, err := perfguard.Measure(perfguard.DefaultPairs,
+		func() { ContainsLower(smallText, kw) },
+		func() { ContainsLower(bigText, kw) })
+	if err != nil {
+		t.Fatalf("measuring growth: %v", err)
+	}
+	t.Logf("separator scan: %.2fx on the %s clock for 4x the input (min base=%v big=%v, per-pair %s)",
+		g.Ratio, g.Clock, g.BaseMin, g.BigMin, perfguard.FormatRatios(g.Samples))
+	perfguard.ReportMargin(t, "separator scan linear", g, maxRatio, perfguard.StayBelow)
+	if g.Ratio > maxRatio {
+		t.Errorf("scaling looks super-linear: 4x input cost %v vs %v (ratio %.1f, bound %.1f; linear is ~4, quadratic ~16)",
+			g.BigMin, g.BaseMin, g.Ratio, maxRatio)
 	}
 }
