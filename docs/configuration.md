@@ -844,7 +844,7 @@ inside the change under review could disable the checks that review it
 To use the file anyway, add `--allow-project-config` to the hook's `args`, or name a config with
 `--config <path>`. The flag exists only on the command line: no config key and no environment variable sets
 it, since the file it gates could otherwise set it. A config in the user config directory is the
-developer's own and is not refused. `ferret-scan --check-config` prints which file a run would use and where it came from, every value in it that would not take effect, and, for a working-directory config, that pre-commit mode would refuse it; it is not itself refused in pre-commit mode, and scans nothing. See [Pre-commit integration](PRE_COMMIT_INTEGRATION.md#a-project-config-in-a-hook).
+developer's own and is not refused. `ferret-scan --check-config` prints which file a run would use and where it came from, every value in it that would not take effect, and, for a working-directory config, that pre-commit mode would refuse it; run in pre-commit mode itself (`--pre-commit-mode` or a hook variable) without `--allow-project-config`, it still reads the file but counts that refusal as a problem and exits 1, as the hook would. It scans nothing. See [Pre-commit integration](PRE_COMMIT_INTEGRATION.md#a-project-config-in-a-hook).
 
 ### The built-in `precommit` profile
 

@@ -19,10 +19,14 @@ import (
 // a summary line. It returns the exit code: 0 when everything configured took effect, 1 when anything
 // did not.
 //
-// The pre-commit refusal of a config discovered in the working directory (#293) does NOT apply here,
-// and PRE_COMMIT=1 changes nothing about the output: an explicit request to read the file is not a
-// scan, and the point of the command is to let a hook author see what the hook would refuse before the
-// first commit does. The refusal is reported as a line instead.
+// The pre-commit refusal of a config discovered in the working directory (#293) does NOT stop this
+// command: an explicit request to read the file is not a scan, and the point of the command is to let a
+// hook author see what the hook would refuse before the first commit does. The file is read and its
+// values are reported either way. What the refusal does change is the verdict: when the check itself
+// runs in pre-commit mode (the flag or a hook environment variable) without --allow-project-config, a
+// scan in that same mode would refuse the file and scan nothing, so the summary cannot say OK; the
+// refusal is counted as a problem and the command exits 1, as the hook would. Outside pre-commit mode
+// the run would use the file, and the line is informational.
 //
 // The loader is not loadConfiguration: that one exits on an unreadable --config and falls back to the
 // built-in defaults, with a stderr warning, on a discovered file it cannot parse. Both would hide what
@@ -93,8 +97,19 @@ func runCheckConfig(w io.Writer, flags extractedFlags) int {
 	}
 
 	if rel, found := workingDirectoryConfig(cfg, flags.configFile); found {
-		fmt.Fprintf(w, "pre-commit: %s was found in the working directory; in pre-commit mode it is refused "+
-			"unless --allow-project-config is passed or it is named with --config (#293)\n", rel)
+		switch {
+		case precommitMode && !flags.allowProjectConfig:
+			problems++
+			fmt.Fprintf(w, "pre-commit: %s was found in the working directory and this is a pre-commit run: a scan "+
+				"would refuse it and scan nothing (exit 1) unless --allow-project-config is passed or it is named "+
+				"with --config (#293)\n", rel)
+		case precommitMode:
+			fmt.Fprintf(w, "pre-commit: %s was found in the working directory and is used because "+
+				"--allow-project-config is passed (#293)\n", rel)
+		default:
+			fmt.Fprintf(w, "pre-commit: %s was found in the working directory; in pre-commit mode it is refused "+
+				"unless --allow-project-config is passed or it is named with --config (#293)\n", rel)
+		}
 	}
 
 	if problems == 0 {
