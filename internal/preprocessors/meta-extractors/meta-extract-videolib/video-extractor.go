@@ -178,6 +178,8 @@ var videoContainerExtensions = map[string]bool{
 var errDeclaredOverrun = errors.New("box declares more bytes than the file holds")
 
 // ExtractVideoMetadata extracts metadata from video files with resource limits
+// kept: no production caller (the preprocessor goes through ExtractMetadataWithContext); the package's
+// path-based entry point, documented in README.md and the entry every video test in this package calls.
 func ExtractVideoMetadata(filePath string) (*VideoMetadata, error) {
 	cleanPath := filepath.Clean(filePath)
 	if !filepath.IsAbs(cleanPath) {
@@ -441,11 +443,6 @@ func parseFtypBox(data []byte, metadata *VideoMetadata) error {
 	}
 
 	return nil
-}
-
-// parseMoovBox parses the movie box containing metadata
-func parseMoovBox(data []byte, metadata *VideoMetadata) error {
-	return parseMoovBoxWithContext(context.Background(), data, metadata)
 }
 
 // parseMoovBoxWithContext parses the movie box containing metadata with context
@@ -1154,6 +1151,8 @@ func parseDate(dateStr string) (time.Time, error) {
 }
 
 // CanProcessVideo checks if the file can be processed as a video
+// kept: no production caller; the router's video_size_ceiling_test.go (another package) and
+// threegpp_assets_test.go use it to pin the extension set.
 func CanProcessVideo(filePath string) bool {
 	ext := strings.ToLower(filepath.Ext(filePath))
 	return videoContainerExtensions[ext]
@@ -1555,6 +1554,8 @@ func (vm *VideoMetadata) ToProcessedContent() string {
 }
 
 // GetSupportedVideoFormats returns the list of supported video formats
+// kept: no production caller; the router's video_size_ceiling_test.go (another package) and
+// threegpp_assets_test.go use it to pin the extension set.
 func GetSupportedVideoFormats() []string {
 	formats := make([]string, 0, len(videoContainerExtensions))
 	for ext := range videoContainerExtensions {

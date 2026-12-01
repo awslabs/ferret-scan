@@ -40,13 +40,6 @@ func NewMediaResourceManager() *MediaResourceManager {
 	}
 }
 
-// NewMediaResourceManagerWithLimits creates a new resource manager with custom limits
-func NewMediaResourceManagerWithLimits(limits *ResourceLimits) *MediaResourceManager {
-	return &MediaResourceManager{
-		limits: limits,
-	}
-}
-
 // ValidateFileSize checks if the file size is within limits
 func (rm *MediaResourceManager) ValidateFileSize(filePath string, isVideo bool) error {
 	fileInfo, err := os.Stat(filePath)
@@ -92,53 +85,4 @@ func getFileTypeString(isVideo bool) string {
 		return "video"
 	}
 	return "audio"
-}
-
-// ProcessingError represents an error that occurred during media processing
-type ProcessingError struct {
-	FilePath string
-	FileType string
-	Reason   string
-	Err      error
-}
-
-// Error implements the error interface
-func (pe *ProcessingError) Error() string {
-	if pe.Err != nil {
-		return fmt.Sprintf("processing failed for %s (%s): %s - %v",
-			pe.FilePath, pe.FileType, pe.Reason, pe.Err)
-	}
-	return fmt.Sprintf("processing failed for %s (%s): %s",
-		pe.FilePath, pe.FileType, pe.Reason)
-}
-
-// Unwrap returns the underlying error
-func (pe *ProcessingError) Unwrap() error {
-	return pe.Err
-}
-
-// NewProcessingError creates a new processing error
-func NewProcessingError(filePath, fileType, reason string, err error) *ProcessingError {
-	return &ProcessingError{
-		FilePath: filePath,
-		FileType: fileType,
-		Reason:   reason,
-		Err:      err,
-	}
-}
-
-// IsTimeoutError checks if the error is a timeout error
-func IsTimeoutError(err error) bool {
-	if err == nil {
-		return false
-	}
-	return err == context.DeadlineExceeded
-}
-
-// IsFileSizeError checks if the error is a file size limit error
-func IsFileSizeError(err error) bool {
-	if err == nil {
-		return false
-	}
-	return fmt.Sprintf("%v", err) == "file too large"
 }

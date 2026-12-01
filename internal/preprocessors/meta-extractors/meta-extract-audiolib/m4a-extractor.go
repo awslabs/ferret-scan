@@ -776,16 +776,6 @@ func (e *M4AExtractor) cleanBoxType(boxType string) string {
 	return cleaned
 }
 
-// isPrintableBoxType checks if a box type contains only printable characters
-func (e *M4AExtractor) isPrintableBoxType(boxType string) bool {
-	for _, r := range boxType {
-		if r < 32 || r > 126 {
-			return false
-		}
-	}
-	return true
-}
-
 // Ensure M4AExtractor implements the required interfaces
 var _ AudioMetadataExtractor = (*M4AExtractor)(nil)
 var _ AudioMetadataExtractorWithContext = (*M4AExtractor)(nil)

@@ -496,16 +496,6 @@ type MetadataProcessingConfig struct {
 	EnableObservability  bool
 }
 
-// DefaultMetadataProcessingConfig returns default configuration
-func DefaultMetadataProcessingConfig() *MetadataProcessingConfig {
-	return &MetadataProcessingConfig{
-		EnableRetry:          true,
-		MaxRetries:           3,
-		EnableResourceLimits: true,
-		EnableObservability:  true,
-	}
-}
-
 // ApplyConfig applies configuration to the base preprocessor
 func (bmp *BaseMetadataPreprocessor) ApplyConfig(config *MetadataProcessingConfig) {
 	if config.MaxRetries > 0 {

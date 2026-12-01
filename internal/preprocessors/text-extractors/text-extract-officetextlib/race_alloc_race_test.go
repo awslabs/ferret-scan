@@ -5,11 +5,6 @@
 
 package textextractofficetextlib
 
-// raceDetectorEnabled is true in this file, which is only compiled with -race. The two
-// build-tagged files are how Go exposes the race detector to a test at compile time; there is no
-// runtime API for it.
-const raceDetectorEnabled = true
-
 // The race detector allocates its own shadow state, and it is NOT neutral to an allocation
 // ratio. This is the same trap #509 found in the timing guard's comment — "-race inflates both
 // measurements equally, so the growth factor is preserved" — reappearing for a different

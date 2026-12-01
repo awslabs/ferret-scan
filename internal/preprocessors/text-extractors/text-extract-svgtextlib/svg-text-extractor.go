@@ -248,6 +248,7 @@ func ExtractText(filePath string) (*TextContent, error) {
 //
 // Exported for the tests and for any caller holding a part's decompressed bytes; the
 // filesystem is not part of this package's contract.
+// kept: no production caller; the in-memory entry point of the svg extraction and complexity tests.
 func ExtractFromBytes(name string, data []byte) (*TextContent, error) {
 	content := &TextContent{
 		Filename: filepath.Base(name),

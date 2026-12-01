@@ -5,10 +5,6 @@
 
 package textextractofficetextlib
 
-// raceDetectorEnabled is false in this file, which is compiled for ordinary (non -race) runs.
-// See race_alloc_race_test.go for why the pair exists and how the numbers were derived.
-const raceDetectorEnabled = false
-
 // maxAllocGrowth: 4x input allocates ~3.9x on one pass and ~15x on a per-match rescan, so 8.0
 // sits between them with 2.05x below and 1.88x above.
 const maxAllocGrowth = 8.0

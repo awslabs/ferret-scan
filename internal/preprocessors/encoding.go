@@ -56,6 +56,8 @@ const (
 )
 
 // String returns a short name for metadata/debug surfaces.
+// kept: nothing in production formats a TextEncoding; the encoding tests use it for subtest names and
+// failure messages.
 func (e TextEncoding) String() string {
 	switch e {
 	case EncodingUTF8:

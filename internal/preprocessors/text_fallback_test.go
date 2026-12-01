@@ -35,7 +35,7 @@ var binaryBytes = []byte{0x00, 0x01, 0x02, 0x03, 0xff, 0xfe, 0x00, 0x00, 0xde, 0
 // variables file and a Java properties file are two of the likeliest places on
 // disk to find a live credential.
 func TestUnlistedTextExtensionsAreClaimed(t *testing.T) {
-	ptp := NewPlainTextPreprocessor()
+	ptp := NewPlainTextPreprocessorWithConfig(true)
 	dir := t.TempDir()
 
 	// The three that prompted this (a mobile source tree), plus the wider set of
@@ -64,7 +64,7 @@ func TestUnlistedTextExtensionsAreClaimed(t *testing.T) {
 // and images, and the null-byte gate that keeps binary out of the scanner would be
 // the only thing left standing.
 func TestBinaryBytesRefusedWhateverTheExtension(t *testing.T) {
-	ptp := NewPlainTextPreprocessor()
+	ptp := NewPlainTextPreprocessorWithConfig(true)
 	dir := t.TempDir()
 
 	for _, name := range []string{"blob.xyz", "blob.frobnicate", "blob.o", "blob.class", "blob"} {
@@ -89,7 +89,7 @@ func TestBinaryBytesRefusedWhateverTheExtension(t *testing.T) {
 // drift between a hardcoded copy and this validator is the original sin behind the
 // bug being fixed here (see the .heic case in internal/router).
 func TestMediaExtensionsStayWithTheirExtractor(t *testing.T) {
-	ptp := NewPlainTextPreprocessor()
+	ptp := NewPlainTextPreprocessorWithConfig(true)
 	v := NewFileExtensionValidator()
 	dir := t.TempDir()
 
@@ -117,7 +117,7 @@ func TestMediaExtensionsStayWithTheirExtractor(t *testing.T) {
 // this preprocessor must keep declining it — that is what leaves the Office
 // extractor to win on a real document.
 func TestRealContainerStillDeclined(t *testing.T) {
-	ptp := NewPlainTextPreprocessor()
+	ptp := NewPlainTextPreprocessorWithConfig(true)
 	dir := t.TempDir()
 
 	// ZIP local file header ("PK\x03\x04") followed by binary payload: the shape of
