@@ -563,6 +563,7 @@ func eachCandidateForm(match detector.Match, yield func(detector.Match, hashVers
 
 // hashMatchesFinding reports whether a stored rule hash identifies this finding under
 // any supported formula version.
+// kept: AddSuppression's duplicate check calls it, and the hash-version tests call it.
 func (sm *SuppressionManager) hashMatchesFinding(ruleHash string, match detector.Match) bool {
 	if ruleHash == "" {
 		return false
@@ -689,6 +690,7 @@ func lapsedFindingKey(match detector.Match, identity string) string {
 }
 
 // AddSuppression adds a new suppression rule
+// kept: the suppression-manager API the package tests build their ledgers with; the CLI generates rules through the generation path.
 func (sm *SuppressionManager) AddSuppression(match detector.Match, reason, createdBy string, expiresAt *time.Time) error {
 	if sm.loadErr != nil {
 		return sm.loadErr
@@ -854,51 +856,8 @@ func (sm *SuppressionManager) CleanupExpired() int {
 	return removed
 }
 
-// GetSuppressionInfo returns information about a specific finding's suppression status
-func (sm *SuppressionManager) GetSuppressionInfo(match detector.Match) map[string]interface{} {
-	info := map[string]interface{}{
-		"hash":       sm.generateFindingHash(match),
-		"suppressed": false,
-		"enabled":    nil,
-		"rule_id":    nil,
-		"reason":     nil,
-		"created_by": nil,
-		"created_at": nil,
-		"expires_at": nil,
-	}
-
-	if suppressed, rule := sm.IsSuppressed(match); suppressed && rule != nil {
-		info["suppressed"] = true
-		info["enabled"] = rule.Enabled
-		info["rule_id"] = rule.ID
-		info["reason"] = rule.Reason
-		info["created_by"] = rule.CreatedBy
-		info["created_at"] = rule.CreatedAt
-		info["expires_at"] = rule.ExpiresAt
-	}
-
-	return info
-}
-
-// GetExpiredRule checks if there's an expired suppression rule for a finding
-func (sm *SuppressionManager) GetExpiredRule(match detector.Match) *SuppressionRule {
-	if !sm.enabled || sm.config == nil {
-		return nil
-	}
-
-	for _, rule := range sm.config.Rules {
-		if sm.hashMatchesFinding(rule.Hash, match) && rule.Enabled && rule.NotApplied == "" {
-			// Check if rule has expired
-			if rule.ExpiresAt != nil && time.Now().After(*rule.ExpiresAt) {
-				return &rule
-			}
-		}
-	}
-
-	return nil
-}
-
 // SetEnabled enables or disables the suppression manager
+// kept: the suppression tests toggle the manager with it; no production caller.
 func (sm *SuppressionManager) SetEnabled(enabled bool) {
 	sm.enabled = enabled
 }
@@ -1312,6 +1271,7 @@ func (sm *SuppressionManager) GenerateFindingHashFromData(findingData map[string
 }
 
 // CreateSuppressionFromFindingWithState creates a suppression rule with specific enabled state
+// kept: the unparsed-file test checks every mutator refuses a file it could not parse.
 func (sm *SuppressionManager) CreateSuppressionFromFindingWithState(hash, reason string, findingData map[string]interface{}, enabled bool) error {
 	if sm.loadErr != nil {
 		return sm.loadErr
@@ -1372,6 +1332,7 @@ func (sm *SuppressionManager) CreateSuppressionFromFindingWithState(hash, reason
 // what they can no longer have is a baseline that lapses without anyone asking for it (#696).
 //
 // A zero or negative d means no expiry, which is the default.
+// kept: duration form of SetGeneratedExpirySpec, driven by the expiry tests.
 func (sm *SuppressionManager) SetGeneratedExpiry(d time.Duration) {
 	sm.SetGeneratedExpirySpec(ExpirySpec{relative: d, source: d.String()})
 }

@@ -1079,6 +1079,7 @@ func validateConfigPaths(config *Config) error {
 }
 
 // GetEffectiveTempDir returns the effective temporary directory based on platform and config
+// kept: the tests assert the config's temp_dir override reaches paths.GetTempDir through it; no production caller.
 func GetEffectiveTempDir(config *Config) string {
 	if dir := platformTempDirOverride(config); dir != "" {
 		return dir

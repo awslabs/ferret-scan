@@ -191,6 +191,7 @@ func resolveLogWriter(w io.Writer) io.Writer {
 
 // ScanFile performs the core scanning logic shared by the CLI and the web server.
 // It runs with context.Background(); ScanFileCtx takes the caller's.
+// kept: library seam for callers without a context; ScanFileCtx is what the CLI and pkg/scan call.
 func ScanFile(scanConfig ScanConfig) (*ScanResult, error) {
 	return ScanFileCtx(context.Background(), scanConfig)
 }

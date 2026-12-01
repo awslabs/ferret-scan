@@ -45,7 +45,9 @@ func GetPlatform() Platform {
 	}
 }
 
-// GetConfig returns platform configuration for the current system
+// GetConfig returns platform configuration for the current system.
+//
+// kept: tests/integration/windows_release_validation_test.go (windows build tag) calls it, so it is reachable only on windows.
 func GetConfig() *Config {
 	platform := GetPlatform()
 	return &Config{

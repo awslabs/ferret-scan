@@ -999,7 +999,7 @@ async function walkEntry(entry, parentPath, out) {
     }
 }
 
-// Mirrors the CLI's isExcluded matcher (see internal/exclude package):
+// Mirrors the CLI's exclude matcher (excludeMatcher in cmd/main.go):
 //   - glob match against full relative path
 //   - glob match against basename
 //   - substring match against full path (matches the CLI behavior)

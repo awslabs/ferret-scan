@@ -293,6 +293,7 @@ func Kind(ext string) string {
 }
 
 // KindOfPath classifies an embedded part by its full entry name.
+// kept: Recurses is built on it; no production caller.
 func KindOfPath(name string) string {
 	return Kind(filepath.Ext(name))
 }
@@ -308,6 +309,7 @@ const KindDocument = "document"
 // be a second thing to keep in step, and an extension present in one and absent
 // from the other is precisely the divergence class this package exists to make
 // unrepresentable. The legacy OLE and image kinds are leaves; "document" is not.
+// kept: pins that Kind and the recursion decision cannot drift; the embedded tests call it.
 func Recurses(name string) bool {
 	return KindOfPath(name) == KindDocument
 }
@@ -467,6 +469,7 @@ func ResidueInspectable(name string) bool {
 //
 // It does NOT hold for PDF, which is why PDF is listed in opaqueExts above and is
 // always dispatched instead of being skipped on a clean byte scan.
+// kept: the embedded tests enumerate the admitted extensions through it.
 func AdmittedExts() []string {
 	out := make([]string, 0, len(kindByExt))
 	for ext := range kindByExt {

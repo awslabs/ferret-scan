@@ -141,11 +141,9 @@ func parseDayWeek(s string) (time.Duration, bool) {
 	return time.Duration(n * float64(mult)), true
 }
 
-// IsZero reports whether this spec means "no expiry".
-func (e ExpirySpec) IsZero() bool { return e.relative <= 0 && e.absolute == nil }
-
 // String returns the spec as written, so a value read from config round-trips into an error message or
 // a log line looking like what the user typed.
+// kept: this is the fmt.Stringer, so %s and %v of an ExpirySpec reach it even with no direct caller.
 func (e ExpirySpec) String() string {
 	if e.source != "" {
 		return e.source

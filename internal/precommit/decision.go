@@ -14,7 +14,7 @@ import "github.com/awslabs/ferret-scan/v2/internal/detector"
 //
 //	the message    internal/formatters/text/formatter.go printed "High confidence issues found -
 //	               commit blocked for security." whenever ANY match had Confidence >= 90
-//	the exit code  precommit.exitCodeFor consulted PrecommitConfig.ExitOnFindings, which comes from
+//	the exit code  the former precommit exit-code mapper consulted PrecommitConfig.ExitOnFindings, which comes from
 //	               FERRET_PRECOMMIT_EXIT_ON
 //
 // So with FERRET_PRECOMMIT_EXIT_ON=none the tool printed "commit blocked for security" and exited 0

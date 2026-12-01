@@ -226,6 +226,7 @@ var typeDescriptors = func() map[string]TypeDescriptor {
 // registry entry. Callers should gate on the SPECIFIC field they consume (e.g.
 // SARIFShort != "") and keep their own fallback when it is empty — see
 // TypeDescriptor.
+// kept: lookup the typemeta tests drive; production reads the registry through DescribeType.
 func TypeMeta(t string) (TypeDescriptor, bool) {
 	d, ok := typeDescriptors[t]
 	return d, ok
@@ -377,6 +378,7 @@ var knownDetectionTypes = []string{
 // Exported so the documentation page and the SARIF rule builder are driven by the
 // SAME list. A type that can be reported but has no documentation anchor is a link
 // that 404s, which is precisely what this list exists to make impossible.
+// kept: the registry inventory the typemeta and documentation tests iterate.
 func KnownTypes() []string {
 	out := make([]string, len(knownDetectionTypes))
 	copy(out, knownDetectionTypes)

@@ -141,27 +141,27 @@ rules:
         finding_type: PERSON_NAME
         line_number: "131"
     - id: SUP-00000060
-      hash: 906f9434e92fd56154d1ae7d1d44c5ea702f64c2e27c02310d7e2b65312ea64c # pragma: allowlist secret
+      hash: 046d126f25d5283474a19616460358a17b8692c95cc99a505d4ae529fcc29743 # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-01T18:05:50.209001321Z
+      last_seen_at: 2026-12-01T21:38:39.922028792Z
       metadata:
         confidence: "100.00"
         filename: main.go
         finding_type: SSN
-        line_number: "1659"
+        line_number: "1571"
     - id: SUP-00000061
-      hash: ce7a5820372c46bf2048e9548ed6c3255cde8fb39f8e2ce5a20f07ca97f8917a # pragma: allowlist secret
+      hash: 4859c718d0e0a4839ef257927a66f30aa899af761f621b0c9612870848fe6b3a # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-01T18:05:50.209001321Z
+      last_seen_at: 2026-12-01T21:38:39.922028792Z
       metadata:
         confidence: "100.00"
         filename: main.go
         finding_type: SSN
-        line_number: "3415"
+        line_number: "3319"
     - id: SUP-00000063
       hash: f76ce4f61f7959209633795ce78893f87cf13b9c98fc9e4c028c01f2cbcb61f3 # pragma: allowlist secret
       reason: "fixture: documentation example of what the scanner reports"
@@ -856,16 +856,16 @@ rules:
         finding_type: US_STREET_ADDRESS
         line_number: "125"
     - id: SUP-00000144
-      hash: 91a7b63e0608d890f86d8cdc6d6528ee1b43dcff4ec1b0932caa8fd526c360d9 # pragma: allowlist secret
+      hash: 170cad48792f519266782fd0537aaffadb54e55baee66e31a783afd898989364 # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-09T19:55:24.922465003Z
+      last_seen_at: 2026-12-01T21:38:39.922028792Z
       metadata:
         confidence: "100.00"
         filename: embedded.go
         finding_type: SSN
-        line_number: "332"
+        line_number: "334"
     - id: SUP-00000146
       hash: 4b5413ec68989f353cecf652ea2e2318043c40a80ab1af727f943f95f8e18256 # pragma: allowlist secret
       reason: "fixture: example value in a source comment"

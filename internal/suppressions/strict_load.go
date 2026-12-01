@@ -108,6 +108,7 @@ func (p FileProblem) String() string {
 // CheckSuppressionFile runs the strict pass over the bytes of a suppression file without loading it,
 // for a caller that wants the verdict alone (a documentation guard, say). A YAML syntax error is
 // returned as the error; everything else is a FileProblem.
+// kept: the cmd and web tests check documented suppression files with it.
 func CheckSuppressionFile(data []byte) ([]FileProblem, error) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal(data, &doc); err != nil {

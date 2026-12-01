@@ -42,7 +42,6 @@ func TestQuietWithholdsTheSuppressionNotes(t *testing.T) {
 	work, _, env := profileWorkdir(t)
 	rules := enabledRulesFor(t, bin, work, env, "customers.txt", customersText("", false))
 
-	const unmatched = "enabled suppression rule(s) for files scanned in this run matched no finding"
 	base := []string{"--format", "json", "--config", os.DevNull, "--suppression-file", rules}
 
 	// Same content: every rule matches, so "Suppressed N" prints and nothing is unmatched.

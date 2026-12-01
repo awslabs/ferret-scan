@@ -534,18 +534,13 @@ func DescribeType(detectionType string) TypeDescriptor {
 	return merged
 }
 
-// TypeFamily returns the family a detection type inherits its description from, or "" when the type
-// stands alone. Exported for the documentation generator, which groups the checks page by family.
-func TypeFamily(detectionType string) string {
-	return typeParent[detectionType]
-}
-
 // TypesWithoutDescription returns every KnownTypes entry that, after inheritance, still has no SARIF
 // short description — the remaining debt, sorted.
 //
 // Exported so the gate and the documentation can report the same number instead of two hand-counts
 // that drift, which is how #662's own headline figures ("24 documented / 40 undocumented") came to be
 // wrong in both halves: the real split at the time of filing was 15 and 49.
+// kept: the typemeta gate test reports the remaining debt through it.
 func TypesWithoutDescription() []string {
 	var out []string
 	for _, t := range KnownTypes() {

@@ -79,6 +79,7 @@ func Lower(s string) string {
 
 // Upper is Lower's counterpart: ASCII a-z folded to A-Z, every other byte
 // verbatim, byte length and byte positions preserved.
+// kept: Lower's counterpart, pinned with Lower by the length-preservation tests; no production caller.
 func Upper(s string) string {
 	i := 0
 	for ; i < len(s); i++ {

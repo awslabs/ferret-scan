@@ -156,15 +156,6 @@ func New(root string, opts ...Option) (*Matcher, error) {
 	return m, nil
 }
 
-// Enabled reports whether the matcher has any rules loaded. When false,
-// Match always returns false.
-func (m *Matcher) Enabled() bool {
-	if m == nil {
-		return false
-	}
-	return m.enabled
-}
-
 // Match reports whether the given path is ignored. The path may be absolute
 // or relative; if relative, it is resolved against the scan root used at
 // construction time.
@@ -388,26 +379,4 @@ func globalExcludesPaths() []string {
 		dedup = append(dedup, p)
 	}
 	return dedup
-}
-
-// ReadPatterns is a convenience helper that reads a .gitignore file into a
-// slice of pattern strings, stripping comments and blank lines. Exposed so
-// callers can log or inspect loaded rules.
-func ReadPatterns(path string) ([]string, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-
-	var patterns []string
-	scanner := bufio.NewScanner(f)
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		patterns = append(patterns, line)
-	}
-	return patterns, scanner.Err()
 }

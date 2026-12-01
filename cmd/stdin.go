@@ -487,7 +487,7 @@ func runStdinScan(in stdinScanInputs) int {
 	}
 
 	// Exit-code parity with file mode: default mode always 0, pre-commit
-	// uses precommit.GetExitCode based on findings/confidence. --fail-on-incomplete
+	// uses precommit.Resolve(...).WithToolError based on findings/confidence. --fail-on-incomplete
 	// escalates an otherwise-clean exit to exitCodeIncompleteCoverage (3) when the
 	// scan's coverage was cut short, but never downgrades a non-zero verdict.
 	if precommitConfig != nil {
