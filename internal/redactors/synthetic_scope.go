@@ -92,6 +92,8 @@ func NewSyntheticScope() SyntheticScope { return newSyntheticScope(nil) }
 // outside a _test.go file may call it: no flag, environment variable or configuration key reaches
 // it, and TestNoProductionCodeSeedsTheSyntheticScope enforces that. A seeded scope in a shipped
 // binary would make every "synthetic" value a function of a constant.
+//
+// kept (#1082, #1089): used by tests only, by design.
 func NewSeededSyntheticScope(seed []byte) SyntheticScope {
 	return newSyntheticScope(append([]byte{}, seed...))
 }

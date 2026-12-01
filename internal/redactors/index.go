@@ -426,13 +426,7 @@ func (ri *RedactionAuditLog) Validate() error {
 	return nil
 }
 
-// GenerateDocumentHash generates a hash for the original document content
-func GenerateDocumentHash(content []byte) string {
-	hash := sha256.Sum256(content)
-	return hex.EncodeToString(hash[:])
-}
-
-// HashFile is GenerateDocumentHash over a file, without reading it into memory.
+// HashFile is the hex SHA-256 of a file's content, without reading it into memory.
 //
 // The audit trail records a verification hash of the original, and computing it used to cost the
 // file's whole size in RSS: os.ReadFile followed by sha256.Sum256. Measured on an 80 MB video,

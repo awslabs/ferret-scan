@@ -103,6 +103,8 @@ type Occurrence struct {
 // SameLengthReplacement under strategy.
 // It also reports, per match, how many occurrences of that match were located, so the caller
 // can record a mapping only for values it actually wrote over — never one it merely tried.
+//
+// kept (#1089): no production caller since #900 (audio and video call PlanWritten); the tagmeta tests pin PlanWritten against it.
 func Plan(orig []byte, regions []Region, matches []detector.Match, strategy redactors.RedactionStrategy) (plan []Occurrence, perMatch []int) {
 	plan, perMatch, _ = PlanWritten(orig, regions, matches, strategy)
 	return plan, perMatch

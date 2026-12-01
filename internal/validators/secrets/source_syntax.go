@@ -340,12 +340,6 @@ type lexFrame struct {
 	pyStart  int
 }
 
-// lexLiterals is lexSource without the backtick-text set, for the tests that pin the literal set.
-func lexLiterals(content string, lang sourceLanguage) (literalSet, string) {
-	lit, _, reason := lexSource(content, lang)
-	return lit, reason
-}
-
 // lexSource makes one forward pass over the whole content and returns the literal bitset and its
 // backtick-text subset (see sourceGate), or a non-empty reason when the gate must fail open.
 //

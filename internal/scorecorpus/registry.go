@@ -3,8 +3,6 @@
 
 package scorecorpus
 
-import "sort"
-
 // The registry is the seam that keeps this package check-agnostic.
 //
 // Everything that scores (Score, ScoreSink, NewBaseline) reads GatedCases() and
@@ -125,15 +123,5 @@ func ContainerCases() []FileCase {
 	for _, c := range registry {
 		out = append(out, c.Containers...)
 	}
-	return out
-}
-
-// RegisteredChecks names the checks with a corpus, sorted.
-func RegisteredChecks() []string {
-	out := make([]string, 0, len(registry))
-	for _, c := range registry {
-		out = append(out, c.Check)
-	}
-	sort.Strings(out)
 	return out
 }

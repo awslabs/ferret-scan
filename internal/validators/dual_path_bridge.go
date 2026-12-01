@@ -32,9 +32,6 @@ type EnhancedValidatorBridge struct {
 
 	// Metrics
 	metrics *DualPathMetrics
-
-	// Thread safety
-	mu sync.RWMutex
 }
 
 // namedValidator pairs a document validator with its logical check name (e.g.

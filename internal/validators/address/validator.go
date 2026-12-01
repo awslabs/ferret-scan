@@ -193,7 +193,6 @@ func containsKeyword(text, keyword string) bool {
 // Validator implements the detector.Validator interface for detecting
 // physical addresses using regex patterns and contextual analysis.
 type Validator struct {
-	pattern          string
 	positiveKeywords []string
 	negativeKeywords []string
 	regex            *regexp.Regexp

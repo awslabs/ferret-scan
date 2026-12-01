@@ -109,10 +109,8 @@ func containsLabel(text, keyword string) bool {
 // Validator implements the detector.Validator interface for detecting
 // medical identifiers (NPI, DEA, MRN, Insurance Member ID, Medicare MBI).
 type Validator struct {
-	pattern          string
 	positiveKeywords []string
 	negativeKeywords []string
-	regex            *regexp.Regexp
 	observer         observability.Observer
 }
 
