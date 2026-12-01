@@ -22,11 +22,6 @@ type PlainTextPreprocessor struct {
 	enableRedaction bool
 }
 
-// NewPlainTextPreprocessor creates a new plain text preprocessor
-func NewPlainTextPreprocessor() *PlainTextPreprocessor {
-	return NewPlainTextPreprocessorWithConfig(true) // Default to enabled for backward compatibility
-}
-
 // NewPlainTextPreprocessorWithConfig creates a new plain text preprocessor with redaction configuration
 func NewPlainTextPreprocessorWithConfig(enableRedaction bool) *PlainTextPreprocessor {
 	return &PlainTextPreprocessor{
@@ -671,11 +666,6 @@ func (ptp *PlainTextPreprocessor) countParagraphs(text string) int {
 		count = 1 // At least one paragraph if there's content
 	}
 	return count
-}
-
-// createPositionMappings creates 1:1 position mappings for plain text content (legacy method)
-func (ptp *PlainTextPreprocessor) createPositionMappings(result *ProcessedContent, content string) {
-	ptp.createOptimizedPositionMappings(result, content)
 }
 
 // createOptimizedPositionMappings creates optimized position mappings for plain text content

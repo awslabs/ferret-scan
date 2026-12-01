@@ -323,35 +323,6 @@ func extractFieldNameValue(field pdf.Value) (string, string) {
 	return fieldName, fieldValue
 }
 
-// addParagraphBreaks adds paragraph breaks at logical boundaries
-func addParagraphBreaks(text string) string {
-	// Split into sentences/phrases
-	words := strings.Fields(text)
-	if len(words) == 0 {
-		return text
-	}
-
-	var result []string
-	var currentLine []string
-
-	for i, word := range words {
-		currentLine = append(currentLine, word)
-
-		// Add line break after sentences or at logical boundaries
-		if shouldBreakLine(word, i, words) {
-			result = append(result, strings.Join(currentLine, " "))
-			currentLine = []string{}
-		}
-	}
-
-	// Add remaining words
-	if len(currentLine) > 0 {
-		result = append(result, strings.Join(currentLine, " "))
-	}
-
-	return strings.Join(result, "\n")
-}
-
 // cleanTextPreservingStructure cleans text while maintaining logical structure for PII detection
 func cleanTextPreservingStructure(text string) string {
 	// Split into lines for processing
@@ -469,32 +440,4 @@ func validateExtractionQuality(text string) bool {
 // take the content-stream order the library already produces.
 func extractPageText(p pdf.Page) (string, error) {
 	return p.GetPlainText(nil)
-}
-
-// shouldBreakLine determines if a line break should be added after a word
-func shouldBreakLine(word string, index int, words []string) bool {
-	// Break after sentences
-	if strings.HasSuffix(word, ".") || strings.HasSuffix(word, "!") || strings.HasSuffix(word, "?") {
-		// Don't break after abbreviations or initials
-		if len(word) <= 3 && strings.HasSuffix(word, ".") {
-			return false
-		}
-		return true
-	}
-
-	// Break after colons (often indicate section headers)
-	if strings.HasSuffix(word, ":") {
-		return true
-	}
-
-	// Break after common form field patterns
-	if strings.HasSuffix(word, ":") && index < len(words)-1 {
-		// Check if next word might be a value
-		nextWord := words[index+1]
-		if len(nextWord) > 0 && (strings.Contains(nextWord, "-") || len(nextWord) >= 5) {
-			return true
-		}
-	}
-
-	return false
 }

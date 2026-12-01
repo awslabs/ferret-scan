@@ -149,11 +149,6 @@ func NewParallelProcessor(observer observability.Observer) *ParallelProcessor {
 // ProgressCallback is called when a file is completed
 type ProgressCallback func(completed, total int, currentFile string)
 
-// ProcessFiles processes multiple files in parallel
-func (pp *ParallelProcessor) ProcessFiles(filePaths []string, validators []detector.Validator, fileRouter *router.FileRouter, config *JobConfig, redactionManager *redactors.RedactionManager) ([]detector.Match, *ProcessingStats, error) {
-	return pp.ProcessFilesWithProgress(filePaths, validators, fileRouter, config, redactionManager, nil)
-}
-
 // ProcessFilesWithProgressCtx is ProcessFilesWithProgress under the caller's ctx (#770). Each
 // file's job context is rooted at ctx, so a caller's deadline or cancellation stops that file's
 // validators and the file is recorded in ProcessingStats.IncompleteFiles ("coverage cut short")

@@ -72,7 +72,7 @@ func TestLooksLikeText_TextFileNamedPDFIsStillText(t *testing.T) {
 // routing decision that actually leaked.
 func TestPlainTextPreprocessorDoesNotClaimARealPDF(t *testing.T) {
 	dir := t.TempDir()
-	ptp := NewPlainTextPreprocessor()
+	ptp := NewPlainTextPreprocessorWithConfig(true)
 
 	realPDF := filepath.Join(dir, "training.pdf")
 	if err := os.WriteFile(realPDF, []byte(realPDFHeader), 0o600); err != nil {

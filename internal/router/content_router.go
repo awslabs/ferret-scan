@@ -94,6 +94,8 @@ func NewContentRouter() *ContentRouter {
 }
 
 // NewContentRouterWithFileRouter creates a new content router with FileRouter reference
+// kept: no production caller (validators wire it through NewContentRouter + SetFileRouter); named in
+// docs/development/content-router-architecture.md and used by attribution_provenance_test.go.
 func NewContentRouterWithFileRouter(fileRouter *FileRouter) *ContentRouter {
 	return &ContentRouter{
 		fileRouter: fileRouter,

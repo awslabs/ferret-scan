@@ -92,69 +92,6 @@ func (e *MP3Extractor) ExtractMetadataWithContext(ctx context.Context, filePath 
 	return metadata, nil
 }
 
-// extractID3v2 extracts ID3v2 tags from the beginning of the file
-func (e *MP3Extractor) extractID3v2(file *os.File, metadata *AudioMetadata) error {
-	return e.extractID3v2WithContext(context.Background(), file, metadata)
-}
-
-// extractID3v2WithContext extracts ID3v2 tags from the beginning of the file with context
-func (e *MP3Extractor) extractID3v2WithContext(ctx context.Context, file *os.File, metadata *AudioMetadata) error {
-	// Check context before starting
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	default:
-	}
-
-	// Seek to beginning
-	if _, err := file.Seek(0, io.SeekStart); err != nil {
-		return err
-	}
-
-	// Read ID3v2 header
-	var header [10]byte
-	if _, err := file.Read(header[:]); err != nil {
-		return err
-	}
-
-	// Check for ID3v2 signature
-	if string(header[0:3]) != "ID3" {
-		return fmt.Errorf("no ID3v2 header found")
-	}
-
-	id3Header := ID3v2Header{
-		Version: [2]byte{header[3], header[4]},
-		Flags:   header[5],
-		Size:    synchsafeToUint32(header[6:10]),
-	}
-
-	// Check tag size limit
-	if id3Header.Size > MaxID3v2Size {
-		return fmt.Errorf("ID3v2 tag too large: %d bytes (max %d)", id3Header.Size, MaxID3v2Size)
-	}
-
-	// Check context before reading tag data
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	default:
-	}
-
-	// Read tag data
-	tagData := make([]byte, id3Header.Size)
-	if _, err := file.Read(tagData); err != nil {
-		return err
-	}
-
-	// Parse frames with context
-	return e.parseID3v2FramesWithContext(ctx, tagData, metadata, id3Header.Version[0])
-}
-
-// parseID3v2Frames parses ID3v2 frames from tag data
-func (e *MP3Extractor) parseID3v2Frames(data []byte, metadata *AudioMetadata, version byte) error {
-	return e.parseID3v2FramesWithContext(context.Background(), data, metadata, version)
-}
-
 // parseID3v2FramesWithContext parses ID3v2 frames from tag data with context
 func (e *MP3Extractor) parseID3v2FramesWithContext(ctx context.Context, data []byte, metadata *AudioMetadata, version byte) error {
 	offset := 0
@@ -254,57 +191,6 @@ func (e *MP3Extractor) parseFrameContent(frameID string, data []byte, metadata *
 			metadata.Properties[frameID] = content
 		}
 	}
-}
-
-// extractID3v1 extracts ID3v1 tags from the end of the file
-func (e *MP3Extractor) extractID3v1(file *os.File, metadata *AudioMetadata) error {
-	return e.extractID3v1WithContext(context.Background(), file, metadata)
-}
-
-// extractID3v1WithContext extracts ID3v1 tags from the end of the file with context
-func (e *MP3Extractor) extractID3v1WithContext(ctx context.Context, file *os.File, metadata *AudioMetadata) error {
-	// Check context before starting
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	default:
-	}
-
-	// Seek to 128 bytes from end
-	if _, err := file.Seek(-128, io.SeekEnd); err != nil {
-		return err
-	}
-
-	var tag ID3v1Tag
-	if err := binary.Read(file, binary.LittleEndian, &tag); err != nil {
-		return err
-	}
-
-	// Check for TAG signature using the Header field
-	if string(tag.Header[:]) != "TAG" {
-		return fmt.Errorf("no ID3v1 tag found")
-	}
-
-	// Extract fields (only if not already set by ID3v2)
-	if metadata.Title == "" {
-		metadata.Title = strings.TrimRight(string(tag.Title[:]), "\x00")
-	}
-	if metadata.Artist == "" {
-		metadata.Artist = strings.TrimRight(string(tag.Artist[:]), "\x00")
-	}
-	if metadata.Album == "" {
-		metadata.Album = strings.TrimRight(string(tag.Album[:]), "\x00")
-	}
-	if metadata.Year == 0 {
-		if year := parseYear(strings.TrimRight(string(tag.Year[:]), "\x00")); year > 0 {
-			metadata.Year = year
-		}
-	}
-	if metadata.Comment == "" {
-		metadata.Comment = strings.TrimRight(string(tag.Comment[:]), "\x00")
-	}
-
-	return nil
 }
 
 // CanProcess checks if the file can be processed as MP3

@@ -33,19 +33,6 @@ func DefaultRetryConfig() RetryConfig {
 	}
 }
 
-// AWSRetryConfig returns retry configuration optimized for AWS services.
-func AWSRetryConfig() RetryConfig {
-	return RetryConfig{
-		MaxRetries:      5,
-		InitialInterval: 500 * time.Millisecond,
-		MaxInterval:     16 * time.Second,
-		Multiplier:      2.0,
-		MaxElapsedTime:  5 * time.Minute,
-		Jitter:          true,
-		OnRetry:         func(attempt int, err error) {},
-	}
-}
-
 // RetryableOperation represents an operation that can be retried.
 type RetryableOperation func(ctx context.Context) error
 
@@ -104,6 +91,7 @@ func RetryWithBackoff(ctx context.Context, config RetryConfig, operation Retryab
 }
 
 // IsRetryable reports whether an error should be retried.
+// kept: no production caller in this package; execguard's tests (another package) assert on it.
 func IsRetryable(err error) bool {
 	if err == nil {
 		return false

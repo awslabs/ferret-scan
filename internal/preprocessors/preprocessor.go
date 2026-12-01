@@ -341,6 +341,8 @@ func (pc *ProcessedContent) positionOverlaps(pos TextPosition, startLine, startC
 }
 
 // CalculateAbsoluteOffset calculates the absolute character offset for a text position
+// kept: no production caller; line_mapping_offsets_test.go uses it as the oracle the precomputed
+// line offsets must match.
 func CalculateAbsoluteOffset(text string, line, charPos int) int {
 	if line < 1 {
 		return 0
@@ -392,14 +394,6 @@ func splitLines(text string) []string {
 	}
 
 	return lines
-}
-
-// ShouldPreprocess checks if a file should be preprocessed based on its extension
-// Now returns true for all files since we have a plain text preprocessor that handles all file types
-func ShouldPreprocess(filePath string) bool {
-	// All files should be preprocessed now - the plain text preprocessor handles text files,
-	// document preprocessor handles documents, and metadata preprocessor handles images/media
-	return true
 }
 
 // scannedPageSpan is how many pages the EXTRACTED text spans: PagesScanned when an extractor bounded

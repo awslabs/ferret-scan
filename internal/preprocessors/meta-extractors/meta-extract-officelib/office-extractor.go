@@ -12,7 +12,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"time"
 
@@ -710,11 +709,6 @@ func extractCustomPropertiesFromFile(customPropsFile *zip.File) (map[string]stri
 
 	return result, nil
 }
-
-// Compiled regex for better performance and security
-var (
-	xmlContentRegex = regexp.MustCompile(`>([^<]+)<`)
-)
 
 // extractCustomPropertyValue extracts the actual value from custom property XML
 func extractCustomPropertyValue(innerXML string) string {

@@ -296,16 +296,6 @@ func classifyPart(name string) (partClassification, string) {
 	return partUnclassified, ""
 }
 
-// AuxiliaryPartDecision reports the classification of a part name for the coverage guard in cmd/,
-// which is in a different package. Returns the state and the recorded reason.
-//
-// Exported solely for that guard: the guard must ask the SAME function the extractor uses, or it
-// would be testing a copy of the rules rather than the rules.
-func AuxiliaryPartDecision(name string) (included, excluded bool, why string) {
-	c, why := classifyPart(name)
-	return c == partIncluded, c == partExcluded, why
-}
-
 // extractAuxiliaryPartText returns the AUTHORED text of one part: its label-bearing attribute values
 // and its DrawingML text runs. It deliberately does not return arbitrary character data.
 //

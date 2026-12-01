@@ -26,15 +26,14 @@ import (
 
 // WorkerPool manages parallel file processing with enhanced error handling
 type WorkerPool struct {
-	workers        int
-	jobs           chan *Job
-	results        chan *Result
-	wg             sync.WaitGroup
-	ctx            context.Context
-	cancel         context.CancelFunc
-	observer       observability.Observer
-	retryManager   *resilience.RetryManager
-	circuitBreaker *resilience.CircuitBreakerManager
+	workers      int
+	jobs         chan *Job
+	results      chan *Result
+	wg           sync.WaitGroup
+	ctx          context.Context
+	cancel       context.CancelFunc
+	observer     observability.Observer
+	retryManager *resilience.RetryManager
 
 	// bytesLimiter bounds total in-flight validator content across workers when
 	// a JobConfig sets MaxLiveBytes (v2 gap 2.3). It is built once from the first
@@ -187,21 +186,18 @@ func NewWorkerPool(workers int, observer observability.Observer) *WorkerPool {
 
 	// Initialize resilience components
 	retryManager := resilience.NewRetryManager()
-	circuitBreakerManager := resilience.NewCircuitBreakerManager()
 
 	// Configure retry policies for different operations
 	retryManager.SetConfig("file_processing", resilience.DefaultRetryConfig())
-	retryManager.SetConfig("aws_service", resilience.AWSRetryConfig())
 
 	return &WorkerPool{
-		workers:        workers,
-		jobs:           make(chan *Job, workers*2),
-		results:        make(chan *Result, workers*2),
-		ctx:            ctx,
-		cancel:         cancel,
-		observer:       observer,
-		retryManager:   retryManager,
-		circuitBreaker: circuitBreakerManager,
+		workers:      workers,
+		jobs:         make(chan *Job, workers*2),
+		results:      make(chan *Result, workers*2),
+		ctx:          ctx,
+		cancel:       cancel,
+		observer:     observer,
+		retryManager: retryManager,
 	}
 }
 
@@ -420,16 +416,6 @@ func (wp *WorkerPool) processJob(job *Job, workerID int) *Result {
 	err := processWithResilience(jobCtx)
 	if err != nil {
 		lastError = err
-
-		// Handle circuit breaker errors gracefully
-		if resilience.IsCircuitBreakerError(err) {
-			if job.Config.Debug {
-				lastError = err
-			} else {
-				// Don't expose circuit breaker details to end users
-				lastError = resilience.NewTransientError("service temporarily unavailable", err)
-			}
-		}
 	}
 
 	// Perform redaction if enabled and we have matches
