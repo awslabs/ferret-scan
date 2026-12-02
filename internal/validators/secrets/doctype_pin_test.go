@@ -10,11 +10,10 @@ import (
 
 // #1100: appending unrelated helper functions to a long Go test file moved its document-type guess
 // to Configuration (+15 on every candidate in it) and lifted 34 fixtures from MEDIUM to HIGH. A
-// source path is typed from its extension, so the confidences of a .go file do not depend on how
-// many key/value-looking lines the rest of the file holds.
+// long source file needs a Configuration share of 0.60, not 0.30, so the confidences of a .go file
+// do not move with a few key/value-looking lines more or fewer.
 
-// doctypeLayout is a document in which the Configuration share is share/100 of its non-comment
-// lines, with one credential candidate. The filler lines are `k = v` or plain words.
+// doctypeLayout is a document of 100 lines in which configLines match the Configuration pattern, with one credential candidate. The filler lines are `k = v` or plain words.
 func doctypeLayout(configLines int) string {
 	var b strings.Builder
 	b.WriteString("client_secret = \"Zq8vN3xT5rLw2YpB7mKd\"\n")
