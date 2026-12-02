@@ -84,24 +84,62 @@ func TestScanTextAndScanFileReturnTheCtxErrorAtEntry(t *testing.T) {
 // TestScanTextAndScanFileReturnThePartialResultWhenTheCtxFiresMidScan: the deadline reaches the
 // validators, the partial result comes back marked Incomplete with the input in NotExamined, AND
 // the error wraps ctx.Err(), so a caller that checks only err stops.
+//
+// The deadline has to land INSIDE the validators' pass: before them the contract is (nil,
+// ctx.Err()) by design (ScanFile checks ctx after resolving the config, and the worker pool checks
+// it once more before opening the file), after them the result is complete. A fixed 20 ms deadline
+// sat below the setup cost on a loaded macos-latest runner (main a17dec17, 2026-12-01: ScanFile
+// returned nil with DeadlineExceeded, the entry contract, not the mid-scan one), so the test first
+// times one unbounded ScanFile over the same input (the costlier of the two calls: it carries the
+// file setup as well) and sets the deadline to a quarter of it, which is past setup (setup is a
+// small fraction of a 1 MB PHONE pass) and well short of the end. One calibration serves both
+// subtests, since the pass itself is the same; under -race it is a 9 s run, so it is not repeated.
+// If the deadline still fires before the validators, which only a stall between the two runs can
+// cause, the subtest doubles it and tries again, a bounded number of times, and reports every
+// attempt; the assertion itself is never weakened: a result that is nil or complete still fails.
 func TestScanTextAndScanFileReturnThePartialResultWhenTheCtxFiresMidScan(t *testing.T) {
 	body := filler1MB()
 	path := writeFile(t, t.TempDir(), "filler.txt", body)
+	fileOpts := FileOptions{Checks: []string{"EMAIL", "PHONE"}, DisableConfigDiscovery: true}
+
+	started := time.Now()
+	if _, err := ScanFile(context.Background(), path, fileOpts); err != nil {
+		t.Fatalf("calibration run: %v", err)
+	}
+	full := time.Since(started)
+	calibrated := full / 4
+	if calibrated < 20*time.Millisecond {
+		calibrated = 20 * time.Millisecond
+	}
+
 	for name, scan := range map[string]func(context.Context) (*Result, error){
 		"ScanText": func(ctx context.Context) (*Result, error) {
 			return ScanText(ctx, body, TextOptions{Checks: []string{"EMAIL", "PHONE"}, DisableConfigDiscovery: true})
 		},
 		"ScanFile": func(ctx context.Context) (*Result, error) {
-			return ScanFile(ctx, path, FileOptions{Checks: []string{"EMAIL", "PHONE"}, DisableConfigDiscovery: true})
+			return ScanFile(ctx, path, fileOpts)
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
-			defer cancel()
-			res, err := scan(ctx)
-			if !errors.Is(err, context.DeadlineExceeded) {
-				t.Fatalf("err = %v, want one wrapping context.DeadlineExceeded", err)
+			deadline := calibrated
+			var res *Result
+			var err error
+			for attempt := 1; ; attempt++ {
+				ctx, cancel := context.WithTimeout(context.Background(), deadline)
+				res, err = scan(ctx)
+				cancel()
+				if !errors.Is(err, context.DeadlineExceeded) {
+					t.Fatalf("err = %v, want one wrapping context.DeadlineExceeded (full run %v, deadline %v)", err, full, deadline)
+				}
+				if res != nil || attempt == 4 {
+					break
+				}
+				// The entry contract fired: the deadline passed before the validators started. That is
+				// not the behaviour under test, so widen and retry rather than fail on a stalled runner.
+				t.Logf("attempt %d: deadline %v fired before the validators (full run %v); doubling", attempt, deadline, full)
+				deadline *= 2
 			}
+			t.Logf("full run %v, deadline %v", full, deadline)
 			if res == nil || !res.Incomplete {
 				t.Fatalf("res = %+v, want the partial result with Incomplete set", res)
 			}
