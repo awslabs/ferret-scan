@@ -4,6 +4,7 @@
 package context
 
 import (
+	"path/filepath"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -213,6 +214,12 @@ func (sd *StructureDetector) DetectStructure(content, filePath string) (string, 
 	if strings.HasSuffix(strings.ToLower(filePath), ".xml") {
 		return "XML", 0.9
 	}
+	// A programming-language file is source, whatever its lines look like (#1100). The content
+	// heuristic typed 712 of 9,344 Go files Configuration, 154 CSV, 6 FixedWidth and 2 TSV, and a
+	// share that sits near the 0.3 threshold flips on an unrelated edit at the end of a long file.
+	if isSourcePath(filePath) {
+		return "Source", 0.9
+	}
 
 	lines := structureSample(content)
 
@@ -285,6 +292,26 @@ func (sd *StructureDetector) DetectStructure(content, filePath string) (string, 
 	}
 
 	return bestType, bestScore
+}
+
+// sourceExtensions are the general-purpose programming languages whose files DetectStructure types
+// "Source" from the path alone (#1100). Source adds no secrets boost, as an Unknown document gets
+// none: Code would add +8 to the 90% of Go files the heuristic leaves Unknown. Left out on purpose,
+// because their lines are configuration: shell, batch and PowerShell scripts, SQL (its own type),
+// build files (.gradle, .mk, .cmake), Terraform and other .tf/.hcl, and every config format.
+// shortcut: a settings module such as settings.py loses the Configuration boost; list it by name
+// here if a corpus run shows a real credential falling below its threshold.
+var sourceExtensions = map[string]bool{
+	".go": true, ".py": true, ".pyi": true, ".js": true, ".mjs": true, ".cjs": true, ".jsx": true,
+	".ts": true, ".tsx": true, ".java": true, ".kt": true, ".kts": true, ".scala": true,
+	".c": true, ".h": true, ".cc": true, ".cpp": true, ".cxx": true, ".hpp": true, ".hh": true,
+	".cs": true, ".rs": true, ".rb": true, ".php": true, ".swift": true, ".lua": true,
+	".pl": true, ".pm": true, ".dart": true, ".r": true,
+}
+
+// isSourcePath reports whether filePath has a source extension (case-insensitive).
+func isSourcePath(filePath string) bool {
+	return sourceExtensions[strings.ToLower(filepath.Ext(filePath))]
 }
 
 // endsSentence reports whether a line's last non-blank byte ends a sentence: `.`, `!` or `?`. Such a
