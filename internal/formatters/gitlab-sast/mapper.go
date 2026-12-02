@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"strings"
+	"unicode"
 
 	"github.com/awslabs/ferret-scan/v2/internal/core"
 	"github.com/awslabs/ferret-scan/v2/internal/detector"
@@ -167,7 +168,30 @@ func (m *VulnerabilityMapper) generateVulnerabilityName(checkType string) string
 	}
 
 	// Fallback: convert underscores to spaces and title case
-	return strings.Title(strings.ReplaceAll(strings.ToLower(checkType), "_", " ")) + " Detected"
+	return titleWords(strings.ReplaceAll(strings.ToLower(checkType), "_", " ")) + " Detected"
+}
+
+// titleWords upper-cases the first letter of every word, with the word boundaries of the
+// deprecated strings.Title so the output stays byte-identical: an ASCII letter or digit (or
+// '_') continues a word, any other ASCII byte ends it, and a non-ASCII letter or digit continues
+// it while a non-ASCII space ends it.
+func titleWords(s string) string {
+	prev := ' '
+	return strings.Map(func(r rune) rune {
+		start := false
+		switch {
+		case prev <= 0x7F:
+			start = !(prev >= '0' && prev <= '9' || prev >= 'a' && prev <= 'z' || prev >= 'A' && prev <= 'Z' || prev == '_')
+		case unicode.IsLetter(prev) || unicode.IsDigit(prev):
+		default:
+			start = unicode.IsSpace(prev)
+		}
+		prev = r
+		if start {
+			return unicode.ToTitle(r)
+		}
+		return r
+	}, s)
 }
 
 // generateSanitizedMessage creates a safe message without exposing sensitive data

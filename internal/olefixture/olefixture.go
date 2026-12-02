@@ -114,9 +114,9 @@ func Build(streams []Stream) ([]byte, error) {
 	}
 	places := make([]placement, len(streams))
 
-	if max := SectorSize / dirEntrySize; len(streams) > max-1 {
+	if maxEntries := SectorSize / dirEntrySize; len(streams) > maxEntries-1 {
 		return nil, fmt.Errorf("olefixture: %d streams requested but one directory "+
-			"sector holds %d entries including the root", len(streams), max)
+			"sector holds %d entries including the root", len(streams), maxEntries)
 	}
 
 	// Small streams are concatenated into the mini stream on 64-byte boundaries.

@@ -150,6 +150,7 @@ func looksLikeRegex(s string) bool {
 // comment.
 func TestEarliestPatternErrorIsActionable(t *testing.T) {
 	const pcreOnly = `(?i)(?<!\w)@[a-zA-Z0-9_]{1,15}(?!@|\.[a-zA-Z])`
+	//lint:ignore SA1000 the pattern is PCRE-only on purpose: the test asserts RE2 rejects it
 	_, err := regexp.Compile(pcreOnly)
 	if err == nil {
 		t.Fatalf("premise broken: %s now compiles under RE2, so the lookaround "+

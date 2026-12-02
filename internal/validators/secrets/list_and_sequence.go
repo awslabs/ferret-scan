@@ -804,7 +804,7 @@ func isAssignmentKeyByte(b byte) bool {
 // Quoted and unquoted are filtered exactly as in findCollectionSecrets, and for the same reasons.
 func (v *Validator) findSequenceItemSecret(line string) []collectionSecretCandidate {
 	m := sequenceItem.FindStringSubmatchIndex(line)
-	if m == nil || len(m) < 6 || m[4] < 0 {
+	if len(m) < 6 || m[4] < 0 {
 		return nil
 	}
 	value := strings.TrimSpace(line[m[4]:m[5]])

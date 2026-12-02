@@ -417,6 +417,7 @@ func TestTheProductTokenRuleIsBoundedByOffsetZero(t *testing.T) {
 						t.Fatalf("isProductVersionAt(%q, %d) panicked: %v", line, off, r)
 					}
 				}()
+				//lint:ignore SA4017 the call is made only to prove it does not panic; its result is irrelevant here
 				isProductVersionAt(line, off)
 			}()
 		}

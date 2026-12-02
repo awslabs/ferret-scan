@@ -442,9 +442,9 @@ func displayToken(s string) string {
 
 // quoteClipped quotes a value read from the file, shortened so a junk value cannot flood the line.
 func quoteClipped(s string) string {
-	const max = 24
-	if r := []rune(s); len(r) > max {
-		return strconv.Quote(string(r[:max])) + "…"
+	const maxRunes = 24
+	if r := []rune(s); len(r) > maxRunes {
+		return strconv.Quote(string(r[:maxRunes])) + "…"
 	}
 	return strconv.Quote(s)
 }

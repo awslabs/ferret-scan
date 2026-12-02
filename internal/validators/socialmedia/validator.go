@@ -69,21 +69,6 @@ var (
 	}
 )
 
-// Helper functions for min/max operations
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
-}
-
-func max(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
-}
-
 // contextWindowBounds returns a [lo, hi) byte window of width up to maxWidth
 // centered on a match (at matchOffset, matchLen long) within a string of
 // lineLen bytes. Used only when a line exceeds the context cap, so that

@@ -663,7 +663,7 @@ func TestAdversarial_UnicodeBoundaries(t *testing.T) {
 		},
 		{
 			name:    "NPI with zero-width space before",
-			content: "Provider NPI: ​" + validNPI,
+			content: "Provider NPI: \u200b" + validNPI,
 		},
 	}
 

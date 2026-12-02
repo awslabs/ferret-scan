@@ -1300,6 +1300,8 @@ func parseName(value string) nameShape {
 		first := strings.Fields(strings.ReplaceAll(rest[i+1:], ",", " "))
 		if len(last) > 0 && len(first) > 0 {
 			sh.comma = true
+			// first is a fresh slice from strings.Fields, used only here, so appending to it
+			// and storing the result in sh.tokens is intentional (gocritic appendAssign).
 			sh.tokens = append(first, last...)
 		}
 	}

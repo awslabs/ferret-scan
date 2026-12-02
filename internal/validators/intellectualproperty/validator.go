@@ -816,7 +816,7 @@ func (v *Validator) processLineMatches(lineMatches map[int][]detector.Match) []d
 							fmt.Sprintf("Line %d: Reconstruction failed (%s), keeping %d separate matches",
 								lineNum+1, errorMsg, len(matches)))
 						v.observer.Debug().LogDetail("intellectualproperty",
-							fmt.Sprintf("  Graceful degradation applied: Falling back to original matches"))
+							"  Graceful degradation applied: Falling back to original matches")
 					}
 				}
 			} else {
@@ -2829,7 +2829,7 @@ func (v *Validator) logProximityCalculationDetails(matches []detector.Match, pro
 	}
 
 	v.observer.Debug().LogDetail("intellectualproperty",
-		fmt.Sprintf("  Proximity Analysis:"))
+		"  Proximity Analysis:")
 
 	if len(matches) <= 1 {
 		v.observer.Debug().LogDetail("intellectualproperty",
@@ -2926,11 +2926,11 @@ func (v *Validator) logSemanticGroupingDetails(matches []detector.Match, semanti
 	}
 
 	v.observer.Debug().LogDetail("intellectualproperty",
-		fmt.Sprintf("  Semantic Analysis:"))
+		"  Semantic Analysis:")
 
 	if len(semanticGroups) == 0 {
 		v.observer.Debug().LogDetail("intellectualproperty",
-			fmt.Sprintf("    No semantic patterns detected"))
+			"    No semantic patterns detected")
 		return
 	}
 
@@ -2996,7 +2996,7 @@ func (v *Validator) logDecisionTreeReasoning(analysis LegalNoticeAnalysis) {
 	}
 
 	v.observer.Debug().LogDetail("intellectualproperty",
-		fmt.Sprintf("  Decision Tree Analysis:"))
+		"  Decision Tree Analysis:")
 
 	// Log configuration status
 	v.observer.Debug().LogDetail("intellectualproperty",
@@ -3004,7 +3004,7 @@ func (v *Validator) logDecisionTreeReasoning(analysis LegalNoticeAnalysis) {
 
 	if !v.legalNoticeConfig.Enabled {
 		v.observer.Debug().LogDetail("intellectualproperty",
-			fmt.Sprintf("    → Reconstruction disabled by configuration"))
+			"    → Reconstruction disabled by configuration")
 		return
 	}
 
@@ -3061,7 +3061,7 @@ func (v *Validator) logConfidenceBoostCalculation(matches []detector.Match, anal
 	}
 
 	v.observer.Debug().LogDetail("intellectualproperty",
-		fmt.Sprintf("  Confidence Boost Calculation:"))
+		"  Confidence Boost Calculation:")
 
 	v.observer.Debug().LogDetail("intellectualproperty",
 		fmt.Sprintf("    Base confidence (highest individual): %.1f%%", baseConfidence))
@@ -3171,7 +3171,7 @@ func (v *Validator) logReconstructionDetails(originalMatches []detector.Match, r
 	}
 
 	v.observer.Debug().LogDetail("intellectualproperty",
-		fmt.Sprintf("Legal notice reconstruction completed:"))
+		"Legal notice reconstruction completed:")
 
 	v.observer.Debug().LogDetail("intellectualproperty",
 		fmt.Sprintf("  Original matches: %d", len(originalMatches)))
@@ -3217,7 +3217,7 @@ func (v *Validator) logReconstructionDetails(originalMatches []detector.Match, r
 
 	// Log original match details with enhanced information
 	v.observer.Debug().LogDetail("intellectualproperty",
-		fmt.Sprintf("  Original match breakdown:"))
+		"  Original match breakdown:")
 	for i, match := range originalMatches {
 		ipType := "unknown"
 		if match.Metadata != nil {

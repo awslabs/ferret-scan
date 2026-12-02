@@ -1561,6 +1561,7 @@ func (ws *WebServer) handleSuppressionsCreate(w http.ResponseWriter, r *http.Req
 			return nil, badRequest(req.ExpiresAt.Err)
 		}
 		if err := mgr.CreateSuppressionFromFindingWithExpiration(req.Hash, req.Reason, req.FindingData, req.ExpiresAt.Value); err != nil {
+			//lint:ignore ST1005 the message is sent verbatim to the client in the HTTP error body (sendError); lowercasing it would change the response
 			return nil, fmt.Errorf("Failed to create suppression rule: %v", err)
 		}
 		return successMessage("Suppression rule created successfully"), nil
@@ -1589,6 +1590,7 @@ func (ws *WebServer) handleSuppressionsEdit(w http.ResponseWriter, r *http.Reque
 			expiry = req.ExpiresAt.Value
 		}
 		if err := mgr.EditSuppression(req.ID, req.Reason, req.CreatedBy, req.Enabled, expiry); err != nil {
+			//lint:ignore ST1005 the message is sent verbatim to the client in the HTTP error body (sendError); lowercasing it would change the response
 			return nil, fmt.Errorf("Failed to edit suppression rule: %v", err)
 		}
 		return successMessage("Suppression rule updated successfully"), nil
@@ -1602,6 +1604,7 @@ func (ws *WebServer) handleSuppressionsRemove(w http.ResponseWriter, r *http.Req
 			return nil, err
 		}
 		if err := mgr.RemoveSuppression(req.ID); err != nil {
+			//lint:ignore ST1005 the message is sent verbatim to the client in the HTTP error body (sendError); lowercasing it would change the response
 			return nil, fmt.Errorf("Failed to remove suppression rule: %v", err)
 		}
 		return successMessage("Suppression rule removed successfully"), nil
@@ -1619,6 +1622,7 @@ func (ws *WebServer) handleSuppressionsEnable(w http.ResponseWriter, r *http.Req
 		for _, rule := range mgr.ListSuppressions() {
 			if rule.ID == req.ID {
 				if err := mgr.EditSuppression(req.ID, rule.Reason, rule.CreatedBy, true, rule.ExpiresAt); err != nil {
+					//lint:ignore ST1005 the message is sent verbatim to the client in the HTTP error body (sendError); lowercasing it would change the response
 					return nil, fmt.Errorf("Failed to enable suppression rule: %v", err)
 				}
 				break
@@ -1635,6 +1639,7 @@ func (ws *WebServer) handleSuppressionsDisable(w http.ResponseWriter, r *http.Re
 			return nil, err
 		}
 		if err := mgr.DisableSuppressionByID(req.ID); err != nil {
+			//lint:ignore ST1005 the message is sent verbatim to the client in the HTTP error body (sendError); lowercasing it would change the response
 			return nil, fmt.Errorf("Failed to disable suppression rule: %v", err)
 		}
 		return successMessage("Suppression rule disabled successfully"), nil
@@ -1652,6 +1657,7 @@ func (ws *WebServer) handleSuppressionsBulkEnable(w http.ResponseWriter, r *http
 			for _, rule := range rules {
 				if rule.ID == id {
 					if err := mgr.EditSuppression(id, rule.Reason, rule.CreatedBy, true, rule.ExpiresAt); err != nil {
+						//lint:ignore ST1005 the message is sent verbatim to the client in the HTTP error body (sendError); lowercasing it would change the response
 						return nil, fmt.Errorf("Failed to enable suppression rule %s: %v", id, err)
 					}
 					break
@@ -1670,6 +1676,7 @@ func (ws *WebServer) handleSuppressionsBulkDisable(w http.ResponseWriter, r *htt
 		}
 		for _, id := range req.IDs {
 			if err := mgr.DisableSuppressionByID(id); err != nil {
+				//lint:ignore ST1005 the message is sent verbatim to the client in the HTTP error body (sendError); lowercasing it would change the response
 				return nil, fmt.Errorf("Failed to disable suppression rule %s: %v", id, err)
 			}
 		}
@@ -1685,6 +1692,7 @@ func (ws *WebServer) handleSuppressionsBulkDelete(w http.ResponseWriter, r *http
 		}
 		for _, id := range req.IDs {
 			if err := mgr.RemoveSuppression(id); err != nil {
+				//lint:ignore ST1005 the message is sent verbatim to the client in the HTTP error body (sendError); lowercasing it would change the response
 				return nil, fmt.Errorf("Failed to delete suppression rule %s: %v", id, err)
 			}
 		}
@@ -1735,6 +1743,7 @@ func (ws *WebServer) handleSuppressionsBulkUpdateExpiration(w http.ResponseWrite
 				return nil, fmt.Errorf("suppression rule not found: %s", id)
 			}
 			if err := mgr.EditSuppression(id, rule.Reason, rule.CreatedBy, rule.Enabled, newExpiry); err != nil {
+				//lint:ignore ST1005 the message is sent verbatim to the client in the HTTP error body (sendError); lowercasing it would change the response
 				return nil, fmt.Errorf("Failed to update expiration for rule %s: %v", id, err)
 			}
 		}
@@ -1765,6 +1774,7 @@ func (ws *WebServer) handleSuppressionsBulkCreate(w http.ResponseWriter, r *http
 			}
 			restored, refused, err := mgr.RestoreSuppressions(items)
 			if err != nil {
+				//lint:ignore ST1005 the message is sent verbatim to the client in the HTTP error body (sendError); lowercasing it would change the response
 				return nil, fmt.Errorf("Failed to restore suppression rules: %v", err)
 			}
 			created += restored
@@ -1817,6 +1827,7 @@ func (ws *WebServer) handleSuppressionsCheckHash(w http.ResponseWriter, r *http.
 	ws.suppressionEndpoint("POST", true, func(req suppressionRequest, mgr *suppressions.SuppressionManager) (any, error) {
 		hash, err := mgr.GenerateFindingHashFromData(req.FindingData)
 		if err != nil {
+			//lint:ignore ST1005 the message is sent verbatim to the client in the HTTP error body (sendError); lowercasing it would change the response
 			return nil, fmt.Errorf("Failed to generate hash: %v", err)
 		}
 		return map[string]any{"success": true, "hash": hash}, nil

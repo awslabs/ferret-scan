@@ -171,8 +171,8 @@ func (s literalSet) clampRange(from, to int) (int, int) {
 	if from < 0 {
 		from = 0
 	}
-	if max := len(s) << 6; to > max {
-		to = max
+	if limit := len(s) << 6; to > limit {
+		to = limit
 	}
 	return from, to
 }

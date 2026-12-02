@@ -27,6 +27,7 @@ import (
 func TestARecoveredPanicIsCoverageCutShort(t *testing.T) {
 	_, err := SafeRun(context.Background(), "exploding", func() ([]detector.Match, error) {
 		var m map[string]string
+		//lint:ignore SA5000 the nil map write is the point: it must panic so SafeRun recovers it
 		m["boom"] = "nil map write" // panics
 		return nil, nil
 	})

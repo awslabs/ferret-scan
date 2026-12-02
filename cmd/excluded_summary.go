@@ -33,7 +33,7 @@ func writeExcludedSummary(w io.Writer, excluded []SkippedFile, list bool) {
 			byPattern++
 		}
 	}
-	by := ""
+	var by string
 	switch {
 	case byIgnore > 0 && byPattern > 0:
 		by = fmt.Sprintf(" (.gitignore: %d, --exclude: %d)", byIgnore, byPattern)

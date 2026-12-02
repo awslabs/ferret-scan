@@ -1655,7 +1655,7 @@ func (v *Validator) CalculateConfidence(match string) (float64, map[string]bool)
 	// Extract country from the match (added in Validate method)
 	parts := strings.Split(match, ":")
 	cleanMatch := parts[0]
-	country := ""
+	var country string
 	if len(parts) > 1 {
 		country = parts[1]
 	} else {

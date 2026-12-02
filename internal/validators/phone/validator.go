@@ -1701,10 +1701,7 @@ func (v *Validator) isSequentialNumber(cleanNumber string) bool {
 	}
 
 	// Remove country code if present
-	digits := cleanNumber
-	if strings.HasPrefix(digits, "+") {
-		digits = digits[1:]
-	}
+	digits := strings.TrimPrefix(cleanNumber, "+")
 
 	// Check for ascending sequence (123456...)
 	sequential := 0
@@ -1741,10 +1738,7 @@ func (v *Validator) isRepeatingNumber(cleanNumber string) bool {
 	}
 
 	// Remove country code if present
-	digits := cleanNumber
-	if strings.HasPrefix(digits, "+") {
-		digits = digits[1:]
-	}
+	digits := strings.TrimPrefix(cleanNumber, "+")
 
 	// Check for 5+ consecutive identical digits
 	for i := 0; i < len(digits)-4; i++ {
@@ -1941,11 +1935,7 @@ func (v *Validator) looksLikeInvalidNumber(match string) bool {
 
 	// All zeros or mostly zeros
 	zeroCount := strings.Count(clean, "0")
-	if float64(zeroCount)/float64(len(clean)) > 0.8 {
-		return true
-	}
-
-	return false
+	return float64(zeroCount)/float64(len(clean)) > 0.8
 }
 
 // isTabularDataLine is the line-level tabular check of the EMISSION predicate (lineScoring.emits),
@@ -2106,14 +2096,14 @@ func (v *Validator) isEmbeddedInIdentifierAt(match, line string, matchIndex int)
 
 	// Additional check: look for common AWS/cloud resource patterns
 	// Check if the match is part of a resource identifier pattern
-	beforeContext := ""
+	var beforeContext string
 	if matchIndex >= 10 {
 		beforeContext = line[matchIndex-10 : matchIndex]
 	} else {
 		beforeContext = line[0:matchIndex]
 	}
 
-	afterContext := ""
+	var afterContext string
 	if matchEnd+10 <= len(line) {
 		afterContext = line[matchEnd : matchEnd+10]
 	} else {
