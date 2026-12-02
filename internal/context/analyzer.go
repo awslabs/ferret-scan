@@ -214,13 +214,6 @@ func (sd *StructureDetector) DetectStructure(content, filePath string) (string, 
 	if strings.HasSuffix(strings.ToLower(filePath), ".xml") {
 		return "XML", 0.9
 	}
-	// A programming-language file is source, whatever its lines look like (#1100). The content
-	// heuristic typed 712 of 9,344 Go files Configuration, 154 CSV, 6 FixedWidth and 2 TSV, and a
-	// share that sits near the 0.3 threshold flips on an unrelated edit at the end of a long file.
-	if isSourcePath(filePath) {
-		return "Source", 0.9
-	}
-
 	lines := structureSample(content)
 
 	// Count each pattern's matching lines, one pass over the sample. The Configuration share is
@@ -287,20 +280,42 @@ func (sd *StructureDetector) DetectStructure(content, filePath string) (string, 
 	}
 
 	// Require minimum confidence threshold
-	if bestScore < 0.3 {
+	if bestScore < structureThreshold {
+		return "Unknown", bestScore
+	}
+	if bestType == "Configuration" && bestScore < sourceConfigurationShare && configLines >= sourceConfigurationLines && isSourcePath(filePath) {
 		return "Unknown", bestScore
 	}
 
 	return bestType, bestScore
 }
 
-// sourceExtensions are the general-purpose programming languages whose files DetectStructure types
-// "Source" from the path alone (#1100). Source adds no secrets boost, as an Unknown document gets
-// none: Code would add +8 to the 90% of Go files the heuristic leaves Unknown. Left out on purpose,
-// because their lines are configuration: shell, batch and PowerShell scripts, SQL (its own type),
-// build files (.gradle, .mk, .cmake), Terraform and other .tf/.hcl, and every config format.
-// shortcut: a settings module such as settings.py loses the Configuration boost; list it by name
-// here if a corpus run shows a real credential falling below its threshold.
+// structureThreshold is the lowest share DetectStructure types a document from.
+const structureThreshold = 0.3
+
+// sourceConfigurationShare is the Configuration share a programming-language file of at least
+// sourceConfigurationLines configuration lines needs to be typed Configuration (#1100). Elsewhere the
+// bar is structureThreshold. Appending three helper functions to a 1,797-line Go test file moved its
+// share from 0.2841 to 0.3006 and lifted 33 secrets findings from MEDIUM to HIGH (+15), a few lines
+// deciding the boost of every finding in the file. Below the bar such a file is Unknown, as the file
+// it was a few lines away from. Over the 9,527 Go, Python, Java and other source files of this
+// repository, GOROOT/src and the public corpus, 715 were typed Configuration and 457 of them sat
+// between 0.30 and 0.60. The bar is 0.60 because 53 layouts of validator_test.go (blocks of 5 to
+// 48 unrelated lines inserted or removed at four positions) moved its share between 0.2332 and
+// 0.3341, 0.27 under the bar, and every source_gate_test.go fixture that is Configuration holds at
+// most 4 configuration lines in that band or a share of at least 0.68.
+//
+// A short file is left alone: with a handful of configuration lines the share is what the author
+// wrote (a snippet of three assignments and a call is 0.33 on purpose), not drift.
+const (
+	sourceConfigurationShare = 0.6
+	sourceConfigurationLines = 20
+)
+
+// sourceExtensions are the general-purpose programming languages whose files need
+// sourceConfigurationShare to be typed Configuration. Left out on purpose, because their lines are
+// configuration: shell, batch and PowerShell scripts, SQL (its own type), build files, Terraform
+// and every config format.
 var sourceExtensions = map[string]bool{
 	".go": true, ".py": true, ".pyi": true, ".js": true, ".mjs": true, ".cjs": true, ".jsx": true,
 	".ts": true, ".tsx": true, ".java": true, ".kt": true, ".kts": true, ".scala": true,
