@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
+	audiolib "github.com/awslabs/ferret-scan/v2/internal/preprocessors/meta-extractors/meta-extract-audiolib"
 	"os"
 	"path/filepath"
 	"strings"
@@ -110,14 +111,22 @@ func TestCovAudioPreprocessorProcess(t *testing.T) {
 		}
 	})
 
-	t.Run("empty mp3 is a hard error", func(t *testing.T) {
-		// Both tag probes fail on an empty file and the seek error text contains "invalid", which the
-		// fallback treats as a format error it must not paper over.
+	t.Run("empty mp3 yields one of the two fallback outcomes", func(t *testing.T) {
+		// Both tag probes fail on an empty file, but the seek error text is the OS's own: on Linux it
+		// contains "invalid" and the fallback treats it as a hard error; on Windows it does not and the
+		// fallback returns minimal metadata. The test pins the contract both outcomes share.
 		var got *ProcessedContent
 		var err error
 		captureLogOutput(t, func() { got, err = amp.Process(covFile(t, "empty.mp3", nil)) })
-		if err == nil || got.Success || got.ProcessorType != "audio_metadata" {
-			t.Errorf("got=%+v err=%v", got, err)
+		if got == nil || got.ProcessorType != "audio_metadata" {
+			t.Fatalf("got=%+v err=%v", got, err)
+		}
+		if err != nil {
+			if got.Success {
+				t.Errorf("an error must come with an unsuccessful content: %+v", got)
+			}
+		} else if !got.Success || !strings.Contains(got.Text, "MetadataNote") {
+			t.Errorf("a success must carry the minimal metadata: %+v", got)
 		}
 	})
 
@@ -225,7 +234,7 @@ func TestCovAudioMinimalMetadataMimeTypes(t *testing.T) {
 		if err != nil || m.MimeType != mime {
 			t.Errorf("%s: mime=%q err=%v, want %q", ext, m.MimeType, err, mime)
 		}
-		if m.Properties["FilePath"] != "/d/track"+ext {
+		if filepath.Base(m.Properties["FilePath"]) != "track"+ext {
 			t.Errorf("%s: FilePath = %q", ext, m.Properties["FilePath"])
 		}
 	}
@@ -235,13 +244,14 @@ func TestCovAudioExtractFallbackReturnsHardErrors(t *testing.T) {
 	amp := NewAudioMetadataPreprocessor()
 	// A path that does not exist: the extractor's file-access error is returned, not papered over.
 	_, err := amp.extractAudioMetadataWithFallback(context.Background(), filepath.Join(t.TempDir(), "gone.mp3"))
-	if err == nil || !strings.Contains(strings.ToLower(err.Error()), "no such file") {
-		t.Errorf("err = %v", err)
+	var ape *audiolib.AudioProcessingError
+	if !errors.As(err, &ape) || ape.ErrorType != "file_access" {
+		t.Errorf("err = %v, want a file_access processing error", err)
 	}
 	// An unsupported extension is reported as such by the extractor, and the fallback keeps it.
 	_, err = amp.extractAudioMetadataWithFallback(context.Background(), covFile(t, "a.ogg", []byte("x")))
-	if err == nil || !strings.Contains(err.Error(), "unsupported") {
-		t.Errorf("err = %v", err)
+	if !errors.As(err, &ape) || ape.ErrorType != "unsupported_format" {
+		t.Errorf("err = %v, want an unsupported_format processing error", err)
 	}
 	// A cancelled context makes the extractor report a tag_extraction failure, which the fallback
 	// answers with minimal file-level metadata instead of an error.
