@@ -109,6 +109,7 @@ var ErrRedactionIncomplete = errors.New("redaction incomplete")
 // safe to share only when the error is nil: see ErrRedactionIncomplete.
 //
 // It runs with context.Background(); RedactFileCtx takes the caller's.
+// kept: library seam (pkg/scan and the redaction tests call it); the CLI uses its own path.
 func RedactFile(cfg RedactConfig) (*RedactResult, error) {
 	return RedactFileCtx(context.Background(), cfg)
 }
@@ -118,6 +119,7 @@ func RedactFile(cfg RedactConfig) (*RedactResult, error) {
 // validators, and the file is redacted with what they had found and reported
 // incomplete. Either way the error wraps ErrRedactionIncomplete and ctx.Err().
 // Extraction cannot be interrupted (a preprocessor takes no context).
+// kept: library seam, called by pkg/scan.RedactFile.
 func RedactFileCtx(ctx context.Context, cfg RedactConfig) (*RedactResult, error) {
 	logWriter := resolveLogWriter(cfg.LogWriter)
 	observer := observability.NewStandardObserver(observability.ObservabilityMetrics, logWriter)
@@ -332,6 +334,7 @@ func copyFile(src, dst string) error {
 //
 // outputDir is a scratch directory the manager needs in order to exist; nothing is written to it by
 // this call, which only reads declarations.
+// kept: the documentation tests (core and cmd) derive the supported-format tables from it.
 func RedactionCapabilities(outputDir string) (redactors.Capabilities, error) {
 	manager, _, err := NewDefaultRedactionManager(outputDir, redactors.RedactionSimple, nil)
 	if err != nil {

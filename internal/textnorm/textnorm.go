@@ -231,6 +231,7 @@ func Fold(s string) string {
 // normalized offset exceed the original length and OrigSpan would clamp — silently reporting a
 // shorter span than the value occupies. Stated as a function so a reader can find the property and
 // the test that holds it.
+// kept: the invariant check textnorm's own test asserts; no production caller.
 func ByteLengthNeverGrows() bool {
 	for r, c := range canonical {
 		if c == 0 {

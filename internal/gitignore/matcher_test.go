@@ -125,29 +125,6 @@ func TestMatch_NilMatcher(t *testing.T) {
 	if m.Match("anything") {
 		t.Error("nil matcher should never match")
 	}
-	if m.Enabled() {
-		t.Error("nil matcher should not be enabled")
-	}
-}
-
-func TestReadPatterns(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, ".gitignore")
-	writeFile(t, path, "# comment\n\n*.log\n  vendor/  \n")
-
-	patterns, err := ReadPatterns(path)
-	if err != nil {
-		t.Fatalf("ReadPatterns: %v", err)
-	}
-	want := []string{"*.log", "vendor/"}
-	if len(patterns) != len(want) {
-		t.Fatalf("patterns = %v, want %v", patterns, want)
-	}
-	for i := range want {
-		if patterns[i] != want[i] {
-			t.Errorf("patterns[%d] = %q, want %q", i, patterns[i], want[i])
-		}
-	}
 }
 
 func TestMatch_FilePathAsRoot(t *testing.T) {

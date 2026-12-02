@@ -4,13 +4,12 @@
 package precommit
 
 import (
-	"runtime"
 	"testing"
+
+	"github.com/awslabs/ferret-scan/v2/internal/detector"
 )
 
-// The exit code is this package's entire contract with a pre-commit hook, and the
-// package shipped with no tests at all — which is how a precedence inversion in
-// two copies of the same logic went unnoticed.
+// The exit code is this package's entire contract with a pre-commit hook.
 //
 // The hook reads:
 //
@@ -19,46 +18,60 @@ import (
 //	2 = the tool could not complete: an infrastructure problem
 //
 // So returning 2 when a real secret was found does not merely mislabel the run,
-// it changes what the hook does with it.
+// it changes what the hook does with it. Production decides the code with
+// Resolve(...).WithToolError(...) (#682 replaced the older GetExitCode mapper);
+// this file pins the precedence #270 established, through that path.
 
 func blockAt(level string) *PrecommitConfig {
 	return &PrecommitConfig{ExitOnFindings: level}
 }
 
-// The regression this file exists for: a blocking finding must outrank a
-// processing error. Before the fix both exit-code functions tested hasErrors
-// first, so one mislabeled file — a .docx that is really plain text, no attacker
-// required — downgraded a real secret from "STOP" to "the tool broke".
+// confidenceOf maps a band name to a Confidence that lands in it, so the table below keeps reading in bands.
+func confidenceOf(band string) float64 {
+	switch band {
+	case "high":
+		return 100
+	case "medium":
+		return 75
+	default:
+		return 30
+	}
+}
+
+// exitCodeFor is the production path: the finding policy, then the tool-error escalation.
+func exitCodeFor(hasFindings, hasErrors bool, band string, cfg *PrecommitConfig) int {
+	var matches []detector.Match
+	if hasFindings {
+		matches = []detector.Match{{Confidence: confidenceOf(band)}}
+	}
+	return Resolve(matches, cfg).WithToolError(hasErrors).ExitCode
+}
+
+// The regression this file exists for (#270): a blocking finding must outrank a
+// processing error. One mislabeled file, a .docx that is really plain text with
+// no attacker required, must not downgrade a real secret from "STOP" to "the tool
+// broke".
 func TestBlockingFindingOutranksProcessingError(t *testing.T) {
-	got := GetExitCode(true, true, "high", blockAt("medium"))
-	if got != 1 {
-		t.Errorf("GetExitCode(findings=true, errors=true, high) = %d, want 1.\n"+
-			"A blocking finding must win: a hook reads 2 as 'the tool broke' and lets the "+
-			"commit through, so returning 2 here means one unreadable file silently "+
-			"disables secret blocking for the whole commit.", got)
+	if got := exitCodeFor(true, true, "high", blockAt("medium")); got != 1 {
+		t.Errorf("findings=true, errors=true, high = %d, want 1: a hook reads 2 as 'the tool "+
+			"broke' and lets the commit through, so one unreadable file would silently disable "+
+			"secret blocking for the whole commit", got)
 	}
 }
 
-// The complement, and the reason the fix is a REORDER rather than deleting the
-// error branch: with nothing blocking to report, an incomplete scan must still not
-// look like a clean pass.
+// The complement: with nothing blocking to report, an incomplete scan must still
+// not look like a clean pass.
 func TestProcessingErrorStillReportedWhenNothingBlocks(t *testing.T) {
-	if got := GetExitCode(false, true, "", blockAt("medium")); got != 2 {
-		t.Errorf("GetExitCode(findings=false, errors=true) = %d, want 2 — an incomplete "+
-			"scan must not exit 0, or a file that was never read passes as clean", got)
+	if got := exitCodeFor(false, true, "", blockAt("medium")); got != 2 {
+		t.Errorf("findings=false, errors=true = %d, want 2: a file that was never read must not pass as clean", got)
 	}
-	// Findings below the blocking threshold are not blocking, so the error is
-	// still the most important thing to report.
-	if got := GetExitCode(true, true, "low", blockAt("high")); got != 2 {
-		t.Errorf("GetExitCode(low findings, errors=true, block-at-high) = %d, want 2: "+
-			"nothing blocks, so the incomplete scan is the headline", got)
+	// Findings below the blocking threshold are not blocking, so the error is still reported.
+	if got := exitCodeFor(true, true, "low", blockAt("high")); got != 2 {
+		t.Errorf("low finding, errors=true, block-at-high = %d, want 2", got)
 	}
 }
 
-// The full precedence table. Written as a table because the two failure modes are
-// opposite — reporting 2 for a real finding lets a secret through, reporting 0 for
-// a failed scan reports a file as clean that was never read — and only enumerating
-// the combinations shows both.
+// Every combination, so neither precedence nor the threshold can invert unnoticed.
 func TestExitCodePrecedenceTable(t *testing.T) {
 	cases := []struct {
 		desc        string
@@ -91,8 +104,8 @@ func TestExitCodePrecedenceTable(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.desc, func(t *testing.T) {
-			if got := GetExitCode(tc.hasFindings, tc.hasErrors, tc.confidence, blockAt(tc.blockAt)); got != tc.want {
-				t.Errorf("GetExitCode(findings=%v, errors=%v, conf=%q, blockAt=%q) = %d, want %d",
+			if got := exitCodeFor(tc.hasFindings, tc.hasErrors, tc.confidence, blockAt(tc.blockAt)); got != tc.want {
+				t.Errorf("findings=%v, errors=%v, conf=%q, blockAt=%q = %d, want %d",
 					tc.hasFindings, tc.hasErrors, tc.confidence, tc.blockAt, got, tc.want)
 			}
 		})
@@ -102,39 +115,14 @@ func TestExitCodePrecedenceTable(t *testing.T) {
 // A nil config must not block. The caller passes nil when pre-commit mode is off,
 // and blocking a commit on a config that was never loaded would be a false stop.
 func TestNilConfigNeverBlocks(t *testing.T) {
-	if got := GetExitCode(true, false, "high", nil); got != 0 {
-		t.Errorf("GetExitCode with nil config = %d, want 0 — with no pre-commit config "+
-			"loaded there is no configured threshold to block against", got)
+	if got := exitCodeFor(true, false, "high", nil); got != 0 {
+		t.Errorf("nil config = %d, want 0: with no pre-commit config loaded there is no "+
+			"configured threshold to block against", got)
 	}
 	// An error is still an error without a config.
-	if got := GetExitCode(true, true, "high", nil); got != 2 {
-		t.Errorf("GetExitCode(errors=true, nil config) = %d, want 2", got)
+	if got := exitCodeFor(true, true, "high", nil); got != 2 {
+		t.Errorf("errors=true, nil config = %d, want 2", got)
 	}
-}
-
-// The Windows and Unix functions must agree. They were separate copies of the same
-// precedence, which is exactly how both came to carry the identical inversion —
-// fixing one would have left the other wrong on the platform nobody tested by hand.
-func TestWindowsAndUnixExitCodesAgree(t *testing.T) {
-	for _, findings := range []bool{false, true} {
-		for _, errs := range []bool{false, true} {
-			for _, conf := range []string{"", "low", "medium", "high"} {
-				for _, block := range []string{"none", "low", "medium", "high"} {
-					cfg := blockAt(block)
-					unix := GetExitCode(findings, errs, conf, cfg)
-					win := GetWindowsExitCode(findings, errs, conf, cfg)
-					if unix != win {
-						t.Errorf("platform divergence for (findings=%v errors=%v conf=%q block=%q): "+
-							"GetExitCode=%d GetWindowsExitCode=%d — the documented codes are "+
-							"identical on both platforms, so a difference means one path was "+
-							"fixed and the other was not",
-							findings, errs, conf, block, unix, win)
-					}
-				}
-			}
-		}
-	}
-	t.Logf("checked both functions across the full combination space on %s", runtime.GOOS)
 }
 
 // ShouldExitOnFindings decides what "blocking" means, so the exit code inherits its

@@ -14,7 +14,7 @@ Each validator implements `detector.Validator`:
 - **`CalculateConfidence(match)`** — structural validation (checksums, format rules) → base confidence
 - **`AnalyzeContext(match, contextInfo)`** — keyword/domain scoring → confidence adjustment
 - **`SetObserver(observer)`** — for observability/logging
-- **`GetCheckInfo()`** — help text for `--list-checks`
+- **`GetCheckInfo()`** — help text for `--help checks`
 
 All regexes are **pre-compiled as package-level vars** (never per-call).
 All keyword matching uses **word-boundary-aware** `containsKeyword` (not `strings.Contains`).

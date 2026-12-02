@@ -122,12 +122,12 @@ func stringLiteralContains(t *testing.T, path, needle string) bool {
 
 // A user-supplied path pattern must never be matched as a raw SUBSTRING.
 //
-// The #667 instance: isExcluded had an arm `strings.Contains(cleanPath, pattern)` alongside its glob
+// The #667 instance: the former isExcluded had an arm `strings.Contains(cleanPath, pattern)` alongside its glob
 // arms, so `--exclude t` matched every path containing the letter "t" and the run scanned nothing at
 // exit 0 with no warning. Any short typo did it.
 //
 // Parsed rather than grepped. A regexp over this source matches the prose above and the comments in
-// isExcluded that explain what was removed — the same comment-blindness that has caught a guard in
+// the old isExcluded that explained what was removed — the same comment-blindness that has caught a guard in
 // this repository before, where a test was satisfied by the very comment describing the defect. An
 // AST walk sees calls, so this file and those comments can describe the bug as plainly as they like.
 func TestNoUserPatternIsMatchedBySubstring(t *testing.T) {
@@ -143,7 +143,6 @@ func TestNoUserPatternIsMatchedBySubstring(t *testing.T) {
 	// The functions that decide whether a user's pattern matches a path. A new one added here is
 	// covered by the same rule.
 	patternDeciders := map[string]bool{
-		"isExcluded":              true,
 		"validateExcludePatterns": true,
 		"excludedBy":              true,
 		"recordExcluded":          true,

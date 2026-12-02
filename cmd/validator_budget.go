@@ -5,7 +5,6 @@ package main
 
 import (
 	"fmt"
-	"sort"
 	"strings"
 	"time"
 
@@ -113,15 +112,4 @@ func knownCheckNameSet() map[string]bool {
 		set[strings.ToUpper(n)] = true
 	}
 	return set
-}
-
-// sortedBudgetNames returns the budgeted check names in stable order, for
-// deterministic log/debug output.
-func sortedBudgetNames(budgets map[string]execguard.ValidatorBudget) []string {
-	names := make([]string, 0, len(budgets))
-	for n := range budgets {
-		names = append(names, n)
-	}
-	sort.Strings(names)
-	return names
 }

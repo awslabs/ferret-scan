@@ -877,94 +877,6 @@ func writeUnredactedFilesWarning(w io.Writer, unredactedFiles []parallel.FileDia
 	return true
 }
 
-// writeEmptyExtractionWarning emits a warning to w for every file whose
-// extraction succeeded but produced no document-body text, for a file type that
-// carries one. It returns true if a warning was written.
-//
-// This is the fourth member of the family, and it covers the quietest failure of
-// the four. The other three describe something that went wrong; this one describes
-// a scan that reported success over nothing. An OOXML container's body is selected
-// by part name, and a name we do not recognize — one differing only in case, say —
-// yields zero extracted text. Zero extracted text was indistinguishable from a
-// genuinely empty document: extraction returned Success with textLen 0, the router
-// stamped Success:true, no output format mentioned it, and --fail-on-incomplete
-// exited 0. So a 40-page document that contributed nothing to the scan read
-// exactly like a blank one.
-//
-// Gated only on pre-commit mode, like its siblings. Goes to stderr (never
-// stdout/JSON). It does not change the exit code by itself; these files are
-// counted toward --fail-on-incomplete alongside cut-short and unreadable ones,
-// which is the same opt-in escalation PR #235 gave unreadable files.
-func writeEmptyExtractionWarning(w io.Writer, emptyFiles []parallel.FileDiagnostic, totalFiles int) bool {
-	if len(emptyFiles) == 0 {
-		return false
-	}
-	fmt.Fprintf(w, "WARNING: extraction empty — %d of %d file(s) yielded no document text, so their contents were NOT scanned; any sensitive data in them was NOT detected:\n",
-		len(emptyFiles), totalFiles)
-	for _, fd := range emptyFiles {
-		fmt.Fprintf(w, "  %s: %s\n", fd.FilePath, fd.Reason)
-	}
-	return true
-}
-
-// writeFailedFilesWarning emits a warning to w for every file whose processing
-// returned an error, so it was never scanned. It returns true if a warning was
-// written.
-//
-// The fifth member of the family, and it existed because of the worst gap of the
-// five: these files were counted as NEITHER processed nor skipped. The collector
-// logged the error and fell through without incrementing a counter or recording a
-// diagnostic, so the file left no trace at all. Measured on six files where five
-// were unparseable containers: "Files: 1 processed, 0 skipped", no warning, and
-// exit 0 even under --fail-on-incomplete. A corrupt or truncated document read
-// exactly like a directory that had been fully scanned and found clean.
-//
-// Same conventions as its siblings: gated only on pre-commit mode, stderr only
-// (never stdout/JSON), and it does not change the exit code by itself — these
-// files are counted toward --fail-on-incomplete alongside cut-short, unreadable
-// and empty-extraction ones.
-func writeFailedFilesWarning(w io.Writer, failedFiles []parallel.FileDiagnostic, totalFiles int) bool {
-	if len(failedFiles) == 0 {
-		return false
-	}
-	fmt.Fprintf(w, "WARNING: processing failed — %d of %d file(s) could not be processed, so they were NOT scanned; any sensitive data in them was NOT detected:\n",
-		len(failedFiles), totalFiles)
-	for _, fd := range failedFiles {
-		fmt.Fprintf(w, "  %s: %s\n", fd.FilePath, fd.Reason)
-	}
-	return true
-}
-
-// writeUnreadableFilesWarning emits a warning to w for every file that could not
-// be opened or stat'ed — a permission error, a dangling symlink, a file deleted
-// mid-scan. It returns true if a warning was written.
-//
-// This is the third member of the family alongside writeIncompleteCoverageWarning
-// and writeUnredactedFilesWarning, and it covers the earliest failure: the file was
-// never read at all. Before this existed, such a file was counted as an
-// "unsupported type", so scanning a directory of .txt files with one unreadable
-// member reported "1 files skipped (1 unsupported types)" — describing a supported
-// extension as an unrecognized format, and giving no hint that a file which may be
-// full of PII went unexamined. Scanning that file alone printed an empty result set
-// and exited 0: a clean bill of health for a file the tool never opened.
-//
-// Gated only on pre-commit mode, like its siblings — not on quiet or
-// non-interactive — because CI is exactly where an unnoticed unscanned file
-// matters. Goes to stderr (never stdout/JSON). It does not change the exit code by
-// itself, but these files are counted toward --fail-on-incomplete alongside
-// cut-short scans, so CI can opt into failing on them.
-func writeUnreadableFilesWarning(w io.Writer, unreadableFiles []string, totalFiles int) bool {
-	if len(unreadableFiles) == 0 {
-		return false
-	}
-	fmt.Fprintf(w, "WARNING: scan incomplete — %d of %d file(s) could not be opened, so they were not scanned at all; any sensitive data they contain was NOT detected:\n",
-		len(unreadableFiles), totalFiles)
-	for _, entry := range unreadableFiles {
-		fmt.Fprintf(w, "  %s\n", entry)
-	}
-	return true
-}
-
 // extractedFlags holds safely extracted flag values to avoid repeated nil checks
 type extractedFlags struct {
 	webMode              bool
@@ -2922,8 +2834,7 @@ type SkippedFile struct {
 	Cause unscannedCause
 }
 
-// isExcluded checks if a file path matches any of the exclusion patterns
-// isExcluded reports whether filePath is excluded by any of excludePatterns.
+// Exclusion matching: excludeMatcher.match decides, validateExcludePatterns vets the patterns.
 //
 // Matching is GLOB, at three granularities — the whole path, the basename, and each individual path
 // SEGMENT — and nothing else. There is deliberately no substring arm.
@@ -3008,13 +2919,6 @@ func (r *ProcessingResult) excludedBy(path string, excl *excludeMatcher, ignoreM
 		return r.recordExcluded(path, excludedByGitignore)
 	}
 	return false
-}
-
-// isExcluded is the rootless form of excludeMatcher.match, kept for callers (and tests) that have
-// only a pattern list. It cannot apply the scan-root-relative arm, because it has no root — the
-// full behaviour lives on excludeMatcher (#729).
-func isExcluded(filePath string, excludePatterns []string) bool {
-	return newExcludeMatcher(excludePatterns, "").match(filePath)
 }
 
 // validateExcludePatterns rejects a pattern the matcher could never apply.
@@ -3352,7 +3256,7 @@ func getFilesToProcess(inputPath string, recursive bool, excl *excludeMatcher, i
 		// and router.CanProcessType.
 		//
 		// Every decision here is made on cleanPath, not on inputPath. This branch was the
-		// only one in the block that used the raw argument, and the rest of it — isExcluded,
+		// only one in the block that used the raw argument, and the rest of it — the exclude matcher,
 		// the ignore matcher, and the path actually appended to FilesToProcess — has always
 		// used cleanPath. That mattered once this gate became type-aware, because the two
 		// differ exactly when Clean removes something, and the reachable case is a trailing

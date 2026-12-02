@@ -354,22 +354,6 @@ func Export(format string, matches []detector.Match, suppressedMatches []detecto
 	return formatter.Format(matches, suppressedMatches, options)
 }
 
-// ExportForWeb provides web-friendly export with proper MIME types and filenames
-func ExportForWeb(format string, matches []detector.Match, suppressedMatches []detector.SuppressedMatch, options FormatterOptions) (content string, mimeType string, filename string, err error) {
-	// Get the formatted content
-	content, err = Export(format, matches, suppressedMatches, options)
-	if err != nil {
-		return "", "", "", err
-	}
-
-	// Get format info
-	info := GetFormatInfo(format)
-	mimeType = info.MimeType
-	filename = "ferret-scan-results" + info.Extension
-
-	return content, mimeType, filename, nil
-}
-
 // GetFormatInfo returns metadata about a specific formatter
 func GetFormatInfo(name string) FormatInfo {
 	formatter, exists := Get(name)
@@ -404,15 +388,6 @@ func GetFormatInfo(name string) FormatInfo {
 	}
 
 	return info
-}
-
-// GetSupportedFormats returns information about all available formatters
-func GetSupportedFormats() []FormatInfo {
-	var formats []FormatInfo
-	for _, name := range List() {
-		formats = append(formats, GetFormatInfo(name))
-	}
-	return formats
 }
 
 // MayStaySilent reports whether a formatter is allowed to return an EMPTY document.
