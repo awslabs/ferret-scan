@@ -23,8 +23,8 @@ import (
 // which is why 17 of them survived long enough to be audited.
 //
 // The real flag set is read from the registrations in this package rather than from `--help`, because
-// --help is itself hand-written prose that can drift: 40 flags are registered and 37 appear in the
-// help text. Registration is the source of truth for "would this parse".
+// --help is itself hand-written prose that can drift; cmd/help_flags_test.go ties it to the
+// registrations in both directions. Registration is the source of truth for "would this parse".
 
 // flagRegistration matches the standard-library registrations in cmd/*.go, e.g.
 //

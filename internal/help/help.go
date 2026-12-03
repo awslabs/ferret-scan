@@ -12,8 +12,14 @@ import (
 
 	"github.com/fatih/color"
 
+	"github.com/awslabs/ferret-scan/v2/internal/paths"
 	"github.com/awslabs/ferret-scan/v2/internal/version"
 )
+
+// ProjectConfigNames are the files config.FindConfigFile looks for in the current directory, in
+// order. It is a copy because internal/config cannot be imported here without a cycle;
+// cmd/help_flags_test.go pins it to the real lookup order.
+var ProjectConfigNames = []string{"config.yaml", "ferret.yaml", "ferret.yml", ".ferret-scan.yaml", ".ferret-scan.yml"}
 
 // CheckInfo contains standardized information about a check
 type CheckInfo struct {
@@ -86,7 +92,7 @@ func (h *System) ShowGeneralHelp() {
 	h.colors["header"].Println("USAGE:")
 	fmt.Println("  ferret-scan --file <path-to-file> [options]")
 	fmt.Println("  cat input | ferret-scan --stdin [options]    # Stream content from stdin")
-	fmt.Println("  ferret-scan --web [--port <port>]            # Web server mode")
+	fmt.Println("  ferret-scan --web [--port <port>] [--bind <addr>]  # Web server mode")
 	fmt.Println()
 
 	h.colors["header"].Println("OPTIONS:")
@@ -130,7 +136,8 @@ func (h *System) ShowGeneralHelp() {
 	fmt.Fprintln(w, "  --enable-preprocessors\t\tEnable text extraction from documents (PDF, Office files) (default: true, use --enable-preprocessors=false to disable)")
 	fmt.Fprintln(w, "  --preprocess-only, -p\t\tOutput preprocessed text and exit (no validation or redaction)")
 	fmt.Fprintln(w, "  --explain\t\tAnnotate each finding with a plain-language rationale, a verdict (likely real/test/uncertain), and a drafted suppression reason. Fully offline; no data leaves the host.")
-	fmt.Fprintln(w, "  --suppression-file\t<path>\tPath to suppression configuration file (default: .ferret-scan-suppressions.yaml)")
+	fmt.Fprintln(w, "  --suppression-file\t<path>\tPath to suppression configuration file (default: suppressions.yaml in the config directory, or suppressions.file from the config; a file in the current directory is not read unless named here)")
+	fmt.Fprintln(w, "  --show-suppressed\t\tInclude suppressed findings with the rule that matched (marked [SUPP] in text, a suppressed array in JSON). Values stay [HIDDEN] unless --show-match. Not valid with --preprocess-only or --web. Config: defaults.show_suppressed")
 	fmt.Fprintln(w, "  --generate-suppressions\t\tGenerate suppression rules for all findings (disabled by default)")
 	// Listed here as well as registered, because a registered flag absent from this text is a
 	// capability nobody discovers. cmd/suppression_expiry_alignment_test.go asserts that this line
@@ -140,7 +147,7 @@ func (h *System) ShowGeneralHelp() {
 	fmt.Fprintln(w, "  --quiet\t\tSuppress progress output and the suppression, exclusion and config-provenance notes on stderr, which the report carries (not under --format csv)")
 	fmt.Fprintln(w, "  --pre-commit-mode\t\tEnable pre-commit optimizations (quiet mode, no colors, appropriate exit codes)")
 	fmt.Fprintln(w, "  --allow-project-config\t\tIn pre-commit mode, use a config file found in the working directory instead of refusing it (exit 1). Command line only; no config key or environment variable sets it")
-	fmt.Fprintln(w, "  --fail-on-incomplete\t\tExit non-zero (3) if any file was not fully scanned -- coverage cut short (timeout, cancellation, or budget) or the file could not be opened at all. Default off: both conditions only warn on stderr.")
+	fmt.Fprintln(w, "  --fail-on-incomplete\t\tExit 3 when the exit code would otherwise be 0 and any file was NOT FULLY EXAMINED (cannot read; cannot parse; no body text (metadata still scanned); coverage cut short; symlink not followed; file too large to scan; not a regular file; path refused as traversal) or, with --enable-redaction, a file's reported values were left in cleartext. Default off: the exit code is unaffected and the report still prints, in the text summary on stdout when files were scanned and otherwise on stderr. See docs/COVERAGE_DISCLOSURE.md")
 	fmt.Fprintln(w, "  --disable-ip-types\t<types>\tComma-separated list of IP sub-types to skip: copyright,patent,trademark,trade_secret,internal_url (repeatable; values append)")
 	fmt.Fprintln(w, "  --validator-budget\t<spec>\tPer-validator time budget as NAME=DURATION pairs; DURATION accepts any Go unit — ms, s, m, h (e.g. 'SSN=500ms,IP_ADDRESS=2m'). Use 'all=<dur>' for every validator, specific names override. Over-budget validators are stopped and the scan is marked incomplete. METADATA (also covered by all=) is checked between metadata items: one already running finishes first. Default: none. Repeatable; values append.")
 	fmt.Fprintln(w, "  --max-live-bytes\t<size>\tCap total extracted content held in memory across concurrently scanned files, e.g. '256MB' or '1GB' (units: B, KB, MB, GB; bare number = bytes). Bounds peak memory on constrained hosts so many large files cannot multiply memory. Default: no cap.")
@@ -151,6 +158,8 @@ func (h *System) ShowGeneralHelp() {
 	fmt.Fprintln(w, "  --limit\t<n>\tMaximum findings to display (default: 200, 0 = unlimited)")
 	fmt.Fprintln(w, "  --web\t\tStart web server mode instead of CLI scanning")
 	fmt.Fprintln(w, "  --port\t<port>\tPort for web server (default: 8080, only used with --web)")
+	fmt.Fprintln(w, "  --bind\t<addr>\tNetwork interface for --web (default: 127.0.0.1; 0.0.0.0 when FERRET_CONTAINER_MODE=true or /.dockerenv exists)")
+	fmt.Fprintln(w, "\t\t\tNote: The web UI has no authentication: bind a non-loopback address only on a trusted network")
 	fmt.Fprintln(w, "  --version\t\tShow version information")
 	fmt.Fprintln(w, "  --help\t\tShow this help message")
 	fmt.Fprintln(w, "  --help checks\t\tList all available checks")
@@ -198,12 +207,19 @@ func (h *System) ShowGeneralHelp() {
 	h.colors["header"].Println("Web Server Examples:")
 	h.colors["example"].Println("  ferret-scan --web  # Start web server on default port")
 	h.colors["example"].Println("  ferret-scan --web --port 9000  # Start web server on custom port")
+	h.colors["example"].Println("  ferret-scan --web --bind 0.0.0.0  # LAN; no authentication")
 
 	fmt.Println()
 	h.colors["header"].Println("CONFIGURATION:")
-	fmt.Println("  Default config: ~/.ferret-scan/config.yaml")
-	fmt.Println("  Project config: ferret.yaml or .ferret-scan.yaml (in current directory; refused in pre-commit mode unless --allow-project-config)")
+	fmt.Println("  Config directory: $FERRET_CONFIG_DIR, else $XDG_CONFIG_HOME/ferret-scan (Windows: %APPDATA%\\ferret-scan), else ~/.ferret-scan")
+	fmt.Println("    this run: " + paths.GetConfigDir())
+	fmt.Println("  Default config: config.yaml in the config directory (" + paths.GetConfigFile() + ")")
+	fmt.Println("  Default suppression file: suppressions.yaml in the config directory (" + paths.GetSuppressionsFile() + ")")
+	fmt.Println("  Project config: " + strings.Join(ProjectConfigNames, ", ") + " (in current directory, first found wins; refused in pre-commit mode unless --allow-project-config)")
 	fmt.Println("  Environment: FERRET_CONFIG_DIR - Override config directory")
+	fmt.Println("               FERRET_CONTAINER_MODE - Default --bind to 0.0.0.0 when true")
+	fmt.Println("               FERRET_DEBUG - Enable debug logging")
+	fmt.Println("               FERRET_PRECOMMIT* - Pre-commit tuning; see docs/PRE_COMMIT_INTEGRATION.md")
 	fmt.Println("  Check the config a run would use: ferret-scan --check-config")
 	fmt.Println()
 	h.colors["header"].Println("SUPPORT:")
