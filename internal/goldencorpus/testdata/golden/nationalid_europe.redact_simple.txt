@@ -1,0 +1,40 @@
+=== REDACTED ===
+DNI: [ES_DNI-REDACTED]
+NIE: [ES_NIE-REDACTED]
+Codice Fiscale: [IT_CODICE_FISCALE-REDACTED]
+Henkilötunnus: [FI_HETU-REDACTED]
+AHV-Nr.: [CH_AHV-REDACTED]
+PESEL: [PL_PESEL-REDACTED]
+Steuer-IdNr.: [DE_STEUER_ID-REDACTED]
+Numéro de sécurité sociale : [FR_NIR-REDACTED]
+personnummer: [SE_PERSONNUMMER-REDACTED]
+BSN: [NL_BSN-REDACTED]
+OIB: [HR_OIB-REDACTED]
+CPR-nr.: [DK_CPR-REDACTED]
+National Insurance number: [GB_NINO-REDACTED]
+Rijksregisternummer: [BE_NRN-REDACTED]
+Fødselsnummer: [NO_FNR-REDACTED]
+T.C. Kimlik No: [TR_KIMLIK-REDACTED]
+ЕГН: [BG_EGN-REDACTED]
+CNP: [RO_CNP-REDACTED]
+Isikukood: [EE_ISIKUKOOD-REDACTED]
+=== FINDINGS (sorted) ===
+type=BE_NRN line=14 conf=high match=85.07.30-866.97
+type=BG_EGN line=17 conf=high match=9001010566
+type=CH_AHV line=5 conf=high match=756.2146.6933.15
+type=DE_STEUER_ID line=7 conf=high match=69 350 146 821
+type=DK_CPR line=12 conf=medium match=010190-4234
+type=EE_ISIKUKOOD line=19 conf=high match=39001013384
+type=ES_DNI line=1 conf=high match=03986346-D
+type=ES_NIE line=2 conf=high match=X2444057P
+type=FI_HETU line=4 conf=high match=131052-988R
+type=FR_NIR line=8 conf=high match=1 90 05 75 734 376 08
+type=GB_NINO line=13 conf=medium match=AB 14 64 18 A
+type=HR_OIB line=11 conf=high match=96999686795
+type=IT_CODICE_FISCALE line=3 conf=high match=HEPGNW85T10H472K
+type=NL_BSN line=10 conf=high match=4407.22.573
+type=NO_FNR line=15 conf=high match=010190 45869
+type=PL_PESEL line=6 conf=high match=90010110491
+type=RO_CNP line=18 conf=high match=1900101224170
+type=SE_PERSONNUMMER line=9 conf=high match=900101-4639
+type=TR_KIMLIK line=16 conf=high match=15717356364

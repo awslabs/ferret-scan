@@ -18,6 +18,10 @@ AWS_ARN	keys=10	band=1	account_id,confidence_adjustment,confidence_ceiling,confi
 
 AWS_SECRET_ACCESS_KEY	keys=9	band=1	confidence_adjustment,confidence_ceiling,detection_method,example_embedded,original_confidence,secret_type,source,validation_checks,validation_path
 
+BE_NRN	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
+
+BG_EGN	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
+
 BR_CPF	keys=7	band=0	checksum_valid,confidence_adjustment,confidence_ceiling,country,original_confidence,source,validation_path
 
 BUSINESS	keys=11	band=1	confidence_adjustment,context_impact,domain,email_provider,original_confidence,original_file,source,tld,username,validation_checks,validation_path
@@ -26,17 +30,35 @@ CARD_TRACK_DATA	keys=9	band=1	card_frame,card_type,confidence_adjustment,context
 
 CA_SIN	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
 
+CH_AHV	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
+
 CL_RUT	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
 
 DATE_OF_BIRTH	keys=7	band=0	confidence_adjustment,context_impact,original_confidence,original_file,source,validation_checks,validation_path
 
 DEA_NUMBER	keys=9	band=1	checksum_valid,confidence_adjustment,context_impact,last_name_initial,original_confidence,registrant_type,subtype,validation_checks,validation_path
 
+DE_STEUER_ID	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
+
 DINERS_CLUB	keys=10	band=1	card_type,confidence_adjustment,confidence_ceiling,context_impact,original_confidence,original_file,source,validation_checks,validation_path,vendor
 
 DISCOVER	keys=10	band=1	card_type,confidence_adjustment,confidence_ceiling,context_impact,original_confidence,original_file,source,validation_checks,validation_path,vendor
 
+DK_CPR	keys=6	band=0	confidence_adjustment,confidence_ceiling,country,original_confidence,source,validation_path
+
 DRIVERS_LICENSE	keys=9	band=1	confidence_adjustment,context_impact,format,normalized,original_confidence,original_file,source,validation_checks,validation_path
+
+EE_ISIKUKOOD	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
+
+ES_DNI	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
+
+ES_NIE	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
+
+FI_HETU	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
+
+FR_NIR	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
+
+GB_NINO	keys=6	band=0	confidence_adjustment,confidence_ceiling,country,original_confidence,source,validation_path
 
 GITHUB_TOKEN	keys=8	band=0	confidence_adjustment,detection_method,environment_type,original_confidence,secret_type,source,validation_checks,validation_path
 
@@ -46,6 +68,8 @@ GMAIL	keys=11	band=1	confidence_adjustment,context_impact,domain,email_provider,
 
 GOOGLE_CLOUD_API_KEY	keys=8	band=0	confidence_adjustment,detection_method,environment_type,original_confidence,secret_type,source,validation_checks,validation_path
 
+HR_OIB	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
+
 IBAN	keys=8	band=0	confidence_adjustment,confidence_ceiling,context_impact,country,normalized,original_confidence,validation_checks,validation_path
 
 INSURANCE_MEMBER_ID	keys=6	band=0	confidence_adjustment,context_impact,original_confidence,subtype,validation_checks,validation_path
@@ -53,6 +77,8 @@ INSURANCE_MEMBER_ID	keys=6	band=0	confidence_adjustment,context_impact,original_
 INTELLECTUAL_PROPERTY	keys=27	band=2	analysis_confidence,confidence_adjustment,confidence_boost,confidence_boost_percentage,consolidated_count,ip_types,legal_notice_type,match_text_truncated,notice_classification,original_confidence,original_confidences,original_context_impacts,original_file,original_match_count,original_match_texts,original_match_types,original_validation_checks,primary_match_index,proximity_score,reconstruction_algorithm,reconstruction_reason,reconstruction_timestamp,reconstruction_type,reconstruction_version,semantic_groups,source,validation_path
 
 IP_ADDRESS	keys=13	band=1	clean_ip,confidence_adjustment,context_impact,is_private,is_reserved,original_confidence,original_file,pattern_name,source,type,validation_checks,validation_path,version
+
+IT_CODICE_FISCALE	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
 
 JCB	keys=10	band=1	card_type,confidence_adjustment,confidence_ceiling,context_impact,original_confidence,original_file,source,validation_checks,validation_path,vendor
 
@@ -64,6 +90,10 @@ MRN	keys=6	band=0	confidence_adjustment,context_impact,original_confidence,subty
 
 MX_CURP	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
 
+NL_BSN	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
+
+NO_FNR	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
+
 OTP_SECRET	keys=7	band=0	confidence_adjustment,context_impact,original_confidence,original_file,source,validation_checks,validation_path
 
 PASSPORT	keys=8	band=0	confidence_adjustment,context_impact,country,original_confidence,original_file,source,validation_checks,validation_path
@@ -72,11 +102,19 @@ PERSON_NAME	keys=10	band=1	confidence_adjustment,context_impact,context_keywords
 
 PHONE	keys=12	band=1	clean_number,confidence_adjustment,confidence_ceiling,context_impact,country,format,original_confidence,original_file,pattern_name,source,validation_checks,validation_path
 
+PL_PESEL	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
+
+RO_CNP	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
+
+SE_PERSONNUMMER	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
+
 SLACK_TOKEN	keys=8	band=0	confidence_adjustment,detection_method,environment_type,original_confidence,secret_type,source,validation_checks,validation_path
 
 SSN	keys=7	band=0	confidence_adjustment,context_impact,original_confidence,original_file,source,validation_checks,validation_path
 
 STRIPE_API_KEY	keys=8	band=0	confidence_adjustment,detection_method,environment_type,original_confidence,secret_type,source,validation_checks,validation_path
+
+TR_KIMLIK	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
 
 UNIONPAY	keys=10	band=1	card_type,confidence_adjustment,confidence_ceiling,context_impact,original_confidence,original_file,source,validation_checks,validation_path,vendor
 

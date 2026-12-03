@@ -233,7 +233,7 @@ func TestSeededRates(t *testing.T) {
 			}
 		},
 	}
-	for _, typ := range Types {
+	for _, typ := range Types[:6] { // the Americas rows; europe_test.go has its own matrix
 		labelled, bare := 0, 0
 		for i := 0; i < 60; i++ {
 			l, v := gen[typ]()

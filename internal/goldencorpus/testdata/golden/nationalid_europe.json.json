@@ -1,0 +1,327 @@
+{
+  "results": [
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_europe>",
+      "line_number": 14,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "BE",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "85.07.30-866.97",
+      "type": "BE_NRN",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_europe>",
+      "line_number": 17,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "BG",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "9001010566",
+      "type": "BG_EGN",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_europe>",
+      "line_number": 5,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "CH",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "756.2146.6933.15",
+      "type": "CH_AHV",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_europe>",
+      "line_number": 7,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "DE",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "69 350 146 821",
+      "type": "DE_STEUER_ID",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_europe>",
+      "line_number": 19,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "EE",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "39001013384",
+      "type": "EE_ISIKUKOOD",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_europe>",
+      "line_number": 1,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "ES",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "03986346-D",
+      "type": "ES_DNI",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_europe>",
+      "line_number": 2,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "ES",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "X2444057P",
+      "type": "ES_NIE",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_europe>",
+      "line_number": 4,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "FI",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "131052-988R",
+      "type": "FI_HETU",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_europe>",
+      "line_number": 8,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "FR",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "1 90 05 75 734 376 08",
+      "type": "FR_NIR",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_europe>",
+      "line_number": 11,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "HR",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "96999686795",
+      "type": "HR_OIB",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_europe>",
+      "line_number": 3,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "IT",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "HEPGNW85T10H472K",
+      "type": "IT_CODICE_FISCALE",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_europe>",
+      "line_number": 10,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "NL",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "4407.22.573",
+      "type": "NL_BSN",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_europe>",
+      "line_number": 15,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "NO",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "010190 45869",
+      "type": "NO_FNR",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_europe>",
+      "line_number": 6,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "PL",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "90010110491",
+      "type": "PL_PESEL",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_europe>",
+      "line_number": 18,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "RO",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "1900101224170",
+      "type": "RO_CNP",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_europe>",
+      "line_number": 9,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "SE",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "900101-4639",
+      "type": "SE_PERSONNUMMER",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_europe>",
+      "line_number": 16,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "TR",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "15717356364",
+      "type": "TR_KIMLIK",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 70,
+      "confidence_level": "MEDIUM",
+      "filename": "<golden:nationalid_europe>",
+      "line_number": 12,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "confidence_ceiling": 70,
+        "country": "DK",
+        "original_confidence": 70,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "010190-4234",
+      "type": "DK_CPR",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 70,
+      "confidence_level": "MEDIUM",
+      "filename": "<golden:nationalid_europe>",
+      "line_number": 13,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "confidence_ceiling": 70,
+        "country": "GB",
+        "original_confidence": 70,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "AB 14 64 18 A",
+      "type": "GB_NINO",
+      "validator": "nationalid"
+    }
+  ]
+}

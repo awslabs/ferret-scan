@@ -1,0 +1,40 @@
+=== REDACTED ===
+DNI: 00073231-I
+NIE: 00005515I
+Codice Fiscale: 000IKS72Z50B435I
+Henkilötunnus: 000000-353Q
+AHV-Nr.: 000.4096.3640.13
+PESEL: 00006442912
+Steuer-IdNr.: 00 093 476 366
+Numéro de sécurité sociale : 0 00 61 21 304 552 09
+personnummer: 000051-3878
+BSN: 0009.00.745
+OIB: 00080124161
+CPR-nr.: 000072-3237
+National Insurance number: QQ 04 26 90 I
+Rijksregisternummer: 00.99.54-447.22
+Fødselsnummer: 009934 45678
+T.C. Kimlik No: 00046639824
+ЕГН: 0000991401
+CNP: 0000120863249
+Isikukood: 00093031444
+=== FINDINGS (sorted) ===
+type=BE_NRN line=14 conf=95.00 match=85.07.30-866.97
+type=BG_EGN line=17 conf=95.00 match=9001010566
+type=CH_AHV line=5 conf=95.00 match=756.2146.6933.15
+type=DE_STEUER_ID line=7 conf=95.00 match=69 350 146 821
+type=DK_CPR line=12 conf=70.00 match=010190-4234
+type=EE_ISIKUKOOD line=19 conf=95.00 match=39001013384
+type=ES_DNI line=1 conf=95.00 match=03986346-D
+type=ES_NIE line=2 conf=95.00 match=X2444057P
+type=FI_HETU line=4 conf=95.00 match=131052-988R
+type=FR_NIR line=8 conf=95.00 match=1 90 05 75 734 376 08
+type=GB_NINO line=13 conf=70.00 match=AB 14 64 18 A
+type=HR_OIB line=11 conf=95.00 match=96999686795
+type=IT_CODICE_FISCALE line=3 conf=95.00 match=HEPGNW85T10H472K
+type=NL_BSN line=10 conf=95.00 match=4407.22.573
+type=NO_FNR line=15 conf=95.00 match=010190 45869
+type=PL_PESEL line=6 conf=95.00 match=90010110491
+type=RO_CNP line=18 conf=95.00 match=1900101224170
+type=SE_PERSONNUMMER line=9 conf=95.00 match=900101-4639
+type=TR_KIMLIK line=16 conf=95.00 match=15717356364

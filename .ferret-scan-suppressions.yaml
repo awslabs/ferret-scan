@@ -1505,49 +1505,49 @@ rules:
         finding_type: US_STREET_ADDRESS
         line_number: "22"
     - id: SUP-00000219
-      hash: b9738c4c980db0f6fc01967903015c5e0f2c97cfc737a8e73a248b6c8ccaa775 # pragma: allowlist secret
+      hash: 12d7b165393992b9d2b0bd355c7fb54fce5832d1bb737b8d1ac51073565f28be # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-01T18:34:15.308607666Z
+      last_seen_at: 2026-12-03T00:45:14.501881632Z
       metadata:
         confidence: "100.00"
         filename: replacement.go
         finding_type: BUSINESS
-        line_number: "765"
+        line_number: "766"
     - id: SUP-00000220
-      hash: 070987339a3fea57f039d83937390c22bba465df30c5d2cef984e394565333b1 # pragma: allowlist secret
+      hash: edc0d4b328d7ef196c5fda48a4aadde3b0cdf7f2d4bfc927b54299624a0347df # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-01T18:34:15.308607666Z
+      last_seen_at: 2026-12-03T00:45:14.501881632Z
       metadata:
         confidence: "100.00"
         filename: replacement.go
         finding_type: BUSINESS
-        line_number: "765"
+        line_number: "766"
     - id: SUP-00000221
-      hash: 3335c770588624d6af1bae79b939900e4f51fe4c3480995470f9727862bd01bb # pragma: allowlist secret
+      hash: 6f2433dfd1b18f219c48f1bd7af9fee2127c3c8c1c33dc214f0c8a69f776b69c # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-01T18:34:15.308607666Z
+      last_seen_at: 2026-12-03T00:45:14.501881632Z
       metadata:
         confidence: "100.00"
         filename: replacement.go
         finding_type: BUSINESS
-        line_number: "767"
+        line_number: "768"
     - id: SUP-00000223
-      hash: 022b698b795f61997028ec7ff0e1a99747def1f3bb6c0fbcba1be34bb752ef80 # pragma: allowlist secret
+      hash: d8cfaf41d9e4d66ce9c03d5fa4c80e7fde3a0bea7a5f8f99bcd332aa3e12ef8a # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-01T18:34:15.308607666Z
+      last_seen_at: 2026-12-03T00:45:14.501881632Z
       metadata:
         confidence: "94.00"
         filename: replacement.go
         finding_type: AWS_ACCESS_KEY
-        line_number: "1423"
+        line_number: "1424"
     - id: SUP-00000227
       hash: 94c82f633819319c82d52c9c40704f649a81b462e2432f0358351b5131af018c # pragma: allowlist secret
       reason: "fixture: validator README example of what this check reports"
