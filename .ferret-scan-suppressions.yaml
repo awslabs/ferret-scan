@@ -1405,17 +1405,6 @@ rules:
         filename: overwrite.go
         finding_type: SSN
         line_number: "95"
-    - id: SUP-00000209
-      hash: 2e0c91246f3a5333d6ab834f4d1d70036333530b4e6a13007e83aae1222719b9 # pragma: allowlist secret
-      reason: "fixture: example value in a source comment"
-      enabled: true
-      created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-24T21:13:32.770444594Z
-      metadata:
-        confidence: "90.00"
-        filename: redactverify.go
-        finding_type: INSURANCE_MEMBER_ID
-        line_number: "525"
     - id: SUP-00000210
       hash: 36b80825c453ef5f02af3a1e97577b4ce4ee059edc38f54404b856cc3261a89f # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
@@ -2428,17 +2417,6 @@ rules:
         filename: validator.go
         finding_type: IP_ADDRESS
         line_number: "1043"
-    - id: SUP-00000315
-      hash: 45756a607b8225dd0c0bf05006b999a96c34f33525a9a1b59faf00abf80a40d6 # pragma: allowlist secret
-      reason: "fixture: example value in a pattern comment or keyword table of the validator"
-      enabled: true
-      created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-11T13:03:37.570107613Z
-      metadata:
-        confidence: "100.00"
-        filename: validator.go
-        finding_type: IP_ADDRESS
-        line_number: "1158"
     - id: SUP-00000316
       hash: fe1f26d3de1024d962c2b683c4f931e160a87b66df340e408bbf3046c3080a9d # pragma: allowlist secret
       reason: "fixture: example value in a pattern comment or keyword table of the validator"
