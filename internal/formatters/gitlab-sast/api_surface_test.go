@@ -90,7 +90,7 @@ func TestEnsureNoSensitiveData(t *testing.T) {
 		{"ssn", "id 123-45-6789 end", "id [SSN] end"},
 		{"phone", "call 555-123-4567 today", "call [PHONE] today"},
 		{"email", "mail user@example.com now", "mail [EMAIL] now"},
-		{"aws access key", "key AKIAABCDEFGHIJKLMNOP end", "key [AWS-ACCESS-KEY] end"},
+		{"aws access key", "key AKIAIOSFODNN7EXAMPLE end", "key [AWS-ACCESS-KEY] end"},
 		{"aws secret key", "secret ABCDEFGHIJ/KLMNOPQRST+uvwxyz0123456789=a end", "secret [AWS-SECRET-KEY] end"},
 		{"api key", "token " + strings.Repeat("a1_", 11) + " end", "token [API-KEY] end"},
 		{"ip", "host 10.20.30.40 up", "host [IP-ADDRESS] up"},
