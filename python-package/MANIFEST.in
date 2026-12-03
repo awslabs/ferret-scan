@@ -1,4 +1,7 @@
 include README.md
 include LICENSE
 include ferret-scan-logo.png
+include ferret_scan/py.typed
 recursive-include ferret_scan/binaries *
+global-exclude *.py[cod]
+prune ferret_scan/__pycache__

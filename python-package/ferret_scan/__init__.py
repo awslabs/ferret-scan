@@ -4,9 +4,32 @@
 """
 Ferret Scan - Sensitive Data Detection Tool
 
-A Python wrapper for the Ferret Scan Go binary that provides
-easy installation and pre-commit hook integration.
+A Python wrapper for the Ferret Scan Go binary: the ``ferret-scan`` command, a
+pre-commit hook, and ``scan_text`` / ``scan_file`` / ``redact_text`` that return
+parsed results.
 """
+
+from .api import (
+    Finding,
+    FerretScanError,
+    IncompleteScanError,
+    RedactResult,
+    ScanResult,
+    redact_text,
+    scan_file,
+    scan_text,
+)
+
+__all__ = [
+    "scan_text",
+    "scan_file",
+    "redact_text",
+    "Finding",
+    "ScanResult",
+    "RedactResult",
+    "FerretScanError",
+    "IncompleteScanError",
+]
 
 try:
     from importlib.metadata import version

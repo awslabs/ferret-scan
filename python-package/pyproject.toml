@@ -46,7 +46,7 @@ Issues = "https://github.com/awslabs/ferret-scan/issues"
 include-package-data = true
 
 [tool.setuptools.package-data]
-ferret_scan = ["*.png"]
+ferret_scan = ["*.png", "py.typed"]
 
 [project.scripts]
 ferret-scan = "ferret_scan.cli:main"
