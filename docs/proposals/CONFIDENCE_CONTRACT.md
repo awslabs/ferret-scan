@@ -325,8 +325,8 @@ A copyright or confidentiality line in a field that names the tool that produced
 (`Acme PDF Library 5.2.1 Copyright (c) 2026 Acme Inc` in a PDF `Creator`) is a true match in form and
 informational in intent. It is **demoted, never dropped**: `intellectualproperty` publishes
 `Metadata["confidence_ceiling"] = 55` (a `float64`, so the bridge's `clampToCeiling` holds it against the
-later document-context boost) and `Metadata["provenance_key"]` naming the field. The finding is still reported
-and still redacted. The predicate is the metadata line's label, chosen per format from the file extension:
+later document-context boost) and `Metadata["provenance_key"]` naming the field. The finding is still reported, and is
+redacted wherever its format has a redactor (a `.pdf` has none: reports only). The predicate is the metadata line's label, chosen per format from the file extension:
 `Creator`/`Producer` for `.pdf`; `Application`/`AppVersion`/`ApplicationVersion` for Office and OpenDocument
 files; `Software`/`CreatorTool`/`XMP_CreatorTool` for images. An Office `Creator` is a person and is not
 capped. It is a text-prefix test, so a body line forged as `Producer: ...` inside a PDF is demoted too; that
