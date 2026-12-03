@@ -1549,16 +1549,16 @@ rules:
         finding_type: BUSINESS
         line_number: "767"
     - id: SUP-00000223
-      hash: 712baec4e7c14958150188675797def8fbd73e81984a5c84f700f43999983af4 # pragma: allowlist secret
+      hash: 022b698b795f61997028ec7ff0e1a99747def1f3bb6c0fbcba1be34bb752ef80 # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-02T22:32:33.649753893Z
+      last_seen_at: 2026-12-01T18:34:15.308607666Z
       metadata:
         confidence: "94.00"
         filename: replacement.go
         finding_type: AWS_ACCESS_KEY
-        line_number: "1425"
+        line_number: "1423"
     - id: SUP-00000227
       hash: 94c82f633819319c82d52c9c40704f649a81b462e2432f0358351b5131af018c # pragma: allowlist secret
       reason: "fixture: validator README example of what this check reports"
