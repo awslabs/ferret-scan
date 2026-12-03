@@ -70,14 +70,14 @@ func (p *ooxmlPackage) lookup(name string) *zip.File {
 	return p.byLower[strings.ToLower(name)]
 }
 
-// matching returns every part whose name has the given prefix and suffix,
+// matching returns every ".xml" part whose name has the given prefix,
 // compared case-insensitively, in archive order.
-func (p *ooxmlPackage) matching(prefix, suffix string) []*zip.File {
+func (p *ooxmlPackage) matching(prefix string) []*zip.File {
 	var out []*zip.File
-	lp, ls := strings.ToLower(prefix), strings.ToLower(suffix)
+	lp := strings.ToLower(prefix)
 	for _, f := range p.files {
 		ln := strings.ToLower(f.Name)
-		if strings.HasPrefix(ln, lp) && strings.HasSuffix(ln, ls) {
+		if strings.HasPrefix(ln, lp) && strings.HasSuffix(ln, ".xml") {
 			out = append(out, f)
 		}
 	}
