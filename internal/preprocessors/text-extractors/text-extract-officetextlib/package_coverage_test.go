@@ -112,3 +112,67 @@ func TestCovExtractTextFromFiles(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+func TestExtractCorePropsDirect(t *testing.T) {
+	tests := []struct {
+		name                         string
+		xml                          string
+		wantPages, wantWords, wantCh int
+	}{
+		{"all three", `<Properties><Pages>7</Pages><Words>120</Words><Characters>640</Characters></Properties>`, 7, 120, 640},
+		{"only pages", `<Properties><Pages>2</Pages></Properties>`, 2, 0, 0},
+		{"zero words and characters do not overwrite", `<Properties><Words>0</Words><Characters>0</Characters></Properties>`, 0, 0, 0},
+		{"no counts", `<Properties/>`, 0, 0, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := writeZip(t, t.TempDir(), "c.zip", []part{{"docProps/core.xml", tt.xml}})
+			zr, err := zip.OpenReader(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer zr.Close()
+			c := &TextContent{}
+			extractCoreProps(zr.File[0], c)
+			if c.PageCount != tt.wantPages || c.WordCount != tt.wantWords || c.CharCount != tt.wantCh {
+				t.Errorf("pages=%d words=%d chars=%d, want %d %d %d", c.PageCount, c.WordCount, c.CharCount, tt.wantPages, tt.wantWords, tt.wantCh)
+			}
+		})
+	}
+}
+
+// TestMatchingFiltersByPrefixAndXMLSuffix pins matching(): case-insensitive prefix, ".xml" only,
+// archive order. The comments prefix also picks up commentsExtended.xml, which the callers rely on.
+func TestMatchingFiltersByPrefixAndXMLSuffix(t *testing.T) {
+	path := writeZip(t, t.TempDir(), "m.zip", []part{
+		{"word/header2.xml", "b"},
+		{"word/_rels/header1.xml.rels", "x"},
+		{"word/Header1.XML", "a"},
+		{"word/header3.bin", "c"},
+		{"word/comments.xml", "d"},
+		{"word/commentsExtended.xml", "e"},
+		{"other/header9.xml", "f"},
+	})
+	zr, err := zip.OpenReader(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer zr.Close()
+	pkg := newOOXMLPackage(zr.File)
+	names := func(fs []*zip.File) []string {
+		var out []string
+		for _, f := range fs {
+			out = append(out, f.Name)
+		}
+		return out
+	}
+	if got, want := strings.Join(names(pkg.matching("word/header")), ","), "word/header2.xml,word/Header1.XML"; got != want {
+		t.Errorf("matching(word/header) = %s, want %s", got, want)
+	}
+	if got, want := strings.Join(names(pkg.matching("WORD/Comments")), ","), "word/comments.xml,word/commentsExtended.xml"; got != want {
+		t.Errorf("matching(WORD/Comments) = %s, want %s", got, want)
+	}
+	if got := pkg.matching("ppt/slides/slide"); len(got) != 0 {
+		t.Errorf("matching with no hit = %v, want none", names(got))
+	}
+}
