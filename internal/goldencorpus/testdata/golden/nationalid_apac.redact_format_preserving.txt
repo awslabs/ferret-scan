@@ -1,0 +1,38 @@
+=== REDACTED ===
+TFN: *** *** ***
+ABN: ** *** *** ***
+ACN: *** *** ***
+IRD number: **-***-***
+Aadhaar: **** **** ****
+PAN: **********
+GSTIN: ***************
+EPIC: **********
+NRIC: *********
+身分證字號：**********
+HKID: *******(*)
+My Number: **** **** ****
+주민등록번호: ******-*******
+身份证号：******************
+Thai ID: *-****-*****-**-*
+MyKad: ******-**-****
+CNIC: *****-*******-*
+NIK: ****************
+=== FINDINGS (sorted) ===
+type=AU_ABN line=2 conf=low match=50 923 077 713
+type=AU_ACN line=3 conf=low match=921 932 989
+type=AU_TFN line=1 conf=high match=670 808 603
+type=CN_RESIDENT_ID line=14 conf=high match=110101199001015668
+type=HK_HKID line=11 conf=high match=A073923(8)
+type=ID_NIK line=18 conf=medium match=3171010101907797
+type=IN_AADHAAR line=5 conf=high match=2895 9596 5135
+type=IN_EPIC line=8 conf=medium match=FNV0295659
+type=IN_GSTIN line=7 conf=high match=27AAAPA0335A1ZT
+type=IN_PAN line=6 conf=medium match=ZYJPS0060Q
+type=JP_MY_NUMBER line=12 conf=high match=5138 2810 0260
+type=KR_RRN line=13 conf=high match=900101-1082118
+type=MY_MYKAD line=16 conf=medium match=900101-01-1282
+type=NZ_IRD line=4 conf=high match=14-461-140
+type=PK_CNIC line=17 conf=medium match=31674-2771049-0
+type=SG_NRIC_FIN line=9 conf=high match=S3214415B
+type=TH_NATIONAL_ID line=15 conf=high match=1-6114-04776-32-2
+type=TW_NATIONAL_ID line=10 conf=high match=A105957845

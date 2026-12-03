@@ -74,7 +74,7 @@ func DrawSynthetic(dataType, key string, intn func(int) int) string {
 			b[i] = '0'
 		}
 	}
-	if s, ok := europeByType[dataType]; ok && s.breakShape != nil && len(b) > 0 {
+	if s, ok := schemeByType[dataType]; ok && s.breakShape != nil && len(b) > 0 {
 		s.breakShape(b)
 	}
 	for tries := 0; tries < 10 && len(b) > 0 && Valid(dataType, string(b)); tries++ {
@@ -97,7 +97,7 @@ func DrawSynthetic(dataType, key string, intn func(int) int) string {
 // principle; widen the draw (and drop this) if a measured corpus holds such a value.
 func isSyntheticShape(dataType, value string) bool {
 	switch dataType {
-	case TypeBRCPF, TypeNLBSN, TypeHROIB:
+	case TypeBRCPF, TypeNLBSN, TypeHROIB, TypeAUTFN, TypeAUACN, TypeJPMyNumber:
 		return strings.HasPrefix(canonical(value), "000")
 	}
 	return false

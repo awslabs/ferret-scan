@@ -1,6 +1,6 @@
 # nationalid
 
-The `NATIONAL_ID` check (#884 Part B, #1115): national identification, social-security and tax numbers no other check covers: six Americas rows and nineteen European ones.
+The `NATIONAL_ID` check (#884 Part B, #1115): national identification, social-security and tax numbers no other check covers: six Americas rows, nineteen European ones and eighteen Asia-Pacific ones.
 
 | Type | Number | Printed forms | Check |
 |---|---|---|---|
@@ -54,6 +54,35 @@ Latvia, Luxembourg, Greece, Iceland, Czechia and Slovakia, Austria, Hungary, Ire
 the former Yugoslav JMBG, the UK UTR, the Spanish NUSS), a value with no label, a generic label
 (`National ID number:`) naming the family at MEDIUM, the SSN-versus-foreign-label rule, and the
 ID-card MRZ (TD1/TD2, which belongs to the passport package).
+
+## Asia-Pacific rows (#1118)
+
+Code: `apac.go` (the same table shape as `europe.go`, with two more fields, `soft` and `lowCap`, beside `noCheck`), the labels in `apacLabels`. Every row is label-gated like the others.
+
+| Type | Number | Printed forms | Check | Scores |
+|---|---|---|---|---|
+| `AU_TFN` | Australia, Tax File Number | `XXX XXX XXX`, 9 digits | weights 1 4 3 7 5 8 6 9 10, mod 11 | HIGH |
+| `AU_ABN` | Australia, ABN | `XX XXX XXX XXX`, 11 digits | mod 89 | LOW 30 (public register) |
+| `AU_ACN` | Australia, ACN | `XXX XXX XXX` | weights 8..1, mod 10 | LOW 30 (public register) |
+| `NZ_IRD` | New Zealand, IRD | `XX-XXX-XXX`, 8-9 digits, 10M to 150M | two-weight mod 11 | HIGH |
+| `IN_AADHAAR` | India, Aadhaar | `XXXX XXXX XXXX`, first digit 2-9 | Verhoeff | HIGH |
+| `IN_PAN` | India, PAN | `AAAPA0000A` | holder class only | MEDIUM 70 |
+| `IN_GSTIN` | India, GSTIN | 15 characters | state code, PAN, mod 36 | HIGH for a person's PAN class `P`, else LOW 30 |
+| `IN_EPIC` | India, voter ID | `AAA0000000` | none | MEDIUM 70 (label `EPIC` needs a colon) |
+| `SG_NRIC_FIN` | Singapore, NRIC / FIN | `S0000000J` | check letter (`M` FINs are not published) | HIGH |
+| `TW_NATIONAL_ID` | Taiwan | `A100000001` | letter value and weights, mod 10 | HIGH |
+| `HK_HKID` | Hong Kong | `A000000(3)` | mod 11 | HIGH |
+| `JP_MY_NUMBER` | Japan, My Number | `XXXX XXXX XXXX` | check digit | HIGH |
+| `KR_RRN` | South Korea | `yymmdd-gnnnnnn` | date; legacy check (before October 2020) | HIGH with the check, MEDIUM 70 without |
+| `CN_RESIDENT_ID` | China | 18 characters | province, date, MOD 11-2 | HIGH |
+| `TH_NATIONAL_ID` | Thailand | `X-XXXX-XXXXX-XX-X` or 13 digits | mod 11 | HIGH |
+| `MY_MYKAD` | Malaysia | `yymmdd-pb-nnnn` | date and place code | MEDIUM 70 |
+| `PK_CNIC` | Pakistan | `XXXXX-XXXXXXX-X` | none | MEDIUM 70 |
+| `ID_NIK` | Indonesia | 16 digits | province and date (day +40 for women) | MEDIUM 70 |
+
+Native-script labels (`身份证号`, `身分證字號`, `マイナンバー`, `주민등록번호`, `आधार`, `เลขบัตรประชาชน`) are matched as substrings, so `员工身份证号：` reads, and a fullwidth colon, an ideographic space or an ideographic comma between label and value is filler. A synthetic replacement fails the shape (a leading 0, a month 00) or, for `AU_TFN`, `AU_ACN` and `JP_MY_NUMBER`, starts with 000, which a LOW report skips (`isSyntheticShape`).
+
+Not covered (#1118): `AU_MEDICARE` (`MEDICAL_ID`, another validator), the Singapore `M` FIN, the Aadhaar VID, the 15-digit Chinese ID, the Japanese Corporate Number, unlabelled values, masked forms, a label that heads a column or stands on the line above, and the generic-label tier (`national_id:`).
 
 ## Americas rows
 

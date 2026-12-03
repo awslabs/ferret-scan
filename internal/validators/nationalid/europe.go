@@ -57,6 +57,12 @@ type scheme struct {
 	// noCheck marks a scheme with no check digit: checkOK is always true and the finding is capped
 	// at confidenceNoCheck.
 	noCheck bool
+	// soft marks a scheme whose check digit is a legacy rule: a failing value is reported at
+	// confidenceNoCheck (apac.go), not LOW.
+	soft bool
+	// lowCap, when it returns true for the canonical value, holds the finding at confidenceRegister
+	// (a number on a public register: apac.go).
+	lowCap func(c string) bool
 	// breakShape rewrites a canonical synthetic replacement so that it fails the shape, for the
 	// positions the default "000" lead does not already break. nil: the lead does.
 	breakShape func(b []byte)
@@ -138,10 +144,13 @@ var europe = []scheme{
 	{typ: TypeEEIsikukood, country: "EE", assess: assessIsikukood, re: regexp.MustCompile(`\d{11}`)}, // the lead 0 is not a sex digit
 }
 
-var europeByType = func() map[string]*scheme {
-	m := make(map[string]*scheme, len(europe))
-	for i := range europe {
-		m[europe[i].typ] = &europe[i]
+// schemes is every table-driven row: the European rows, then the Asia-Pacific ones (apac.go).
+var schemes = append(append([]scheme(nil), europe...), apac...)
+
+var schemeByType = func() map[string]*scheme {
+	m := make(map[string]*scheme, len(schemes))
+	for i := range schemes {
+		m[schemes[i].typ] = &schemes[i]
 	}
 	return m
 }()
