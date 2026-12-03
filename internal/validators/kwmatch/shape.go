@@ -26,13 +26,13 @@ import "strings"
 // dotted run longer than four groups ("1.2.3.4.5") reports true when any four consecutive groups cover
 // the span, because a version string is no more a date either.
 //
-// The span must lie wholly inside one window of four groups. A span that merely touches a quad (a digit
+// The span must lie wholly inside one window of four groups (a span over 16 bytes cannot). A span that merely touches a quad (a digit
 // run directly before it, a date that starts in one quad and ends in the next) reports false.
 //
 // start and end are byte offsets into line. The scan looks at most maxQuadReach bytes either side of
 // the span, so the cost per call is constant in the line length.
 func InsideDottedQuad(line string, start, end int) bool {
-	if start < 0 || end > len(line) || start >= end {
+	if start < 0 || end > len(line) || start >= end || end-start > maxQuadReach {
 		return false
 	}
 	// The span itself must be digits and dots, otherwise it cannot sit inside a quad.
@@ -57,7 +57,8 @@ func InsideDottedQuad(line string, start, end int) bool {
 	// Groups of the run with their byte offsets (relative to lo). A group that is empty (a leading,
 	// trailing or doubled dot) breaks the chain.
 	type group struct{ s, e int }
-	var groups []group
+	var buf [maxQuadReach*3/2 + 2]group // run <= 48 bytes -> at most 25 groups; stays on the stack
+	groups := buf[:0]
 	s := 0
 	for i := 0; i <= len(run); i++ {
 		if i == len(run) || run[i] == '.' {
@@ -116,20 +117,18 @@ func InsideARNToken(line string, start, end int) bool {
 	if start < 0 || end > len(line) || start >= end {
 		return false
 	}
-	// Nearest "arn:" at or before start, in a window that holds no delimiter between it and start.
+	// Nearest "arn:" before start inside the length window, found first because it is one vectorised
+	// search and most spans have none; only then is the stretch between it and start checked for a
+	// delimiter. One delimiter there ends the token, and so it ends every earlier "arn:" too.
 	from := start - maxARNLength
 	if from < 0 {
 		from = 0
-	}
-	// Cut the window at the last delimiter before start: nothing before it belongs to our token.
-	if d := strings.LastIndexFunc(line[from:start], isARNDelimiter); d >= 0 {
-		from += d + 1
 	}
 	arn := -1
 	for w := line[from:start]; ; {
 		i := strings.LastIndex(w, "arn:")
 		if i < 0 {
-			break
+			return false
 		}
 		at := from + i
 		if at == 0 || !isAlnum(line[at-1]) {
@@ -138,7 +137,7 @@ func InsideARNToken(line string, start, end int) bool {
 		}
 		w = w[:i]
 	}
-	if arn < 0 {
+	if strings.IndexFunc(line[arn:start], isARNDelimiter) >= 0 {
 		return false
 	}
 	// The token runs to the next delimiter, within the length cap.

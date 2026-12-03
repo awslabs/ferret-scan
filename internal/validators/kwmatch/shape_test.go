@@ -112,3 +112,18 @@ func TestInsideARNTokenBoundedOnLongLine(t *testing.T) {
 		t.Fatal("a digit run holds no ARN")
 	}
 }
+
+// Both predicates allocate nothing, on a long line as on a short one, so a match-dense line costs
+// nothing per candidate beyond the bounded scan.
+func TestShapePredicatesDoNotAllocate(t *testing.T) {
+	line := strings.Repeat("7.", 50000) + " arn:aws:iam::123456789012:role/x " + strings.Repeat("7.", 50000)
+	s := strings.Index(line, "123456789012")
+	if n := testing.AllocsPerRun(100, func() {
+		InsideARNToken(line, s, s+12)
+		InsideARNToken(line, 5000, 5001)
+		InsideDottedQuad(line, 5000, 5005)
+		InsideDottedQuad(line, 0, 8)
+	}); n != 0 {
+		t.Fatalf("%v allocations per run, want 0", n)
+	}
+}
