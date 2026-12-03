@@ -310,7 +310,7 @@ log.Println(result.Redacted)              // ****-****-****-0004 from j*****@exa
 log.Printf("%+v", result.AuditRecord())   // payload-free audit summary
 ```
 
-`Result.AuditRecord()` returns a payload-free record — per-type finding counts, byte counts, duration — and **never** the matched bytes. `LogWriter` defaults to `io.Discard`, so the no-leak property is enforced by construction. Matched substrings are only reachable via explicit opt-in (`Result.FindingsWithMatchText()`). Input is capped at 100 MB.
+`Result.AuditRecord()` returns a payload-free record — per-type finding counts, byte counts, duration — and **never** the matched bytes. `LogWriter` defaults to `io.Discard`, so the no-leak property is enforced by construction. Matched substrings are only reachable via explicit opt-in (`Result.FindingsWithMatchText()`). Printing a `Result` or `Request` (`%v`, `%+v`, `%#v`, `fmt.Errorf`, `slog`) shows counts and byte lengths only. Input is capped at 100 MB.
 
 ### Build a PII redaction gateway
 

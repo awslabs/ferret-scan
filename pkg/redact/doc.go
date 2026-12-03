@@ -52,6 +52,10 @@
 //     Result.AuditRecord returns a payload-free structured summary
 //     suitable for WORM-safe audit logging (no offsets, no substrings,
 //     no PII positions).
+//     Printing a Result or a Request is payload-free too: both implement
+//     fmt.Formatter and slog.LogValuer, so %v, %+v, %#v, fmt.Errorf and
+//     slog show counts and byte lengths, never the matched text, the
+//     redacted body or the input.
 //
 //   - Configurable log writer. Engine and the underlying scanner write
 //     no observability output by default; pass an io.Writer in
