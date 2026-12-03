@@ -2,7 +2,7 @@
 
 ```bash
 docker pull public.ecr.aws/awslabs/ferret-scan:latest
-docker pull public.ecr.aws/awslabs/ferret-scan:2.6.2
+docker pull public.ecr.aws/awslabs/ferret-scan:2.7.0
 ```
 
 The entrypoint is `/ferret-scan`: everything after the image name is an argument to it. Do not
