@@ -11,7 +11,6 @@ call [PHONE-REDACTED] or card [CREDIT-CARD-REDACTED]
 type=API_KEY_OR_SECRET line=5 conf=medium match=Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org
 type=BUSINESS line=5 conf=low match=Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org
 type=CARD_TRACK_DATA line=4 conf=high match=%B4532015112830366^DOE/JANE^2912101000000000000000?
-type=DATE_OF_BIRTH line=6 conf=low match=12.19.85
 type=IP_ADDRESS line=6 conf=high match=203.12.19.85
 type=PASSPORT line=3 conf=high match=512010001
 type=PERSON_NAME line=1 conf=high match=Jane Ann Doe

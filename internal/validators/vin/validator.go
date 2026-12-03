@@ -211,6 +211,12 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 			match := line[start:end]
 			upper := strings.ToUpper(match)
 
+			// A 17-character resource id inside an ARN is part of the ARN, not a vehicle number
+			// (#1093). Dropped before any scoring, independent of the cloudresources check.
+			if kwmatch.InsideARNToken(line, start, end) {
+				continue
+			}
+
 			// --- Early rejection cascade ---
 
 			if len(upper) != 17 {

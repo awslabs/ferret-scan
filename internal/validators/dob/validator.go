@@ -546,7 +546,24 @@ func (v *Validator) extractDates(line string) []dateCandidate {
 		candidates = v.appendLabelAdjacent(line, candidates)
 	}
 
-	return candidates
+	return dropInsideShapes(line, candidates)
+}
+
+// dropInsideShapes removes candidates whose bytes are a field of a longer token: three groups of a
+// dotted quad ("12.19.85" in "12.19.85.4") or a digit run inside an ARN. Dropped, never demoted: the
+// bytes are an IP octet or an ARN field, not a lower-confidence birth date (#1093). It runs after every
+// pattern, label-adjacent ones included, so one place covers them all, and it is shape-based, so it holds
+// with the ipaddress and cloudresources checks disabled. The slice is filtered in place.
+func dropInsideShapes(line string, cands []dateCandidate) []dateCandidate {
+	kept := cands[:0]
+	for _, c := range cands {
+		end := c.start + len(c.text)
+		if kwmatch.InsideDottedQuad(line, c.start, end) || kwmatch.InsideARNToken(line, c.start, end) {
+			continue
+		}
+		kept = append(kept, c)
+	}
+	return kept
 }
 
 // resolveTwoDigitYear maps a two-digit year to a full year using the standard

@@ -607,7 +607,9 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 					notQuantity[txt] = true
 				}
 				switch {
-				case kwmatch.IsDecimalFractionTail(line, loc[0]):
+				case kwmatch.IsDecimalFractionTail(line, loc[0]),
+					// A field of an ARN is not standalone either, same per-occurrence rule (#1093).
+					kwmatch.InsideARNToken(line, loc[0], loc[1]):
 				case urls != nil && urls.isPathComponent(loc[0], loc[1]):
 					if urlPath == nil {
 						urlPath = make(map[string]bool)
