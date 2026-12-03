@@ -36,6 +36,8 @@ registry yet; the detection itself is unaffected.
 - [AWS_ARN](#aws_arn)
 - [AWS_SECRET_ACCESS_KEY](#aws_secret_access_key)
 - [AZURE_RESOURCE_ID](#azure_resource_id)
+- [BE_NRN](#be_nrn)
+- [BG_EGN](#bg_egn)
 - [BR_CPF](#br_cpf)
 - [BUSINESS](#business)
 - [CARD_SECURITY_CODE](#card_security_code)
@@ -43,6 +45,7 @@ registry yet; the detection itself is unaffected.
 - [CA_SIN](#ca_sin)
 - [CERTIFICATE](#certificate)
 - [CHI_NUMBER](#chi_number)
+- [CH_AHV](#ch_ahv)
 - [CLOUD_RESOURCE_ID](#cloud_resource_id)
 - [CL_RUT](#cl_rut)
 - [COMPANY_INFO](#company_info)
@@ -51,9 +54,11 @@ registry yet; the detection itself is unaffected.
 - [DATE_OF_BIRTH](#date_of_birth)
 - [DEA_NUMBER](#dea_number)
 - [DEVICE_INFO](#device_info)
+- [DE_STEUER_ID](#de_steuer_id)
 - [DINERS_CLUB](#diners_club)
 - [DISCOVER](#discover)
 - [DISPOSABLE](#disposable)
+- [DK_CPR](#dk_cpr)
 - [DOCKER_TOKEN](#docker_token)
 - [DOCUMENT_COMMENTS](#document_comments)
 - [DOCUMENT_DESCRIPTION](#document_description)
@@ -61,8 +66,14 @@ registry yet; the detection itself is unaffected.
 - [DOCUMENT_METADATA](#document_metadata)
 - [DRIVERS_LICENSE](#drivers_license)
 - [EDUCATIONAL](#educational)
+- [EE_ISIKUKOOD](#ee_isikukood)
 - [EMAIL](#email)
+- [ES_DNI](#es_dni)
+- [ES_NIE](#es_nie)
 - [FASTMAIL](#fastmail)
+- [FI_HETU](#fi_hetu)
+- [FR_NIR](#fr_nir)
+- [GB_NINO](#gb_nino)
 - [GCP_RESOURCE_NAME](#gcp_resource_name)
 - [GITHUB](#github)
 - [GITHUB_TOKEN](#github_token)
@@ -73,6 +84,7 @@ registry yet; the detection itself is unaffected.
 - [GOOGLE_WORKSPACE](#google_workspace)
 - [GOVERNMENT](#government)
 - [GPS](#gps)
+- [HR_OIB](#hr_oib)
 - [IBAN](#iban)
 - [IBM_CRN](#ibm_crn)
 - [ICLOUD](#icloud)
@@ -81,6 +93,7 @@ registry yet; the detection itself is unaffected.
 - [INTELLECTUAL_PROPERTY](#intellectual_property)
 - [IP_ADDRESS](#ip_address)
 - [ITIN](#itin)
+- [IT_CODICE_FISCALE](#it_codice_fiscale)
 - [JCB](#jcb)
 - [JWT_TOKEN](#jwt_token)
 - [LAST_MODIFIED_BY](#last_modified_by)
@@ -95,6 +108,8 @@ registry yet; the detection itself is unaffected.
 - [MX_CURP](#mx_curp)
 - [MX_RFC](#mx_rfc)
 - [NHS_NUMBER](#nhs_number)
+- [NL_BSN](#nl_bsn)
+- [NO_FNR](#no_fnr)
 - [NPI](#npi)
 - [OCI_OCID](#oci_ocid)
 - [OTPAUTH_URI](#otpauth_uri)
@@ -104,10 +119,13 @@ registry yet; the detection itself is unaffected.
 - [PERSON_NAME](#person_name)
 - [PGP_PRIVATE_KEY](#pgp_private_key)
 - [PHONE](#phone)
+- [PL_PESEL](#pl_pesel)
 - [PO_BOX](#po_box)
 - [PROTONMAIL](#protonmail)
 - [RECOVERY_CODES](#recovery_codes)
+- [RO_CNP](#ro_cnp)
 - [SALESFORCE](#salesforce)
+- [SE_PERSONNUMMER](#se_personnummer)
 - [SLACK](#slack)
 - [SLACK_TOKEN](#slack_token)
 - [SOCIAL_MEDIA_CLUSTER](#social_media_cluster)
@@ -117,6 +135,7 @@ registry yet; the detection itself is unaffected.
 - [STRIPE_API_KEY](#stripe_api_key)
 - [SWIFT_BIC](#swift_bic)
 - [TEMPLATE_INFO](#template_info)
+- [TR_KIMLIK](#tr_kimlik)
 - [TUTANOTA](#tutanota)
 - [UNIONPAY](#unionpay)
 - [US_BANK_ACCOUNT](#us_bank_account)
@@ -276,6 +295,22 @@ A cloud provider resource identifier (e.g. AWS ARN, Azure resource ID, GCP resou
 
 *What to do:* Cloud resource identifiers embed account/subscription/project anchors that reveal ownership and infrastructure topology. Avoid hardcoding them in source, logs, or shared documents. Use variables, parameters, or service discovery instead, and scrub identifiers from artifacts shared outside your organization.
 
+## BE_NRN
+
+**National Identification Number Detected**
+
+A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label.
+
+*What to do:* Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers.
+
+## BG_EGN
+
+**National Identification Number Detected**
+
+A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label.
+
+*What to do:* Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers.
+
 ## BR_CPF
 
 **National Identification Number Detected**
@@ -331,6 +366,14 @@ A potential secret, API key, password, or authentication token was detected in t
 A healthcare identifier — a medical record number, a Medicare Beneficiary Identifier, a UK NHS number, a Scottish CHI number, an NPI, a DEA registration number or an insurance member ID — was detected in the scanned content. Most of these identify a PATIENT and are protected health information; an NPI identifies a PRACTITIONER and is published in a public registry, so it is the least sensitive of the group.
 
 *What to do:* Treat a patient identifier as protected health information: remove it, or replace it with a synthetic value, and check whether the surrounding record must be handled under HIPAA, the UK GDPR or an equivalent regime. A DEA number additionally authorises controlled-substance prescribing, so it is a credential as well as an identifier. An NPI on its own is public information and usually needs no action — but an NPI beside a patient identifier links a named clinician to a named patient.
+
+## CH_AHV
+
+**National Identification Number Detected**
+
+A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label.
+
+*What to do:* Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers.
 
 ## CLOUD_RESOURCE_ID
 
@@ -396,6 +439,14 @@ Sensitive metadata was detected in file properties. This may include author name
 
 *What to do:* File metadata can contain sensitive information that persists even when the visible content is sanitized. Review the detected metadata and determine if it should be removed. Consider using metadata scrubbing tools before sharing documents externally. Implement policies for metadata handling in your document management processes.
 
+## DE_STEUER_ID
+
+**National Identification Number Detected**
+
+A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label.
+
+*What to do:* Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers.
+
 ## DINERS_CLUB
 
 **Credit Card Number Detected**
@@ -419,6 +470,14 @@ A credit card number pattern was detected in the scanned content. Credit card nu
 An email address was detected in the scanned content. Email addresses can be considered personally identifiable information (PII) and may need to be protected depending on your compliance requirements.
 
 *What to do:* Email addresses can be considered PII in many regulatory frameworks (GDPR, CCPA, etc.). Consider whether this email address should be present in the code or if it should be stored in a secure configuration system. If this is a test email or example, consider using example.com domain or clearly marking it as test data.
+
+## DK_CPR
+
+**National Identification Number Detected**
+
+A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label.
+
+*What to do:* Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers.
 
 ## DOCKER_TOKEN
 
@@ -476,6 +535,14 @@ An email address was detected in the scanned content. Email addresses can be con
 
 *What to do:* Email addresses can be considered PII in many regulatory frameworks (GDPR, CCPA, etc.). Consider whether this email address should be present in the code or if it should be stored in a secure configuration system. If this is a test email or example, consider using example.com domain or clearly marking it as test data.
 
+## EE_ISIKUKOOD
+
+**National Identification Number Detected**
+
+A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label.
+
+*What to do:* Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers.
+
 ## EMAIL
 
 **Email Address Detected**
@@ -484,6 +551,22 @@ An email address was detected in the scanned content. Email addresses can be con
 
 *What to do:* Email addresses can be considered PII in many regulatory frameworks (GDPR, CCPA, etc.). Consider whether this email address should be present in the code or if it should be stored in a secure configuration system. If this is a test email or example, consider using example.com domain or clearly marking it as test data.
 
+## ES_DNI
+
+**National Identification Number Detected**
+
+A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label.
+
+*What to do:* Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers.
+
+## ES_NIE
+
+**National Identification Number Detected**
+
+A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label.
+
+*What to do:* Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers.
+
 ## FASTMAIL
 
 **Email Address Detected**
@@ -491,6 +574,30 @@ An email address was detected in the scanned content. Email addresses can be con
 An email address was detected in the scanned content. Email addresses can be considered personally identifiable information (PII) and may need to be protected depending on your compliance requirements.
 
 *What to do:* Email addresses can be considered PII in many regulatory frameworks (GDPR, CCPA, etc.). Consider whether this email address should be present in the code or if it should be stored in a secure configuration system. If this is a test email or example, consider using example.com domain or clearly marking it as test data.
+
+## FI_HETU
+
+**National Identification Number Detected**
+
+A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label.
+
+*What to do:* Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers.
+
+## FR_NIR
+
+**National Identification Number Detected**
+
+A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label.
+
+*What to do:* Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers.
+
+## GB_NINO
+
+**National Identification Number Detected**
+
+A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label.
+
+*What to do:* Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers.
 
 ## GCP_RESOURCE_NAME
 
@@ -572,6 +679,14 @@ Sensitive metadata was detected in file properties. This may include author name
 
 *What to do:* File metadata can contain sensitive information that persists even when the visible content is sanitized. Review the detected metadata and determine if it should be removed. Consider using metadata scrubbing tools before sharing documents externally. Implement policies for metadata handling in your document management processes.
 
+## HR_OIB
+
+**National Identification Number Detected**
+
+A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label.
+
+*What to do:* Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers.
+
 ## IBAN
 
 **Bank Account Identifier Detected**
@@ -635,6 +750,14 @@ An IP address was detected in the scanned content. IP addresses can be considere
 An IRS Individual Taxpayer Identification Number (ITIN) was detected in the scanned content. The IRS issues an ITIN to a person who needs a US taxpayer identification number but is not eligible for a Social Security Number. It is written like an SSN, nine digits beginning with 9, and it identifies its holder to the IRS as an SSN does, so it is sensitive personal information in the same way.
 
 *What to do:* Handle an ITIN as you would an SSN: remove it, or replace it with synthetic test data, and keep real values in a system with access controls rather than in source, configuration files or logs. An ITIN appears on tax returns, payroll and banking records, so check the surrounding record for the holder's name and other identifiers.
+
+## IT_CODICE_FISCALE
+
+**National Identification Number Detected**
+
+A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label.
+
+*What to do:* Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers.
 
 ## JCB
 
@@ -748,6 +871,22 @@ A healthcare identifier — a medical record number, a Medicare Beneficiary Iden
 
 *What to do:* Treat a patient identifier as protected health information: remove it, or replace it with a synthetic value, and check whether the surrounding record must be handled under HIPAA, the UK GDPR or an equivalent regime. A DEA number additionally authorises controlled-substance prescribing, so it is a credential as well as an identifier. An NPI on its own is public information and usually needs no action — but an NPI beside a patient identifier links a named clinician to a named patient.
 
+## NL_BSN
+
+**National Identification Number Detected**
+
+A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label.
+
+*What to do:* Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers.
+
+## NO_FNR
+
+**National Identification Number Detected**
+
+A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label.
+
+*What to do:* Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers.
+
 ## NPI
 
 **Medical Identifier Detected**
@@ -820,6 +959,14 @@ A phone number was detected in the scanned content. Phone numbers can be conside
 
 *What to do:* Phone numbers may be considered PII under various privacy regulations. Evaluate whether this phone number should be present in the code. If it's for testing purposes, use clearly fake numbers (e.g., 555-0100 to 555-0199 in North America). For production use, store phone numbers in secure configuration systems with appropriate access controls.
 
+## PL_PESEL
+
+**National Identification Number Detected**
+
+A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label.
+
+*What to do:* Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers.
+
 ## PO_BOX
 
 **Physical Address Detected**
@@ -844,6 +991,14 @@ A multi-factor authentication secret — a TOTP/HOTP shared secret, an otpauth:/
 
 *What to do:* Treat this as a credential disclosure, not a configuration mistake. Re-enrol the account's second factor and regenerate its recovery codes; removing the value from the file does not undo the exposure, because whoever saw the seed can still generate codes. Provisioning URIs are commonly pasted from a QR-code export, so check for others nearby.
 
+## RO_CNP
+
+**National Identification Number Detected**
+
+A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label.
+
+*What to do:* Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers.
+
 ## SALESFORCE
 
 **Email Address Detected**
@@ -851,6 +1006,14 @@ A multi-factor authentication secret — a TOTP/HOTP shared secret, an otpauth:/
 An email address was detected in the scanned content. Email addresses can be considered personally identifiable information (PII) and may need to be protected depending on your compliance requirements.
 
 *What to do:* Email addresses can be considered PII in many regulatory frameworks (GDPR, CCPA, etc.). Consider whether this email address should be present in the code or if it should be stored in a secure configuration system. If this is a test email or example, consider using example.com domain or clearly marking it as test data.
+
+## SE_PERSONNUMMER
+
+**National Identification Number Detected**
+
+A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label.
+
+*What to do:* Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers.
 
 ## SLACK
 
@@ -923,6 +1086,14 @@ A bank account identifier — a US account number, an ABA routing number, an IBA
 Sensitive metadata was detected in file properties. This may include author names, organization information, document history, or other potentially sensitive information embedded in file metadata.
 
 *What to do:* File metadata can contain sensitive information that persists even when the visible content is sanitized. Review the detected metadata and determine if it should be removed. Consider using metadata scrubbing tools before sharing documents externally. Implement policies for metadata handling in your document management processes.
+
+## TR_KIMLIK
+
+**National Identification Number Detected**
+
+A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label.
+
+*What to do:* Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers.
 
 ## TUTANOTA
 

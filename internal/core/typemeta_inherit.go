@@ -189,6 +189,27 @@ var typeParent = map[string]string{
 	"CA_SIN":  "NATIONAL_ID",
 	"MX_CURP": "NATIONAL_ID",
 	"MX_RFC":  "NATIONAL_ID",
+
+	// The European national identifiers (#1115), same check, same family copy.
+	"ES_DNI":            "NATIONAL_ID",
+	"ES_NIE":            "NATIONAL_ID",
+	"IT_CODICE_FISCALE": "NATIONAL_ID",
+	"FI_HETU":           "NATIONAL_ID",
+	"CH_AHV":            "NATIONAL_ID",
+	"PL_PESEL":          "NATIONAL_ID",
+	"DE_STEUER_ID":      "NATIONAL_ID",
+	"FR_NIR":            "NATIONAL_ID",
+	"SE_PERSONNUMMER":   "NATIONAL_ID",
+	"NL_BSN":            "NATIONAL_ID",
+	"HR_OIB":            "NATIONAL_ID",
+	"DK_CPR":            "NATIONAL_ID",
+	"GB_NINO":           "NATIONAL_ID",
+	"BE_NRN":            "NATIONAL_ID",
+	"NO_FNR":            "NATIONAL_ID",
+	"TR_KIMLIK":         "NATIONAL_ID",
+	"BG_EGN":            "NATIONAL_ID",
+	"RO_CNP":            "NATIONAL_ID",
+	"EE_ISIKUKOOD":      "NATIONAL_ID",
 }
 
 // supplementalDescriptors supplies copy the migrated registry does not have — both for families that

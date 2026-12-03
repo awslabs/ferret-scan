@@ -22,8 +22,25 @@ const (
 	TypeMXRFC  = "MX_RFC"  // Mexico, Registro Federal de Contribuyentes (a person's or a company's tax ID)
 )
 
-// Types lists every type this validator emits, in a fixed order.
-var Types = []string{TypeBRCPF, TypeCLRUT, TypeARCUIL, TypeCASIN, TypeMXCURP, TypeMXRFC}
+// Types lists every type this validator emits, in a fixed order: the Americas rows, then the
+// European rows of europe.go.
+var Types = func() []string {
+	t := []string{TypeBRCPF, TypeCLRUT, TypeARCUIL, TypeCASIN, TypeMXCURP, TypeMXRFC}
+	for _, s := range europe {
+		t = append(t, s.typ)
+	}
+	return t
+}()
+
+// IsType reports whether dataType is one of this validator's types (Types).
+func IsType(dataType string) bool {
+	for _, t := range Types {
+		if t == dataType {
+			return true
+		}
+	}
+	return false
+}
 
 // canonical returns s with every byte that is not an ASCII letter or digit removed, letters
 // upper-cased.
@@ -92,6 +109,9 @@ func assess(dataType, value string) (shapeOK, checkOK bool) {
 		return assessSIN(c)
 	case TypeMXCURP:
 		return assessCURP(c)
+	}
+	if s, ok := europeByType[dataType]; ok {
+		return s.assess(c)
 	}
 	return false, false
 }

@@ -34,7 +34,7 @@ type shape struct {
 // shapes are the printed forms each type is matched in. Separators must be consistent within a value
 // (a SIN is 3-3-3 with two dashes or two spaces); a bare digit run is allowed because the label is
 // required anyway. A SIN never matches the SSN's 3-2-4 grouping.
-var shapes = []shape{
+var shapes = append([]shape{
 	{TypeBRCPF, regexp.MustCompile(`\d{3}\.\d{3}\.\d{3}-\d{2}|\d{9}-\d{2}|\d{11}`)},
 	{TypeCLRUT, regexp.MustCompile(`\d{1,2}\.\d{3}\.\d{3}-[0-9Kk]|\d{7,8}-[0-9Kk]|\d{7,8}[0-9Kk]`)},
 	{TypeARCUIL, regexp.MustCompile(`(?:20|23|24|27)-\d{8}-\d|(?:20|23|24|27)\d{9}`)},
@@ -43,12 +43,27 @@ var shapes = []shape{
 	// shortcut: ASCII only, so an RFC whose name letters include Ñ is not read; add it with the SAT's
 	// table value (38) when one is measured in a corpus.
 	{TypeMXRFC, regexp.MustCompile(`(?i)[A-Z&]{3,4}\d{6}[0-9A-Z]{3}`)},
+}, europeShapes()...)
+
+// europeShapes are the printed forms of the European rows (europe.go).
+func europeShapes() []shape {
+	out := make([]shape, 0, len(europe))
+	for _, s := range europe {
+		out = append(out, shape{s.typ, s.re})
+	}
+	return out
 }
 
 // countryOf is each type's ISO 3166-1 alpha-2 country, carried in the finding's metadata.
-var countryOf = map[string]string{
-	TypeBRCPF: "BR", TypeCLRUT: "CL", TypeARCUIL: "AR", TypeCASIN: "CA", TypeMXCURP: "MX", TypeMXRFC: "MX",
-}
+var countryOf = func() map[string]string {
+	m := map[string]string{
+		TypeBRCPF: "BR", TypeCLRUT: "CL", TypeARCUIL: "AR", TypeCASIN: "CA", TypeMXCURP: "MX", TypeMXRFC: "MX",
+	}
+	for _, s := range europe {
+		m[s.typ] = s.country
+	}
+	return m
+}()
 
 // Confidence. A labelled value whose check passes is HIGH; the label is the only context read.
 const (
@@ -123,6 +138,13 @@ func standsAlone(line string, start, end int) bool {
 	return true
 }
 
+// isExponent reports whether the value ending at line[end] is the mantissa of a float written
+// "12345678E+12": its last byte is an E and a signed digit follows (a DNI-shaped number, #1115).
+func isExponent(line string, end int) bool {
+	return end > 0 && (line[end-1] == 'E' || line[end-1] == 'e') &&
+		end+1 < len(line) && (line[end] == '+' || line[end] == '-') && line[end+1] >= '0' && line[end+1] <= '9'
+}
+
 // ValidateContentCtx implements execguard.ContextAwareValidator, polling ctx once per line.
 func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, originalPath string) ([]detector.Match, error) {
 	var finishTiming func(bool, map[string]interface{})
@@ -138,13 +160,20 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 			}
 			return matches, ctx.Err()
 		}
-		if !strings.ContainsAny(line, "0123456789") || !lineMayHaveLabel(fold(line)) {
+		if !strings.ContainsAny(line, "0123456789") {
+			continue
+		}
+		folded := fold(line)
+		if !lineMayHaveLabel(folded) {
 			continue
 		}
 		for _, sh := range shapes {
+			if !typeMayHaveLabel(folded, sh.dataType) {
+				continue // none of this type's labels occurs in the line: skip its regex
+			}
 			for _, loc := range sh.re.FindAllStringIndex(line, -1) {
 				start, end := loc[0], loc[1]
-				if !standsAlone(line, start, end) {
+				if !standsAlone(line, start, end) || isExponent(line, end) {
 					continue
 				}
 				value := line[start:end]
@@ -176,6 +205,10 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 					m.Confidence = genericRFCConfidence
 					m.Metadata["checksum_valid"] = checkOK
 					m.Metadata[confidenceCeilingKey] = genericRFCConfidence
+				case checkOK && europeByType[sh.dataType] != nil && europeByType[sh.dataType].noCheck:
+					// A scheme with no check digit: the label and the structure are all the evidence.
+					m.Confidence = confidenceNoCheck
+					m.Metadata[confidenceCeilingKey] = confidenceNoCheck
 				case checkOK:
 					m.Confidence = confidenceStrong
 					if l.abbr && !strongSeparator(gap) {

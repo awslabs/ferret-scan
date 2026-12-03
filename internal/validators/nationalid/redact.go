@@ -74,6 +74,9 @@ func DrawSynthetic(dataType, key string, intn func(int) int) string {
 			b[i] = '0'
 		}
 	}
+	if s, ok := europeByType[dataType]; ok && s.breakShape != nil && len(b) > 0 {
+		s.breakShape(b)
+	}
 	for tries := 0; tries < 10 && len(b) > 0 && Valid(dataType, string(b)); tries++ {
 		last := len(b) - 1
 		if b[last] >= '0' && b[last] <= '9' {
@@ -93,7 +96,11 @@ func DrawSynthetic(dataType, key string, intn func(int) int) string {
 // shortcut: that one leading-000 CPF shape is skipped, since a CPF with area 000 is issued in
 // principle; widen the draw (and drop this) if a measured corpus holds such a value.
 func isSyntheticShape(dataType, value string) bool {
-	return dataType == TypeBRCPF && strings.HasPrefix(canonical(value), "000")
+	switch dataType {
+	case TypeBRCPF, TypeNLBSN, TypeHROIB:
+		return strings.HasPrefix(canonical(value), "000")
+	}
+	return false
 }
 
 // RenderSynthetic writes a canonical replacement into value's shape: its separators kept, each letter

@@ -1,0 +1,21 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH                 FILE
+-----------------------------------------------------------------------------------------------
+[HIGH  ] nationalid   BE_NRN                 95.00% line    14 85.07.30-866.97       <golden:nationalid_europe>
+[HIGH  ] nationalid   BG_EGN                 95.00% line    17 9001010566            <golden:nationalid_europe>
+[HIGH  ] nationalid   CH_AHV                 95.00% line     5 756.2146.6933.15      <golden:nationalid_europe>
+[HIGH  ] nationalid   DE_STEUER_ID           95.00% line     7 69 350 146 821        <golden:nationalid_europe>
+[HIGH  ] nationalid   EE_ISIKUKOOD           95.00% line    19 39001013384           <golden:nationalid_europe>
+[HIGH  ] nationalid   ES_DNI                 95.00% line     1 03986346-D            <golden:nationalid_europe>
+[HIGH  ] nationalid   ES_NIE                 95.00% line     2 X2444057P             <golden:nationalid_europe>
+[HIGH  ] nationalid   FI_HETU                95.00% line     4 131052-988R           <golden:nationalid_europe>
+[HIGH  ] nationalid   FR_NIR                 95.00% line     8 1 90 05 75 734 376 08 <golden:nationalid_europe>
+[HIGH  ] nationalid   HR_OIB                 95.00% line    11 96999686795           <golden:nationalid_europe>
+[HIGH  ] nationalid   IT_CODICE_FISCALE      95.00% line     3 HEPGNW85T10H472K      <golden:nationalid_europe>
+[HIGH  ] nationalid   NL_BSN                 95.00% line    10 4407.22.573           <golden:nationalid_europe>
+[HIGH  ] nationalid   NO_FNR                 95.00% line    15 010190 45869          <golden:nationalid_europe>
+[HIGH  ] nationalid   PL_PESEL               95.00% line     6 90010110491           <golden:nationalid_europe>
+[HIGH  ] nationalid   RO_CNP                 95.00% line    18 1900101224170         <golden:nationalid_europe>
+[HIGH  ] nationalid   SE_PERSONNUMMER        95.00% line     9 900101-4639           <golden:nationalid_europe>
+[HIGH  ] nationalid   TR_KIMLIK              95.00% line    16 15717356364           <golden:nationalid_europe>
+[MEDIUM] nationalid   DK_CPR                 70.00% line    12 010190-4234           <golden:nationalid_europe>
+[MEDIUM] nationalid   GB_NINO                70.00% line    13 AB 14 64 18 A         <golden:nationalid_europe>

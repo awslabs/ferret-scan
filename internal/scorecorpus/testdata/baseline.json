@@ -83,6 +83,15 @@
       "fp_low": 0,
       "extra_same_span": 0
     },
+    "NATIONAL_ID": {
+      "tp": 22,
+      "tp_high_medium": 22,
+      "fn_missed": 0,
+      "fn_band": 0,
+      "fp_high_medium": 0,
+      "fp_low": 0,
+      "extra_same_span": 0
+    },
     "PASSPORT": {
       "tp": 2,
       "tp_high_medium": 2,
@@ -157,11 +166,11 @@
       "residue4": 0
     }
   },
-  "sink_labels": 213,
+  "sink_labels": 235,
   "suppression": {
-    "cases": 66,
-    "targeted": 66,
-    "silenced": 66,
+    "cases": 68,
+    "targeted": 68,
+    "silenced": 68,
     "collateral": 0,
     "ineffective": 0
   },
@@ -170,8 +179,8 @@
     "findings": 0
   },
   "global": {
-    "cases": 160,
-    "labels": 213,
-    "negatives": 31
+    "cases": 163,
+    "labels": 235,
+    "negatives": 32
   }
 }

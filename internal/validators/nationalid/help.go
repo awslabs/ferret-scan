@@ -15,11 +15,15 @@ func (v *Validator) GetCheckInfo() help.CheckInfo {
 	}
 	return help.CheckInfo{
 		Name:             "NATIONAL_ID",
-		ShortDescription: "Detects labelled Americas national ID numbers (BR CPF, CL RUT, AR CUIL, CA SIN, MX CURP, MX RFC)",
+		ShortDescription: "Detects labelled national ID, social-security and tax numbers (Americas and Europe: BR CPF, CA SIN, ES DNI, IT Codice Fiscale, PL PESEL, DE Steuer-IdNr, FR NIR, NL BSN and more)",
 		DetailedDescription: `The NATIONAL_ID check detects national identification numbers that the SSN
 check does not cover: Brazil's CPF (BR_CPF), Chile's RUT/RUN (CL_RUT), Argentina's
 CUIL and personal CUIT (AR_CUIL), Canada's Social Insurance Number (CA_SIN) and
-Mexico's CURP (MX_CURP) and RFC (MX_RFC). A value is reported only when its own
+Mexico's CURP (MX_CURP) and RFC (MX_RFC), and, since #1115, the European personal
+identity, social-security and tax numbers of Spain, Italy, Finland, Switzerland,
+Poland, Germany, France, Sweden, the Netherlands, Croatia, Denmark, the United
+Kingdom, Belgium, Norway, Türkiye, Bulgaria, Romania and Estonia (README.md has
+the table). A value is reported only when its own
 label sits before it on the same line ("CPF nº", "RUT:", "Employee SIN:",
 "CURP:", "Our Social Insurance Number is" or the long form, with at most two
 filler words such as "is", "number" or "nº" between), and only when its
@@ -38,11 +42,30 @@ ordinal sign.`,
 			"CA_SIN: XXX-XXX-XXX, XXX XXX XXX or 9 digits; Luhn; leading 0 and 8 (business) excluded",
 			"MX_CURP: 18 characters; birth date, sex, state code, consonants and check digit verified",
 			"MX_RFC: 12 (company) or 13 (person) characters; date and the SAT's verifier over its 37-symbol table",
+			"ES_DNI: 8 digits and a letter, mod 23",
+			"ES_NIE: X, Y or Z, 7 digits and a letter, mod 23",
+			"IT_CODICE_FISCALE: 16 characters; birth date, omocodia letters, odd/even check letter",
+			"FI_HETU: ddmmyy, century sign, 3 digits and a mod-31 check character",
+			"CH_AHV: 756 and 10 digits, dots or spaces optional; EAN-13 check digit",
+			"PL_PESEL: 11 digits; birth date with the century in the month, weights 1-3-7-9",
+			"DE_STEUER_ID: 11 digits, one digit repeated in the first ten, ISO 7064 MOD 11,10",
+			"FR_NIR: sex digit, birth year and month, department (2A/2B), 6 digits and a two-digit key, 97 - n mod 97",
+			"SE_PERSONNUMMER: yymmdd-nnnc or yyyymmdd-nnnc (+60 on the day for a samordningsnummer); Luhn",
+			"NL_BSN: 9 digits; the 11-proef",
+			"HR_OIB: 11 digits; ISO 7064 MOD 11,10",
+			"DK_CPR: ddmmyy-nnnn; birth date only (no check digit since 2007): capped at MEDIUM (70)",
+			"GB_NINO: two letters, six digits and A-D; HMRC prefix rules only (no check digit): capped at MEDIUM (70)",
+			"BE_NRN: yy.mm.dd-nnn.cc; 97 - n mod 97, with 2 prefixed for a birth in 2000 or later",
+			"NO_FNR: ddmmyy and 5 digits (+40 on the day for a D-number); two mod-11 control digits",
+			"TR_KIMLIK: 11 digits, no leading 0; two check digits",
+			"BG_EGN: 10 digits; birth date with the century in the month, weights 2-4-8-5-10-9-7-3-6 mod 11",
+			"RO_CNP: 13 digits; sex digit, birth date, county, check digit over 279146358279",
+			"EE_ISIKUKOOD: 11 digits; sex digit, birth date, two-pass mod-11 check digit",
 		},
 
 		SupportedFormats: []string{
 			"Same-line label before the value, with ':', '#', '=', 'nº', 'n°' or spaces between",
-			"Portuguese, Spanish and French long-form labels, with or without accents",
+			"Long-form and acronym labels in the number's own language (Portuguese, Spanish, French, Italian, German, Dutch, Nordic, Polish, Croatian, Turkish, Bulgarian, Romanian, Estonian), with or without accents",
 		},
 
 		ConfidenceFactors: []help.ConfidenceFactor{

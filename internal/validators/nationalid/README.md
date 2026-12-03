@@ -1,6 +1,6 @@
 # nationalid
 
-The `NATIONAL_ID` check (#884 Part B): national identification numbers no other check covers.
+The `NATIONAL_ID` check (#884 Part B, #1115): national identification, social-security and tax numbers no other check covers: six Americas rows and nineteen European ones.
 
 | Type | Number | Printed forms | Check |
 |---|---|---|---|
@@ -11,7 +11,53 @@ The `NATIONAL_ID` check (#884 Part B): national identification numbers no other 
 | `MX_CURP` | Mexico, Clave Única de Registro de Población | 18 characters | date, sex, state, consonants, check digit |
 | `MX_RFC` | Mexico, Registro Federal de Contribuyentes (a company's 12 characters, a person's 13) | 12 or 13 characters, ASCII | date that exists; the SAT's verifier over a 37-symbol table (`rfcCheck`) |
 
-Every row is tier B: a value is reported only when its own label (`CPF`, `RUT`, `RUN`, `CUIL`,
+## European rows (#1115)
+
+Code: `europe.go` (one entry per scheme: printed shapes, rule, how to break the shape for a synthetic
+copy), the labels in `labels.go`. The structure column is the shape rule (length, alphabet, a birth
+date that exists, an issued prefix); the check column is the check digit alone. A value of a scheme
+with a check digit follows the table below; DK and GB have none and stay MEDIUM.
+
+| Type | Number | Printed forms | Structure | Check |
+|---|---|---|---|---|
+| `ES_DNI` | Spain, DNI / NIF | `XXXXXXXX-L`, `XX.XXX.XXX-L` | letter among the 23 | letter = table[n mod 23] |
+| `ES_NIE` | Spain, NIE | `X-XXXXXXX-L` | X, Y or Z lead | as the DNI, X/Y/Z read as 0/1/2 |
+| `IT_CODICE_FISCALE` | Italy | 16 characters | birth date (month letter, day +40), omocodia letters | odd/even table mod 26 |
+| `FI_HETU` | Finland, henkilötunnus | `ddmmyy-XXXC` | birth date, century sign | mod 31 character |
+| `CH_AHV` | Switzerland, AHV/AVS | `756.XXXX.XXXX.XX` | 756 lead | EAN-13 |
+| `PL_PESEL` | Poland | 11 digits | birth date, century in the month | weights 1-3-7-9 |
+| `DE_STEUER_ID` | Germany, Steuer-IdNr | `XX XXX XXX XXX`, 11 digits | no leading 0, one repeated digit | ISO 7064 MOD 11,10 |
+| `FR_NIR` | France, numéro de sécurité sociale | `X XX XX XX XXX XXX XX`, `2A`/`2B` | sex, month, department | 97 - n mod 97 |
+| `SE_PERSONNUMMER` | Sweden, personnummer / samordningsnummer | `yymmdd-XXXX`, 12 digits | birth date (day +60) | Luhn |
+| `NL_BSN` | Netherlands, BSN | `XXXX.XX.XXX`, 9 digits | none | 11-proef |
+| `HR_OIB` | Croatia | 11 digits | none | ISO 7064 MOD 11,10 |
+| `DK_CPR` | Denmark, CPR | `ddmmyy-XXXX` | birth date | none since 2007: MEDIUM 70 |
+| `GB_NINO` | United Kingdom, National Insurance | `AB 12 34 56 C` | HMRC prefix rules, suffix A-D | none: MEDIUM 70 |
+| `BE_NRN` | Belgium, Rijksregisternummer | `yy.mm.dd-XXX.XX` | date (0 = unknown, month +20/+40) | 97 - n mod 97, 2 prefixed after 1999 |
+| `NO_FNR` | Norway, fødselsnummer / D-nummer | `ddmmyy XXXXX` | birth date (day +40) | two mod-11 digits |
+| `TR_KIMLIK` | Türkiye, T.C. Kimlik No | 11 digits | no leading 0 | two check digits |
+| `BG_EGN` | Bulgaria, ЕГН | 10 digits | birth date, century in the month | weights mod 11 |
+| `RO_CNP` | Romania | 13 digits | sex digit, birth date, county | constant 279146358279 mod 11 |
+| `EE_ISIKUKOOD` | Estonia | 11 digits | sex digit, birth date | two-pass mod 11 |
+
+Labels are the scheme's own, in its language, folded (accents and Nordic, Polish, Turkish, Romanian
+letters removed) so `Fødselsnummer`, `Henkilötunnus` and `Kimlik Numarası` match; the Bulgarian ones are
+also read in Cyrillic. `Nr` and `Nummer` are filler words, so `AHV-Nr.:`, `CPR-nr.:` and `Steuer-IdNr.:`
+read. A value glued to a float exponent (`12345678E+12`) is not a DNI.
+
+A labelled value of a checked scheme scores as the Americas rows do (95 or 90, LOW 40 with
+`checksum_valid=false` when the check digit fails). A scheme with no check digit scores 70 with
+`confidence_ceiling=70`, so a document-context boost never lifts it to HIGH.
+
+Not covered yet (#1115): the schemes whose algorithm or label list is not in this table (Lithuania,
+Latvia, Luxembourg, Greece, Iceland, Czechia and Slovakia, Austria, Hungary, Ireland, Malta, Ukraine,
+the former Yugoslav JMBG, the UK UTR, the Spanish NUSS), a value with no label, a generic label
+(`National ID number:`) naming the family at MEDIUM, the SSN-versus-foreign-label rule, and the
+ID-card MRZ (TD1/TD2, which belongs to the passport package).
+
+## Americas rows
+
+Every Americas row is tier B: a value is reported only when its own label (`CPF`, `RUT`, `RUN`, `CUIL`,
 `CUIT`, `SIN`, `NAS`, `CURP`, `RFC`, or the long form, accents optional) sits before it on the same
 line. Between the label and the value may stand separators and up to two filler words: `nº`, `n°`,
 `no.`, `nro`, `núm.`, `número`, `number`, `is`, `es`, `é` (#1021: `Our Social Insurance Number is

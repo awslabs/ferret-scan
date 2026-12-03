@@ -698,6 +698,9 @@ func FormatPreserving(original, dataType string) string {
 	if isEmailType(dataType, original) {
 		return preserveEmail(original)
 	}
+	if nationalid.IsType(dataType) { // every NATIONAL_ID row, Americas and European (#1115)
+		return nationalid.Mask(original)
+	}
 	switch dataType {
 	case "SSN":
 		return preserveSSN(original)
@@ -705,8 +708,6 @@ func FormatPreserving(original, dataType string) string {
 		return preservePhone(original)
 	case "IP_ADDRESS":
 		return preserveIP(original)
-	case nationalid.TypeBRCPF, nationalid.TypeCLRUT, nationalid.TypeARCUIL, nationalid.TypeCASIN, nationalid.TypeMXCURP:
-		return nationalid.Mask(original)
 	default:
 		return strings.Repeat("*", len(original))
 	}
@@ -926,6 +927,16 @@ func generatorFor(dataType, value string) synthGen {
 		return synthGen{family: dataType, key: value, distinct: true,
 			draw:   func(s *source, _ int) (string, error) { return syntheticSecret(value, dataType, s), nil },
 			render: verbatim}
+	case nationalid.IsType(dataType):
+		// #884 Part B, #1115: a replacement in the value's own separators that fails the number's
+		// shape and check digit, so the copy never re-detects; one number spelled with and without
+		// separators is one value.
+		key := nationalid.Key(value)
+		return synthGen{family: dataType, key: key, distinct: true,
+			draw: func(s *source, _ int) (string, error) {
+				return nationalid.DrawSynthetic(dataType, key, s.intn), nil
+			},
+			render: func(stored string) string { return nationalid.RenderSynthetic(value, stored) }}
 	}
 	switch dataType {
 	case "SSN":
@@ -944,16 +955,6 @@ func generatorFor(dataType, value string) synthGen {
 			}}
 	case "IP_ADDRESS":
 		return synthGen{family: "IP_ADDRESS", key: ipKey(value), distinct: true, draw: drawIP, render: verbatim}
-	case nationalid.TypeBRCPF, nationalid.TypeCLRUT, nationalid.TypeARCUIL, nationalid.TypeCASIN, nationalid.TypeMXCURP:
-		// #884 Part B: a replacement in the value's own separators that fails the number's check
-		// digit, so the copy never re-detects; one number spelled with and without separators is one
-		// value.
-		key := nationalid.Key(value)
-		return synthGen{family: dataType, key: key, distinct: true,
-			draw: func(s *source, _ int) (string, error) {
-				return nationalid.DrawSynthetic(dataType, key, s.intn), nil
-			},
-			render: func(stored string) string { return nationalid.RenderSynthetic(value, stored) }}
 	case "CARD_TRACK_DATA":
 		return synthGen{family: "CARD_TRACK_DATA", key: value, distinct: true,
 			draw:   func(s *source, _ int) (string, error) { return syntheticTrack(value, s), nil },

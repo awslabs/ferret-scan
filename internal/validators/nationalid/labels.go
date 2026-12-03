@@ -65,16 +65,129 @@ var labelsByType = map[string][]label{
 	},
 }
 
-// anyLabelText is every label's folded text, for the per-line prefilter.
-var anyLabelText = func() []string {
-	var out []string
+// The European rows' labels, in the local language and its ASCII fold (#1115). An acronym is abbr
+// (capitals, or a colon, '=', '#' or an ordinal sign after it); a long form is not. "Nr" and "Nummer"
+// are filler words (below), so "AHV-Nr.:", "CPR-nummer" and "Steuer-IdNr." read through them.
+func init() {
+	for t, ls := range map[string][]label{
+		TypeESDNI: {
+			{text: "dni", abbr: true},
+			{text: "nif", abbr: true},
+			{text: "documento nacional de identidad"},
+			{text: "numero de identificacion fiscal"},
+		},
+		TypeESNIE: {
+			{text: "nie", abbr: true},
+			{text: "nif", abbr: true},
+			{text: "numero de identidad de extranjero"},
+			{text: "identidad de extranjero"},
+		},
+		TypeITCF: {
+			{text: "cf", abbr: true},
+			{text: "c.f", abbr: true},
+			{text: "codice fiscale"},
+		},
+		TypeFIHETU: {
+			{text: "hetu", abbr: true},
+			{text: "henkilotunnus"},
+			{text: "sosiaaliturvatunnus"},
+			{text: "personbeteckning"},
+		},
+		TypeCHAHV: {
+			{text: "ahv", abbr: true},
+			{text: "avs", abbr: true},
+			{text: "ahv-nummer"},
+			{text: "numero avs"},
+		},
+		TypePLPESEL: {
+			{text: "pesel", abbr: true},
+		},
+		TypeDESteuerID: {
+			{text: "idnr"},
+			{text: "steuer-id"},
+			{text: "steuer-idnr"},
+			{text: "steuerliche identifikationsnummer"},
+			{text: "steueridentifikationsnummer"},
+			{text: "identifikationsnummer"},
+		},
+		TypeFRNIR: {
+			{text: "nir", abbr: true},
+			{text: "numero de securite sociale"},
+			{text: "securite sociale"},
+			{text: "n° insee"},
+			{text: "numero insee"},
+		},
+		TypeSEPNR: {
+			{text: "pnr", abbr: true},
+			{text: "personnummer"},
+			{text: "samordningsnummer"},
+			{text: "personal identity number"},
+		},
+		TypeNLBSN: {
+			{text: "bsn", abbr: true},
+			{text: "burgerservicenummer"},
+			{text: "sofinummer"},
+			{text: "sofi-nummer"},
+		},
+		TypeHROIB: {
+			{text: "oib", abbr: true},
+			{text: "osobni identifikacijski broj"},
+		},
+		TypeDKCPR: {
+			{text: "cpr", abbr: true},
+			{text: "civilregistreringsnummer"},
+		},
+		TypeGBNINO: {
+			{text: "nino", abbr: true},
+			{text: "ni number"},
+			{text: "national insurance number"},
+			{text: "national insurance no"},
+		},
+		TypeBENRN: {
+			{text: "rrn", abbr: true},
+			{text: "nrn", abbr: true},
+			{text: "rijksregisternummer"},
+			{text: "numero de registre national"},
+			{text: "numero national"},
+		},
+		TypeNOFNR: {
+			{text: "fnr", abbr: true},
+			{text: "fodselsnummer"},
+			{text: "fodselsnr"},
+			{text: "d-nummer"},
+		},
+		TypeTRKimlik: {
+			{text: "tckn", abbr: true},
+			{text: "kimlik"},
+			{text: "kimlik numarasi"},
+			{text: "tc kimlik"},
+			{text: "t.c. kimlik"},
+		},
+		TypeBGEGN: {
+			{text: "egn", abbr: true},
+			{text: "егн", abbr: true},
+			{text: "единен граждански номер"},
+		},
+		TypeROCNP: {
+			{text: "cnp", abbr: true},
+			{text: "cod numeric personal"},
+		},
+		TypeEEIsikukood: {
+			{text: "isikukood"},
+		},
+	} {
+		labelsByType[t] = ls
+	}
 	for _, t := range Types {
 		for _, l := range labelsByType[t] {
-			out = append(out, l.text)
+			anyLabelText = append(anyLabelText, l.text)
 		}
 	}
-	return out
-}()
+}
+
+// anyLabelText is every label's folded text, for the per-line prefilter.
+// It is filled by init, after the European rows' labels are in labelsByType.
+var anyLabelText []string
 
 // folder lower-cases what strings.ToLower leaves accented and maps the typographic apostrophe.
 var folder = strings.NewReplacer(
@@ -84,6 +197,9 @@ var folder = strings.NewReplacer(
 	"ó", "o", "ô", "o", "õ", "o", "ö", "o",
 	"ú", "u", "ü", "u", "û", "u",
 	"ç", "c", "ñ", "n",
+	"å", "a", "æ", "ae", "ø", "o", "ß", "ss", "š", "s", "č", "c", "ž", "z", "ł", "l", "ę", "e", "ą", "a",
+	"ć", "c", "ń", "n", "ś", "s", "ź", "z", "ż", "z", "ı", "i", "ğ", "g", "ş", "s", "ő", "o", "ű", "u",
+	"ă", "a", "ș", "s", "ț", "t", "đ", "d",
 	"\u2019", "'", "\u02bc", "'",
 )
 
@@ -104,12 +220,22 @@ func lineMayHaveLabel(folded string) bool {
 	return false
 }
 
+// typeMayHaveLabel is lineMayHaveLabel for one type: a superset of what labelBefore accepts for it.
+func typeMayHaveLabel(folded, dataType string) bool {
+	for _, l := range labelsByType[dataType] {
+		if strings.Contains(folded, l.text) {
+			return true
+		}
+	}
+	return false
+}
+
 // fillerWords may stand between a label and its value (#1021): the abbreviations of "number" (nº, n°,
 // no., nro., núm., número, number) and the copula of "Our Social Insurance Number is ..." (is, es). At
 // most maxFillerWords of them, so "SIN number is: 123" reads and a sentence does not. Folded; the
 // Portuguese "é" is matched on its accented spelling (isFillerWord), because folded it is "e", "and".
 // "Número do CPF: …" needs none, since its label is last.
-var fillerWords = []string{"nº", "n°", "no", "nro", "num", "numero", "n", "number", "is", "es"}
+var fillerWords = []string{"nº", "n°", "no", "nro", "num", "numero", "n", "number", "is", "es", "nr", "nummer"}
 
 // maxFillerWords is how many filler words may stand between the label and the value.
 const maxFillerWords = 2
