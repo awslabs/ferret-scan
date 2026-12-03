@@ -6,6 +6,7 @@ package perfguard
 import (
 	"fmt"
 	"math"
+	"sort"
 	"testing"
 	"time"
 )
@@ -101,21 +102,49 @@ func measureWithRegrowth(units int, measure func(units int) (Growth, error),
 		Regrown: true, FirstTicks: r.FirstTicks}, nil
 }
 
+// tickPolls is how many times tickInEffect polls the wall clock. Odd, so the median is one reading, and
+// large enough that the three preempted polls a loaded runner can produce in a row still leave the
+// majority honest.
+const tickPolls = 7
+
 // tickInEffect re-reads the granularity of the clock a measurement used. The wall tick is polled afresh
 // because it is the one that moves on windows-latest; it never goes below the cached reading, so a
 // quiet moment cannot argue the fixture back down. The CPU tick is a fixed property of the platform
 // and probing it costs real CPU, so the cached value stands.
+//
+// The fresh reading is the MEDIAN of tickPolls polls, not their maximum. A poll spins until the clock
+// moves; when the scheduler takes the goroutine off the CPU mid-spin, that one poll reports the whole
+// time slice it lost, not the tick. The maximum of three polls adopted exactly such a reading on
+// windows-latest (main 109bf13f, run 46977677864; PR #1105, run 46986248318): the cached tick was 475µs,
+// one poll read 2.04ms, and a regrown base of 14.69ms was judged at 7.2 ticks while its own Growth note
+// read 30.9. A real coarsening of the timer moves every poll, so the median follows it; a preempted poll
+// moves one reading, so the median ignores it.
 func tickInEffect(clock string) time.Duration {
 	cpu, wall := ClockResolution()
 	if clock != "wall" {
 		return cpu
 	}
-	for i := 0; i < 3; i++ {
-		if d := oneWallTick(); d > wall {
-			wall = d
-		}
+	polls := make([]time.Duration, tickPolls)
+	for i := range polls {
+		polls[i] = oneWallTick()
 	}
-	return wall
+	return tickFromPolls(wall, polls)
+}
+
+// tickFromPolls is the pure decision of tickInEffect: the median of the fresh polls, floored at the
+// cached reading. Separated so the windows readings can be checked on any OS (TestTickFromPolls).
+func tickFromPolls(cached time.Duration, polls []time.Duration) time.Duration {
+	if len(polls) == 0 {
+		return cached
+	}
+	sorted := make([]time.Duration, len(polls))
+	copy(sorted, polls)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i] < sorted[j] })
+	median := sorted[len(sorted)/2]
+	if median > cached {
+		return median
+	}
+	return cached
 }
 
 // measureCalibrated is the Measure(base, 4x base) every sufficiency test here uses, with option 2
@@ -255,5 +284,47 @@ func TestASufficientFirstMeasurementIsNotRegrown(t *testing.T) {
 		func(string, ...any) { t.Error("nothing to log when the first measurement clears the gate") })
 	if err != nil || calls != 1 || r.Regrown || !r.Sufficient {
 		t.Errorf("err=%v calls=%d regrown=%v sufficient=%v", err, calls, r.Regrown, r.Sufficient)
+	}
+}
+
+// TestTickFromPolls replays the windows-latest readings that failed with the maximum-of-three rule and
+// checks the rule that replaces it. The 2.04ms poll is one preempted spin among honest 475µs ones: the
+// median keeps the fixture at 30.9 ticks of its own tick, where the maximum judged it at 7.2. The floor
+// still holds (a quiet moment never argues the tick below the cached reading), and a real coarsening,
+// which moves every poll, is still followed.
+func TestTickFromPolls(t *testing.T) {
+	const us = time.Microsecond
+	cases := []struct {
+		name   string
+		cached time.Duration
+		polls  []time.Duration
+		want   time.Duration
+	}{
+		{"run 46986248318: one preempted poll among seven", 475100 * time.Nanosecond,
+			[]time.Duration{475 * us, 476 * us, 2040 * us, 475 * us, 480 * us, 475 * us, 477 * us}, 476 * us},
+		{"three preempted polls still lose the vote", 475 * us,
+			[]time.Duration{2040 * us, 475 * us, 1900 * us, 476 * us, 475 * us, 2200 * us, 475 * us}, 476 * us},
+		{"four preempted polls win it, and the fixture regrows (the honest outcome)", 475 * us,
+			[]time.Duration{2040 * us, 1900 * us, 2200 * us, 2100 * us, 475 * us, 476 * us, 475 * us}, 1900 * us},
+		{"a real coarsening moves every poll and is followed", 475 * us,
+			[]time.Duration{1100 * us, 1101 * us, 1099 * us, 1100 * us, 1102 * us, 1100 * us, 1100 * us}, 1100 * us},
+		{"quiet polls never argue the tick below the cached reading", 1100 * us,
+			[]time.Duration{475 * us, 476 * us, 475 * us, 475 * us, 480 * us, 475 * us, 477 * us}, 1100 * us},
+		{"no polls fall back to the cached reading", 475 * us, nil, 475 * us},
+	}
+	for _, c := range cases {
+		got := tickFromPolls(c.cached, c.polls)
+		if got != c.want {
+			t.Errorf("%s: tickFromPolls(%v, %v) = %v, want %v", c.name, c.cached, c.polls, got, c.want)
+		}
+	}
+	// The failing reading end to end: the regrown base of 14.6918ms judged against the median tick.
+	base := 14691800 * time.Nanosecond
+	tick := tickFromPolls(475100*time.Nanosecond, []time.Duration{475 * us, 2040 * us, 476 * us, 475 * us, 480 * us, 475 * us, 477 * us})
+	if n, ok := ticksAt(base, tick); !ok || n < 30 {
+		t.Errorf("the regrown base of run 46986248318 spans %.1f ticks (sufficient=%v) at tick %v; want >= 30 and sufficient", n, ok, tick)
+	}
+	if n, ok := ticksAt(base, 2040*us); ok || n > 7.5 {
+		t.Errorf("control: the maximum-of-polls tick would have read %.1f ticks (sufficient=%v), the failure this test pins", n, ok)
 	}
 }
