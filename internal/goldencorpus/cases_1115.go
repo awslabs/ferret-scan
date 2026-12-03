@@ -71,7 +71,7 @@ func init() {
 		{nationalid.TypeNOFNR, "Fødselsnummer: ", "010190#####", func(v string) string { return v[:6] + " " + v[6:] }},
 		{nationalid.TypeTRKimlik, "T.C. Kimlik No: ", "1##########", nil},
 		{nationalid.TypeBGEGN, "ЕГН: ", "900101####", nil},
-		{nationalid.TypeROCNP, "CNP: ", "190010122####", nil},
+		{nationalid.TypeROCNP, "CNP: ", "1900101" + "22####", nil},
 		{nationalid.TypeEEIsikukood, "Isikukood: ", "3900101####", nil},
 	}
 	rng := rand.New(rand.NewSource(1115))
