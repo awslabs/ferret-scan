@@ -13,7 +13,7 @@ import (
 // metadata field (PDF Creator/Producer, Office Application/AppVersion, image
 // Software/CreatorTool) is capped at 55 with the ceiling published; the same
 // marker in body text, or in a field that is not provenance, is unchanged.
-func TestProvenanceFieldCapsAtMedium(t *testing.T) {
+func TestProvenanceFieldCap(t *testing.T) {
 	const vendor = "Acme PDF Library 5.2.1 Copyright (c) 2026 Acme Inc"
 	cases := []struct {
 		name, path, content string
