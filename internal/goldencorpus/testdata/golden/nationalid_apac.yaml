@@ -1,0 +1,255 @@
+results:
+    - text: 670 808 603
+      line_number: 1
+      type: AU_TFN
+      confidence: 95
+      confidence_level: HIGH
+      filename: <golden:nationalid_apac>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 0
+        country: AU
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: "110101199001015668"
+      line_number: 14
+      type: CN_RESIDENT_ID
+      confidence: 95
+      confidence_level: HIGH
+      filename: <golden:nationalid_apac>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 0
+        country: CN
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: A073923(8)
+      line_number: 11
+      type: HK_HKID
+      confidence: 95
+      confidence_level: HIGH
+      filename: <golden:nationalid_apac>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 0
+        country: HK
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: 2895 9596 5135
+      line_number: 5
+      type: IN_AADHAAR
+      confidence: 95
+      confidence_level: HIGH
+      filename: <golden:nationalid_apac>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 0
+        country: IN
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: 27AAAPA0335A1ZT
+      line_number: 7
+      type: IN_GSTIN
+      confidence: 95
+      confidence_level: HIGH
+      filename: <golden:nationalid_apac>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 0
+        country: IN
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: 5138 2810 0260
+      line_number: 12
+      type: JP_MY_NUMBER
+      confidence: 95
+      confidence_level: HIGH
+      filename: <golden:nationalid_apac>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 0
+        country: JP
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: 900101-1082118
+      line_number: 13
+      type: KR_RRN
+      confidence: 95
+      confidence_level: HIGH
+      filename: <golden:nationalid_apac>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 0
+        country: KR
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: 14-461-140
+      line_number: 4
+      type: NZ_IRD
+      confidence: 95
+      confidence_level: HIGH
+      filename: <golden:nationalid_apac>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 0
+        country: NZ
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: S3214415B
+      line_number: 9
+      type: SG_NRIC_FIN
+      confidence: 95
+      confidence_level: HIGH
+      filename: <golden:nationalid_apac>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 0
+        country: SG
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: 1-6114-04776-32-2
+      line_number: 15
+      type: TH_NATIONAL_ID
+      confidence: 95
+      confidence_level: HIGH
+      filename: <golden:nationalid_apac>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 0
+        country: TH
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: A105957845
+      line_number: 10
+      type: TW_NATIONAL_ID
+      confidence: 95
+      confidence_level: HIGH
+      filename: <golden:nationalid_apac>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 0
+        country: TW
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: "3171010101907797"
+      line_number: 18
+      type: ID_NIK
+      confidence: 70
+      confidence_level: MEDIUM
+      filename: <golden:nationalid_apac>
+      validator: nationalid
+      metadata:
+        confidence_adjustment: 0
+        confidence_ceiling: 70
+        country: ID
+        original_confidence: 70
+        source: preprocessed_content
+        validation_path: document
+    - text: FNV0295659
+      line_number: 8
+      type: IN_EPIC
+      confidence: 70
+      confidence_level: MEDIUM
+      filename: <golden:nationalid_apac>
+      validator: nationalid
+      metadata:
+        confidence_adjustment: 0
+        confidence_ceiling: 70
+        country: IN
+        original_confidence: 70
+        source: preprocessed_content
+        validation_path: document
+    - text: ZYJPS0060Q
+      line_number: 6
+      type: IN_PAN
+      confidence: 70
+      confidence_level: MEDIUM
+      filename: <golden:nationalid_apac>
+      validator: nationalid
+      metadata:
+        confidence_adjustment: 0
+        confidence_ceiling: 70
+        country: IN
+        original_confidence: 70
+        source: preprocessed_content
+        validation_path: document
+    - text: 900101-01-1282
+      line_number: 16
+      type: MY_MYKAD
+      confidence: 70
+      confidence_level: MEDIUM
+      filename: <golden:nationalid_apac>
+      validator: nationalid
+      metadata:
+        confidence_adjustment: 0
+        confidence_ceiling: 70
+        country: MY
+        original_confidence: 70
+        source: preprocessed_content
+        validation_path: document
+    - text: 31674-2771049-0
+      line_number: 17
+      type: PK_CNIC
+      confidence: 70
+      confidence_level: MEDIUM
+      filename: <golden:nationalid_apac>
+      validator: nationalid
+      metadata:
+        confidence_adjustment: 0
+        confidence_ceiling: 70
+        country: PK
+        original_confidence: 70
+        source: preprocessed_content
+        validation_path: document
+    - text: 50 923 077 713
+      line_number: 2
+      type: AU_ABN
+      confidence: 30
+      confidence_level: LOW
+      filename: <golden:nationalid_apac>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 0
+        confidence_ceiling: 30
+        country: AU
+        original_confidence: 30
+        source: preprocessed_content
+        validation_path: document
+    - text: 921 932 989
+      line_number: 3
+      type: AU_ACN
+      confidence: 30
+      confidence_level: LOW
+      filename: <golden:nationalid_apac>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 0
+        confidence_ceiling: 30
+        country: AU
+        original_confidence: 30
+        source: preprocessed_content
+        validation_path: document

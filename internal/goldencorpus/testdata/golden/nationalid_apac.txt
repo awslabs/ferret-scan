@@ -1,0 +1,20 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH              FILE
+--------------------------------------------------------------------------------------------
+[HIGH  ] nationalid   AU_TFN                 95.00% line     1 670 808 603        <golden:nationalid_apac>
+[HIGH  ] nationalid   CN_RESIDENT_ID         95.00% line    14 110101199001015668 <golden:nationalid_apac>
+[HIGH  ] nationalid   HK_HKID                95.00% line    11 A073923(8)         <golden:nationalid_apac>
+[HIGH  ] nationalid   IN_AADHAAR             95.00% line     5 2895 9596 5135     <golden:nationalid_apac>
+[HIGH  ] nationalid   IN_GSTIN               95.00% line     7 27AAAPA0335A1ZT    <golden:nationalid_apac>
+[HIGH  ] nationalid   JP_MY_NUMBER           95.00% line    12 5138 2810 0260     <golden:nationalid_apac>
+[HIGH  ] nationalid   KR_RRN                 95.00% line    13 900101-1082118     <golden:nationalid_apac>
+[HIGH  ] nationalid   NZ_IRD                 95.00% line     4 14-461-140         <golden:nationalid_apac>
+[HIGH  ] nationalid   SG_NRIC_FIN            95.00% line     9 S3214415B          <golden:nationalid_apac>
+[HIGH  ] nationalid   TH_NATIONAL_ID         95.00% line    15 1-6114-04776-32-2  <golden:nationalid_apac>
+[HIGH  ] nationalid   TW_NATIONAL_ID         95.00% line    10 A105957845         <golden:nationalid_apac>
+[MEDIUM] nationalid   ID_NIK                 70.00% line    18 3171010101907797   <golden:nationalid_apac>
+[MEDIUM] nationalid   IN_EPIC                70.00% line     8 FNV0295659         <golden:nationalid_apac>
+[MEDIUM] nationalid   IN_PAN                 70.00% line     6 ZYJPS0060Q         <golden:nationalid_apac>
+[MEDIUM] nationalid   MY_MYKAD               70.00% line    16 900101-01-1282     <golden:nationalid_apac>
+[MEDIUM] nationalid   PK_CNIC                70.00% line    17 31674-2771049-0    <golden:nationalid_apac>
+[LOW   ] nationalid   AU_ABN                 30.00% line     2 50 923 077 713     <golden:nationalid_apac>
+[LOW   ] nationalid   AU_ACN                 30.00% line     3 921 932 989        <golden:nationalid_apac>

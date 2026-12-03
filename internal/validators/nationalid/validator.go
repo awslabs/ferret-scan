@@ -43,12 +43,12 @@ var shapes = append([]shape{
 	// shortcut: ASCII only, so an RFC whose name letters include Ñ is not read; add it with the SAT's
 	// table value (38) when one is measured in a corpus.
 	{TypeMXRFC, regexp.MustCompile(`(?i)[A-Z&]{3,4}\d{6}[0-9A-Z]{3}`)},
-}, europeShapes()...)
+}, schemeShapes()...)
 
-// europeShapes are the printed forms of the European rows (europe.go).
-func europeShapes() []shape {
-	out := make([]shape, 0, len(europe))
-	for _, s := range europe {
+// schemeShapes are the printed forms of the European and Asia-Pacific rows (europe.go, apac.go).
+func schemeShapes() []shape {
+	out := make([]shape, 0, len(schemes))
+	for _, s := range schemes {
 		out = append(out, shape{s.typ, s.re})
 	}
 	return out
@@ -59,7 +59,7 @@ var countryOf = func() map[string]string {
 	m := map[string]string{
 		TypeBRCPF: "BR", TypeCLRUT: "CL", TypeARCUIL: "AR", TypeCASIN: "CA", TypeMXCURP: "MX", TypeMXRFC: "MX",
 	}
-	for _, s := range europe {
+	for _, s := range schemes {
 		m[s.typ] = s.country
 	}
 	return m
@@ -185,6 +185,7 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 				if !ok {
 					continue
 				}
+				sc := schemeByType[sh.dataType]
 				m := detector.Match{
 					Text:       value,
 					LineNumber: lineNum + 1,
@@ -205,10 +206,24 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 					m.Confidence = genericRFCConfidence
 					m.Metadata["checksum_valid"] = checkOK
 					m.Metadata[confidenceCeilingKey] = genericRFCConfidence
-				case checkOK && europeByType[sh.dataType] != nil && europeByType[sh.dataType].noCheck:
+				case checkOK && sc != nil && sc.noCheck:
 					// A scheme with no check digit: the label and the structure are all the evidence.
 					m.Confidence = confidenceNoCheck
 					m.Metadata[confidenceCeilingKey] = confidenceNoCheck
+				case sc != nil && sc.soft && !checkOK:
+					// A legacy check that no longer binds (the Korean RRN): plausible, not a typo.
+					m.Confidence = confidenceNoCheck
+					m.Metadata["check_digit_valid"] = false
+					m.Metadata[confidenceCeilingKey] = confidenceNoCheck
+				case sc != nil && sc.lowCap != nil && sc.lowCap(canonical(value)) && (checkOK || !isSyntheticShape(sh.dataType, value)):
+					// A number on a public register (an ABN, an ACN, a company's GSTIN): LOW either way.
+					m.Confidence = confidenceRegister
+					m.Metadata[confidenceCeilingKey] = confidenceRegister
+					if checkOK {
+						m.Metadata["check_digit_valid"] = true
+					} else {
+						m.Metadata["checksum_valid"] = false
+					}
 				case checkOK:
 					m.Confidence = confidenceStrong
 					if l.abbr && !strongSeparator(gap) {

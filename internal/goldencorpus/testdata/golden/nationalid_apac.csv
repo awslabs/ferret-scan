@@ -1,0 +1,19 @@
+Filename,Type,Confidence Level,Confidence %,Line Number,Text
+<golden:nationalid_apac>,AU_TFN,HIGH,95.0,1,670 808 603
+<golden:nationalid_apac>,CN_RESIDENT_ID,HIGH,95.0,14,110101199001015668
+<golden:nationalid_apac>,HK_HKID,HIGH,95.0,11,A073923(8)
+<golden:nationalid_apac>,IN_AADHAAR,HIGH,95.0,5,2895 9596 5135
+<golden:nationalid_apac>,IN_GSTIN,HIGH,95.0,7,27AAAPA0335A1ZT
+<golden:nationalid_apac>,JP_MY_NUMBER,HIGH,95.0,12,5138 2810 0260
+<golden:nationalid_apac>,KR_RRN,HIGH,95.0,13,900101-1082118
+<golden:nationalid_apac>,NZ_IRD,HIGH,95.0,4,14-461-140
+<golden:nationalid_apac>,SG_NRIC_FIN,HIGH,95.0,9,S3214415B
+<golden:nationalid_apac>,TH_NATIONAL_ID,HIGH,95.0,15,1-6114-04776-32-2
+<golden:nationalid_apac>,TW_NATIONAL_ID,HIGH,95.0,10,A105957845
+<golden:nationalid_apac>,ID_NIK,MEDIUM,70.0,18,3171010101907797
+<golden:nationalid_apac>,IN_EPIC,MEDIUM,70.0,8,FNV0295659
+<golden:nationalid_apac>,IN_PAN,MEDIUM,70.0,6,ZYJPS0060Q
+<golden:nationalid_apac>,MY_MYKAD,MEDIUM,70.0,16,900101-01-1282
+<golden:nationalid_apac>,PK_CNIC,MEDIUM,70.0,17,31674-2771049-0
+<golden:nationalid_apac>,AU_ABN,LOW,30.0,2,50 923 077 713
+<golden:nationalid_apac>,AU_ACN,LOW,30.0,3,921 932 989

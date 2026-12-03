@@ -164,8 +164,8 @@ func scanOne(t *testing.T, line string) []detector.Match {
 // checksum_valid=false; and under another row's label it is not that row's type.
 func TestEuropeanSeededMatrix(t *testing.T) {
 	rng := rand.New(rand.NewSource(1115))
-	if len(rows) != len(nationalid.Types)-6 {
-		t.Fatalf("matrix covers %d rows, the package has %d European types", len(rows), len(nationalid.Types)-6)
+	if len(rows) != len(nationalid.Types)-6-len(apacRows) {
+		t.Fatalf("matrix covers %d rows, the package has %d European types", len(rows), len(nationalid.Types)-6-len(apacRows))
 	}
 	for _, r := range rows {
 		r := r

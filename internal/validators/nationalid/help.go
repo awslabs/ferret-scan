@@ -15,15 +15,19 @@ func (v *Validator) GetCheckInfo() help.CheckInfo {
 	}
 	return help.CheckInfo{
 		Name:             "NATIONAL_ID",
-		ShortDescription: "Detects labelled national ID, social-security and tax numbers (Americas and Europe: BR CPF, CA SIN, ES DNI, IT Codice Fiscale, PL PESEL, DE Steuer-IdNr, FR NIR, NL BSN and more)",
+		ShortDescription: "Detects labelled national ID, social-security and tax numbers (Americas, Europe and Asia-Pacific: BR CPF, CA SIN, ES DNI, IT Codice Fiscale, PL PESEL, FR NIR, IN Aadhaar, AU TFN, JP My Number, KR RRN, CN resident ID and more)",
 		DetailedDescription: `The NATIONAL_ID check detects national identification numbers that the SSN
 check does not cover: Brazil's CPF (BR_CPF), Chile's RUT/RUN (CL_RUT), Argentina's
 CUIL and personal CUIT (AR_CUIL), Canada's Social Insurance Number (CA_SIN) and
 Mexico's CURP (MX_CURP) and RFC (MX_RFC), and, since #1115, the European personal
 identity, social-security and tax numbers of Spain, Italy, Finland, Switzerland,
 Poland, Germany, France, Sweden, the Netherlands, Croatia, Denmark, the United
-Kingdom, Belgium, Norway, Türkiye, Bulgaria, Romania and Estonia (README.md has
-the table). A value is reported only when its own
+Kingdom, Belgium, Norway, Türkiye, Bulgaria, Romania and Estonia, and, since
+#1118, the Asia-Pacific numbers of Australia, New Zealand, India, Singapore,
+Taiwan, Hong Kong, Japan, South Korea, China, Thailand, Malaysia, Pakistan and
+Indonesia (README.md has the tables). An ABN, an ACN and a company's GSTIN are on
+public registers and stay LOW (30); a Korean RRN is HIGH with its legacy check and
+MEDIUM (70) without it. A value is reported only when its own
 label sits before it on the same line ("CPF nº", "RUT:", "Employee SIN:",
 "CURP:", "Our Social Insurance Number is" or the long form, with at most two
 filler words such as "is", "number" or "nº" between), and only when its
@@ -61,11 +65,29 @@ ordinal sign.`,
 			"BG_EGN: 10 digits; birth date with the century in the month, nine weighted digits mod 11",
 			"RO_CNP: 13 digits; sex digit, birth date, county, check digit over 279146358279",
 			"EE_ISIKUKOOD: 11 digits; sex digit, birth date, two-pass mod-11 check digit",
+			"AU_TFN: 9 digits; weights 1 4 3 7 5 8 6 9 10, mod 11",
+			"AU_ABN: 11 digits; mod 89 after one is taken from the first digit; public register: LOW (30)",
+			"AU_ACN: 9 digits; weights 8 to 1, mod 10; public register: LOW (30)",
+			"NZ_IRD: XX-XXX-XXX or 8-9 digits from 10,000,000 to 150,000,000; two-weight mod 11",
+			"IN_AADHAAR: 12 digits, the first 2-9; Verhoeff",
+			"IN_PAN: three letters, holder class, a letter, 4 digits, a letter; no check digit: capped at MEDIUM (70)",
+			"IN_GSTIN: state code, the holder's PAN, entity digit, Z and a mod-36 character; a non-individual PAN class is LOW (30)",
+			"IN_EPIC: three letters and 7 digits; no check digit: capped at MEDIUM (70)",
+			"SG_NRIC_FIN: S, T, F or G, 7 digits and a check letter",
+			"TW_NATIONAL_ID: a letter, 1, 2, 8 or 9 and 8 digits; weighted mod 10",
+			"HK_HKID: one or two letters, 6 digits and a check character in parentheses; mod 11",
+			"JP_MY_NUMBER: 12 digits; the last is a mod-11 check digit",
+			"KR_RRN: yymmdd-gnnnnnn; the date must exist; the pre-October-2020 check digit raises it to HIGH, without it MEDIUM (70)",
+			"CN_RESIDENT_ID: 18 characters; province code, birth date, MOD 11-2 check character",
+			"TH_NATIONAL_ID: 13 digits, the first 1-8; mod 11",
+			"MY_MYKAD: yymmdd-pb-nnnn; date and place code only (no check digit): capped at MEDIUM (70)",
+			"PK_CNIC: XXXXX-XXXXXXX-X; first digit 1-7 (no check digit): capped at MEDIUM (70)",
+			"ID_NIK: 16 digits; province code and a birth date (day +40 for women); no check digit: capped at MEDIUM (70)",
 		},
 
 		SupportedFormats: []string{
 			"Same-line label before the value, with ':', '#', '=', 'nº', 'n°' or spaces between",
-			"Long-form and acronym labels in the number's own language (Portuguese, Spanish, French, Italian, German, Dutch, Nordic, Polish, Croatian, Turkish, Bulgarian, Romanian, Estonian), with or without accents",
+			"Long-form and acronym labels in the number's own language (Portuguese, Spanish, French, Italian, German, Dutch, Nordic, Polish, Croatian, Turkish, Bulgarian, Romanian, Estonian, and in Hindi, Japanese, Korean, Chinese, Thai, Malay and Indonesian), with or without accents",
 		},
 
 		ConfidenceFactors: []help.ConfidenceFactor{

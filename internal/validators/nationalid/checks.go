@@ -23,10 +23,10 @@ const (
 )
 
 // Types lists every type this validator emits, in a fixed order: the Americas rows, then the
-// European rows of europe.go.
+// European rows of europe.go and the Asia-Pacific rows of apac.go.
 var Types = func() []string {
 	t := []string{TypeBRCPF, TypeCLRUT, TypeARCUIL, TypeCASIN, TypeMXCURP, TypeMXRFC}
-	for _, s := range europe {
+	for _, s := range schemes {
 		t = append(t, s.typ)
 	}
 	return t
@@ -110,7 +110,7 @@ func assess(dataType, value string) (shapeOK, checkOK bool) {
 	case TypeMXCURP:
 		return assessCURP(c)
 	}
-	if s, ok := europeByType[dataType]; ok {
+	if s, ok := schemeByType[dataType]; ok {
 		return s.assess(c)
 	}
 	return false, false
