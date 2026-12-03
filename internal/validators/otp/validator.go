@@ -508,6 +508,10 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 					return matches, ctx.Err()
 				}
 				code := line[loc[0]:loc[1]]
+				// A hyphenated field of an ARN is part of the ARN, not a recovery code (#1093).
+				if kwmatch.InsideARNToken(line, loc[0], loc[1]) {
+					continue
+				}
 				// Skip UUIDs, partial UUIDs, and hex-only dash blocks
 				if reUUID.MatchString(code) || rePartialUUID.MatchString(code) || reHexDashBlock.MatchString(code) {
 					continue

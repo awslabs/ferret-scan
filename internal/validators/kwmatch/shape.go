@@ -1,0 +1,182 @@
+// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+package kwmatch
+
+import "strings"
+
+// InsideDottedQuad reports whether the byte span [start, end) of line lies inside a dotted-quad
+// number such as "12.19.85.4" or "10.20.30.1994": four dot-separated digit groups.
+//
+// Measured on the private corpus at main @ 109bf13f (SARIF spans, #1093): 2,640 DATE_OF_BIRTH findings
+// sat strictly inside an IP_ADDRESS finding on the same line. "12.19.85" is a legal day.month.year
+// shape, and it is also the first three octets of "12.19.85.4". The date is not a second reading of
+// those bytes, it is an IP address (or a version string) with a date-shaped prefix, so the caller drops
+// the candidate. It never demotes it: the bytes are an octet, not a lower-confidence birth date.
+//
+// SHAPE-BASED, NOT VALUE-BASED, and that is the point. The answer does not depend on the ipaddress
+// validator being enabled, on it accepting the address (it skips private and documentation ranges and
+// requires a word boundary after the last octet, so it reports nothing for "10.20.30.1994"), or on any
+// octet being at most 255. Four digit groups is what a reader sees, and "256.1.2.3" is no more a date
+// than "255.1.2.3". Octet range is therefore not checked; the first three groups hold 1 to 3 digits and
+// the fourth 1 to 4, so a trailing year-like group ("10.20.30.1994") still counts.
+//
+// A bare "12.19.85", "1.2.3" or "12.19.1985" is three groups, not four, and reports false: a date on
+// its own line, in a sentence ("Born 12.19.85.") or next to a sentence-final period is untouched. A
+// dotted run longer than four groups ("1.2.3.4.5") reports true when any four consecutive groups cover
+// the span, because a version string is no more a date either.
+//
+// The span must lie wholly inside one window of four groups. A span that merely touches a quad (a digit
+// run directly before it, a date that starts in one quad and ends in the next) reports false.
+//
+// start and end are byte offsets into line. The scan looks at most maxQuadReach bytes either side of
+// the span, so the cost per call is constant in the line length.
+func InsideDottedQuad(line string, start, end int) bool {
+	if start < 0 || end > len(line) || start >= end {
+		return false
+	}
+	// The span itself must be digits and dots, otherwise it cannot sit inside a quad.
+	for i := start; i < end; i++ {
+		if c := line[i]; c != '.' && (c < '0' || c > '9') {
+			return false
+		}
+	}
+	lo, hi := start, end
+	for lo > 0 && start-lo < maxQuadReach && isDigitOrDot(line[lo-1]) {
+		lo--
+	}
+	for hi < len(line) && hi-end < maxQuadReach && isDigitOrDot(line[hi]) {
+		hi++
+	}
+	// A run cut short by the reach limit is a long digit string, not a quad.
+	if (lo > 0 && isDigitOrDot(line[lo-1])) || (hi < len(line) && isDigitOrDot(line[hi])) {
+		return false
+	}
+	run := line[lo:hi]
+
+	// Groups of the run with their byte offsets (relative to lo). A group that is empty (a leading,
+	// trailing or doubled dot) breaks the chain.
+	type group struct{ s, e int }
+	var groups []group
+	s := 0
+	for i := 0; i <= len(run); i++ {
+		if i == len(run) || run[i] == '.' {
+			groups = append(groups, group{s, i})
+			s = i + 1
+		}
+	}
+	for i := 0; i+3 < len(groups); i++ {
+		w := groups[i : i+4]
+		ok := true
+		for j, g := range w {
+			n := g.e - g.s
+			if n < 1 || n > 3 && !(j == 3 && n == 4) {
+				ok = false
+				break
+			}
+		}
+		if ok && lo+w[0].s <= start && end <= lo+w[3].e {
+			return true
+		}
+	}
+	return false
+}
+
+// maxQuadReach bounds how far InsideDottedQuad looks either side of a span. A quad is at most 16 bytes
+// ("255.255.255.1994" has 16), so 16 bytes either side finds every window that can cover the span.
+const maxQuadReach = 16
+
+func isDigitOrDot(c byte) bool { return c == '.' || (c >= '0' && c <= '9') }
+
+// InsideARNToken reports whether the byte span [start, end) of line lies inside an Amazon Resource Name:
+// a token that starts with "arn:" and holds at least five colons ("arn:partition:service:region:account:
+// resource").
+//
+// Measured on the private corpus at main @ 109bf13f (SARIF spans, #1093): 222 US_BANK_ACCOUNT, 28
+// DATE_OF_BIRTH, 25 VIN, 13 NPI, 6 SSN and 2 RECOVERY_CODES findings sat strictly inside an AWS_ARN
+// finding. The 12-digit account field is a number a bank-account pattern accepts, and an instance or
+// role ID is a string the VIN, NPI and recovery-code patterns accept. Every one of them is a field of
+// the ARN, so the caller drops the candidate; it never demotes it.
+//
+// SHAPE-BASED: it does not ask the cloudresources validator whether it reports the ARN (it is disabled
+// by --checks, and it gives a bare ARN low confidence), only whether the bytes are written as one.
+//
+// The token starts at the nearest "arn:" at or before start that follows a delimiter, the line start or
+// a non-alphanumeric byte (so `Resource=arn:aws:...`, `"arn:aws:..."` and `:arn:aws:...` count, and
+// "learn:aws:iam::123456789012:role/x" does not). It runs to the next delimiter, which is white space,
+// a quote, a backtick, `<`, `>`, `,`, `;`, `(`, `)` or `|`; none of them occurs in an ARN. "arn:" with
+// fewer than five colons ("arn:aws:iam::") is not an ARN. The span must lie wholly inside the token: a
+// digit run next to an ARN, or one that begins before "arn:", reports false.
+//
+// shortcut: the token is searched within maxARNLength bytes of the span (AWS caps an ARN at 2048
+// bytes), so the cost per call is bounded; a longer token reports false. Raise the cap only if AWS does.
+//
+// start and end are byte offsets into line.
+func InsideARNToken(line string, start, end int) bool {
+	if start < 0 || end > len(line) || start >= end {
+		return false
+	}
+	// Nearest "arn:" at or before start, in a window that holds no delimiter between it and start.
+	from := start - maxARNLength
+	if from < 0 {
+		from = 0
+	}
+	// Cut the window at the last delimiter before start: nothing before it belongs to our token.
+	if d := strings.LastIndexFunc(line[from:start], isARNDelimiter); d >= 0 {
+		from += d + 1
+	}
+	arn := -1
+	for w := line[from:start]; ; {
+		i := strings.LastIndex(w, "arn:")
+		if i < 0 {
+			break
+		}
+		at := from + i
+		if at == 0 || !isAlnum(line[at-1]) {
+			arn = at
+			break
+		}
+		w = w[:i]
+	}
+	if arn < 0 {
+		return false
+	}
+	// The token runs to the next delimiter, within the length cap.
+	limit := arn + maxARNLength
+	if limit > len(line) {
+		limit = len(line)
+	}
+	if end > limit {
+		return false
+	}
+	tokEnd := limit
+	if d := strings.IndexFunc(line[end:limit], isARNDelimiter); d >= 0 {
+		tokEnd = end + d
+	}
+	if tokEnd == limit && limit < len(line) && !isARNDelimiter(rune(line[limit])) {
+		return false // longer than an ARN can be
+	}
+	if end > tokEnd {
+		return false
+	}
+	// A delimiter between arn and start would have cut the window above; the span itself must not hold one.
+	if strings.IndexFunc(line[start:end], isARNDelimiter) >= 0 {
+		return false
+	}
+	return strings.Count(line[arn:tokEnd], ":") >= 5
+}
+
+// maxARNLength is the longest ARN AWS accepts, in bytes.
+const maxARNLength = 2048
+
+func isARNDelimiter(r rune) bool {
+	switch r {
+	case ' ', '\t', '\r', '\n', '"', '\'', '`', '<', '>', ',', ';', '(', ')', '|':
+		return true
+	}
+	return false
+}
+
+func isAlnum(c byte) bool {
+	return c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
+}

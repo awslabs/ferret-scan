@@ -354,6 +354,11 @@ func (v *Validator) scanLine(ctx stdctx.Context, line string, lineNum int, origi
 			if kwmatch.IsDecimalFractionTail(line, loc[0]) {
 				continue
 			}
+			// A field of an ARN (a 10-digit resource id that passes the NPI Luhn check) is not an
+			// identifier either (#1093). Same chokepoint, same reason: NPI, DEA and MBI are all covered.
+			if kwmatch.InsideARNToken(line, loc[0], loc[1]) {
+				continue
+			}
 
 			match := line[loc[0]:loc[1]]
 			if m, ok := eval(match, line, lowerLine, lc, loc[0], lineNum, originalPath); ok {
