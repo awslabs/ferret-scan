@@ -739,6 +739,7 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 
 	// Process line matches with legal notice reconstruction logic
 	processedMatches := v.processLineMatches(lineMatches)
+	capProvenanceMatches(processedMatches, originalPath)
 
 	if ctx.Err() != nil {
 		return processedMatches, ctx.Err()

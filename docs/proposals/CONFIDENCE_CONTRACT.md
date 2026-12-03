@@ -319,6 +319,20 @@ placeholders is worse than the bug, because the finding still appears and the sc
 like it worked. Prove a randomly generated value of the identical shape keeps its exact
 pre-change confidence.
 
+### Software-provenance fields: `INTELLECTUAL_PROPERTY` capped at 55, LOW (#1087)
+
+A copyright or confidentiality line in a field that names the tool that produced the file
+(`Acme PDF Library 5.2.1 Copyright (c) 2026 Acme Inc` in a PDF `Creator`) is a true match in form and
+informational in intent. It is **demoted, never dropped**: `intellectualproperty` publishes
+`Metadata["confidence_ceiling"] = 55` (a `float64`, so the bridge's `clampToCeiling` holds it against the
+later document-context boost) and `Metadata["provenance_key"]` naming the field. The finding is still reported, and is
+redacted wherever its format has a redactor (a `.pdf` has none: reports only). The predicate is the metadata line's label, chosen per format from the file extension:
+`Creator`/`Producer` for `.pdf`; `Application`/`AppVersion`/`ApplicationVersion` for Office and OpenDocument
+files; `Software`/`CreatorTool`/`XMP_CreatorTool` for images. An Office `Creator` is a person and is not
+capped. It is a text-prefix test, so a body line forged as `Producer: ...` inside a PDF is demoted too; that
+costs an author a drop from HIGH or MEDIUM to LOW (55) on a finding that stays in the report, which is why the
+prefix rule is acceptable here and was not for suppression (#692).
+
 ### Deliberately out of scope: documentation-example IBANs
 
 `#364` asks for "the ISO 13616 example IBAN" to be suppressed and names
