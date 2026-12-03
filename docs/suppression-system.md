@@ -4,14 +4,14 @@
 
 ## Overview
 
-The suppression system provides a robust mechanism for reducing false positives by allowing users to suppress specific findings based on cryptographic hashes. This system is designed to work seamlessly across both CLI and Web UI interfaces.
+The suppression system provides a robust mechanism for reducing false positives by allowing users to suppress specific findings, either one occurrence at a time by a cryptographic hash or every occurrence of one reviewed value by a [value rule](#value-wide-rules). This system is designed to work seamlessly across both CLI and Web UI interfaces.
 
 ## Key Features
 
 ### Hash-Based Identification
 - **Cryptographic Hashing**: Each finding is identified by a SHA-256 hash of its key attributes
 - **Precise Matching**: Suppressions target exact findings, not broad patterns
-- **Privacy Protection**: Sensitive data is hashed before storage in suppression rules
+- **No verbatim values in hash rules**: a hash rule stores a digest of the finding, not its text. That is not privacy protection for a low-entropy value (see [Security Features](#security-features)); a [value rule](#value-wide-rules) stores the value in clear
 
 ### Hash Generation Algorithm
 New rules are written with formula **v5**:
@@ -31,6 +31,16 @@ Final Hash = SHA-256(Type|FullLine|Filename|LineNumber|ContextHash|MatchHash)
 The windows are the text just before and after the value on its line (50 bytes for most validators).
 They stay in the identity because they tell two occurrences of one value on one line apart; only
 their outer edges are trimmed, so whitespace inside a window or inside the value still counts.
+
+Worked example (the page's hash is recomputed by a test): an `EMAIL` finding of `jane.doe@example.com` on
+line 3 of `notes/contacts.txt`, whose line is `Contact: jane.doe@example.com`. The before-window is
+`Contact: `, the after-window is empty, so the context hash is the first 16 hex digits of
+SHA-256(`Contact: `), `8fe6d397489cb24d`; the match text hash is the first 16 of
+SHA-256(`jane.doe@example.com`), `86e0b9e56c17cc4d`. The identity string is
+`EMAIL|Contact: jane.doe@example.com|contacts.txt|3|8fe6d397489cb24d|86e0b9e56c17cc4d` (the basename, not the
+path), and its SHA-256 is
+`78715f0de0997ddff9c3321500adc17e4dc9df13cc8eb5e12371c41367254248`.
+<!-- worked-hash: 78715f0de0997ddff9c3321500adc17e4dc9df13cc8eb5e12371c41367254248 -->
 
 A rule's hash is compared with every formula an earlier version wrote, so existing files keep working:
 
@@ -168,7 +178,7 @@ Detection → Filename Normalization → Suppression Check → Confidence Filter
 
 ### Key Design Decisions
 
-1. **Single-Point Filtering**: Confidence filtering occurs once in the scanner
+1. **Per-Formatter Confidence Filtering**: suppression runs first; each formatter then applies the confidence filter it is given (`FormatterOptions.ConfidenceLevel`, `cmd/main.go`)
 2. **Pre-Suppression Normalization**: Filenames are normalized before suppression checks
 3. **Consistent Thresholds**: Scanner and formatter use identical confidence definitions
 4. **Hash Stability**: Hash algorithm ensures consistent identification across sessions
@@ -182,9 +192,8 @@ rules:
     hash: d7cba2ce6b8361659c919a5dffc28886cb490a9e8f63aa04437207b701297282 # pragma: allowlist secret
     reason: "False positive - test data"
     enabled: true
-    created_by: "web-ui"
-    created_at: 2025-08-19T12:00:00Z
-    expires_at: 2025-08-26T12:00:00Z
+    created_at: 2026-12-03T12:00:00Z
+    last_seen_at: 2026-12-03T12:00:00Z
     metadata:
       finding_type: "EMAIL"
       filename: "test-file.txt"
@@ -193,14 +202,18 @@ rules:
       ticket: "SEC-1234"   # free-form: any key that is not a rule key
 ```
 
+A generated rule has no `expires_at` and no `created_by` unless one was asked for (see [Rule expiry](#rule-expiry));
+a rule created from the web UI carries `created_by` and, when the form sets one, `expires_at`.
+
 ### Keys
 
-The file has two top-level keys, `version` and `rules`. A rule has these eleven keys and no others:
+The file has two top-level keys, `version` and `rules`. A rule has these thirteen keys and no others:
 
 | key | meaning |
 |---|---|
 | `id` | the rule's name, `SUP-` and eight digits; the web UI edits, disables and removes rules by it, so it must be unique |
 | `hash` | the finding identity the rule matches: 64 lower-case hexadecimal digits, compared exactly |
+| `value_type`, `value_text` | a [value rule](#value-wide-rules) instead of `hash`: the finding type and the exact value |
 | `reason` | why the finding is accepted |
 | `enabled` | `true` to suppress; generated rules start `false` |
 | `created_by`, `created_at` | who and when |
@@ -221,7 +234,8 @@ pre-commit mode say:
 | a `metadata` key that reuses a rule key's name (`metadata.expires_at`) | the rule is **not applied** |
 | `version` other than `"1.0"` (a missing version is accepted) | **no rule** is applied |
 | a top-level key other than `version` and `rules` | named and ignored; with no `rules:` key the file loads 0 rules |
-| a missing, non-hex or upper-case `hash` | named; the rule loads but can never match |
+| a missing, non-hex or upper-case `hash` (and no `value_text`) | named; the rule loads but can never match |
+| `hash` together with `value_type` or `value_text`, or one of `value_type` / `value_text` without the other, or a blank `value_text` | the rule is **not applied** |
 | an `id` two rules share | named; both rules apply |
 | a YAML syntax error, YAML of the wrong shape (`rules: "…"`), or a file that cannot be read | **no rule** is applied, and the file is **never rewritten** (see [Saving](#saving)) |
 
@@ -230,6 +244,41 @@ the key is fixed. Refusing is deliberate: an ignored misspelling of `expires_at`
 rule into a permanent one, so a warning alone would have left the finding hidden. To keep a custom
 note on a rule, put it under `metadata:` with a name that is not a rule key. The check is also
 available as `suppressions.CheckSuppressionFile` for code that wants the verdict without loading.
+
+### Value-wide rules
+
+A hash rule identifies **one occurrence**: the line, the file's basename and the text around the value are
+part of its identity, so a value reported on three lines of two files needs three rules. A value rule
+suppresses every occurrence of one reviewed value, in any file at any line:
+
+```yaml
+version: "1.0"
+rules:
+  - id: VAL-0001
+    value_type: IBAN
+    value_text: GB29 ZZZZ 0000 0000 0000 01
+    reason: "synthetic sandbox IBAN used in our docs"
+    enabled: true
+    created_at: 2026-12-03T12:00:00Z
+```
+
+- **What matches.** A finding whose type equals `value_type` and whose text, with the whitespace around it
+  removed, equals `value_text` byte for byte. There is no case folding, no pattern, no prefix and no
+  canonical form: `GB29 ZZZZ 0000 0000 0000 01` and `GB29ZZZZ00000000000001` are two values, and a
+  second type reporting the same text is not covered. Another value of the same type is reported.
+- **What it keeps from hash rules.** `enabled`, `expires_at` (a lapsed value rule is counted in the expired-rule
+  warning like a lapsed hash rule), `reason`, `reviewed_by` and the other keys mean what they mean there. It
+  is counted in `stats.suppressed`, shown by `--show-suppressed` (`suppressed_by` is its `id`) and kept out of
+  redaction. When a hash rule and a value rule both match, the hash rule is the one named.
+- **Written by hand only.** `--generate-suppressions` and the web UI keep writing hash rules; they leave a
+  value rule in the file as it is. A value rule names no file, so the unmatched-rules note counts it as
+  `Unattributed` when it matched nothing.
+- **The value is in clear.** A digest of a low-entropy value is as sensitive as the value (see
+  [Security Features](#security-features)), so the file stores the text itself, and the file is scanned like any
+  other: the rule's own `value_text` is reported by a scan of the directory that holds it unless a hash rule
+  covers that line. Committing a value rule is a disclosure decision. Do not write one for a real secret.
+- **Older binaries.** A binary from before this key refuses the rule (unknown key, see
+  [Rule Validation](#rule-validation)) and reports the findings; it never over-suppresses.
 
 ### Saving
 
@@ -272,8 +321,7 @@ next save starts a new one.
       "rule_reason": "False positive - test data",
       "expired": false
     }
-  ],
-  "suppressed_count": 1
+  ]
 }
 ```
 
@@ -281,16 +329,7 @@ next save starts a new one.
 
 ### Efficiency Features
 
-- **O(1) Lookup**: Hash-indexed lookup in `IsSuppressed`. The index is rebuilt from `config.Rules` on every load and on every save, so it stays consistent across mutations. Microbench (per-call cost on a non-matching match):
-
-    | rules  | per-call cost |
-    |-------:|--------------:|
-    | 100    | 620 ns        |
-    | 1,000  | 631 ns        |
-    | 10,000 | 640 ns        |
-    | 50,000 | 619 ns        |
-
-  Previous linear scan grew with rule count (113 µs at 50,000 rules); the new index is constant-time. Replaced in v1.7.0.
+- **O(1) Lookup**: Hash-indexed lookup in `IsSuppressed`, with a second index keyed by (type, value) for value rules. Both are rebuilt from `config.Rules` on every load and on every save, so they stay consistent across mutations. A lookup does not grow with the number of rules (the earlier linear scan did, replaced in v1.7.0); the per-finding cost is the hashing of the finding, which is skipped when the file has no rules.
 
 - **Web-mode caching**: When running with `--web`, the `SuppressionManager` is held on the `WebServer` and reloaded only when the underlying file's mtime changes. This eliminates the per-request YAML parse cost. Measured 2.4× / 2.3× speedup on `/scan` and `/suppressions` against a 5,000-rule file.
 - **Concurrent reads**: `RWMutex` around the hash index makes `IsSuppressed` safe for concurrent use. Mutating methods are still expected to be called serially (documented on the manager type).
@@ -302,12 +341,12 @@ next save starts a new one.
 
 - **Rule Limit**: With the hash index, lookup cost is constant up to and beyond 50,000 rules. Practical limits now come from YAML parse + write times, not lookup.
 - **Hash Collisions**: Cryptographically unlikely with SHA-256
-- **File Size**: Suppression file typically well under 1 MB for normal usage; file mtime is checked on every web request to invalidate the cache
+- **File Size**: this repository's own 516-rule file is about 240 KB (roughly 470 bytes a rule); the web UI checks the file's mtime on every request to invalidate its cache
 
 ## Security Features
 
 ### Data Protection
-- **No verbatim values**: a rule stores digests and metadata, not the matched text itself.
+- **No verbatim values in hash rules**: a hash rule stores digests and metadata, not the matched text itself. A [value rule](#value-wide-rules) is the exception: it stores the value in clear.
 - **But a digest of a low-entropy value is not private.** A rule's identity `hash` is derived from the
   value and from the line it sits on. Measured: the full 10^9 US SSN space falls to enumeration in 367
   seconds single-threaded, and a date of birth (10^4) is instant. Treat a suppression file as being as
@@ -342,8 +381,7 @@ next save starts a new one.
 
 3. **Performance Issues**
    - Clean up expired suppression rules periodically
-   - Monitor suppression file size (should be <100KB)
-   - Consider rule consolidation for large rule sets
+   - Watch the suppression file's size and the web UI's reload time (about 470 bytes a rule); a value rule replaces every hash rule for one value
 
 ## Future Enhancements
 
@@ -356,7 +394,7 @@ next save starts a new one.
 
 ### Planned Improvements
 
-- **Pattern Suppressions**: Support for regex-based suppression patterns
+- **Pattern Suppressions**: not planned. A pattern hides values nobody reviewed: the substring `1234` matched 103 findings of 19 types in this repository's `docs/` and `internal/` when #1117 measured it (not re-run here). A [value rule](#value-wide-rules) covers one reviewed value exactly
 - **Rule Analytics**: Usage statistics and effectiveness metrics
 
 ### API Extensions
