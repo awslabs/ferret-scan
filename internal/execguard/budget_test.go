@@ -163,6 +163,7 @@ func TestWithBudgets_EmptyMapIsNoOp(t *testing.T) {
 }
 
 func TestBudgetFor_AbsentAndNilAreDisabled(t *testing.T) {
+	//lint:ignore SA1012 the test passes a nil context on purpose: budgetFor must treat it as disabled
 	if b := budgetFor(nil, "X"); b.TimeLimit != 0 || b.MatchLimit != 0 {
 		t.Errorf("nil ctx must yield disabled budget, got %+v", b)
 	}

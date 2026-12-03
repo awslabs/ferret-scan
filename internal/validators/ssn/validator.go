@@ -1166,11 +1166,7 @@ func (v *Validator) isEnhancedTestPatternCached(value, before, after string, lc 
 
 	// Check for obvious test sequences
 	cleanValue := v.cleanSSN(value)
-	if v.isObviousTestSequence(cleanValue) {
-		return true
-	}
-
-	return false
+	return v.isObviousTestSequence(cleanValue)
 }
 
 // isObviousTestSequence checks for obvious test number sequences
@@ -1390,11 +1386,7 @@ func (v *Validator) isValidSSN(ssn string) bool {
 
 	// Check serial number (last 4 digits)
 	serial := ssn[5:9]
-	if serial == "0000" {
-		return false
-	}
-
-	return true
+	return serial != "0000"
 }
 
 func (v *Validator) isValidAreaNumber(area string) bool {

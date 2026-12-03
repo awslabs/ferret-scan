@@ -412,11 +412,3 @@ func (h *System) ShowCheckHelp(checkName string) bool {
 
 	return true
 }
-
-// Helper function for min
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
-}

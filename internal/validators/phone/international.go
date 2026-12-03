@@ -298,7 +298,7 @@ func assignedOrEmpty(code string) string {
 // stripExtension removes a trailing extension ("ext 12", "x456"). Every extension marker carries an
 // 'x', so a text without one is returned as it is, without running the regex.
 func stripExtension(text string) string {
-	if strings.IndexAny(text, "xX") < 0 {
+	if !strings.ContainsAny(text, "xX") {
 		return text
 	}
 	return rePhoneExtensionSuffix.ReplaceAllString(text, "")
@@ -314,7 +314,7 @@ func isIntlText(text string) bool {
 // national number. It judges the span as reported, never a shorter reading of it.
 func judgeIntlText(text string) intlNumber {
 	t := stripExtension(text)
-	p := 0
+	var p int
 	code := ""
 	separated := false
 	switch {

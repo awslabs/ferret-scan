@@ -153,7 +153,7 @@ func isNetworkError(err error) bool {
 
 	// Check for net.Error interface
 	if netErr, ok := err.(net.Error); ok {
-		return netErr.Temporary() || netErr.Timeout()
+		return netErr.Timeout()
 	}
 
 	// Check for specific network error types

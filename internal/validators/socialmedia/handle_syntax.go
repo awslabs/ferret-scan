@@ -184,8 +184,8 @@ func isJSONLDKey(line, token string, start, end int) bool {
 	if start == 0 || end >= len(line) {
 		return false
 	}
-	open, close := line[start-1], line[end]
-	if !(open == '"' && close == '"') && !(open == '\'' && close == '\'') {
+	open, closing := line[start-1], line[end]
+	if !(open == '"' && closing == '"') && !(open == '\'' && closing == '\'') {
 		return false
 	}
 	// A colon must follow, possibly after spaces. Without that check this would also veto a quoted

@@ -100,6 +100,7 @@ func TestLineLoopCancelled_StrideBehavior(t *testing.T) {
 		}
 	}
 	// nil context never cancels.
+	//lint:ignore SA1012 the test passes a nil context on purpose: it must never report cancelled
 	if execguard.LineLoopCancelled(nil, 0) {
 		t.Error("nil context must not report cancelled")
 	}

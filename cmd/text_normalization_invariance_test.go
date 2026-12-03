@@ -71,7 +71,7 @@ func TestSubstitutedCharactersDoNotChangeWhatIsFound(t *testing.T) {
 		{"figure-dash", "-", "‒"},
 		{"minus-sign", "-", "−"},
 		{"fullwidth-hyphen", "-", "－"},
-		{"soft-hyphen", "-", "­"},
+		{"soft-hyphen", "-", "\u00ad"},
 		{"nbsp", " ", " "},
 		{"figure-space", " ", " "},
 		{"narrow-nbsp", " ", " "},
@@ -94,7 +94,7 @@ func TestSubstitutedCharactersDoNotChangeWhatIsFound(t *testing.T) {
 		// Zero-width space inserted INTO the digit run, and an all-fullwidth-digit form. Neither is a
 		// substitution of an existing character, so they are built separately.
 		fixtures = append(fixtures,
-			fixture{typ + "__zero-width-space", insertEvery(base, "​", 4)},
+			fixture{typ + "__zero-width-space", insertEvery(base, "\u200b", 4)},
 			fixture{typ + "__fullwidth-digits", toFullwidthDigits(base)})
 	}
 	if len(fixtures) < 60 {
@@ -163,8 +163,8 @@ func TestRedactionRemovesTheSubstitutedBytes(t *testing.T) {
 		{"ssn-en-dash", "Employee SSN: 449–87–4100"},
 		{"card-nbsp", "Card number: 4111 1111 1111 1111"},
 		{"phone-em-dash", "Call me at 415—555—0142"},
-		{"ssn-soft-hyphen", "Employee SSN: 449­87­4100"},
-		{"card-zero-width", "Card number: 4111​1111​1111​1111"},
+		{"ssn-soft-hyphen", "Employee SSN: 449\u00ad87\u00ad4100"},
+		{"card-zero-width", "Card number: 4111\u200b1111\u200b1111\u200b1111"},
 		{"ssn-fullwidth", "Employee SSN: ４４９-８７-４１００"},
 		{"awskey-fullwidth", "aws_access_key_id = AKIAIOSFODNN７EXAMPLE"},
 	}

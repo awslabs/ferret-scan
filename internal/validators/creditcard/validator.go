@@ -837,11 +837,7 @@ func (v *Validator) hasRepeatingPatterns(number string) bool {
 			break
 		}
 	}
-	if sequential {
-		return true
-	}
-
-	return false
+	return sequential
 }
 
 // calculateEntropy provides faster entropy calculation

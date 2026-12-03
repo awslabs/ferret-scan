@@ -1854,7 +1854,7 @@ func (v *Validator) keywordCandidates(line string) []candidate {
 				if k+1 < len(seps) {
 					segStop = m[2] + seps[k+1][0]
 				}
-				if sm := pattern.FindStringSubmatchIndex(line[segStart:segStop]); sm != nil && len(sm) > 3 && sm[2] >= 0 {
+				if sm := pattern.FindStringSubmatchIndex(line[segStart:segStop]); len(sm) > 3 && sm[2] >= 0 {
 					appendValue(segStart+sm[2], segStart+sm[3])
 				}
 			}

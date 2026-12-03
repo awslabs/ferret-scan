@@ -1197,38 +1197,38 @@ rules:
         finding_type: PERSON_NAME
         line_number: "973"
     - id: SUP-00000185
-      hash: 14e3405310430049995c4e085551a38c5fe81a5f00b572ae366e2e64e50746ed # pragma: allowlist secret
+      hash: b78067b09401597851ef8c461e0e130d5c642b589219e8dc040a3cbfdd650e0f # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-01T18:20:17.227083405Z
+      last_seen_at: 2026-12-02T22:32:33.649753893Z
       metadata:
         confidence: "90.00"
         filename: video-extractor.go
         finding_type: SSN
-        line_number: "2062"
+        line_number: "2046"
     - id: SUP-00000186
-      hash: 11de1ac47a8d72321afc4189712a9727db71fba75c5d6bc49a4c169ccd82c83f # pragma: allowlist secret
+      hash: 0fbdb9f53a216a19297cd886792005ebee3d29fc04205ff25612769e241aff51 # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-01T18:20:17.227083405Z
+      last_seen_at: 2026-12-02T22:32:33.649753893Z
       metadata:
         confidence: "90.00"
         filename: video-extractor.go
         finding_type: SSN
-        line_number: "2063"
+        line_number: "2047"
     - id: SUP-00000187
-      hash: ad5aa8f0c26236bc048e185c957b789d1d419ce649ca46c000efb793aa8a099a # pragma: allowlist secret
+      hash: 16c49f2291d04b3af41af2d07a727b4a0144b9512b78903c22b815fdea1d3aa5 # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-01T18:20:17.227083405Z
+      last_seen_at: 2026-12-02T22:32:33.649753893Z
       metadata:
         confidence: "90.00"
         filename: video-extractor.go
         finding_type: SSN
-        line_number: "2095"
+        line_number: "2079"
     - id: SUP-00000188
       hash: 846be248b33a876b92eaea72c07d1452680e786c39c63cdc15e8b19c508fc8cd # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
@@ -4090,27 +4090,27 @@ rules:
         finding_type: PERSON_NAME
         line_number: "1257"
     - id: SUP-00000527
-      hash: dc00795b2c4a4cf21f9287e3729893aa637b5508f4b3d9d13119327806ce74b2 # pragma: allowlist secret
+      hash: f1b5f34d72ef5eabb8952b50a65f3ad1740bc0c048cd38b635f295c2b0e449ec # pragma: allowlist secret
       reason: "fixture: example value in a pattern comment or keyword table of the validator"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-01T18:34:15.308607666Z
+      last_seen_at: 2026-12-02T22:32:33.649753893Z
       metadata:
         confidence: "90.50"
         filename: metadata_validator.go
         finding_type: INTELLECTUAL_PROPERTY
-        line_number: "3366"
+        line_number: "3360"
     - id: SUP-00000528
-      hash: 26cc8642137e57dd450f81d7cb05903c3a0978253ea802748405cae2b80438d0 # pragma: allowlist secret
+      hash: 9619cb50dd96323432b0aaf5918365ea32fc21e298403069b2deba8653e599b7 # pragma: allowlist secret
       reason: "fixture: example value in a pattern comment or keyword table of the validator"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-01T18:34:15.308607666Z
+      last_seen_at: 2026-12-02T22:32:33.649753893Z
       metadata:
         confidence: "100.00"
         filename: metadata_validator.go
         finding_type: SSN
-        line_number: "3086"
+        line_number: "3080"
     - id: SUP-00000530
       hash: dd490c3777b74450016ee938c7fc2854ae50654710e693f4e19933e5ca33a90c # pragma: allowlist secret
       reason: "fixture: example value in a pattern comment or keyword table of the validator"
@@ -4233,38 +4233,38 @@ rules:
         finding_type: PHONE
         line_number: "1432"
     - id: SUP-00000541
-      hash: bda97f2945db695991d52f5cc0bb5225f7fac61dc1f0489355f20cc7981898dc # pragma: allowlist secret
+      hash: 47ad286611e31345bb1da9c7482b5830e2749e494e2569ed488dc74ff66d024e # pragma: allowlist secret
       reason: "fixture: example value in a pattern comment or keyword table of the validator"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-01T18:34:15.308607666Z
+      last_seen_at: 2026-12-02T22:32:33.649753893Z
       metadata:
         confidence: "100.00"
         filename: validator.go
         finding_type: PHONE
-        line_number: "1788"
+        line_number: "1782"
     - id: SUP-00000542
-      hash: f77feb14fcf83b8fd5316c9a377ed541fce56f529b34a848f863b1a54eac8e1a # pragma: allowlist secret
+      hash: 21a78afcf0e088b1b583c470ed3059639cdcdc3a27cd06663f444aeda7e1f9e8 # pragma: allowlist secret
       reason: "fixture: example value in a pattern comment or keyword table of the validator"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-01T18:34:15.308607666Z
+      last_seen_at: 2026-12-02T22:32:33.649753893Z
       metadata:
         confidence: "100.00"
         filename: validator.go
         finding_type: PHONE
-        line_number: "2004"
+        line_number: "1994"
     - id: SUP-00000543
-      hash: 0058dbb27a17cf995c7ee1259e27799ee15ca89fd3bb1a83c0764facae95f897 # pragma: allowlist secret
+      hash: 75292193605e1294c1e72e5e38f65e923c0e837b3279013ae5d8235d1122f9e6 # pragma: allowlist secret
       reason: "fixture: example value in a pattern comment or keyword table of the validator"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-01T18:34:15.308607666Z
+      last_seen_at: 2026-12-02T22:32:33.649753893Z
       metadata:
         confidence: "95.00"
         filename: validator.go
         finding_type: PHONE
-        line_number: "2200"
+        line_number: "2190"
     - id: SUP-00000544
       hash: f85d837fdbd282da4f64515aa955fda14a7656df3bebebaeb4f7f49598cf1ea0 # pragma: allowlist secret
       reason: "fixture: validator README example of what this check reports"
@@ -4651,16 +4651,16 @@ rules:
         finding_type: INTELLECTUAL_PROPERTY
         line_number: "104"
     - id: SUP-00000580
-      hash: d738cdedaa2d3b9bcd1306654bc4646c12424ee387d0d3f9c889ae1b3c8ca875 # pragma: allowlist secret
+      hash: 2b99629bdfa66586948ea8c8ddbffd7e8ab6dbd8e83446e526c11d3df1ce42a1 # pragma: allowlist secret
       reason: "fixture: example value in a pattern comment or keyword table of the validator"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-18T22:40:13.696620791Z
+      last_seen_at: 2026-12-02T22:32:33.649753893Z
       metadata:
         confidence: "100.00"
         filename: validator.go
         finding_type: BUSINESS
-        line_number: "5187"
+        line_number: "5172"
     - id: SUP-00000585
       hash: 6c2245b3fc63b297e38498129c3c876237b7f315e06ec9e7779d9e18d1c37ac0 # pragma: allowlist secret
       reason: "fixture: test input the test asserts is detected or redacted"

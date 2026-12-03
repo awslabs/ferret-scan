@@ -140,13 +140,7 @@ func (v *Validator) ValidateMetadataContent(content router.MetadataContent) ([]d
 	}
 
 	// Apply preprocessor-specific validation
-	matches, err := v.validateWithPreprocessorRules(content, rules)
-	if err != nil {
-		if finishTiming != nil {
-			finishTiming(false, map[string]interface{}{"error": err.Error()})
-		}
-		return nil, err
-	}
+	matches := v.validateWithPreprocessorRules(content, rules)
 
 	// Apply preprocessor-specific confidence boosts
 	for i := range matches {
@@ -1190,7 +1184,7 @@ func (v *Validator) extractEmail(line string) string {
 }
 
 // validateWithPreprocessorRules validates content using preprocessor-specific rules
-func (v *Validator) validateWithPreprocessorRules(content router.MetadataContent, rules ValidationRule) ([]detector.Match, error) {
+func (v *Validator) validateWithPreprocessorRules(content router.MetadataContent, rules ValidationRule) []detector.Match {
 	var matches []detector.Match
 
 	// Split content into lines for processing
@@ -1332,7 +1326,7 @@ func (v *Validator) validateWithPreprocessorRules(content router.MetadataContent
 		}
 	}
 
-	return matches, nil
+	return matches
 }
 
 // containsSensitiveFieldForPreprocessor checks if a line contains sensitive fields for the given preprocessor

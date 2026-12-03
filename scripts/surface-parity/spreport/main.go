@@ -357,7 +357,7 @@ func normalizeCLI(raw []byte, roots ...string) ([]byte, map[string]any, error) {
 // normalizeWeb merges one surface's per-file /scan responses into a single document keyed by the
 // input's relative path. Only clockKeys values are replaced: /scan carries no other clock or version
 // field.
-func normalizeWeb(dir string, files [][2]string) ([]byte, map[string]any, error) {
+func normalizeWeb(dir string, files [][2]string) ([]byte, map[string]any) {
 	doc := map[string]any{}
 	for _, f := range files {
 		raw, err := os.ReadFile(filepath.Join(dir, f[0]+".json"))
@@ -378,7 +378,7 @@ func normalizeWeb(dir string, files [][2]string) ([]byte, map[string]any, error)
 		}
 		doc[f[1]] = v
 	}
-	return canonical(doc), doc, nil
+	return canonical(doc), doc
 }
 
 var (
@@ -633,7 +633,7 @@ func (r *report) set(s set) {
 		if !r.has(sf) {
 			continue
 		}
-		norm, doc, _ := normalizeWeb(filepath.Join(base, sf), files)
+		norm, doc := normalizeWeb(filepath.Join(base, sf), files)
 		docs[sf], parsed[sf] = norm, doc
 		_ = os.WriteFile(filepath.Join(base, sf+".normalized.json"), norm, 0o644)
 		run := &surfaceRun{ran: true, files: len(files), findings: webFindings(doc)}
@@ -721,7 +721,7 @@ func readTimes(path string) ([]float64, int) {
 	return out, failures
 }
 
-func quantiles(xs []float64) (p50, max float64) {
+func quantiles(xs []float64) (p50, peak float64) {
 	if len(xs) == 0 {
 		return 0, 0
 	}
@@ -739,13 +739,13 @@ func (r *report) table(s set, runs map[string]*surfaceRun) {
 			continue
 		}
 		h, m, l := bandCounts(run.findings)
-		p50, max := "-", "-"
+		p50, peak := "-", "-"
 		if len(run.perFile) > 0 {
 			a, b := quantiles(run.perFile)
-			p50, max = fmt.Sprintf("%.3f", a), fmt.Sprintf("%.3f", b)
+			p50, peak = fmt.Sprintf("%.3f", a), fmt.Sprintf("%.3f", b)
 		}
 		r.printf("%-14s %6d %9d %6d %6d %6d %8d %6s %9.2f %9s %9s\n",
-			sf, run.files, len(run.findings), h, m, l, run.notExam, run.exit, run.seconds, p50, max)
+			sf, run.files, len(run.findings), h, m, l, run.notExam, run.exit, run.seconds, p50, peak)
 	}
 	if s.aggregate {
 		for _, sf := range surfaceNames {

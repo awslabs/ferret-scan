@@ -1036,7 +1036,7 @@ func TestPassportValidator_NewValidator(t *testing.T) {
 	if len(v.negativeKeywords) == 0 {
 		t.Error("negativeKeywords should not be empty")
 	}
-	if v.validCountryCodes == nil || len(v.validCountryCodes) == 0 {
+	if len(v.validCountryCodes) == 0 {
 		t.Error("validCountryCodes should not be empty")
 	}
 	if v.contextAnalyzer == nil {

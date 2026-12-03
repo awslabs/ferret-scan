@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"github.com/awslabs/ferret-scan/v2/internal/displaytext"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/awslabs/ferret-scan/v2/internal/detector"
 	"github.com/awslabs/ferret-scan/v2/internal/formatters"
@@ -276,11 +277,8 @@ func (f *Formatter) sanitizeFormulaInjection(field string) string {
 
 	// Block Unicode direction override characters (U+202A-U+202E, U+2066-U+2069)
 	// that can be used to visually hide formula injection
-	for _, r := range field {
-		if (r >= 0x202A && r <= 0x202E) || (r >= 0x2066 && r <= 0x2069) {
-			return "'" + field
-		}
-		break // only check first rune
+	if r, _ := utf8.DecodeRuneInString(field); (r >= 0x202A && r <= 0x202E) || (r >= 0x2066 && r <= 0x2069) {
+		return "'" + field
 	}
 
 	return field
