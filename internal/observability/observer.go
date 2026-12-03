@@ -6,6 +6,7 @@ package observability
 import (
 	"encoding/json"
 	"io"
+	"sync"
 	"time"
 )
 
@@ -19,17 +20,54 @@ type StandardObserver struct {
 type ObservabilityLevel int
 
 const (
-	ObservabilityOff     ObservabilityLevel = 0
+	ObservabilityOff ObservabilityLevel = 0
+	// ObservabilityMetrics writes nothing: LogOperation encodes only at
+	// ObservabilityDebug, so this level behaves exactly like Off. It is kept
+	// because 19 construction sites outside this package still name it; use
+	// New(debug, w) for new code. Retiring it is tracked in #1129.
 	ObservabilityMetrics ObservabilityLevel = 1
 	ObservabilityDebug   ObservabilityLevel = 2
 )
 
 // NewStandardObserver creates observability component
+//
+// A nil writer is replaced by io.Discard, so no level can dereference it.
 func NewStandardObserver(level ObservabilityLevel, writer io.Writer) *StandardObserver {
+	if writer == nil {
+		writer = io.Discard
+	}
 	return &StandardObserver{
 		level:  level,
-		writer: writer,
+		writer: &lockedWriter{w: writer},
 	}
+}
+
+// lockedWriter serialises Write calls: the worker pool emits records from
+// several goroutines, and an arbitrary io.Writer (a bytes.Buffer, say) is not
+// safe for that.
+type lockedWriter struct {
+	mu sync.Mutex
+	w  io.Writer
+}
+
+func (l *lockedWriter) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.w.Write(p)
+}
+
+// New returns the observer a component should use for the resolved debug
+// setting. With debug true it writes JSON operation records to w and carries a
+// DebugObserver (step-by-step lines) that shares the same writer; with debug
+// false it writes nothing. A nil w is replaced by io.Discard.
+func New(debug bool, w io.Writer) *StandardObserver {
+	if !debug {
+		return NewStandardObserver(ObservabilityOff, w)
+	}
+	d := NewDebugObserver(w)
+	obs := d.StandardObserver
+	obs.DebugObserver = d
+	return obs
 }
 
 // StandardObserver is the production implementation of the Observer seam.

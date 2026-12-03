@@ -1,101 +1,61 @@
 # Observability Component
 
-Standardized observability for all Ferret-Scan components.
+Operation telemetry for ferret-scan components. Components hold an `Observer`
+(`interfaces.go`); `*StandardObserver` is the production implementation.
 
-## Standard Data Structure
-
-All components use `OperationData` for consistent observability:
+## Construction
 
 ```go
-type OperationData struct {
-    // Core identification
-    Component   string    `json:"component"`     // "router", "preprocessor", "validator"
-    Operation   string    `json:"operation"`     // "process_file", "validate_content"
-    RequestID   string    `json:"request_id"`    // Correlation ID
+obs := observability.New(debug, os.Stderr)
+```
 
-    // Performance
-    DurationMs  int64     `json:"duration_ms"`   // Operation timing
+- `debug == false`: the observer writes nothing.
+- `debug == true`: every `StartTiming` / `LogOperation` call writes one JSON
+  record per line, and `obs.Debug()` returns a `DebugObserver` for the
+  step-by-step lines (`StartStep`, `LogDetail`, `LogMetric`) on the same writer.
+- A `nil` writer is replaced by `io.Discard`; no level or constructor can panic
+  on it. Writes are serialised, so one observer may be shared by goroutines.
 
-    // File context
-    FilePath    string    `json:"file_path"`     // File being processed
-    FileSize    int64     `json:"file_size"`     // File size in bytes
-    FileExt     string    `json:"file_ext"`      // File extension
+## Levels
 
-    // Results
-    Success     bool      `json:"success"`       // Operation success/failure
-    Error       string    `json:"error"`         // Error message if failed
+| Level | Output |
+|---|---|
+| `ObservabilityOff` | none |
+| `ObservabilityMetrics` | none. It behaves exactly like Off and is kept only for the construction sites that still name it (#1129). There is no metrics sink. |
+| `ObservabilityDebug` | JSON records, and step lines through `DebugObserver` |
 
-    // Content metrics
-    ContentLength int     `json:"content_length"` // Extracted content length
-    WordCount     int     `json:"word_count"`     // Word count
-    MatchCount    int     `json:"match_count"`    // Validation matches found
+## Record shape
 
-    // Component-specific data
-    Metadata    map[string]interface{} `json:"metadata"` // Additional data
+```go
+type StandardObservabilityData struct {
+    Component     string                 `json:"component"`
+    Operation     string                 `json:"operation"`
+    RequestID     string                 `json:"request_id"`
+    FilePath      string                 `json:"file_path,omitempty"`
+    DurationMs    int64                  `json:"duration_ms,omitempty"`
+    Success       bool                   `json:"success"`
+    Error         string                 `json:"error,omitempty"`
+    ContentLength int                    `json:"content_length,omitempty"`
+    MatchCount    int                    `json:"match_count,omitempty"`
+    Metadata      map[string]interface{} `json:"metadata,omitempty"`
 }
 ```
 
-## Usage Patterns
+## Usage
 
-### Router Operations
 ```go
-op := observer.StartOperation("router", "process_file", OperationData{
-    FilePath: "/path/to/file.pdf",
-    FileSize: 1024,
-    FileExt:  ".pdf",
-})
-// ... processing logic ...
-op.Complete(map[string]interface{}{
-    "preprocessor_used": "Text Extractor",
+done := obs.StartTiming("worker_pool", "process_job", filePath)
+// ... work ...
+done(true, map[string]interface{}{"matches": n})
+
+obs.LogOperation(observability.StandardObservabilityData{
+    Component: "parallel_processor", Operation: "file_processing",
+    FilePath: filePath, Success: false, Error: err.Error(),
 })
 ```
 
-### Preprocessor Operations
-```go
-op := observer.StartOperation("preprocessor", "extract_text", OperationData{
-    FilePath: "/path/to/file.pdf",
-    Metadata: map[string]interface{}{
-        "preprocessor_name": "Text Extractor",
-    },
-})
-// ... processing logic ...
-op.Complete(map[string]interface{}{
-    "content_length": 2576,
-    "word_count": 258,
-})
-```
+## Rules
 
-### Validator Operations
-```go
-op := observer.StartOperation("validator", "validate_content", OperationData{
-    FilePath: "/path/to/file.pdf",
-    ContentLength: 2576,
-    Metadata: map[string]interface{}{
-        "validator_name": "Credit Card Validator",
-    },
-})
-// ... validation logic ...
-op.Complete(map[string]interface{}{
-    "match_count": 3,
-})
-```
-
-## Standard Operations
-
-### Router
-- `file_evaluation` - File assessment and routing
-- `preprocessor_selection` - Choosing capable preprocessors
-- `process_file` - Complete file processing
-
-### Preprocessors
-- `capability_check` - Can process file check
-- `extract_text` - Text extraction
-- `extract_metadata` - Metadata extraction
-- `ocr_processing` - OCR text extraction
-
-### Validators
-- `validate_file` - Direct file validation
-- `validate_content` - Content string validation
-- `pattern_matching` - Pattern detection
-
-### Services
+- Records carry counts, IDs, durations and file paths. Never put a matched
+  value, extracted text or any other file payload in a record or an `Error`.
+- Write only through the observer, never `fmt.Print*`.

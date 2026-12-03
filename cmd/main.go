@@ -2039,7 +2039,7 @@ func main() {
 	}
 
 	// Use parallel processing for all files (single or multiple)
-	parallelProcessor := parallel.NewParallelProcessor(observability.NewStandardObserver(observability.ObservabilityMetrics, os.Stderr))
+	parallelProcessor := parallel.NewParallelProcessor(observability.New(finalConfig.debug, os.Stderr))
 
 	// Filter supported files.
 	//
