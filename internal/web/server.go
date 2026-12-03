@@ -1185,7 +1185,7 @@ func (ws *WebServer) handleExport(responseWriter http.ResponseWriter, request *h
 		}
 	}
 
-	scans, _, ok := ws.scans.get(existingScanSession(request), exportRequest.ScanIDs)
+	scans, ok := ws.scans.get(existingScanSession(request), exportRequest.ScanIDs)
 	if !ok {
 		// The id is not echoed: it is caller-supplied text, and the message is enough to act on.
 		ws.sendErrorWithStatus(responseWriter,

@@ -119,9 +119,9 @@ func (s *scanStore) put(session string, entry *storedScan) (string, error) {
 	return id, nil
 }
 
-// get returns the stored scans for ids, in the order given, or ok=false naming the first id that is
-// unknown, expired, or another session's. Repeated ids are returned once.
-func (s *scanStore) get(session string, ids []string) (out []*storedScan, missing string, ok bool) {
+// get returns the stored scans for ids, in the order given, or ok=false when any id is unknown,
+// expired, or another session's. Repeated ids are returned once.
+func (s *scanStore) get(session string, ids []string) (out []*storedScan, ok bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.expireLocked()
@@ -133,11 +133,11 @@ func (s *scanStore) get(session string, ids []string) (out []*storedScan, missin
 		seen[id] = true
 		e, found := s.entries[id]
 		if !found || e.session != session {
-			return nil, id, false
+			return nil, false
 		}
 		out = append(out, e)
 	}
-	return out, "", true
+	return out, true
 }
 
 func (s *scanStore) expireLocked() {
