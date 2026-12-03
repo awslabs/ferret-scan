@@ -143,8 +143,11 @@ type SARIFResult struct {
 	// differs).
 	PartialFingerprints map[string]string      `json:"partialFingerprints,omitempty"`
 	Properties          map[string]interface{} `json:"properties,omitempty"`
-	Suppressions        []SARIFSuppression     `json:"suppressions,omitempty"`
-	Rank                float64                `json:"rank,omitempty"`
+	// Suppressions is a pointer to a slice so that nil omits the key and a
+	// pointer to an empty slice emits "suppressions": [] ("not suppressed",
+	// SARIF 2.1.0 §3.27.23). A plain slice cannot express both under omitempty.
+	Suppressions *[]SARIFSuppression `json:"suppressions,omitempty"`
+	Rank         float64             `json:"rank,omitempty"`
 }
 
 // SARIFLocation represents the location of a result
@@ -187,5 +190,6 @@ type SARIFMessage struct {
 // SARIFSuppression represents information about a suppressed result
 type SARIFSuppression struct {
 	Kind          string `json:"kind"`
+	Status        string `json:"status,omitempty"`
 	Justification string `json:"justification,omitempty"`
 }

@@ -53,11 +53,15 @@ const (
 
 // SARIF suppression kind constants
 const (
-	// SuppressionKindInSource indicates the suppression is defined in source code
-	SuppressionKindInSource = "inSource"
-
-	// SuppressionKindExternal indicates the suppression is defined externally
+	// SuppressionKindExternal marks a suppression stored outside the scanned
+	// source. Every ferret-scan suppression is a rule in a separate YAML file
+	// (SARIF 2.1.0 §3.35.2, §3.35.4 NOTE); ferret has no in-source construct, so
+	// there is deliberately no inSource constant.
 	SuppressionKindExternal = "external"
+
+	// SuppressionStatusAccepted is the status of every emitted suppression: a
+	// SuppressedMatch exists only when an enabled, unexpired rule matched.
+	SuppressionStatusAccepted = "accepted"
 )
 
 // RuleDescription contains the description information for a detection rule
