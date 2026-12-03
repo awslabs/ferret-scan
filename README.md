@@ -96,26 +96,26 @@ Twenty validators, each purpose-built. Enable a subset with `--checks CREDIT_CAR
 
 | Validator | What it catches | Notes |
 |---|---|---|
-| `CREDIT_CARD` | Card numbers from 8 brands: Visa, Mastercard, American Express, Discover, JCB, Diners Club, UnionPay, Maestro | Luhn-validated; emits `VISA`, `MASTERCARD`, `AMERICAN_EXPRESS`, `DISCOVER`, `JCB`, `DINERS_CLUB`, `UNIONPAY`, `MAESTRO`; a known test number (the card numbers payment processors publish for their sandboxes, a short test-pattern list, repeating shapes) is still reported, so still redacted, but capped at LOW 15 |
-| `SECRETS` | API keys, tokens, credentials | Provider tokens with a published prefix, found bare, in prose or under any key (AWS long-term `AKIA` and temporary `ASIA` access keys, GitHub including `github_pat_`, Google Cloud, Stripe, GitLab's thirteen prefixes, Docker Hub, Slack, Hugging Face, Anthropic), PEM/PGP private keys, JWTs, JWK private members, crypt(3)/PHC password hashes, AWS secret keys, credentials in URLs (`scheme://user:pass@host`), keyword-labelled values, and entropy analysis. Temporary `ASIA` keys are HIGH beside their secret key or session token and LOW 55 alone; a joined key name (`apikey`, `accesstoken`) counts like `api_key`; an exact-length `sha1-` to `sha512-` integrity digest (lockfile `integrity`, `<script integrity>`, CSP) is skipped; regexes, paths, expressions, redaction markers and placeholder text are not credentials; values the vendors print in their own documentation (AWS's example secret key, Stripe's documented test keys, Google Authenticator's example TOTP secret) are held at LOW 15 |
+| `CREDIT_CARD` | Card numbers from 8 brands: Visa, Mastercard, American Express, Discover, JCB, Diners Club, UnionPay, Maestro; magnetic-stripe track data and labelled security codes | Luhn-validated; emits `VISA`, `MASTERCARD`, `AMERICAN_EXPRESS`, `DISCOVER`, `JCB`, `DINERS_CLUB`, `UNIONPAY`, `MAESTRO`, plus `CARD_TRACK_DATA` (a whole Track 1/Track 2 or EMV tag 57 value) and `CARD_SECURITY_CODE` (a CVV2/CVC2/CID beside its label); a known test number (the card numbers payment processors publish for their sandboxes, a short test-pattern list, repeating shapes) is still reported, so still redacted, but capped at LOW 15 |
+| `SECRETS` | API keys, tokens, credentials | Provider tokens with a published prefix, found bare, in prose or under any key (AWS long-term `AKIA` and temporary `ASIA` access keys, GitHub including `github_pat_`, Google Cloud, Stripe, GitLab's thirteen prefixes, Docker Hub, Slack, Hugging Face, Anthropic), PEM/PGP private keys and certificates, JWTs, JWK private members, `Authorization: Bearer` / `Basic` header values, crypt(3)/PHC password hashes, AWS secret keys, credentials in URLs (`scheme://user:pass@host`), keyword-labelled values, and entropy analysis; emits `AWS_ACCESS_KEY`, `AWS_SECRET_ACCESS_KEY`, `GITHUB_TOKEN`, `GITLAB_TOKEN`, `GOOGLE_CLOUD_API_KEY`, `STRIPE_API_KEY`, `SLACK_TOKEN`, `DOCKER_TOKEN`, `JWT_TOKEN`, `SSH_PRIVATE_KEY`, `PGP_PRIVATE_KEY`, `CERTIFICATE` and `API_KEY_OR_SECRET` for everything else. Temporary `ASIA` keys are HIGH beside their secret key or session token and LOW 55 alone; a joined key name (`apikey`, `accesstoken`) counts like `api_key`; an exact-length `sha1-` to `sha512-` integrity digest (lockfile `integrity`, `<script integrity>`, CSP) is skipped; regexes, paths, expressions, redaction markers and placeholder text are not credentials; values the vendors print in their own documentation (AWS's example secret key, Stripe's documented test keys, Google Authenticator's example TOTP secret) are held at LOW 15 |
 | `SSN` | US Social Security Numbers and IRS ITINs | Domain-aware (HR / Tax / Healthcare context); emits `SSN` and `ITIN` (9XX area, 4th–5th digits 50–65, 70–88, 90–92 or 94–99) |
 | `BANK_ACCOUNT` | Routing numbers, IBANs, SWIFT/BIC | ABA checksum; IBAN registry length + BBAN structure + mod-97 (all 89 SWIFT IBAN Registry countries, compact or grouped in fours); SWIFT format; emits `ABA_ROUTING`, `IBAN`, `SWIFT_BIC`, `US_BANK_ACCOUNT` |
 | `OTP` | 2FA secrets and recovery codes | `otpauth://` URIs, TOTP/HOTP secrets (base32), recovery code blocks; emits `OTPAUTH_URI`, `OTP_SECRET`, `RECOVERY_CODES` |
-| `DATE_OF_BIRTH` | Dates of birth in PII context | Very conservative — requires DOB keywords; dates without context score <30 |
-| `PHYSICAL_ADDRESS` | US street addresses | Requires street-type suffix (St/Ave/Blvd/…); emits `US_STREET_ADDRESS`, `PO_BOX` |
+| `DATE_OF_BIRTH` | Dates of birth in PII context | Very conservative — requires DOB keywords; dates without context score <30. Numeric, month-name, ISO date-time (`1985-07-14T00:00:00Z`) and `DD-MON-YYYY` shapes behind a label |
+| `PHYSICAL_ADDRESS` | US street addresses, PO boxes, military and rural-route addresses | Requires street-type suffix (St/Ave/Blvd/…); emits `US_STREET_ADDRESS`, `PO_BOX`, `US_MILITARY_ADDRESS` (PSC/CMR/UNIT with APO/FPO/DPO) and `US_RURAL_ROUTE` |
 | `DRIVERS_LICENSE` | Driver's license numbers | Eight US state shapes (CA, TX/PA, FL/MI, NY/GA, IL, OH, NJ, WI), Great Britain DVLA, and Ontario and Quebec as printed; `format` names the shape, not the issuing state; keyword-dependent to avoid FPs |
 | `MEDICAL_ID` | Healthcare identifiers | NPI (Luhn-validated), DEA (checksum; all 18 registrant letters, either case), MRN, insurance IDs, Medicare MBI (either case), UK NHS and Scottish CHI numbers (mod-11, beside a label naming them) |
-| `EMAIL` | Email addresses | Emits `BUSINESS` for known SaaS/corporate domains |
+| `EMAIL` | Email addresses | The type names the provider class: `BUSINESS` for a corporate domain, `EDUCATIONAL` (`.edu`), `GOVERNMENT` (`.gov`, `.mil`), `DISPOSABLE` for throwaway-mail domains, a named consumer or workspace provider (`GMAIL`, `OUTLOOK`, `YAHOO`, `ICLOUD`, `PROTONMAIL`, `FASTMAIL`, `TUTANOTA`, `AOL`, `YANDEX`, `MAIL_RU`, `ZOHO`, `GOOGLE_WORKSPACE`, `MICROSOFT_365`, `APPLE_CORPORATE`, `ATLASSIAN`, `GITHUB`, `GITLAB`, `SALESFORCE`, `SLACK`), or plain `EMAIL` |
 | `PHONE` | Phone numbers | US/Canada (incl. toll-free), UK and European national forms; `+CC` and `00`-prefixed international forms, gated on E.164 country codes; trunk `(0)` forms; `tel:` links and vCard `TEL` values; extensions |
 | `IP_ADDRESS` | IPv4 / IPv6 addresses | Skips RFC1918 / reserved / test ranges; context-keyword gated |
-| `NATIONAL_ID` | Americas national ID numbers | Brazil CPF, Chile RUT, Argentina CUIL, Canada SIN, Mexico CURP; reported only behind the number's own label on the same line and only when its check digit passes; emits `BR_CPF`, `CL_RUT`, `AR_CUIL`, `CA_SIN`, `MX_CURP` |
+| `NATIONAL_ID` | Americas national ID numbers | Brazil CPF, Chile RUT, Argentina CUIL, Canada SIN, Mexico CURP and RFC; reported only behind the number's own label on the same line and only when its check digit passes; emits `BR_CPF`, `CL_RUT`, `AR_CUIL`, `CA_SIN`, `MX_CURP`, `MX_RFC` |
 | `PASSPORT` | Passport numbers | US / UK / CA / EU (letters in either case; a value with a lowercase letter needs an adjacent passport label); the German, current-Canadian and French shapes, only behind a passport label; MRZ (German `D<<` included) |
 | `VIN` | Vehicle Identification Numbers | ISO 3779; the position-9 check digit is required in North America (`1`–`5`, `7`) and China (`H`, `L`), and elsewhere a VIN without one needs a known manufacturer prefix (WMI) or a VIN label |
 | `PERSON_NAME` | Personal names | Embedded name databases, titles, nobiliary particles, cultural variations |
-| `CLOUD_RESOURCES` | Cloud resource identifiers | AWS ARNs, Azure IDs, GCP, OCI, IBM CRN, Alibaba |
+| `CLOUD_RESOURCES` | Cloud resource identifiers | AWS ARNs, Azure resource IDs, GCP resource names, OCI OCIDs, IBM CRNs, Alibaba ARNs; emits `AWS_ARN`, `AZURE_RESOURCE_ID`, `GCP_RESOURCE_NAME`, `OCI_OCID`, `IBM_CRN`, `ALIBABA_ARN`, and `CLOUD_RESOURCE_ID` for a configured custom pattern whose match is none of those shapes |
 | `INTELLECTUAL_PROPERTY` | IP / confidentiality markers | Patents, trademarks, copyrights, trade secrets |
 | `SOCIAL_MEDIA` | Social media handles / profiles | Requires configuration to activate |
-| `METADATA` | EXIF / document metadata | File-path only (needs filesystem); available via CLI and `pkg/scan.ScanFile`, not via `ScanText`/`pkg/redact` (in-memory) |
+| `METADATA` | EXIF / document / audio / video metadata | Office and PDF properties (`AUTHOR_INFO`, `LAST_MODIFIED_BY`, `COMPANY_INFO`, `MANAGER_INFO`, `DOCUMENT_COMMENTS`, `DOCUMENT_KEYWORDS`, `CUSTOM_PROPERTY`, …), image EXIF (`GPS`, `DEVICE_INFO`, `SOFTWARE_USER_PATH`), audio tags and video atoms (`AUDIO_ARTIST_IDENTITY`, `VIDEO_CREATOR_INFO`, …). File-path only (needs filesystem); available via CLI and `pkg/scan.ScanFile`, not via `ScanText`/`pkg/redact` (in-memory) |
 
 ---
 
@@ -141,7 +141,7 @@ Choose a format with `--format`:
 
 The `sarif`, `gitlab-sast`, and `junit` formats slot directly into GitHub code scanning, GitLab SAST reports, and CI test dashboards.
 
-> **Landing with [#1000](https://github.com/awslabs/ferret-scan/pull/1000) (issue [#983](https://github.com/awslabs/ferret-scan/issues/983)), not in a release yet:**
+> **Since v2.6.1 ([#1000](https://github.com/awslabs/ferret-scan/pull/1000), issue [#983](https://github.com/awslabs/ferret-scan/issues/983)):**
 > every `sarif` result, suppressed ones included, carries
 > `partialFingerprints["ferretFindingIdentity/v1"]`, a SHA-256 of the finding's suppression identity
 > (type, line text, file basename, context and value) with the line number left out, so an edit that
@@ -247,7 +247,8 @@ for _, f := range result.Findings {
     fmt.Printf("%s (line %d, %s, %s)\n", f.Type, f.LineNumber, f.Band(), f.Rationale)
 }
 
-// File-based detection (PDF, DOCX, XLSX, images, text — 90+ types)
+// File-based detection: any text file (recognised by content, not extension) plus 35 binary
+// formats — Office and OpenDocument, RTF, PDF, images, audio and video
 result, err = scan.ScanFile(ctx, "report.docx", scan.FileOptions{})
 if err != nil {
     return err
@@ -332,7 +333,7 @@ This is an architecture the public API enables; ferret-scan itself ships the CLI
 |---|---|
 | `0` | The scan ran. **Findings do not change the exit code** — they are reported in the output. |
 | `1` | The run failed: bad arguments (including an input path that does not exist), an unreadable config, a config found in the working directory under pre-commit mode without `--allow-project-config` ([TM-13](THREAT_MODEL.md)), an output file that cannot be written, a redaction audit log that cannot be written or validated, or a report that could not be formatted; with `--check-config`, a configured value that would not take effect. No findings report was produced; redacted copies written before the failure are left in place (the audit log is exported after them). |
-| `2` | `--preprocess-only` only: there were no files to preprocess. (An ordinary scan of an empty directory, a glob with no matches, or a tree where every file was excluded exits `0` with `total_files: 0` — an honest empty report, not a failure.) |
+| `2` | A flag the binary does not know (the flag parser's own exit, before any scan), or `--preprocess-only` with no files to preprocess. (An ordinary scan of an empty directory, a glob with no matches, or a tree where every file was excluded exits `0` with `total_files: 0` — an honest empty report, not a failure.) |
 | `3` | `--fail-on-incomplete` only: the run completed but did not fully do what was asked — a file was not fully scanned, or findings were reported and not redacted. See [Coverage disclosure](docs/COVERAGE_DISCLOSURE.md). |
 
 Pre-commit mode (`--pre-commit-mode`) maps findings onto the exit code instead, so a
