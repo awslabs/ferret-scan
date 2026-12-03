@@ -7,6 +7,7 @@ CLI wrapper for ferret-scan binary
 """
 
 import hashlib
+import os
 import platform
 import re
 import stat
@@ -17,6 +18,11 @@ from pathlib import Path
 import requests
 
 RELEASES_PAGE_URL = "https://github.com/awslabs/ferret-scan/releases"
+# Names a binary to run instead of the bundled or downloaded one (tests, vendored builds).
+BINARY_ENV = "FERRET_SCAN_BINARY"
+# Exit status for a failure of the wrapper itself. The binary uses 1 (run failed or
+# pre-commit block), 2 (bad flag or nothing to do) and 3 (--fail-on-incomplete).
+WRAPPER_FAILURE = 4
 _PLAIN_VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 
 
@@ -50,7 +56,6 @@ class FerretScanCLI:
     def __init__(self):
         self.version = get_installed_version()
         self.binary_dir = Path(__file__).parent / "binaries"
-        self.binary_dir.mkdir(exist_ok=True)
 
     def get_platform_info(self):
         """Get platform and architecture information"""
@@ -111,6 +116,7 @@ class FerretScanCLI:
             return binary_path
 
         print(f"Downloading ferret-scan binary for {system}-{arch}...", file=sys.stderr)
+        self.binary_dir.mkdir(exist_ok=True)
 
         try:
             # Get the release matching the installed package version
@@ -310,34 +316,124 @@ class FerretScanCLI:
             )
         print(f"Verified SHA-256 for {asset_name}", file=sys.stderr)
 
-    def run(self, args):
-        """Run ferret-scan with the given arguments"""
+    def _bundled_binary(self):
+        """The unversioned binary build-package.sh puts in the wheel, or None.
+
+        It is used only when its --version output names the installed package
+        version: pip does not remove a binary an older release downloaded into
+        the same directory, and that one must never run (#1078).
+        shortcut: a package version that is not a plain X.Y.Z never matches a
+        bundled binary and falls through to the download.
+        """
+        system, arch = self.get_platform_info()
+        suffix = ".exe" if system == "windows" else ""
+        path = self.binary_dir / f"ferret-scan-{system}-{arch}{suffix}"
+        if not (self.is_plain_version() and path.is_file()):
+            return None
         try:
-            binary_path = self.download_binary()
+            out = subprocess.run(
+                [str(path), "--version"], stdin=subprocess.DEVNULL, capture_output=True, timeout=30
+            ).stdout.decode("utf-8", "replace")
+        except (OSError, subprocess.SubprocessError):
+            return None
+        pattern = r"(?<![\d.])v?" + re.escape(self.version) + r"(?![\d.])"
+        return path if re.search(pattern, out) else None
+
+    def find_binary(self, download=True):
+        """Return the binary to run: $FERRET_SCAN_BINARY, the versioned cache, the
+        wheel's own binary, then (only if download is true) the pinned release.
+
+        Raises RuntimeError when none is available.
+        """
+        override = os.environ.get(BINARY_ENV)
+        if override:
+            if not os.path.isfile(override):
+                raise RuntimeError(f"{BINARY_ENV}={override!r} is not a file.")
+            return Path(override)
+        cached = self.get_binary_path()
+        if cached.exists():
+            return cached
+        bundled = self._bundled_binary()
+        if bundled:
+            return bundled
+        if download:
+            return self.download_binary()
+        raise RuntimeError(
+            f"No ferret-scan binary for package version {self.version or 'unknown'} is installed "
+            f"and a library call never downloads one. Run `ferret-scan --version` once to fetch it, "
+            f"set {BINARY_ENV}, or see {RELEASES_PAGE_URL}."
+        )
+
+    def run(self, args):
+        """Run ferret-scan with the given arguments; returns the exit status.
+
+        sys.stdin, sys.stdout and sys.stderr may be any file-like object, such
+        as io.StringIO: a stream without a file descriptor is piped through.
+        Failures of the wrapper itself return 4 (WRAPPER_FAILURE).
+        """
+        try:
+            binary_path = self.find_binary()
         except RuntimeError as e:
             print(f"Error: {e}", file=sys.stderr)
             print("\nTroubleshooting tips:", file=sys.stderr)
             print("1. Check your internet connection", file=sys.stderr)
             print("2. Verify firewall settings allow GitHub access", file=sys.stderr)
             print("3. Download binary manually from: https://github.com/awslabs/ferret-scan/releases", file=sys.stderr)
-            return 2  # Error exit code
+            return WRAPPER_FAILURE
 
-        # Execute the binary with all arguments
+        streams = {"stdin": sys.stdin, "stdout": sys.stdout, "stderr": sys.stderr}
+        kwargs = {}
+        piped = {}
+        for name, stream in streams.items():
+            if _has_fileno(stream):
+                kwargs[name] = stream
+            else:
+                kwargs[name] = subprocess.PIPE
+                piped[name] = stream
+        if "stdin" in piped:
+            try:
+                data = piped["stdin"].read()
+            except (OSError, ValueError):  # a stream that cannot be read is an empty input
+                data = b""
+            kwargs.pop("stdin")
+            kwargs["input"] = data.encode("utf-8") if isinstance(data, str) else data
+
         try:
-            result = subprocess.run([str(binary_path)] + args, stdout=sys.stdout, stderr=sys.stderr, stdin=sys.stdin)
-            return result.returncode
+            result = subprocess.run([str(binary_path)] + list(args), **kwargs)
         except KeyboardInterrupt:
             return 130  # Standard exit code for Ctrl+C
         except FileNotFoundError:
             print(f"Error: Binary not found at {binary_path}. Please try reinstalling the package.", file=sys.stderr)
-            return 2
+            return WRAPPER_FAILURE
         except PermissionError:
             print(f"Error: Permission denied executing {binary_path}. Please check file permissions.", file=sys.stderr)
-            return 2
-        except Exception as e:
+            return WRAPPER_FAILURE
+        except OSError as e:
             print(f"Error running ferret-scan: {e}", file=sys.stderr)
-            print("Please report this issue at: https://github.com/awslabs/ferret-scan/issues", file=sys.stderr)
-            return 2
+            return WRAPPER_FAILURE
+
+        for name, stream in piped.items():
+            if name != "stdin":
+                _write_through(stream, getattr(result, name))
+        return result.returncode
+
+
+def _has_fileno(stream):
+    """True when stream has a real file descriptor subprocess can inherit."""
+    try:
+        return stream.fileno() >= 0
+    except (AttributeError, OSError, ValueError):  # io.UnsupportedOperation is an OSError
+        return False
+
+
+def _write_through(stream, data):
+    """Write a child's captured bytes to a text or binary file-like object."""
+    if not data:
+        return
+    try:
+        stream.write(data.decode("utf-8", "replace"))
+    except TypeError:
+        stream.write(data)
 
 
 def main():

@@ -171,7 +171,7 @@ Key properties:
 - **Honest check list**: every name `redact.ValidCheckNames()` returns can actually produce a finding on this in-memory path — that is enforced by a test that drives a positive fixture through `Redact` for each one and asserts the output changed. Two validators are therefore *excluded*: `METADATA` (needs filesystem access) and `SOCIAL_MEDIA` (ships no built-in patterns; platform patterns come only from a config file, which this API does not accept). Naming only those returns a `"no validators enabled"` error rather than an engine that silently detects nothing. Use `pkg/scan` — which loads project config — if you need social-media detection.
 - **Thread-safe**: an `Engine` is safe for concurrent use. Internal bridge state (e.g. metrics counters) is mutex-guarded; for high-concurrency workloads, pooling engines (one per worker) avoids lock contention. (The former cross-validator-signals and confidence-calibrator serialization points were removed in v2 Phase 2.)
 
-For other languages (Python, Node, etc.), shell out to the binary with `--stdin --enable-redaction --quiet --no-color` — the `--quiet` flag suppresses progress prose so stderr stays parseable, `--no-color` strips ANSI codes so log sinks render cleanly, and the binary's own `--pre-commit-mode` exit semantics signal whether anything was matched. Avoid `--debug` in production: it enables verbose validator-internal logging that adds latency and noise without helping a gateway caller.
+For other languages (Python, Node, etc.), shell out to the binary; see [Subprocess usage](#subprocess-usage-non-go-callers). Python callers can use the `ferret_scan` package instead ([Python](#python)).
 
 ## Lower-level in-process usage
 
@@ -212,12 +212,13 @@ This path has no filesystem dependencies. It works in any environment that can i
 When calling the binary from Python, Node, Java, etc., the canonical invocation for a gateway is:
 
 ```bash
-echo "$INPUT" | ferret-scan --stdin --enable-redaction \
+echo "$INPUT" | FERRET_PRECOMMIT=0 ferret-scan --stdin --enable-redaction \
     --redaction-strategy format_preserving \
-    --quiet --no-color \
+    --quiet --no-color --confidence all --fail-on-incomplete \
+    --config /path/to/pinned.yaml --suppression-file /path/to/pinned-suppressions.yaml \
     --format json --output /tmp/findings.json
 # stdout: redacted content
-# /tmp/findings.json: structured findings (no payload by default)
+# /tmp/findings.json: structured findings (no payload by default), with a "stats" block
 ```
 
 Recommended flags for production gateway use:
@@ -229,9 +230,44 @@ Recommended flags for production gateway use:
   crafted filename regardless of this flag.
 - `--enable-redaction` — make redacted content the primary stdout output.
 - `--format json` (or `yaml`/`sarif`) + `--output <file>` — capture structured findings without interleaving them with the redacted stream.
+- `--fail-on-incomplete` — exit `3` when the input was not fully examined (over the 5 MiB cloud-resource cap, a budget or timeout). Discard stdout on `3`: a value the scan did not reach can be in it in clear.
+- `--config` and `--suppression-file` — pin both. A gateway should not inherit whatever a working directory or user directory holds; a suppression file that does not exist loads no rules.
+- `FERRET_PRECOMMIT=0` in the child's environment — see below.
 - Avoid `--debug` — verbose validator-internal logging that adds latency and noise.
 
-Exit codes follow `--pre-commit-mode` semantics when set: non-zero on findings at or above the configured confidence threshold.
+**Do not use `--pre-commit-mode` to learn whether anything matched.** The flag changes what is
+detected: without `--profile` it applies the 6-check `precommit` profile at `high,medium`, and a
+MEDIUM finding such as an AWS ARN is then left in the stream in clear (measured on this build:
+`--stdin --enable-redaction --quiet --no-color` masks `arn:aws:iam::000000000001:user/example-user`;
+adding `--pre-commit-mode` prints it unmasked, exit `0`, nothing on stderr). The same profile is
+switched on by `PRE_COMMIT=1` (which pre-commit sets for every hook) and by `GIT_HOOK_TYPE=pre-commit`
+in the environment, so a gateway that may run under either sets
+`FERRET_PRECOMMIT=0`. Read "was anything matched" from the findings document instead
+(`stats.total_findings`, or `results`).
+
+Exit codes of the plain invocation: `0` the scan ran (findings do not change it), `1` the run
+failed, `2` an undefined flag, `3` with `--fail-on-incomplete` the input was not fully examined.
+Only `--pre-commit-mode` maps findings onto the exit code.
+
+Cost: each call starts a process and builds the validator graph, a fixed cost of about 125 to
+130 million instructions. That is roughly ten times a warm `pkg/redact` engine on a 68-byte payload
+and about 1.4 times on 4 KB; beyond 64 KB the two are equal. For a hot path with small payloads,
+use `pkg/redact` from Go.
+
+### Python
+
+The `ferret-scan` package on PyPI wraps the invocation above and returns parsed results; see its
+[README](../../python-package/README.md).
+
+```python
+from ferret_scan import scan_text, redact_text, IncompleteScanError
+
+findings = scan_text(text).findings              # (Finding(type, confidence, confidence_level, line, ...), ...)
+clean = redact_text(text).redacted
+```
+
+It sets `FERRET_PRECOMMIT=0`, `--fail-on-incomplete`, an empty configuration and no suppression
+file, and raises `IncompleteScanError` (carrying the partial result) on exit `3`.
 
 ## Flags shared with `--file`
 

@@ -72,6 +72,7 @@ def release(version, checksum=None, with_checksums=True):
 
 @pytest.fixture
 def make_cli(tmp_path, monkeypatch):
+    monkeypatch.delenv("FERRET_SCAN_BINARY", raising=False)  # CI sets it for the integration tests
     monkeypatch.setattr(cli.FerretScanCLI, "get_platform_info", lambda self: ("linux", "amd64"))
 
     def build(version, routes):
@@ -121,7 +122,7 @@ def test_missing_tag_is_an_error_naming_the_tag_with_no_fallback(make_cli):
 
 def test_run_exits_nonzero_naming_the_tag_on_a_missing_tag(make_cli, capsys):
     c, _ = make_cli("9.9.9", {})
-    assert c.run(["--version"]) == 2
+    assert c.run(["--version"]) == 4
     assert "v9.9.9" in capsys.readouterr().err
 
 
@@ -179,3 +180,62 @@ def test_missing_checksums_manifest_refuses_the_binary(make_cli):
     c, _ = make_cli("2.6.1", routes)
     with pytest.raises(RuntimeError, match="checksums.txt"):
         c.download_binary()
+
+
+def test_run_works_with_stringio_streams(use_binary, monkeypatch):
+    import io
+    import sys
+
+    out, err = io.StringIO(), io.StringIO()
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", err)
+    monkeypatch.setattr(sys, "stdin", io.StringIO("Meeting moved to Tuesday.\n"))
+    assert cli.FerretScanCLI().run(["--stdin", "--quiet", "--no-color", "--enable-redaction"]) == 0
+    assert out.getvalue() == "Meeting moved to Tuesday.\n"
+    assert cli.FerretScanCLI().run(["--version"]) == 0
+    assert out.getvalue().splitlines()[-1].startswith("ferret-scan ")
+
+
+def test_run_returns_the_binarys_own_exit_status(use_binary):
+    assert cli.FerretScanCLI().run(["--no-such-flag"]) == 2  # the binary's, not the wrapper's 4
+
+
+def test_wrapper_failures_exit_4(monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv("FERRET_SCAN_BINARY", str(tmp_path / "missing"))
+    assert cli.FerretScanCLI().run(["--version"]) == cli.WRAPPER_FAILURE == 4
+    assert "FERRET_SCAN_BINARY" in capsys.readouterr().err
+
+
+def _fake_binary(path, text):
+    path.write_text("#!/bin/sh\necho '%s'\n" % text)
+    path.chmod(0o755)
+    return path
+
+
+@pytest.fixture
+def real_platform(monkeypatch):
+    monkeypatch.delenv("FERRET_SCAN_BINARY", raising=False)
+    monkeypatch.setattr(cli.FerretScanCLI, "get_platform_info", lambda self: ("linux", "amd64"))
+
+
+@pytest.mark.skipif(cli.os.name == "nt", reason="sh script stands in for the binary")
+def test_bundled_binary_is_used_only_when_it_names_the_package_version(real_platform, tmp_path, monkeypatch):
+    monkeypatch.setattr(cli, "get_installed_version", lambda: "2.6.1")
+    c = cli.FerretScanCLI()
+    c.binary_dir = tmp_path
+    _fake_binary(tmp_path / "ferret-scan-linux-amd64", "ferret-scan v2.6.1 (commit: x)")
+    assert c.find_binary(download=False) == tmp_path / "ferret-scan-linux-amd64"
+    _fake_binary(tmp_path / "ferret-scan-linux-amd64", "ferret-scan 2.6.10 (commit: x)")  # another release
+    with pytest.raises(RuntimeError, match="never downloads"):
+        c.find_binary(download=False)
+
+
+def test_find_binary_without_download_does_not_touch_the_network(real_platform, tmp_path, monkeypatch):
+    fake = FakeRequests({})
+    monkeypatch.setattr(cli, "requests", fake)
+    monkeypatch.setattr(cli, "get_installed_version", lambda: "2.6.1")
+    c = cli.FerretScanCLI()
+    c.binary_dir = tmp_path
+    with pytest.raises(RuntimeError):
+        c.find_binary(download=False)
+    assert fake.calls == []
