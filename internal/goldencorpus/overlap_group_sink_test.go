@@ -80,9 +80,15 @@ func TestOverlapGroupSinkEveryFormat(t *testing.T) {
 					if err := os.WriteFile(in, overlapFixture(t, ext, c.lines), 0o600); err != nil {
 						t.Fatal(err)
 					}
+					// The synthetic strategy is seeded (the test seam of #1041, as TestGoldenRedact uses it):
+					// unseeded, every run drew fresh fakes, and a fake's digits contained one of the
+					// forbidden fragments about once in 3,000 runs ("0001" survived in the redacted .docx,
+					// windows-latest, PR #1135's run 47005686176; reproduced on linux at -count=3000). The
+					// forbidden check wants the ORIGINAL bytes gone, so the fakes themselves must be fixed.
 					res, err := core.RedactFile(core.RedactConfig{
 						FilePath: in, OutputDir: filepath.Join(dir, "out"), Strategy: st, Checks: c.checks,
 						Config: config.LoadConfigOrDefault(""), LogWriter: io.Discard,
+						SyntheticScope: redactors.NewSeededSyntheticScope([]byte("overlap-group-sink")),
 					})
 					if st == "synthetic" && legacyOffice(ext) {
 						// Legacy Office is rewritten in place at each value's own byte length, so it does
