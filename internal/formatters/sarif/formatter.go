@@ -136,6 +136,25 @@ func (f *Formatter) buildReport(mapper *VulnerabilityMapper, ruleManager *RuleMa
 		results = append(results, *result)
 	}
 
+	// SARIF 2.1.0 §3.27.23: the suppressions values of all results in a run are
+	// either all null (absent) or all non-null. When any result carries a
+	// suppression, every other result states "not suppressed" with an empty
+	// array. Enforced here, once, so every result kind inherits it.
+	anySuppressed := false
+	for i := range results {
+		if results[i].Suppressions != nil {
+			anySuppressed = true
+			break
+		}
+	}
+	if anySuppressed {
+		for i := range results {
+			if results[i].Suppressions == nil {
+				results[i].Suppressions = &[]SARIFSuppression{}
+			}
+		}
+	}
+
 	// Build tool driver with metadata and rules
 	driver := f.buildDriver(ruleManager)
 

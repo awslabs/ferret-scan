@@ -115,9 +115,10 @@ func (m *VulnerabilityMapper) MapSuppressedMatch(suppressed detector.SuppressedM
 		Locations:           []SARIFLocation{m.buildLocation(suppressed.Match, options)},
 		PartialFingerprints: buildPartialFingerprints(suppressed.Match),
 		Properties:          m.buildPropertiesForSuppressed(suppressed, options),
-		Suppressions: []SARIFSuppression{
+		Suppressions: &[]SARIFSuppression{
 			{
-				Kind:          SuppressionKindInSource,
+				Kind:          SuppressionKindExternal,
+				Status:        SuppressionStatusAccepted,
 				Justification: suppressed.RuleReason,
 			},
 		},
