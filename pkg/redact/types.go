@@ -256,7 +256,10 @@ type Result struct {
 	IncompleteReason string
 
 	// findings is unexported; callers reach it via Findings() and
-	// FindingsWithMatchText() so we control what's reachable.
+	// FindingsWithMatchText() so we control what's reachable. fmt and slog
+	// read unexported fields by reflection, so Result also implements
+	// fmt.Formatter and slog.LogValuer (format.go): printing a Result shows
+	// counts only (#1124).
 	findings []finding
 
 	// auditRecord is computed lazily by AuditRecord() to keep the
