@@ -18,6 +18,148 @@ Entries for the next release live as one file per pull request in [`changelog.d/
 and become a dated section below this heading when the release tag is pushed;
 `make changelog-preview` shows that section now. Nothing else goes under this heading.
 
+## [v2.7.0] - 2026-12-03
+
+### 🔒 Security
+
+- A config file found in the working directory (`config.yaml`, `ferret.yaml`, `ferret.yml`, `.ferret-scan.yaml`, `.ferret-scan.yml`) is now refused in pre-commit mode, on `--file` and `--stdin`: nothing is scanned, the exit code is 1 and stderr names the file and both ways out. Pre-commit mode is `--pre-commit-mode` or any of `PRE_COMMIT`, `_PRE_COMMIT_RUNNING`, `PRE_COMMIT_HOOK`, `GIT_HOOK_TYPE`. Before, a config added by the commit under review could redefine the `precommit` profile as one check, and the hook then exited 0 with its only output (a stderr note) hidden by pre-commit, which prints a passing hook's output only with `verbose: true` ([#293](https://github.com/awslabs/ferret-scan/issues/293), THREAT_MODEL TM-13, now mitigated in both halves). The new `--allow-project-config` flag uses the file as before; it is command-line only, so no config key or environment variable can set it. A config from the user config directory, or named with `--config <path>`, is unaffected, and so is a run outside pre-commit mode.
+  ⚠ A hook that relies on a project config file must add `--allow-project-config` (or `--config <path>`) to its `args`, or it now exits 1 with the error. The shipped `.pre-commit-hooks.yaml` does not carry the flag.
+- `pkg/redact`: `Result` and `Request` no longer print their payload through `fmt` and `slog`. Both now implement `fmt.Formatter` and `slog.LogValuer`, so `%v`, `%+v`, `%#v`, `%s`, `%q`, `%x`, `fmt.Errorf` and slog's text handler show counts and byte lengths (and `Incomplete`) instead of every matched value and the redacted body. `Findings()`, `AuditRecord()` and `FindingsWithMatchText()` are unchanged. ([#1124](https://github.com/awslabs/ferret-scan/issues/1124)).
+
+### 🚀 Features
+
+- **`--check-config`:** reads the configuration the way a scan would (`--config`, else discovery; `--profile`,
+  else the built-in `precommit` profile in pre-commit mode), builds every validator from it, scans nothing,
+  and prints to stdout the config in use and where it came from, a load failure, unknown keys, disabled
+  detection sub-types, every configured value a validator could not use (the `Warning: config value …` lines
+  a scan prints), the profile, a line saying that pre-commit mode would refuse a config discovered in the
+  working directory (#293), and a `config check: OK` / `config check: N problem(s)` summary. It exits 1 when
+  anything configured did not take effect and 0 otherwise. It reads a working-directory config even in
+  pre-commit mode, but there, without `--allow-project-config`, it counts the refusal the scan would make as a
+  problem and exits 1. `--web --check-config` is refused at startup. This is the deliberate check that
+  `--version` used to give by accident ([#1086](https://github.com/awslabs/ferret-scan/issues/1086)).
+- **national ID (Europe):** the `NATIONAL_ID` check reads 19 European personal identity, social-security and
+  tax numbers beside their own label: `ES_DNI`, `ES_NIE`, `IT_CODICE_FISCALE`, `FI_HETU`, `CH_AHV`,
+  `PL_PESEL`, `DE_STEUER_ID`, `FR_NIR`, `SE_PERSONNUMMER`, `NL_BSN`, `HR_OIB`, `DK_CPR`, `GB_NINO`,
+  `BE_NRN`, `NO_FNR`, `TR_KIMLIK`, `BG_EGN`, `RO_CNP` and `EE_ISIKUKOOD`. A value with a valid check digit is
+  HIGH; a labelled value whose check digit fails is LOW (`checksum_valid=false`); `DK_CPR` and `GB_NINO` have
+  no check digit and stay MEDIUM (70). Every strategy redacts them, and a synthetic replacement fails the
+  scheme's shape so a redacted copy never re-detects
+  ([#1115](https://github.com/awslabs/ferret-scan/issues/1115)). ⚠ Labelled European IDs that were
+  unreported (or read as PHONE, SSN or CREDIT_CARD) now also produce a `NATIONAL_ID` finding, so a hook
+  that gates on HIGH can newly fail; `--checks` without `NATIONAL_ID`, or a suppression rule, opts out. The
+  existing findings of other checks do not change.
+- **python-package:** `ferret_scan` now has a structured API: `scan_text`, `scan_file` and
+  `redact_text` return frozen `ScanResult` / `RedactResult` dataclasses of `Finding`s and raise
+  `FerretScanError` (with `returncode` and `stderr`) or, on exit 3, `IncompleteScanError` (with the
+  `partial` result). Each call runs the binary once with the built-in configuration, no suppression
+  file, every confidence level, `FERRET_PRECOMMIT=0` and `--fail-on-incomplete`, and returns matched
+  text only with `include_match_text=True`. The package ships `py.typed` and `python -m ferret_scan`
+  works. `FERRET_SCAN_BINARY` names a binary to run instead of the bundled or downloaded one. (#1116)
+
+### 🐛 Bug Fixes
+
+- **python-package:** the `ferret-scan` pip wrapper now downloads the GitHub release that matches
+  the installed package version (`releases/tags/v<version>`) instead of `releases/latest`, so
+  `pip install ferret-scan==2.6.1` runs the 2.6.1 binary, and checksums are verified against that
+  same release. A version that is not a plain `X.Y.Z` (`0.0.0`, a dev or pre-release build) falls
+  back to the latest release with one notice on stderr; a plain version with no matching tag exits
+  non-zero naming the tag. ⚠ A pinned pip version now runs that version's binary, and the binary is
+  cached as `ferret-scan-<version>-<os>-<arch>`, so the first run after upgrading downloads again;
+  the old unversioned cached file is ignored. (#1078)
+- **`--version`, `--help`:** both are now answered before any configuration is read, so neither depends on
+  a config file in the working directory or the user config dir. Before, each ran the scan's front half
+  first: a configured regex RE2 rejects printed its `Warning: config value …` line above the version, a
+  malformed config printed its load failure there, and with the pre-commit refusal of a discovered config
+  (#293) a hook environment would have exited 1 before the version printed. `--version` is one line on
+  stdout and nothing on stderr in every directory; `--help`, `--help checks` and `--help <check>` print
+  what they printed (the help text is the validators' own, built from the defaults). The warnings
+  themselves are unchanged where they matter: every `--file` and `--stdin` run still prints them
+  ([#1085](https://github.com/awslabs/ferret-scan/issues/1085)).
+- **A long source file is no longer typed Configuration on a marginal share of `key = value` lines:**
+  the document-type guess typed a file Configuration at a share of 0.30, which adds 15 to every
+  secrets finding in it. Appending three helper functions to `internal/validators/secrets/validator_test.go`
+  took its share from 0.284 to 0.301 and lifted 33 findings from MEDIUM to HIGH. A file with a
+  programming-language extension (`.go`, `.py`, `.js`, `.ts`, `.java`, `.c`, `.cs`, `.rs`, `.rb`,
+  `.php` and the other extensions listed in `sourceExtensions`) and at least 20 configuration lines
+  now needs a share of 0.60 to be typed Configuration, and is Unknown below it. Short files, shell
+  scripts, SQL, Terraform and every configuration format keep the 0.30 bar.
+  **⚠ Finding confidences change in long source files:** a secrets finding in a source file whose
+  share was between 0.30 and 0.60 loses the +15 Configuration boost it was getting. No confidence
+  rises, and nothing changes in a file at 0.60 or above, in a short file or in a file of another
+  type ([#1100](https://github.com/awslabs/ferret-scan/issues/1100)).
+- **python-package:** `FerretScanCLI().run()` no longer returns 2 without starting the binary when
+  `sys.stdout`, `sys.stderr` or `sys.stdin` is an `io.StringIO` (or any object without a file
+  descriptor); the stream is piped through. The wheel's own binary is used when `--version` names the
+  installed package version, instead of always downloading one. The tracked `__pycache__` file and the
+  `python-package/.pre-commit-hooks.yaml` that declared 8 hook ids pre-commit never read are gone.
+  ⚠ A failure of the wrapper itself (no binary, download or checksum failure, could not start it) now
+  exits 4 instead of 2, which the binary also uses for an undefined flag. (#1116)
+- **docs:** the stdin subprocess recipe no longer recommends `--pre-commit-mode` to learn whether
+  anything matched: the flag, like `PRE_COMMIT=1` in the environment, applies the 6-check `precommit`
+  profile and left a MEDIUM AWS ARN in cleartext at exit 0. The recipe now sets `FERRET_PRECOMMIT=0`,
+  `--fail-on-incomplete` and pinned config and suppression files, and states the per-call cost. (#1116)
+- **sarif:** suppressed results (shown with `--show-suppressed` or `show_suppressed` in config) now
+  describe ferret-scan's suppressions correctly. `kind` is `external` (the rules file is an external
+  store, SARIF 2.1.0 §3.35.2) instead of `inSource`, each suppression carries `status: "accepted"`,
+  and when a run contains any suppressed result every active result carries `"suppressions": []`, as
+  §3.27.23 requires. ⚠ SARIF bytes change for runs that contain suppressed results: a consumer that
+  matched `kind == "inSource"` must match `external`, and active results in those runs gain an empty
+  `suppressions` array. Reports without suppressed results are byte-identical; suppression rule
+  hashes are unchanged. (#1128)
+- `--debug`, `FERRET_DEBUG`, `defaults.debug` and a profile's `debug` now include the parallel processor and worker pool in the debug output: one `parallel_processor` / `process_files` record per run, one `worker_pool` / `process_job` record per file, and a `parallel_processor` / `file_processing` `success:false` record for a file that could not be processed. On a 3-file scan `--debug` goes from 36 to 40 JSON records. Records carry counts, durations and paths only, never a matched value. Runs without debug are unchanged and still write nothing. (#1129)
+- The observer's writer is now safe for concurrent workers, and a `nil` writer is treated as `io.Discard` instead of risking a nil dereference at debug level. (#1129)
+
+### ⚡ Performance
+
+- **Output / memory:** the five document-level context values no longer ride on every finding's `metadata`:
+  `context_domain`, `context_doctype`, `context_confidence`, `semantic_context` (written by both document
+  bridges) and `context_doc_type` (the secrets validator's second spelling of the document type). They were
+  the same value for every finding of a file. The document context is still computed and still drives the
+  confidence adjustment; only the per-finding copy is gone. 60,000-line input, 120,000 findings, peak RSS
+  minimum of 3: text 557 -> 410 MB (-26.4%), json 1222 -> 804 MB (-34.2%), sarif 1953 -> 1592 MB (-18.5%);
+  output size json 126.7 -> 91.4 MB (-27.8%), sarif 244.0 -> 201.8 MB (-17.3%), text unchanged. On the 639-file
+  public corpus json is 20.0 -> 15.4 MB (-23.3%), yaml -23.6%, sarif -12.3%, and findings are 0 new, 0 lost,
+  0 changed. The per-finding retention budget in `finding_retention_test.go` drops from 1200 to 1100 B
+  (590-630 B measured). Fixes [#621](https://github.com/awslabs/ferret-scan/issues/621).
+  ⚠ Four undocumented per-finding `metadata` keys (`context_domain`, `context_doctype`, `context_confidence`,
+  `semantic_context`) and `context_doc_type` are gone from `json`, `yaml` and `sarif` output; a consumer
+  keyed on them sees them missing. The values remain in the document context, not in the report.
+
+### 📚 Documentation
+
+- **national ID (rule text):** the SARIF `fullDescription` and the GitLab remediation text of the
+  NATIONAL_ID family now name the Mexican RFC beside the other five numbers, and no longer say each
+  one identifies one person, because an RFC can identify a company
+  ([#884](https://github.com/awslabs/ferret-scan/issues/884)). ⚠ The SARIF `fullDescription` of the
+  five NATIONAL_ID family rules (`AR_CUIL`, `BR_CPF`, `CA_SIN`, `CL_RUT`, `MX_CURP`) and the GitLab SAST
+  remediation text change; the SARIF `help` text does not; no finding, score or exit code changes.
+- **web (`--debug`):** `docs/configuration.md` and `docs/user-guides/README-WebUI.md` state that under
+  `--web` only the `--debug` flag turns on the server's debug log; a `debug:` key in a config file or
+  profile does not ([#1072](https://github.com/awslabs/ferret-scan/issues/1072)).
+- **README:** the pre-commit snippet pins `rev: v2.6.2`.
+
+### 🔨 Internal
+
+- `pkg/redact`'s Engine has a test-only seam for seeding the synthetic scope (an unexported field set from `export_test.go`), so synthetic output can be asserted on the Engine path; no flag, environment variable or configuration key reaches it. (#1070)
+- `PlainTextRedactor.RedactString` is unchanged: it delegates to the new `RedactStringInScope` with a nil scope and still draws a scope of its own per call.
+- Removed unused code from the CLI, core, formatters, suppressions and pre-commit packages (the old warning writers and `isExcluded` in `cmd`, the pre-commit exit-code mapper, unused formatter, type-registry and suppression-manager helpers) and marked the test-only functions that stay with the reason; no scan output changes ([#1088](https://github.com/awslabs/ferret-scan/issues/1088), [#1089](https://github.com/awslabs/ferret-scan/issues/1089)).
+- Removed unused code from the preprocessors, resilience, parallel and router packages (an unused circuit breaker and its worker-pool wiring, the unused `aws_service` retry profile, the old ID3 and moov-box helpers, and other unreferenced helpers); no scan output changes ([#1088](https://github.com/awslabs/ferret-scan/issues/1088), [#1089](https://github.com/awslabs/ferret-scan/issues/1089)).
+- Removed code in the validators, redactors, redactverify, scorecorpus and olefixture packages that nothing called (unused fields and patterns, superseded helpers, the personname confidence boosts that every branch overwrote), and moved test-only helpers into `_test.go` files; no output changes. (#1088, #1089)
+- **`staticcheck ./...` is clean:** the deprecated `strings.Title` (gitlab-sast fallback names) is replaced by
+  a word-boundary helper that matches it byte for byte, `net.Error.Temporary` is dropped from the
+  resilience network-error check, local `min`/`max`/`close` helpers and variables no longer shadow the
+  builtins, and a set of redundant `if`/`return` forms, `fmt.Sprintf` calls without verbs and ineffectual
+  assignments are simplified. No scan output changes (the one behaviour edge: an error whose only network trait was `Temporary()` without `Timeout()` is no longer classed as a network error; a local-file scanner does not produce one). The intentional test sites carry `//lint:ignore` with a
+  reason ([#1090](https://github.com/awslabs/ferret-scan/issues/1090)).
+- **Two timing tests no longer fail on a loaded runner:** the kwmatch separator-scan growth guard
+  measures CPU time through `internal/perfguard` (GC off, ratio of minimums, inputs sized above the
+  clock floor) instead of a wall-clock ratio over a 257 µs base reading, and the pkg/scan mid-scan
+  cancellation test calibrates its deadline from an unbounded run of the same call instead of a fixed
+  20 ms that a slow runner spends on setup. Both failed on `main`'s macos-latest job on 2026-12-01
+  (0b3b1bc1, a17dec17) for correct code; neither assertion is weakened
+  ([#1103](https://github.com/awslabs/ferret-scan/issues/1103)).
+
 ## [v2.6.2] - 2026-11-26
 
 ### 🐛 Bug Fixes
