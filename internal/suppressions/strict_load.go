@@ -33,7 +33,7 @@ import (
 // ruleKeys is every key a rule may carry, in the order the saver writes them. It is SuppressionRule's
 // yaml tags; TestRuleKeysAreTheStructsYAMLTags keeps the two from drifting apart.
 var ruleKeys = []string{
-	"id", "hash", "reason", "enabled", "created_by", "created_at",
+	"id", "hash", "value_type", "value_text", "reason", "enabled", "created_by", "created_at",
 	"last_seen_at", "expires_at", "reviewed_by", "reviewed_at", "metadata",
 }
 
@@ -50,6 +50,7 @@ const (
 	problemUnknownRuleKey problemKind = iota
 	problemShadowingMetadataKey
 	problemUnsupportedVersion
+	problemValueRuleShape
 
 	// Inert: named, and loaded exactly as before. None of these can make a rule suppress more.
 	problemUnknownTopLevelKey
@@ -78,7 +79,7 @@ type FileProblem struct {
 // Refuses reports whether the problem stops its rule, or for a version every rule, from being applied.
 func (p FileProblem) Refuses() bool {
 	switch p.kind {
-	case problemUnknownRuleKey, problemShadowingMetadataKey, problemUnsupportedVersion:
+	case problemUnknownRuleKey, problemShadowingMetadataKey, problemUnsupportedVersion, problemValueRuleShape:
 		return true
 	}
 	return false
@@ -91,6 +92,8 @@ func (p FileProblem) String() string {
 		return fmt.Sprintf("unknown key %q (line %d)", p.Key, p.Line)
 	case problemShadowingMetadataKey:
 		return fmt.Sprintf("metadata key %q is a rule key (line %d)", strings.TrimPrefix(p.Key, "metadata."), p.Line)
+	case problemValueRuleShape:
+		return fmt.Sprintf("%s (line %d)", p.Value, p.Line)
 	case problemUnsupportedVersion:
 		return fmt.Sprintf("file version %q is not %q (line %d)", p.Value, supportedVersion, p.Line)
 	case problemUnknownTopLevelKey:
@@ -175,7 +178,7 @@ func checkDocument(doc *yaml.Node) []FileProblem {
 func checkRule(idx int, rule *yaml.Node) []FileProblem {
 	id := scalarText(mappingValue(rule, "id"))
 	var refusing, inert []FileProblem
-	hashSeen := false
+	hashSeen, valueTypeSeen, valueTextSeen := false, false, false
 	for _, pair := range rulePairs(rule) {
 		key, value := pair[0], pair[1]
 		if !isRuleKey(key.Value) {
@@ -191,6 +194,10 @@ func checkRule(idx int, rule *yaml.Node) []FileProblem {
 			case !isFindingHash(h):
 				inert = append(inert, FileProblem{kind: problemMalformedHash, Line: value.Line, RuleIndex: idx, RuleID: id, Value: h})
 			}
+		case "value_type":
+			valueTypeSeen = scalarText(value) != ""
+		case "value_text":
+			valueTextSeen = strings.TrimSpace(scalarText(value)) != ""
 		case "metadata":
 			if value.Kind != yaml.MappingNode {
 				continue
@@ -202,13 +209,34 @@ func checkRule(idx int, rule *yaml.Node) []FileProblem {
 			}
 		}
 	}
-	if !hashSeen {
+	// A value-wide rule (#1117) is exactly value_type + value_text and no hash: a half of one, or one
+	// that also names a hash, would suppress by a rule its author did not mean, so it is refused.
+	if shape := valueRuleShape(hashSeen, valueTypeSeen, valueTextSeen); shape != "" {
+		refusing = append(refusing, FileProblem{kind: problemValueRuleShape, Line: rule.Line, RuleIndex: idx, RuleID: id, Value: shape})
+	}
+	if !hashSeen && !valueTextSeen {
 		inert = append(inert, FileProblem{kind: problemMissingHash, Line: rule.Line, RuleIndex: idx, RuleID: id})
 	}
 	if len(refusing) > 0 {
 		return refusing
 	}
 	return inert
+}
+
+// valueRuleShape says what is wrong with a rule's combination of hash, value_type and value_text, or ""
+// when it is a plain hash rule or a whole value-wide rule.
+func valueRuleShape(hash, valueType, valueText bool) string {
+	switch {
+	case !valueType && !valueText:
+		return ""
+	case hash:
+		return "a rule has either hash or value_type with value_text, not both"
+	case !valueType:
+		return "value_text needs value_type"
+	case !valueText:
+		return "value_type needs value_text"
+	}
+	return ""
 }
 
 // rulePairs returns a rule's key/value pairs, following YAML merge keys (`<<: *defaults`) into the
@@ -339,7 +367,7 @@ func writeLoadWarnings(w io.Writer, path string, problems []FileProblem, rulesLo
 		return
 	}
 	var version *FileProblem
-	var topLevel, refusing, unmatchable, duplicates []FileProblem
+	var topLevel, refusing, shapes, unmatchable, duplicates []FileProblem
 	for i := range problems {
 		p := problems[i]
 		switch {
@@ -347,6 +375,8 @@ func writeLoadWarnings(w io.Writer, path string, problems []FileProblem, rulesLo
 			version = &problems[i]
 		case p.kind == problemUnknownTopLevelKey:
 			topLevel = append(topLevel, p)
+		case p.kind == problemValueRuleShape:
+			shapes = append(shapes, p)
 		case p.Refuses():
 			refusing = append(refusing, p)
 		case p.kind == problemDuplicateID:
@@ -386,6 +416,15 @@ func writeLoadWarnings(w io.Writer, path string, problems []FileProblem, rulesLo
 		fmt.Fprintf(w, "WARNING: %d suppression rule(s) in %s are NOT applied because they contain keys this version "+
 			"does not recognise: %s. A rule's keys are %s. Put free-form annotations under metadata:, under names "+
 			"that are not rule keys.\n", len(rules), path, listCapped(entries), strings.Join(ruleKeys, ", "))
+	}
+
+	if len(shapes) > 0 {
+		entries := make([]string, len(shapes))
+		for i, p := range shapes {
+			entries[i] = fmt.Sprintf("%s: %s (line %d)", ruleLabel(p), p.Value, p.Line)
+		}
+		fmt.Fprintf(w, "WARNING: %d suppression rule(s) in %s are NOT applied because they are neither a hash rule nor a "+
+			"whole value rule (value_type and value_text, no hash): %s.\n", len(shapes), path, listCapped(entries))
 	}
 
 	if len(unmatchable) > 0 {
