@@ -415,6 +415,21 @@ func assertColumnsAssigned(t *testing.T, matches []Match) {
 	}
 }
 
+// assertDistinctColumnsAssigned is assertColumnsAssigned plus the distinctness check timeAssign
+// makes: assigning every match the SAME column is also fast and also wrong.
+func assertDistinctColumnsAssigned(t *testing.T, matches []Match) {
+	t.Helper()
+	assertColumnsAssigned(t, matches)
+	seen := make(map[int]struct{}, len(matches))
+	for i := range matches {
+		if _, dup := seen[matches[i].StartColumn]; dup {
+			t.Fatalf("column %d assigned twice — collapsing every match onto one column "+
+				"is fast and is the exact bug this replaces", matches[i].StartColumn)
+		}
+		seen[matches[i].StartColumn] = struct{}{}
+	}
+}
+
 // TestAssignLineColumnsComplexityRepeatedValue: the cursor's own case must be linear.
 func TestAssignLineColumnsComplexityRepeatedValue(t *testing.T) {
 	if testing.Short() {
@@ -558,22 +573,55 @@ func TestAssignLineColumnsComplexityDistinctValues(t *testing.T) {
 	const lineValues = 300000
 	const subsetBase, subsetBig = 500, 2000 // 4x the matches, identical line
 
-	fBase := bestAssign(t, func() []Match { return buildDistinctSubsetOnFixedLine(lineValues, subsetBase) }, true)
-	fBig := bestAssign(t, func() []Match { return buildDistinctSubsetOnFixedLine(lineValues, subsetBig) }, true)
+	// Measured on perfguard.Measure, like the two guards above (#1147): this pair was a wall-clock
+	// best-of-3 and read 2.28x against the 2.2 bound on ubuntu-24.04 under -race, on a PR that did
+	// not touch this package. Measure uses the CPU clock and a ratio of minimums over several pairs.
+	//
+	// Fixtures are built outside the timed region, one per timed call, because AssignLineColumns
+	// mutates its argument. Each pair holds two 300000-value fixtures (one line of ~6MB shared by
+	// its matches, plus 500 or 2000 matches), so DefaultPairs (4) is 8 small fixtures live at once,
+	// not the hundreds of MB that made the 96000-match memo guard use 2.
+	const pairs = perfguard.DefaultPairs
+	baseFixtures := make([][]Match, pairs)
+	bigFixtures := make([][]Match, pairs)
+	for i := 0; i < pairs; i++ {
+		baseFixtures[i] = buildDistinctSubsetOnFixedLine(lineValues, subsetBase)
+		bigFixtures[i] = buildDistinctSubsetOnFixedLine(lineValues, subsetBig)
+	}
+	var baseIdx, bigIdx int
+	g, err := perfguard.Measure(pairs,
+		func() { AssignLineColumns(baseFixtures[baseIdx]); baseIdx++ },
+		func() { AssignLineColumns(bigFixtures[bigIdx]); bigIdx++ })
+	if err != nil {
+		t.Fatalf("measuring column assignment on a fixed line: %v", err)
+	}
+	// Non-vacuity on every fixture, with distinct columns: an assignment that stopped happening, or
+	// that put every match on one column, is fast and would read a flat ratio.
+	for i := 0; i < pairs; i++ {
+		assertDistinctColumnsAssigned(t, baseFixtures[i])
+		assertDistinctColumnsAssigned(t, bigFixtures[i])
+	}
 
-	fRatio := float64(fBig) / float64(fBase)
-	t.Logf("fixed %d-value line, matches %d -> %d (4x): %.2fx (base=%v big=%v) — independent of the "+
-		"match count is ~1.0x; the per-value rescan measures ~4.0x", lineValues, subsetBase, subsetBig,
-		fRatio, fBase, fBig)
+	fRatio := g.Ratio
+	t.Logf("fixed %d-value line, matches %d -> %d (4x): %.2fx on the %s clock (base=%v big=%v, per-pair %s) "+
+		"— independent of the match count is ~1.0x; the per-value rescan measures ~4.0x",
+		lineValues, subsetBase, subsetBig, fRatio, g.Clock, g.BaseMin, g.BigMin,
+		perfguard.FormatRatios(g.Samples))
 
 	const maxCountGrowth = 2.2
-	if fBase > 0 && fRatio > maxCountGrowth {
-		t.Errorf("4x the MATCHES on an unchanged line cost %.2fx (base=%v big=%v), over %.1fx: "+
-			"resolveByIndex's cost is supposed to be independent of how many values there are, so "+
-			"this says each value is scanning the line again — O(K x line length), which measured "+
-			"8.14s of a 9.64s scan on a 1.14MB line before #388",
-			fRatio, fBase, fBig, maxCountGrowth)
+	if _, resolvable := g.Ticks(); !resolvable {
+		t.Logf("fixed-line growth NOT asserted — %s", g.ResolutionNote())
+	} else {
+		perfguard.ReportMargin(t, "fixed-line match-count independence", g, maxCountGrowth, perfguard.StayBelow)
+		if fRatio > maxCountGrowth {
+			t.Errorf("4x the MATCHES on an unchanged line cost %.2fx on the %s clock (base=%v big=%v, "+
+				"per-pair %s), over %.1fx: resolveByIndex's cost is supposed to be independent of how "+
+				"many values there are, so this says each value is scanning the line again — "+
+				"O(K x line length), which measured 8.14s of a 9.64s scan on a 1.14MB line before #388",
+				fRatio, g.Clock, g.BaseMin, g.BigMin, perfguard.FormatRatios(g.Samples), maxCountGrowth)
+		}
 	}
+	fBig := g.BigMin
 
 	// A second live assertion on the same fixture, deliberately NOT tuned close to the observation.
 	//
