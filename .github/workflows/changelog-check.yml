@@ -31,6 +31,15 @@ on:
 permissions:
   contents: read
 
+# One run per pull request (#1155). Opening a pull request with N labels fires `opened` and N
+# `labeled` events in the same second, and every description edit fires `edited`; each started a
+# run of its own over the same merge result (three for #1151). The newest event carries the title
+# and the labels as they are now, so its verdict is the one that counts: it cancels the run it
+# supersedes.
+concurrency:
+  group: changelog-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   changelog:
     if: github.event_name == 'pull_request'
