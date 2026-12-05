@@ -6,6 +6,21 @@ on:
     tags: ["v*"]
   pull_request:
     branches: [main]
+    # Only when something that goes into the wheel changed (#1155): the source the bundled binaries
+    # are built from (Go files, and the files under cmd/, internal/ and pkg/ they embed), the
+    # toolchain pin, the package itself, or this file. A docs-only pull request used to spend about
+    # 330 s here cross-compiling six binaries nothing had touched. The push trigger above carries
+    # no filter on purpose: a tag push must always build and publish.
+    paths:
+      - '**.go'
+      - 'go.mod'
+      - 'go.sum'
+      - '.go-version'
+      - 'cmd/**'
+      - 'internal/**'
+      - 'pkg/**'
+      - 'python-package/**'
+      - '.github/workflows/python-package.yml'
   workflow_call:
     outputs:
       package-path:
@@ -15,17 +30,16 @@ on:
 permissions:
   contents: write # Needed for creating releases
 
-jobs:
-  build:
-    uses: ./.github/workflows/build-shared.yml
-    with:
-      build-type: "python"
-    permissions:
-      contents: read
+# One run per pull request: a newer push cancels the build of the head it replaced (#1155). A push to
+# main, a tag push and a call are each a group of their own (the run id), so a release build is
+# never cancelled and never waits behind another run.
+concurrency:
+  group: python-package-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+jobs:
   test-and-release:
     runs-on: ubuntu-24.04
-    needs: build
     permissions:
       contents: write # Needed for creating releases
     outputs:
@@ -35,20 +49,39 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          # This job builds and tests the checkout's own code with a token that can write to the
+          # repository (the Create Release step below needs it on a tag). No step uses git against
+          # the remote, and that step passes the token to the API itself, so it is not left in
+          # .git/config for the build and the tests to read.
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: '.go-version'
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
 
-      - name: Download Python package
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ferret-scan-python-${{ github.sha }}
-          path: python-package/dist/
+      # Built in the job that tests it (#1155). A separate `build` job used to produce the wheel and
+      # hand it over as an artifact, so this job went back into the runner queue once the build had
+      # finished: 2,997 s on #1151.
+      - name: Build Python package
+        run: |
+          python -m pip install --upgrade pip build
+          cd python-package
+          ./build-package.sh
 
       - name: Run wrapper unit tests (offline)
+        env:
+          # The linux-amd64 binary the build step just put in the wheel, so the integration tests
+          # run what ships. Unset, tests/conftest.py compiles ./cmd again: a seventh build, of a
+          # binary no wheel carries.
+          FERRET_SCAN_BINARY: ${{ github.workspace }}/python-package/ferret_scan/binaries/ferret-scan-linux-amd64
         run: |
+          test -x "$FERRET_SCAN_BINARY"
           pip install -r python-package/requirements-dev.txt
           python -m pytest python-package/tests -v
 
