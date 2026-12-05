@@ -59,6 +59,13 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: '.go-version'
+          # A cache of this job's own (#1155). setup-go's default key is the hash of go.sum alone,
+          # which every Linux job in this repository shares, so that cache holds whatever the job
+          # that saved it built. This job cross-compiles for six platforms; hashing the build script
+          # in as well gives it a key no other job writes, and a cache that holds those objects.
+          cache-dependency-path: |
+            go.sum
+            python-package/build-package.sh
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
