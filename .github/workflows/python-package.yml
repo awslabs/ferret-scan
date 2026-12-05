@@ -61,8 +61,10 @@ jobs:
           go-version-file: '.go-version'
           # A cache of this job's own (#1155). setup-go's default key is the hash of go.sum alone,
           # which every Linux job in this repository shares, so that cache holds whatever the job
-          # that saved it built. This job cross-compiles for six platforms; hashing the build script
-          # in as well gives it a key no other job writes, and a cache that holds those objects.
+          # that saved it built. For the six cross-compiles below that was nothing: 149 s with it,
+          # 140 s with no cache at all. Hashing the build script in as well gives this job a key no
+          # other job writes. Measured on #1156 with the cache this job saved (359 MB, against
+          # 912 MB for the shared one): 6 s for the same six builds of an unchanged tree.
           cache-dependency-path: |
             go.sum
             python-package/build-package.sh
