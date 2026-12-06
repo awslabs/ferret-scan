@@ -232,10 +232,12 @@ func TestHEIF1158_WarningsLandInCutShort(t *testing.T) {
 		"image metadata may be incomplete: the meta box is 5000000 bytes and only the first 4194304 were parsed",
 		"image metadata may be incomplete: the Exif item's TIFF header offset lies outside the item",
 		"image metadata may be incomplete: the Exif item could not be decoded",
+		"image metadata may be incomplete: the Exif item's IFD structure loops, runs past the item or declares more values than it holds",
 		"image metadata may be incomplete: the Exif item lies past the end of the file",
+		"image metadata may be incomplete: the iinf box declares 51 items but holds 18",
 		"image metadata may be incomplete: the Exif item has length zero",
 		"image metadata may be incomplete: the Exif item uses construction method 2, which is not read",
-		"image metadata may be incomplete: the iinf box declares 5000 items and only the first 4096 were read",
+		"image metadata may be incomplete: the iinf box holds more than 4096 items and only the first were read",
 		"image metadata may be incomplete: an XMP item contributed only its first 4096 values or 2097152 bytes",
 	} {
 		if got := classifyExtractionWarning(reason); got != causeCutShort {

@@ -253,9 +253,9 @@ read, it says. The wording carries offsets and counts and never a value from the
 | a `meta` box declaring more bytes than the file holds | `image metadata may be incomplete: the meta box at offset N declares more bytes than the file holds` |
 | a `meta` box over the 4 MiB parse limit | `image metadata may be incomplete: the meta box is N bytes and only the first 4194304 were parsed` |
 | no `meta` box reachable (a box over the file, a box smaller than its header, more than 256 top-level boxes) | `image metadata may be incomplete: the box at offset N declares more bytes than the file holds, and no meta box precedes it` |
-| an item table that is truncated, over 4,096 items, or uses an `iloc` or `infe` version or field width this reader does not implement | `image metadata may be incomplete: the iinf box declares N items but holds M` |
+| an item table that declares more items than it holds, holds more than 4,096, or uses an `iloc` or `infe` version or field width this reader does not implement | `image metadata may be incomplete: the iinf box declares N items but holds M` |
 | an Exif or XMP item with no extents, length zero, an extent past the end of the file, more than 64 extents, stored outside the file or by construction method 2 | `image metadata may be incomplete: the Exif item lies past the end of the file` |
-| an Exif item over 1 MiB, a TIFF header offset outside the item, or a TIFF block the decoder refuses | `image metadata may be incomplete: the Exif item's TIFF header offset lies outside the item` |
+| an Exif item over 1 MiB, a TIFF header offset outside the item, an IFD structure that loops, runs past the item or declares more values than it holds, or a TIFF block the decoder refuses | `image metadata may be incomplete: the Exif item's TIFF header offset lies outside the item` |
 | more than one Exif item, or more than eight XMP items | `image metadata may be incomplete: the file holds N Exif items and only the first was read` |
 | an XMP item over 2 MiB, or one with more than 4,096 values | `image metadata may be incomplete: the XMP item is N bytes and only the first 2097152 were parsed` |
 

@@ -238,6 +238,17 @@ func TestHEIF1158_BoundsAreDisclosed(t *testing.T) {
 		{"Exif payload is not a TIFF block", heif1158GPS(func(o *heif1158Opts) {
 			o.items[1].payload = heif1158ExifPayload([]byte("this is not a tiff block at all"))
 		}), "could not be decoded"},
+		{"two IFDs that point at each other", heif1158GPS(func(o *heif1158Opts) {
+			// II, IFD at 8 with no entries pointing at 14, IFD at 14 pointing back at 8: the decoder
+			// loops forever on this, so it must never reach it.
+			o.items[1].payload = heif1158ExifPayload([]byte{'I', 'I', 42, 0, 8, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 8, 0, 0, 0})
+		}), "loops"},
+		{"a field count that wraps the decoder's 32-bit length", heif1158GPS(func(o *heif1158Opts) {
+			// MM, one IFD with one RATIONAL field of count 0x20000001: 8 x count wraps to 8 in 32 bits,
+			// and the decoder would then allocate 0x20000001 values.
+			o.items[1].payload = heif1158ExifPayload([]byte{'M', 'M', 0, 42, 0, 0, 0, 8, 0, 1,
+				0x01, 0x1A, 0, 5, 0x20, 0, 0, 1, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1})
+		}), "declares more values"},
 		{"iinf declares more items than it holds", put32(good, iinfAt+12, 0x00640000), "declares"},
 		{"iloc field width not 0, 4 or 8", func() []byte {
 			c := append([]byte{}, good...)
@@ -379,6 +390,34 @@ func TestHEIF1158_EveryPrefixIsSafe(t *testing.T) {
 	}
 }
 
+// An iloc whose field widths are all zero consumes no bytes per extent, so the declared extent count
+// alone set the running time before the walk skipped past the cap in one step (the fuzz target stalled
+// at 0 executions per second on it). This pins the RESULT, which is the same either way; it does not
+// time the walk, because a clock bound is not a stable guard.
+func TestHEIF1158_ZeroWidthExtentsAreSkippedNotWalked(t *testing.T) {
+	var items []byte
+	for id := 1; id <= heifMaxItems; id++ {
+		items = append(items, heif1158U16(id)...) // item_id
+		items = append(items, 0, 0)               // construction method (version 1)
+		items = append(items, 0, 0)               // data_reference_index
+		items = append(items, 0xFF, 0xFF)         // extent_count 65535, each extent 0 bytes wide
+	}
+	body := append([]byte{1, 0, 0, 0, 0x00, 0x00}, heif1158U16(heifMaxItems)...)
+	body = append(body, items...)
+	var h heifItems
+	locs := heifParseIloc(body, map[uint32]bool{1: true}, &h)
+	if h.warning != "" || locs[1] == nil || !locs[1].over || len(locs[1].extents) != heifMaxExtents {
+		t.Errorf("warning=%q loc=%+v", h.warning, locs[1])
+	}
+	// The same count with real widths and no bytes behind it is a short box, disclosed.
+	short := append([]byte{1, 0, 0, 0, 0x44, 0x00, 0, 1, 0, 1, 0, 0, 0, 0, 0xFF, 0xFF}, make([]byte, 64)...)
+	h = heifItems{}
+	heifParseIloc(short, map[uint32]bool{1: true}, &h)
+	if !strings.Contains(h.warning, "shorter than") {
+		t.Errorf("warning=%q", h.warning)
+	}
+}
+
 // FuzzHEIF1158Items drives the item walk and the decoders behind it. Seeds are the fixtures above.
 func FuzzHEIF1158Items(f *testing.F) {
 	f.Add(heif1158GPS(nil))
@@ -389,6 +428,10 @@ func FuzzHEIF1158Items(f *testing.F) {
 			payload: []byte(heif1158XMPAttr), extents: 1})
 	}))
 	f.Add(heif1158GPS(nil)[:90])
+	f.Add(heif1158GPS(func(o *heif1158Opts) {
+		o.items[1].payload = heif1158ExifPayload([]byte{'I', 'I', 42, 0, 8, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 8, 0, 0, 0})
+	}))
+	f.Add(heif1158GPS(func(o *heif1158Opts) { o.ilocVersion = 1; o.items[1].extents = 3 }))
 	f.Add([]byte("\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic\x00\x00\x00\x08meta"))
 	f.Fuzz(func(t *testing.T, b []byte) {
 		h := readHEIFItems(bytes.NewReader(b), int64(len(b)))

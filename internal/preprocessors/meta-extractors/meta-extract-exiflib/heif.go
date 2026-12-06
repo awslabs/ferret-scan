@@ -247,9 +247,6 @@ func heifParseIinf(body []byte, h *heifItems) []heifItem {
 		count = uint64(binary.BigEndian.Uint32(body[4:8]))
 		rest = body[8:]
 	}
-	if count > heifMaxItems {
-		h.warn("the iinf box declares %d items and only the first %d were read", count, heifMaxItems)
-	}
 	var items []heifItem
 	seen := uint64(0)
 	for _, bx := range heifBoxes(rest, h, "the iinf box") {
@@ -258,13 +255,14 @@ func heifParseIinf(body []byte, h *heifItems) []heifItem {
 		}
 		seen++
 		if seen > heifMaxItems {
+			h.warn("the iinf box holds more than %d items and only the first were read", heifMaxItems)
 			break
 		}
 		if it, ok := heifParseInfe(bx.body, h); ok {
 			items = append(items, it)
 		}
 	}
-	if seen < count && count <= heifMaxItems {
+	if seen < count {
 		h.warn("the iinf box declares %d items but holds %d", count, seen)
 	}
 	return items
@@ -383,8 +381,8 @@ func heifParseIloc(body []byte, want map[uint32]bool, h *heifItems) map[uint32]*
 	} else {
 		count = r.uint(4)
 	}
+	declared := count
 	if count > heifMaxItems {
-		h.warn("the iloc box declares %d items and only the first %d were read", count, heifMaxItems)
 		count = heifMaxItems
 	}
 	locs := map[uint32]*heifLoc{}
@@ -403,25 +401,38 @@ func heifParseIloc(body []byte, want map[uint32]bool, h *heifItems) map[uint32]*
 		loc.base = r.uint(baseSize)
 		extCount := r.uint(2)
 		for e := uint64(0); e < extCount && !r.bad; e++ {
-			if version >= 1 {
-				r.skip(idxSize)
+			if e >= heifMaxExtents {
+				// Past the cap the rest are skipped in one step. Walking them one by one costs up to
+				// 65535 iterations per item, and with all three field widths zero an extent consumes no
+				// bytes, so the declared count alone would set the running time (found by the fuzz target).
+				if want[id] {
+					loc.over = true
+				}
+				if es := uint64(offSize + lenSize + idxSize); es > 0 {
+					if rest := extCount - e; rest > uint64(len(r.b))/es {
+						r.bad = true
+					} else {
+						r.skip(int(rest * es))
+					}
+				}
+				break
 			}
+			r.skip(idxSize)
 			ex := heifExtent{off: r.uint(offSize), length: r.uint(lenSize)}
-			switch {
-			case !want[id]:
-			case len(loc.extents) < heifMaxExtents:
+			if want[id] {
 				loc.extents = append(loc.extents, ex)
-			default:
-				loc.over = true
 			}
 		}
 		if r.bad {
-			h.warn("the iloc box is shorter than the %d items it declares", count)
-			break
+			h.warn("the iloc box is shorter than the %d items it declares", declared)
+			return locs
 		}
 		if want[id] && locs[id] == nil {
 			locs[id] = loc
 		}
+	}
+	if declared > heifMaxItems {
+		h.warn("the iloc box declares %d items and only the first %d were read", declared, heifMaxItems)
 	}
 	return locs
 }
@@ -587,18 +598,109 @@ func heifDecodeExif(payload []byte, h *heifItems) (x *exif.Exif) {
 		h.warn("the Exif item's TIFF header offset lies outside the item")
 		return nil
 	}
+	tiff := payload[4+skip:]
+	if !heifTIFFIsSafe(tiff) {
+		h.warn("the Exif item's IFD structure loops, runs past the item or declares more values than it holds")
+		return nil
+	}
 	defer func() {
 		if recover() != nil {
 			h.warn("the Exif item could not be decoded")
 			x = nil
 		}
 	}()
-	x, err := exif.Decode(bytes.NewReader(payload[4+skip:]))
+	x, err := exif.Decode(bytes.NewReader(tiff))
 	if err != nil {
 		h.warn("the Exif item could not be decoded")
 		return nil
 	}
 	return x
+}
+
+// heifMaxIFDs bounds the top-level IFD chain of an Exif item. A camera writes two (the image and its
+// thumbnail).
+const heifMaxIFDs = 16
+
+// heifTIFFTypeSize is the byte size of each TIFF field type the decoder reads.
+var heifTIFFTypeSize = map[uint16]uint64{1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8}
+
+// heifTIFFIsSafe reports whether a TIFF block can be handed to the decoder. Two of its inputs make the
+// decoder misbehave on bytes the file's writer controls, and both are checked here first:
+//
+//   - It follows each IFD's next-IFD offset until it reads zero and stops early only when an IFD
+//     points at ITSELF, so two IFDs that point at each other loop forever. Measured on main: a 58-byte
+//     JPEG whose APP1 holds such a chain keeps the scanner busy past a 20-second timeout.
+//   - It computes a field's length as type size times count in 32 bits, so a count of 0x20000001
+//     RATIONALs wraps to 8 bytes, passes its length check, and is then allocated as 0x20000001 values:
+//     gigabytes from a few bytes (the fuzz target below stalled on it).
+//
+// So the top-level chain is walked with a visited set and a cap, and every field of every IFD the
+// decoder reads (the chain plus the Exif, GPS and Interoperability sub-IFDs, which it reads as single
+// directories) must declare no more bytes than the block holds.
+func heifTIFFIsSafe(tiff []byte) bool {
+	if len(tiff) < 8 {
+		return true // too short to hold an IFD; the decoder refuses it on its own
+	}
+	var order binary.ByteOrder
+	switch string(tiff[:2]) {
+	case "II":
+		order = binary.LittleEndian
+	case "MM":
+		order = binary.BigEndian
+	default:
+		return true // not a TIFF header; the decoder refuses it on its own
+	}
+	size := uint64(len(tiff))
+	// dir checks one IFD's fields and returns its next-IFD offset and the sub-IFD offsets it names.
+	dir := func(off uint32) (next uint32, subs []uint32, ok bool) {
+		if uint64(off)+2 > size {
+			return 0, nil, false
+		}
+		n := uint64(order.Uint16(tiff[off : off+2]))
+		end := uint64(off) + 2 + 12*n
+		if end+4 > size {
+			return 0, nil, false
+		}
+		for e := uint64(off) + 2; e < end; e += 12 {
+			tag, typ, count := order.Uint16(tiff[e:e+2]), order.Uint16(tiff[e+2:e+4]), order.Uint32(tiff[e+4:e+8])
+			if heifTIFFTypeSize[typ]*uint64(count) > size {
+				return 0, nil, false
+			}
+			if (tag == 0x8769 || tag == 0x8825 || tag == 0xA005) && typ == 4 && count == 1 {
+				subs = append(subs, order.Uint32(tiff[e+8:e+12]))
+			}
+		}
+		return order.Uint32(tiff[end : end+4]), subs, true
+	}
+	seen := map[uint32]bool{}
+	var pending []uint32
+	off := order.Uint32(tiff[4:8])
+	for n := 0; off != 0; n++ {
+		if n >= heifMaxIFDs || seen[off] {
+			return false
+		}
+		seen[off] = true
+		next, subs, ok := dir(off)
+		if !ok {
+			return false
+		}
+		pending = append(pending, subs...)
+		off = next
+	}
+	// Sub-IFDs are read one level deep by the decoder (Exif may name Interop), so two passes suffice.
+	for pass := 0; pass < 2 && len(pending) > 0; pass++ {
+		var more []uint32
+		for _, s := range pending {
+			// A sub-IFD the decoder cannot read is its error to report; only an unsafe one is refused.
+			if _, subs, ok := dir(s); ok {
+				more = append(more, subs...)
+			} else if uint64(s)+2 <= size {
+				return false
+			}
+		}
+		pending = more
+	}
+	return true
 }
 
 // heifXMPTags records an XMP item's values as XMP_<Name>, the labels the JPEG path gives them
