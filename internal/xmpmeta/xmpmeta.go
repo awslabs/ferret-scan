@@ -95,7 +95,12 @@ func Fields(packet []byte) (fields []Field, truncated bool) {
 	dec.Strict = false
 
 	out := make([]Field, 0, 32)
-	var pending string // local name of the element whose CharData we are collecting
+	// stack holds the local names of the open elements. Character data is labelled with the nearest
+	// open element that is not RDF container plumbing (see rdfContainers), so the text of
+	// <dc:creator><rdf:Seq><rdf:li>NAME</rdf:li></rdf:Seq></dc:creator> is labelled "creator".
+	var stack []string
+	// tail is true right after an end tag: text there belongs to no element's own value.
+	tail := false
 
 	for len(out) < MaxFields {
 		tok, err := dec.Token()
@@ -111,7 +116,8 @@ func Fields(packet []byte) (fields []Field, truncated bool) {
 
 		switch t := tok.(type) {
 		case xml.StartElement:
-			pending = t.Name.Local
+			stack = append(stack, t.Name.Local)
+			tail = false
 			for _, a := range t.Attr {
 				if !isValueAttr(a) {
 					continue
@@ -127,6 +133,10 @@ func Fields(packet []byte) (fields []Field, truncated bool) {
 			// Filtered by the same rule as attributes. Both forms occur in real packets — exiftool
 			// writes element text where Adobe writes attributes — so a rule applied to only one of
 			// them would flood on whichever form it missed.
+			pending := ""
+			if !tail {
+				pending = textOwner(stack)
+			}
 			if pending == "" || !carriesHumanText(pending) {
 				continue
 			}
@@ -134,7 +144,10 @@ func Fields(packet []byte) (fields []Field, truncated bool) {
 				out = append(out, Field{Name: pending, Value: v})
 			}
 		case xml.EndElement:
-			pending = ""
+			if len(stack) > 0 {
+				stack = stack[:len(stack)-1]
+			}
+			tail = true
 		}
 	}
 
@@ -147,6 +160,23 @@ func Fields(packet []byte) (fields []Field, truncated bool) {
 		truncated = true
 	}
 	return out, truncated
+}
+
+// rdfContainers are the RDF elements that only group the entries of a property: a language
+// alternative (Alt), an unordered list (Bag), an ordered list (Seq) and one entry (li). The standard
+// XMP form of dc:creator, dc:title, dc:description and pdf:Keywords puts the text in an li, so the
+// text is labelled with the property that holds the container, not with "li".
+var rdfContainers = map[string]bool{"li": true, "Seq": true, "Bag": true, "Alt": true}
+
+// textOwner returns the name of the element whose value the current character data is: the open
+// element nearest the top that is not RDF container plumbing, or "" when there is none.
+func textOwner(stack []string) string {
+	for i := len(stack) - 1; i >= 0; i-- {
+		if !rdfContainers[stack[i]] {
+			return stack[i]
+		}
+	}
+	return ""
 }
 
 // isValueAttr reports whether an attribute carries a value worth scanning.

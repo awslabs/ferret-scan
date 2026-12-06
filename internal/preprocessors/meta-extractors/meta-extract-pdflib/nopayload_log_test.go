@@ -151,14 +151,16 @@ func TestInfoDictionaryValuesAreNotPrinted(t *testing.T) {
 	assertNoSentinel(t, out)
 }
 
-// TestDirectFieldCaptureIsNotPrinted covers the fallback path: no /Info reference in the
-// trailer, and a multi-line dictionary starting with /Title, so all three info-dictionary
+// TestDirectFieldCaptureIsNotPrinted covers the fallback path (the file's %%EOF marker is cut so no
+// parser opens it): no /Info reference in the trailer, and a multi-line dictionary starting with /Title, so all three info-dictionary
 // approaches miss and the whole-file regex in extractDirectField runs.
 func TestDirectFieldCaptureIsNotPrinted(t *testing.T) {
 	dir := t.TempDir()
 	path := writePDF(t, dir, "noinfo.pdf", append(append([]string{}, baseObjects...),
 		"4 0 obj\n<<\n/Title (Quarterly Report)\n/Creator ("+sentinelName+")\n>>\nendobj\n"),
 		false)
+	// The fallback runs only for a file no parser opens (#1157), so cut the %%EOF marker.
+	pdf1157BreakEOF(t, path)
 
 	t.Setenv("FERRET_DEBUG", "1")
 	var meta *Metadata
@@ -189,6 +191,8 @@ func TestDebugLineStillNamesTheField(t *testing.T) {
 	path := writePDF(t, dir, "noinfo.pdf", append(append([]string{}, baseObjects...),
 		"4 0 obj\n<<\n/Title (Quarterly Report)\n/Creator ("+sentinelName+")\n>>\nendobj\n"),
 		false)
+	// The fallback runs only for a file no parser opens (#1157), so cut the %%EOF marker.
+	pdf1157BreakEOF(t, path)
 
 	t.Setenv("FERRET_DEBUG", "1")
 	out := captureStderr(t, func() {

@@ -57,6 +57,45 @@ if processor.CanProcess("document.pdf") {
 }
 ```
 
+## Where the values come from (#1157)
+
+Title, Author, Subject, Keywords, Creator, Producer and the two dates are read through a PDF parser
+(`github.com/ledongthuc/pdf`), from two places:
+
+1. **The trailer's Info dictionary.** How the dictionary is laid out in the file (one line or many,
+   no space after `obj`, parentheses in a value, an object stream, a UTF-16 hex or octal-escaped
+   string, an appended revision) does not matter: the parser follows the trailer's `/Info`
+   reference. Strings are decoded as PDF text strings: UTF-16BE or UTF-16LE by byte order mark,
+   UTF-8 with a byte order mark, UTF-8 without one when the bytes are valid multi-byte UTF-8, and
+   PDFDocEncoding otherwise. A file encrypted with an empty user password is decrypted; the PKCS#7
+   padding the parser leaves on an AES-encrypted string is removed.
+2. **The catalog's XMP packet** (`/Metadata`), read with `internal/xmpmeta`: `dc:creator` is the
+   Author, `dc:title` the Title, `dc:description` the Subject, `pdf:Keywords` the Keywords,
+   `xmp:CreatorTool` the Creator and `pdf:Producer` the Producer. A value equal to the one already
+   held for the field is reported once; a different one (a file re-saved by a tool that updated
+   only one of the two) follows as one more line with the same label, so both are reported.
+
+When the parser cannot open the file, the older byte-scanning path runs instead. It never runs on a
+file the parser opened, and it reports no value for an encrypted file the parser could not decrypt:
+those strings are ciphertext. A string the tool itself wrote is never reported (the placeholder
+`[Encrypted or malformed data]` is gone).
+
+Limits, each still true after #1157:
+
+- `PageCount`, `Version` and `Encrypted` are still derived from the raw bytes.
+- The values of a superseded revision (an incremental update's old author) are not reported once the
+  current one is.
+- The parser rejects a header other than `%PDF-1.0` to `%PDF-1.7`, a file whose last 100 bytes lack
+  `%%EOF`, and an encryption it does not implement (AES-256). Those files take the byte-scanning
+  path, or, when encrypted, are disclosed as below.
+- A 40-bit or 64-bit RC4 file opens, but the parser derives the wrong string keys for it, so its
+  values are not read and the file is disclosed.
+- Other XMP properties (`dc:rights`, `dc:publisher`, ...) are not surfaced here.
+
+A loss is disclosed, not silent: `pdf metadata may be incomplete: ...` for an encrypted file whose
+document information could not be decrypted, an XMP packet that could not be decoded, and an XMP
+packet cut at its size or value limit. See `docs/COVERAGE_DISCLOSURE.md`.
+
 ## Extracted Metadata
 
 The preprocessor extracts comprehensive metadata from PDF documents:
