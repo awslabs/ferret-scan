@@ -104,8 +104,7 @@ func TestSearchForGPSInMetadata_DoesNotOverwriteContainerCoordinate(t *testing.T
 		GPSLatitude:  36.3506,
 		GPSLongitude: -82.6985,
 		Properties: map[string]string{
-			"Warning":    "Coordinates +11.1111-022.2222+033.333/ embedded",
-			"GPS_SOURCE": "Apple QuickTime Location",
+			"Warning": "Coordinates +11.1111-022.2222+033.333/ embedded",
 		},
 	}
 	searchForGPSInMetadata(vm)
