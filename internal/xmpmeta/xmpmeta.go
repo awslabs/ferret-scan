@@ -67,6 +67,11 @@ type Field struct {
 
 	// Value is the attribute value or element text, trimmed.
 	Value string
+
+	// Space is the property's namespace: its URI when the packet declares the prefix, else the raw
+	// prefix (encoding/xml's non-strict reading). A caller that maps a property by meaning, such as
+	// dc:description and not a PDF/A schema's pdfaProperty:description, checks it.
+	Space string
 }
 
 // Fields extracts the labelled values from an XMP packet.
@@ -98,7 +103,7 @@ func Fields(packet []byte) (fields []Field, truncated bool) {
 	// stack holds the local names of the open elements. Character data is labelled with the nearest
 	// open element that is not RDF container plumbing (see rdfContainers), so the text of
 	// <dc:creator><rdf:Seq><rdf:li>NAME</rdf:li></rdf:Seq></dc:creator> is labelled "creator".
-	var stack []string
+	var stack []xml.Name
 	// tail is true right after an end tag: text there belongs to no element's own value.
 	tail := false
 
@@ -116,14 +121,14 @@ func Fields(packet []byte) (fields []Field, truncated bool) {
 
 		switch t := tok.(type) {
 		case xml.StartElement:
-			stack = append(stack, t.Name.Local)
+			stack = append(stack, t.Name)
 			tail = false
 			for _, a := range t.Attr {
 				if !isValueAttr(a) {
 					continue
 				}
 				if v := strings.TrimSpace(a.Value); v != "" {
-					out = append(out, Field{Name: a.Name.Local, Value: v})
+					out = append(out, Field{Name: a.Name.Local, Value: v, Space: a.Name.Space})
 					if len(out) >= MaxFields {
 						return out, true
 					}
@@ -133,15 +138,15 @@ func Fields(packet []byte) (fields []Field, truncated bool) {
 			// Filtered by the same rule as attributes. Both forms occur in real packets — exiftool
 			// writes element text where Adobe writes attributes — so a rule applied to only one of
 			// them would flood on whichever form it missed.
-			pending := ""
+			var pending xml.Name
 			if !tail {
 				pending = textOwner(stack)
 			}
-			if pending == "" || !carriesHumanText(pending) {
+			if pending.Local == "" || !carriesHumanText(pending.Local) {
 				continue
 			}
 			if v := strings.TrimSpace(string(t)); v != "" {
-				out = append(out, Field{Name: pending, Value: v})
+				out = append(out, Field{Name: pending.Local, Value: v, Space: pending.Space})
 			}
 		case xml.EndElement:
 			if len(stack) > 0 {
@@ -169,14 +174,14 @@ func Fields(packet []byte) (fields []Field, truncated bool) {
 var rdfContainers = map[string]bool{"li": true, "Seq": true, "Bag": true, "Alt": true}
 
 // textOwner returns the name of the element whose value the current character data is: the open
-// element nearest the top that is not RDF container plumbing, or "" when there is none.
-func textOwner(stack []string) string {
+// element nearest the top that is not RDF container plumbing, or the zero Name when there is none.
+func textOwner(stack []xml.Name) xml.Name {
 	for i := len(stack) - 1; i >= 0; i-- {
-		if !rdfContainers[stack[i]] {
+		if !rdfContainers[stack[i].Local] {
 			return stack[i]
 		}
 	}
-	return ""
+	return xml.Name{}
 }
 
 // isValueAttr reports whether an attribute carries a value worth scanning.

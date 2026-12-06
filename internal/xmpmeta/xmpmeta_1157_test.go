@@ -15,9 +15,14 @@ const xmp1157Head = `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="htt
 	` xmlns:ex="http://example.test/ns/"><rdf:Description rdf:about="">`
 const xmp1157Tail = `</rdf:Description></rdf:RDF></x:xmpmeta>`
 
+// xmp1157Fields returns the fields of a packet with the namespace cleared, so the tables below
+// compare name and value; TestXMP1157NamespaceIsReported checks Space.
 func xmp1157Fields(t *testing.T, body string) []Field {
 	t.Helper()
 	f, _ := Fields([]byte(xmp1157Head + body + xmp1157Tail))
+	for i := range f {
+		f[i].Space = ""
+	}
 	return f
 }
 
@@ -30,8 +35,9 @@ func TestXMP1157ArrayFormsAreLabelledByTheirProperty(t *testing.T) {
 		`<pdf:Keywords>one, two</pdf:Keywords>`+
 		`<dc:publisher><rdf:Bag><rdf:li>Press</rdf:li></rdf:Bag></dc:publisher>`)
 	want := []Field{
-		{"creator", "Ann One"}, {"creator", "Bob Two"}, {"title", "Plan"}, {"title", "Plan DE"},
-		{"description", "About"}, {"Keywords", "one, two"}, {"publisher", "Press"},
+		{Name: "creator", Value: "Ann One"}, {Name: "creator", Value: "Bob Two"}, {Name: "title", Value: "Plan"},
+		{Name: "title", Value: "Plan DE"}, {Name: "description", Value: "About"}, {Name: "Keywords", Value: "one, two"},
+		{Name: "publisher", Value: "Press"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v\nwant %v", got, want)
@@ -43,7 +49,7 @@ func TestXMP1157ArrayFormsAreLabelledByTheirProperty(t *testing.T) {
 func TestXMP1157NestedResourceEntries(t *testing.T) {
 	got := xmp1157Fields(t, `<dc:creator><rdf:Seq><rdf:li rdf:parseType="Resource"><ex:internalId>12345678901</ex:internalId>`+
 		`<Iptc4xmpCore:CiTelWork>+1 555 0100</Iptc4xmpCore:CiTelWork></rdf:li></rdf:Seq></dc:creator>`)
-	want := []Field{{"CiTelWork", "+1 555 0100"}}
+	want := []Field{{Name: "CiTelWork", Value: "+1 555 0100"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
@@ -61,12 +67,12 @@ func TestXMP1157OffListContainerTextIsNotReturned(t *testing.T) {
 // still nobody's value.
 func TestXMP1157PlainTextAndAttributesUnchanged(t *testing.T) {
 	got := xmp1157Fields(t, `<dc:title>Plain</dc:title><pdf:Producer>Writer 1</pdf:Producer>`)
-	want := []Field{{"title", "Plain"}, {"Producer", "Writer 1"}}
+	want := []Field{{Name: "title", Value: "Plain"}, {Name: "Producer", Value: "Writer 1"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 	tail := xmp1157Fields(t, `<ex:wrap><dc:title>Inner</dc:title>stray text</ex:wrap>`)
-	if !reflect.DeepEqual(tail, []Field{{"title", "Inner"}}) {
+	if !reflect.DeepEqual(tail, []Field{{Name: "title", Value: "Inner"}}) {
 		t.Errorf("tail text: got %v", tail)
 	}
 }
@@ -81,5 +87,21 @@ func TestXMP1157MaxFieldsStillEnforced(t *testing.T) {
 	got, truncated := Fields([]byte(xmp1157Head + sb.String() + xmp1157Tail))
 	if len(got) != MaxFields || !truncated {
 		t.Errorf("len=%d truncated=%v, want %d and true", len(got), truncated, MaxFields)
+	}
+}
+
+// Space carries the namespace, so a caller can tell dc:description from a PDF/A extension schema's
+// pdfaProperty:description, which has the same local name.
+func TestXMP1157NamespaceIsReported(t *testing.T) {
+	f, _ := Fields([]byte(xmp1157Head + `<dc:description><rdf:Alt><rdf:li xml:lang="x-default">About</rdf:li></rdf:Alt></dc:description>` +
+		`<ex:schemas><rdf:Bag><rdf:li rdf:parseType="Resource"><ex:description>Boilerplate</ex:description></rdf:li></rdf:Bag></ex:schemas>` +
+		`<rdf:Description dc:creator="Attr Name"/>` + xmp1157Tail))
+	want := []Field{
+		{Name: "description", Value: "About", Space: "http://purl.org/dc/elements/1.1/"},
+		{Name: "description", Value: "Boilerplate", Space: "http://example.test/ns/"},
+		{Name: "creator", Value: "Attr Name", Space: "http://purl.org/dc/elements/1.1/"},
+	}
+	if !reflect.DeepEqual(f, want) {
+		t.Errorf("got %v\nwant %v", f, want)
 	}
 }

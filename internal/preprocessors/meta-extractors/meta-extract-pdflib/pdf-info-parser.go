@@ -316,21 +316,38 @@ func pdfDocDecode(s string) string {
 	return string(r)
 }
 
-// oneLine trims trailing NULs and whitespace and folds line breaks to spaces, because a metadata
-// line ends at the first newline.
+// oneLine trims trailing NULs and folds line breaks to spaces, because a metadata line ends at the
+// first newline. Other spaces are kept as the file has them: a value main read correctly keeps the
+// same metadata line, so a suppression rule written for it still matches. A value of only
+// whitespace is empty.
 func oneLine(s string) string {
 	s = strings.NewReplacer("\r\n", " ", "\r", " ", "\n", " ").Replace(s)
-	return strings.TrimFunc(s, func(r rune) bool { return r == 0 || unicode.IsSpace(r) })
+	s = strings.TrimRight(s, "\x00")
+	if strings.TrimSpace(s) == "" {
+		return ""
+	}
+	return s
 }
 
 // collapse is the comparison form of a value for the "already held" test.
 func collapse(s string) string { return strings.Join(strings.Fields(s), " ") }
 
-// xmpLabels maps an XMP property to the Metadata label it fills.
-var xmpLabels = map[string]string{
-	"creator": "Author", "title": "Title", "description": "Subject",
-	"Keywords": "Keywords", "CreatorTool": "Creator", "Producer": "Producer",
+// xmpLabels maps an XMP property (namespace URI, local name) to the Metadata label it fills. The
+// namespace matters: a PDF/A extension schema describes itself with pdfaProperty:description, which
+// is boilerplate and not the document's subject (measured on a public pdf.js test file).
+var xmpLabels = map[[2]string]string{
+	{xmpNSDC, "creator"}: "Author", {xmpNSDC, "title"}: "Title", {xmpNSDC, "description"}: "Subject",
+	{xmpNSPDF, "Keywords"}: "Keywords", {xmpNSXMP, "CreatorTool"}: "Creator", {xmpNSPDF, "Producer"}: "Producer",
 }
+
+const (
+	xmpNSDC  = "http://purl.org/dc/elements/1.1/"
+	xmpNSPDF = "http://ns.adobe.com/pdf/1.3/"
+	xmpNSXMP = "http://ns.adobe.com/xap/1.0/"
+)
+
+// xmpPrefixNS resolves the conventional prefix of a packet that does not declare it.
+var xmpPrefixNS = map[string]string{"dc": xmpNSDC, "pdf": xmpNSPDF, "xmp": xmpNSXMP}
 
 // readXMP adds the values of the catalog's /Metadata stream. A value the Info dictionary already
 // holds for the field is not repeated; a different one is added as one more line with the same
@@ -353,7 +370,11 @@ func readXMP(r *pdf.Reader, m *Metadata) {
 		m.ExtractionWarning = joinWarning(m.ExtractionWarning, w)
 	}
 	for _, f := range fields {
-		label, ok := xmpLabels[f.Name]
+		space := f.Space
+		if ns, ok := xmpPrefixNS[space]; ok {
+			space = ns
+		}
+		label, ok := xmpLabels[[2]string{space, f.Name}]
 		if !ok {
 			continue
 		}

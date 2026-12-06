@@ -235,8 +235,10 @@ func TestPDF1157DecodeText(t *testing.T) {
 			t.Errorf("%s: decodeText(%q) = %q, want %q", tc.name, tc.in, got, tc.want)
 		}
 	}
-	if got := oneLine("a\r\nb\x00\x00 "); got != "a b" {
-		t.Errorf("oneLine = %q", got)
+	for in, want := range map[string]string{"a\r\nb\x00\x00": "a b", " TeX output": " TeX output", "  ": "", "\x00": ""} {
+		if got := oneLine(in); got != want {
+			t.Errorf("oneLine(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
 
