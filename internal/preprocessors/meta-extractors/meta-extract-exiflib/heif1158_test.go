@@ -433,6 +433,12 @@ func FuzzHEIF1158Items(f *testing.F) {
 	}))
 	f.Add(heif1158GPS(func(o *heif1158Opts) { o.ilocVersion = 1; o.items[1].extents = 3 }))
 	f.Add([]byte("\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic\x00\x00\x00\x08meta"))
+	// The four crafted TIFF blocks that made the decoder allocate gigabytes before the guard walked
+	// sub-IFD pointers of every integer type, read the entry count signed, and summed value bytes.
+	for _, tiff := range [][]byte{heif1158TIFFPtr(3, 1), heif1158TIFFPtr(4, 2), heif1158TIFFCycleInt16(),
+		heif1158TIFFAmplify(32767, 600_000)} {
+		f.Add(heif1158GPS(func(o *heif1158Opts) { o.items[1].payload = heif1158ExifPayload(tiff) }))
+	}
 	f.Fuzz(func(t *testing.T, b []byte) {
 		h := readHEIFItems(bytes.NewReader(b), int64(len(b)))
 		if len(h.exif) > heifMaxExifBytes || len(h.xmp) > heifMaxXMPItems {

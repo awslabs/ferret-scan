@@ -621,22 +621,34 @@ func heifDecodeExif(payload []byte, h *heifItems) (x *exif.Exif) {
 // thumbnail).
 const heifMaxIFDs = 16
 
+// heifMaxSubIFDs bounds the distinct sub-IFDs (Exif, GPS, Interoperability) vetted. The decoder reads
+// at most three; a block naming more than this is not a camera's.
+const heifMaxSubIFDs = 16
+
 // heifTIFFTypeSize is the byte size of each TIFF field type the decoder reads.
 var heifTIFFTypeSize = map[uint16]uint64{1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8}
 
-// heifTIFFIsSafe reports whether a TIFF block can be handed to the decoder. Two of its inputs make the
-// decoder misbehave on bytes the file's writer controls, and both are checked here first:
+// heifTIFFIsSafe reports whether a TIFF block can be handed to the decoder. The decoder (goexif)
+// misbehaves on several inputs the file's writer controls, so the block is walked here first, the way
+// the decoder walks it, and refused when any of these holds:
 //
-//   - It follows each IFD's next-IFD offset until it reads zero and stops early only when an IFD
-//     points at ITSELF, so two IFDs that point at each other loop forever. Measured on main: a 58-byte
-//     JPEG whose APP1 holds such a chain keeps the scanner busy past a 20-second timeout.
-//   - It computes a field's length as type size times count in 32 bits, so a count of 0x20000001
-//     RATIONALs wraps to 8 bytes, passes its length check, and is then allocated as 0x20000001 values:
-//     gigabytes from a few bytes (the fuzz target below stalled on it).
+//   - The IFD chain loops. The decoder follows each next-IFD offset until it reads zero and stops early
+//     only when an IFD points at ITSELF, so two IFDs that point at each other loop forever (measured on
+//     main: a 58-byte JPEG keeps the scanner busy past a 20-second timeout). The entry count is read as
+//     a SIGNED 16-bit value, as the decoder reads it: a negative count means no entries and a next-IFD
+//     offset right after the count, which is how a cycle hides behind a count of 0x8000.
+//   - A field's byte length exceeds the block. The decoder computes type size times count in 32 bits,
+//     so a count of 0x20000001 RATIONALs wraps to 8 bytes, passes its own check and is then allocated
+//     as 0x20000001 values: gigabytes from a few bytes.
+//   - The out-of-line value bytes of all the fields walked add up to more than the block. Each value is
+//     copied, so 32,767 fields naming one in-range 600 KB value read 19 GB in total; a well-formed block
+//     cannot hold more out-of-line value bytes than its own size.
 //
-// So the top-level chain is walked with a visited set and a cap, and every field of every IFD the
-// decoder reads (the chain plus the Exif, GPS and Interoperability sub-IFDs, which it reads as single
-// directories) must declare no more bytes than the block holds.
+// Every IFD the decoder reads is walked: the top-level chain, and every sub-IFD named by an Exif, GPS
+// or Interoperability pointer. The decoder follows a pointer of ANY integer type with a count of one or
+// more and reads its first value (inline when the field fits in four bytes, else at the offset field),
+// so a pointer is resolved here the same way. Arithmetic is in 64 bits on 32-bit inputs, so it cannot
+// overflow.
 func heifTIFFIsSafe(tiff []byte) bool {
 	if len(tiff) < 8 {
 		return true // too short to hold an IFD; the decoder refuses it on its own
@@ -651,30 +663,75 @@ func heifTIFFIsSafe(tiff []byte) bool {
 		return true // not a TIFF header; the decoder refuses it on its own
 	}
 	size := uint64(len(tiff))
+	var valueBytes uint64 // cumulative out-of-line value bytes across every IFD walked
+
+	// pointer resolves a sub-IFD pointer field's first value as the decoder does, or reports false
+	// when the decoder would not follow it (not an integer type, or a value it cannot read).
+	pointer := func(e uint64, typ uint16, count uint32) (uint64, bool) {
+		ts := heifTIFFTypeSize[typ]
+		at := e + 8 // inline value
+		if ts*uint64(count) > 4 {
+			at = uint64(order.Uint32(tiff[e+8 : e+12]))
+		}
+		if at+ts > size {
+			return 0, false // the decoder's short read fails the decode
+		}
+		switch typ {
+		case 1:
+			return uint64(tiff[at]), true
+		case 3:
+			return uint64(order.Uint16(tiff[at : at+2])), true
+		case 4:
+			return uint64(order.Uint32(tiff[at : at+4])), true
+		case 6:
+			v := int8(tiff[at])
+			return uint64(int64(v)), v >= 0
+		case 8:
+			v := int16(order.Uint16(tiff[at : at+2]))
+			return uint64(int64(v)), v >= 0
+		case 9:
+			v := int32(order.Uint32(tiff[at : at+4]))
+			return uint64(int64(v)), v >= 0
+		}
+		return 0, false
+	}
+
 	// dir checks one IFD's fields and returns its next-IFD offset and the sub-IFD offsets it names.
-	dir := func(off uint32) (next uint32, subs []uint32, ok bool) {
-		if uint64(off)+2 > size {
+	dir := func(off uint64) (next uint64, subs []uint64, ok bool) {
+		if off+2 > size {
 			return 0, nil, false
 		}
-		n := uint64(order.Uint16(tiff[off : off+2]))
-		end := uint64(off) + 2 + 12*n
+		n := int64(int16(order.Uint16(tiff[off : off+2])))
+		if n < 0 {
+			n = 0 // the decoder's loop runs no times for a negative count
+		}
+		end := off + 2 + 12*uint64(n)
 		if end+4 > size {
 			return 0, nil, false
 		}
-		for e := uint64(off) + 2; e < end; e += 12 {
+		for e := off + 2; e < end; e += 12 {
 			tag, typ, count := order.Uint16(tiff[e:e+2]), order.Uint16(tiff[e+2:e+4]), order.Uint32(tiff[e+4:e+8])
-			if heifTIFFTypeSize[typ]*uint64(count) > size {
+			length := heifTIFFTypeSize[typ] * uint64(count)
+			if length > size {
 				return 0, nil, false
 			}
-			if (tag == 0x8769 || tag == 0x8825 || tag == 0xA005) && typ == 4 && count == 1 {
-				subs = append(subs, order.Uint32(tiff[e+8:e+12]))
+			if length > 4 {
+				if valueBytes += length; valueBytes > size {
+					return 0, nil, false
+				}
+			}
+			if (tag == 0x8769 || tag == 0x8825 || tag == 0xA005) && count >= 1 {
+				if p, follow := pointer(e, typ, count); follow {
+					subs = append(subs, p)
+				}
 			}
 		}
-		return order.Uint32(tiff[end : end+4]), subs, true
+		return uint64(order.Uint32(tiff[end : end+4])), subs, true
 	}
-	seen := map[uint32]bool{}
-	var pending []uint32
-	off := order.Uint32(tiff[4:8])
+
+	seen := map[uint64]bool{}
+	var pending []uint64
+	off := uint64(order.Uint32(tiff[4:8]))
 	for n := 0; off != 0; n++ {
 		if n >= heifMaxIFDs || seen[off] {
 			return false
@@ -687,18 +744,26 @@ func heifTIFFIsSafe(tiff []byte) bool {
 		pending = append(pending, subs...)
 		off = next
 	}
-	// Sub-IFDs are read one level deep by the decoder (Exif may name Interop), so two passes suffice.
-	for pass := 0; pass < 2 && len(pending) > 0; pass++ {
-		var more []uint32
-		for _, s := range pending {
-			// A sub-IFD the decoder cannot read is its error to report; only an unsafe one is refused.
-			if _, subs, ok := dir(s); ok {
-				more = append(more, subs...)
-			} else if uint64(s)+2 <= size {
-				return false
-			}
+	// Every sub-IFD named anywhere is walked once; the ones they name in turn are walked too (the
+	// Interoperability pointer lives in the Exif sub-IFD).
+	for walked := 0; len(pending) > 0; {
+		s := pending[0]
+		pending = pending[1:]
+		if seen[s] {
+			continue
 		}
-		pending = more
+		seen[s] = true
+		if s+2 > size {
+			continue // a sub-IFD past the block is the decoder's read error, not a hazard
+		}
+		if walked++; walked > heifMaxSubIFDs {
+			return false
+		}
+		_, subs, ok := dir(s)
+		if !ok {
+			return false
+		}
+		pending = append(pending, subs...)
 	}
 	return true
 }
