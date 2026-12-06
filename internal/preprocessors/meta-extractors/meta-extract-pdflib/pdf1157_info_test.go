@@ -4,6 +4,7 @@
 package metaextractpdflib
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -304,5 +305,29 @@ func TestPDF1157WarningWording(t *testing.T) {
 		if got != want {
 			t.Errorf("wording changed: %q", got)
 		}
+	}
+}
+
+// Merging n XMP values is linear. Measured in allocations, which a loaded runner cannot move: from
+// 1000 to 4000 values the list-scan version this replaced grew 16.0x (every comparison allocated),
+// this one 3.96x, with and without -race. The bound 8 sits 2x from each.
+func TestPDF1157XMPMergeIsLinear(t *testing.T) {
+	allocs := func(n int) float64 {
+		vals := make([]string, n)
+		for i := range vals {
+			vals[i] = fmt.Sprintf("Person Number %d", i)
+		}
+		return testing.AllocsPerRun(3, func() {
+			m := &Metadata{}
+			seen := map[string]map[string]bool{}
+			for _, v := range vals {
+				m.addValue(seen, "Author", v)
+			}
+		})
+	}
+	a, b := allocs(1000), allocs(4000)
+	t.Logf("allocations: 1000 values %.0f, 4000 values %.0f, ratio %.2f", a, b, b/a)
+	if r := b / a; r > 8 {
+		t.Errorf("allocations grew %.2fx from 1000 to 4000 values (%.0f -> %.0f), want linear (about 4x)", r, a, b)
 	}
 }

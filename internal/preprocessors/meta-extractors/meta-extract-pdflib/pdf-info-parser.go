@@ -369,6 +369,7 @@ func readXMP(r *pdf.Reader, m *Metadata) {
 		}
 		m.ExtractionWarning = joinWarning(m.ExtractionWarning, w)
 	}
+	seen := map[string]map[string]bool{}
 	for _, f := range fields {
 		space := f.Space
 		if ns, ok := xmpPrefixNS[space]; ok {
@@ -378,7 +379,7 @@ func readXMP(r *pdf.Reader, m *Metadata) {
 		if !ok {
 			continue
 		}
-		m.addValue(label, oneLine(f.Value))
+		m.addValue(seen, label, oneLine(f.Value))
 	}
 }
 
@@ -404,7 +405,9 @@ func xmpPacket(r *pdf.Reader) (packet []byte, ok bool) {
 }
 
 // addValue sets the field when empty and otherwise records a different value as an extra line.
-func (m *Metadata) addValue(label, v string) {
+// seen holds the comparison form of every value already held, per label, so a packet of n values
+// costs O(n) and not O(n^2) (a 4,000-entry dc:creator took 1.1 s with a list scan).
+func (m *Metadata) addValue(seen map[string]map[string]bool, label, v string) {
 	if v == "" {
 		return
 	}
@@ -412,18 +415,20 @@ func (m *Metadata) addValue(label, v string) {
 	if cur == nil {
 		return
 	}
+	if seen[label] == nil {
+		seen[label] = map[string]bool{}
+		if *cur != "" {
+			seen[label][collapse(*cur)] = true
+		}
+	}
+	key := collapse(v)
+	if seen[label][key] {
+		return
+	}
+	seen[label][key] = true
 	if *cur == "" {
 		*cur = v
 		return
-	}
-	key := collapse(v)
-	if collapse(*cur) == key {
-		return
-	}
-	for _, e := range m.ExtraValues[label] {
-		if collapse(e) == key {
-			return
-		}
 	}
 	if m.ExtraValues == nil {
 		m.ExtraValues = map[string][]string{}
