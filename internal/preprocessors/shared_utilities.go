@@ -111,6 +111,14 @@ func NewFileExtensionValidator() *FileExtensionValidator {
 			".gif":  true,
 			".bmp":  true,
 			".webp": true,
+			// HEIF family (#1158). The iPhone's default photo format was skipped as an unsupported
+			// type, so a folder synced from a phone reported nothing: the same picture and the same
+			// EXIF block read "GPS 100" as .jpg and 0 findings as .heic. The Exif and XMP live in
+			// ITEMS of the ISO base media container, which the exiflib HEIF reader follows; .avif
+			// is the same container and the same reader (measured on a Pillow-written file).
+			".heic": true,
+			".heif": true,
+			".avif": true,
 		},
 		pdfExtensions: map[string]bool{
 			".pdf": true,

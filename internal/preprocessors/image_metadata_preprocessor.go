@@ -118,13 +118,13 @@ func (imp *ImageMetadataPreprocessor) processImageMetadataWithRetry(filePath str
 	text := imp.formatImageMetadata(exifData)
 
 	// Build successful content using shared utilities
-	return imp.sharedUtils.ContentBuilder.BuildSuccessContent(
+	return withHEIFWarning1158(imp.sharedUtils.ContentBuilder.BuildSuccessContent(
 		filePath,
 		text,
 		"image_metadata",
 		"image_metadata",
 		0, // Images don't have page count
-	), nil
+	), exifData), nil
 }
 
 // formatImageMetadata converts EXIF data to formatted text
@@ -410,6 +410,14 @@ func (imp *ImageMetadataPreprocessor) isValidImageFormat(filePath string) bool {
 	// TIFF: 49 49 2A 00 (little endian) or 4D 4D 00 2A (big endian)
 	if n >= 4 && ((header[0] == 0x49 && header[1] == 0x49 && header[2] == 0x2A && header[3] == 0x00) ||
 		(header[0] == 0x4D && header[1] == 0x4D && header[2] == 0x00 && header[3] == 0x2A)) {
+		return true
+	}
+
+	// HEIC, HEIF, AVIF: an ISO base media file whose ftyp names a HEIF brand (#1158). The 16 bytes
+	// read above hold only the major brand, so the compatible brands are read separately.
+	heifHeader := make([]byte, 256)
+	hn, _ := file.ReadAt(heifHeader, 0)
+	if meta_extract_exiflib.IsHEIF(heifHeader[:hn]) {
 		return true
 	}
 
