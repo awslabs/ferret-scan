@@ -252,6 +252,10 @@ func fieldEqual(key string, a, b *SuppressionRule) bool {
 		return a.ID == b.ID
 	case "hash":
 		return a.Hash == b.Hash
+	case "value_type":
+		return a.ValueType == b.ValueType
+	case "value_text":
+		return a.ValueText == b.ValueText
 	case "reason":
 		return a.Reason == b.Reason
 	case "enabled":

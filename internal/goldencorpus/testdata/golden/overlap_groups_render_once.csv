@@ -14,4 +14,3 @@ Filename,Type,Confidence Level,Confidence %,Line Number,Text
 <golden:overlap_groups_render_once>,SSN,LOW,50.0,3,512010001
 <golden:overlap_groups_render_once>,BUSINESS,LOW,40.0,5,Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org
 <golden:overlap_groups_render_once>,PHONE,LOW,15.0,8,212-555-0142
-<golden:overlap_groups_render_once>,DATE_OF_BIRTH,LOW,5.0,6,12.19.85

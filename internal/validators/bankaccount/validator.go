@@ -788,6 +788,11 @@ func (v *Validator) scanABA(ctx stdctx.Context, line string, lineNum int, origin
 			continue
 		}
 
+		// A nine-digit field inside an ARN is part of the ARN, not a routing number (#1093).
+		if kwmatch.InsideARNToken(line, loc[0], loc[1]) {
+			continue
+		}
+
 		// Validate ABA routing number.
 		//
 		// Nothing follows this but the emit. There USED to be a
@@ -879,6 +884,12 @@ func (v *Validator) scanUSAccount(ctx stdctx.Context, line string, lineNum int, 
 
 		// Skip anything exactly 9 digits (handled by ABA scanner)
 		if length == 9 {
+			continue
+		}
+
+		// The 12-digit account id of an ARN is a number this pattern accepts, and the ARN is the
+		// finding (#1093). Dropped, not demoted, and independent of the cloudresources check.
+		if kwmatch.InsideARNToken(line, loc[0], loc[1]) {
 			continue
 		}
 

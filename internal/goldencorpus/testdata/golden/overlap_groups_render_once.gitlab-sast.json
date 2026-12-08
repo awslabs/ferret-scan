@@ -415,32 +415,6 @@
       "message": "Phone number detected: [HIDDEN] (confidence: LOW)",
       "name": "Phone Number Detected",
       "severity": "Medium"
-    },
-    {
-      "category": "sast",
-      "confidence": "Low",
-      "description": "Ferret Scan detected date of birth in this file.\n\n**Location:** <golden:overlap_groups_render_once> (line 6)\n**Confidence:** LOW (5.0%)\n**Detected by:** dob validator\n\n**Context:**\n```\nserver 203.12.19.85 reached\n```\n\n**Additional Information:**\n- context_impact: -10\n- source: preprocessed_content\n\n**Remediation:**\nRemove the date of birth or replace it with synthetic test data. It is an identity-verification factor, especially alongside a name.",
-      "id": "ferret-<HASH>",
-      "identifiers": [
-        {
-          "name": "Ferret Scan Check Type",
-          "type": "ferret_scan_check_type",
-          "value": "DATE_OF_BIRTH"
-        },
-        {
-          "name": "Ferret Scan Validator",
-          "type": "ferret_scan_validator",
-          "value": "dob"
-        }
-      ],
-      "location": {
-        "end_line": 6,
-        "file": "<golden:overlap_groups_render_once>",
-        "start_line": 6
-      },
-      "message": "Date of birth detected: [HIDDEN] (confidence: LOW)",
-      "name": "Date of Birth Detected",
-      "severity": "Medium"
     }
   ]
 }

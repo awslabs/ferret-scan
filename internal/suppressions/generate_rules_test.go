@@ -148,10 +148,11 @@ func TestGenerateSuppressionRules_MixedBatchIDsAreUnique(t *testing.T) {
 	}
 }
 
-// Generated metadata records confidence at the same precision the finding hash
-// consumes (%.2f). It used to be written at %.0f, so a user could not
-// reconstruct the hash from the rule file — and the troubleshooting guide's
-// "verify confidence formatting (2 decimal places)" advice was unfollowable.
+// Generated metadata records confidence at two decimals (%.2f), the precision the
+// pre-v2.3.0 (v1) hash formula digested, which re-anchoring still reads back from
+// metadata.confidence to find a v1 rule's finding. The current hash does not read
+// confidence at all. It used to be written at %.0f, so a v1 hash could not be rebuilt
+// from the rule file.
 func TestGenerateSuppressionRules_ConfidenceMetadataMatchesHashPrecision(t *testing.T) {
 	sm := NewSuppressionManager(filepath.Join(t.TempDir(), "s.yaml"))
 
