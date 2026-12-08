@@ -59,13 +59,13 @@ func (sm *SuppressionManager) RestoreSuppressions(items []RuleRestore) (restored
 		case r.ID == "":
 			refused = append(refused, "a rule with no id")
 			continue
-		case r.Hash == "":
+		case r.Hash == "" && r.ValueText == "":
 			refused = append(refused, fmt.Sprintf("%s: no hash", r.ID))
 			continue
 		case ids[r.ID]:
 			refused = append(refused, fmt.Sprintf("%s: a rule with this id already exists", r.ID))
 			continue
-		case hashes[r.Hash]:
+		case r.Hash != "" && hashes[r.Hash]:
 			refused = append(refused, fmt.Sprintf("%s: a rule for this finding already exists", r.ID))
 			continue
 		}
@@ -74,6 +74,8 @@ func (sm *SuppressionManager) RestoreSuppressions(items []RuleRestore) (restored
 		rule := SuppressionRule{
 			ID:         r.ID,
 			Hash:       r.Hash,
+			ValueType:  r.ValueType,
+			ValueText:  r.ValueText,
 			Reason:     r.Reason,
 			Enabled:    r.Enabled,
 			CreatedBy:  r.CreatedBy,

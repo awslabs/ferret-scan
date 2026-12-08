@@ -36,7 +36,7 @@ type suppressionDocBlock struct {
 }
 
 // suppressionDocBlocks returns every fenced block in the markdown under root whose YAML is a
-// suppression file: a top-level `rules:` sequence with at least one rule that has a `hash`. That test,
+// suppression file: a top-level `rules:` sequence with at least one rule that has a `hash` or a `value_text`. That test,
 // not the info string, decides, so an example fenced as plain ``` is still checked, while a CI file's
 // job-level `rules:` is not taken for one.
 func suppressionDocBlocks(t *testing.T, root string) []suppressionDocBlock {
@@ -106,6 +106,9 @@ func suppressionDocIsFile(text string) bool {
 		if _, ok := rule["hash"]; ok {
 			return true
 		}
+		if _, ok := rule["value_text"]; ok {
+			return true // a value-wide rule (#1117)
+		}
 	}
 	return false
 }
@@ -163,6 +166,8 @@ func TestTheSuppressionDocGuardCatchesPlantedProblems(t *testing.T) {
 		"an unsupported version":     strings.Replace(rule(""), `"1.0"`, `"9.9"`, 1),
 		"a duplicated id":            rule("  - id: \"SUP-1\"\n    hash: \"" + strings.Repeat("b", 64) + "\"\n"),
 		"an unknown top-level key":   rule("notes: free text\n"),
+		"a value rule with a hash":   rule("    value_type: SSN\n    value_text: 219-09-9998\n"),
+		"a half value rule":          "version: \"1.0\"\nrules:\n  - id: V-1\n    value_text: 219-09-9998\n    enabled: true\n",
 		"indented inside a list":     "",
 		"fenced without a language ": "",
 	} {

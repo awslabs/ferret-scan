@@ -51,8 +51,15 @@ func annotateHashesWithAllowlistPragma(data []byte) []byte {
 
 // SuppressionRule represents a single suppression rule
 type SuppressionRule struct {
-	ID         string            `yaml:"id"`
-	Hash       string            `yaml:"hash"`
+	ID   string `yaml:"id"`
+	Hash string `yaml:"hash,omitempty"`
+	// ValueType and ValueText make a value-wide rule (#1117): it holds no Hash, and suppresses every
+	// finding of type ValueType whose text, trimmed of surrounding whitespace, equals ValueText exactly,
+	// in any file at any line. The two are written together or not at all. The value is stored in
+	// clear on purpose: a digest of a low-entropy value is as sensitive as the value (#673), so a
+	// digest would add no protection and only make the file unreadable by hand.
+	ValueType  string            `yaml:"value_type,omitempty"`
+	ValueText  string            `yaml:"value_text,omitempty"`
 	Reason     string            `yaml:"reason"`
 	Enabled    bool              `yaml:"enabled"`
 	CreatedBy  string            `yaml:"created_by,omitempty"`
@@ -97,7 +104,10 @@ type SuppressionManager struct {
 	// value is a slice; the original linear scan returned the first match,
 	// which we preserve here. Rebuilt on every load/save under indexMu.
 	rulesByHash map[string][]int
-	indexMu     sync.RWMutex
+	// rulesByValue indexes the value-wide rules by valueIndexKey, beside rulesByHash and under the
+	// same lock and rebuild (#1117).
+	rulesByValue map[string][]int
+	indexMu      sync.RWMutex
 	// expiryMu guards generatedExpirySpec.
 	expiryMu sync.RWMutex
 	// generatedExpirySpec is the lifetime given to newly generated rules; the zero value means none.
@@ -266,13 +276,24 @@ func (sm *SuppressionManager) rebuildHashIndex() {
 func (sm *SuppressionManager) rebuildHashIndexLocked() {
 	if sm.config == nil {
 		sm.rulesByHash = nil
+		sm.rulesByValue = nil
 		return
 	}
 	idx := make(map[string][]int, len(sm.config.Rules))
+	var values map[string][]int
 	for i, rule := range sm.config.Rules {
+		if rule.Hash == "" && rule.ValueText != "" {
+			if values == nil {
+				values = make(map[string][]int)
+			}
+			k := valueIndexKey(rule.ValueType, rule.ValueText)
+			values[k] = append(values[k], i)
+			continue
+		}
 		idx[rule.Hash] = append(idx[rule.Hash], i)
 	}
 	sm.rulesByHash = idx
+	sm.rulesByValue = values
 }
 
 // generateFindingHash creates a unique hash for a finding
@@ -617,7 +638,7 @@ func (sm *SuppressionManager) IsSuppressed(match detector.Match) (bool, *Suppres
 		sm.indexMu.Unlock()
 		sm.indexMu.RLock()
 	}
-	if len(sm.rulesByHash) == 0 {
+	if len(sm.rulesByHash) == 0 && len(sm.rulesByValue) == 0 {
 		// No rule can match, so skip hashing the finding, which is nearly all of this call's cost
 		// and is paid for every finding of every scan, with or without a suppression file.
 		sm.indexMu.RUnlock()
@@ -625,9 +646,27 @@ func (sm *SuppressionManager) IsSuppressed(match detector.Match) (bool, *Suppres
 	}
 	// Every hash this finding could be recorded under: the current formula, plus every older one
 	// (#247, #885) so an existing rule file keeps suppressing without being regenerated.
-	candidates := sm.findingHashCandidates(match)
+	var candidates []string
+	if len(sm.rulesByHash) > 0 {
+		candidates = sm.findingHashCandidates(match)
+	}
 	var hitBuf [4]string
 	rule, lapsedAt, hits := sm.matchLocked(candidates, hitBuf[:0])
+	// A value-wide rule (#1117) is looked up after the hash rules, which win a tie, but always, so the
+	// ledger sees it match even behind one.
+	var valueKey string
+	if len(sm.rulesByValue) > 0 {
+		valueKey = valueIndexKey(match.Type, match.Text)
+		vrule, vlapsed := sm.matchValueLocked(valueKey)
+		if vrule != nil {
+			hits = append(hits, valueKey)
+			if rule == nil {
+				rule = vrule
+			}
+		} else if vlapsed != nil && (lapsedAt == nil || vlapsed.Before(*lapsedAt)) {
+			lapsedAt = vlapsed
+		}
+	}
 	sm.indexMu.RUnlock()
 
 	// Recorded whichever way the finding went, so UnmatchedRules can tell a rule that matched
@@ -638,9 +677,41 @@ func (sm *SuppressionManager) IsSuppressed(match detector.Match) (bool, *Suppres
 	}
 	if lapsedAt != nil {
 		// A rule matched by hash and would have suppressed this finding, but had expired.
-		sm.noteExpiredSkip(lapsedFindingKey(match, candidates[0]), *lapsedAt)
+		key := valueKey
+		if len(candidates) > 0 {
+			key = candidates[0]
+		}
+		sm.noteExpiredSkip(lapsedFindingKey(match, key), *lapsedAt)
 	}
 	return false, nil
+}
+
+// valueIndexKey is the key a value-wide rule and the findings it covers share: the type and the
+// trimmed text, so one rule never covers a second type that happens to report the same text.
+func valueIndexKey(findingType, text string) string {
+	return findingType + "\x00" + strings.TrimSpace(text)
+}
+
+// matchValueLocked is matchLocked for the value-wide rules: the first enabled, applied, unexpired rule
+// holding key, else the earliest expiry among lapsed ones. The caller holds indexMu for reading.
+func (sm *SuppressionManager) matchValueLocked(key string) (*SuppressionRule, *time.Time) {
+	now := time.Now()
+	var lapsedAt *time.Time
+	for _, ruleIdx := range sm.rulesByValue[key] {
+		rule := &sm.config.Rules[ruleIdx]
+		if !rule.Enabled || rule.NotApplied != "" {
+			continue
+		}
+		if rule.ExpiresAt != nil && now.After(*rule.ExpiresAt) {
+			if lapsedAt == nil || rule.ExpiresAt.Before(*lapsedAt) {
+				at := *rule.ExpiresAt
+				lapsedAt = &at
+			}
+			continue
+		}
+		return rule, nil
+	}
+	return nil, lapsedAt
 }
 
 // matchLocked returns the first enabled, applied, unexpired rule matching any candidate hash. When
@@ -882,7 +953,9 @@ func (sm *SuppressionManager) GetConfigPath() string {
 //     is re-anchored to that finding: its hash, metadata.line_number and last_seen_at are rewritten.
 //     Only a one-to-one pairing is accepted, and the search is bounded by MaxReanchorComparisons
 //     (reanchor.go);
-//   - a finding no rule identifies gets a new rule.
+//   - a finding no rule identifies gets a new rule;
+//   - a value rule (value_type and value_text) is neither refreshed nor moved: it holds no hash, and
+//     a finding it covers still gets its own hash rule if no hash rule identifies it.
 //
 // LastGeneration counts each (#885). A re-anchored rule takes effect when the file is next loaded: this
 // manager's IsSuppressed goes on matching as it did before the call, so a run that generates before

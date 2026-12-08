@@ -132,7 +132,11 @@ func (sm *SuppressionManager) UnmatchedRules(scope RunScope) UnmatchedReport {
 		if !rule.Enabled || rule.NotApplied != "" || (rule.ExpiresAt != nil && now.After(*rule.ExpiresAt)) {
 			continue
 		}
-		if _, hit := sm.ledger.hits[rule.Hash]; hit {
+		ledgerKey := rule.Hash
+		if rule.Hash == "" && rule.ValueText != "" {
+			ledgerKey = valueIndexKey(rule.ValueType, rule.ValueText)
+		}
+		if _, hit := sm.ledger.hits[ledgerKey]; hit {
 			continue
 		}
 		name := strings.TrimSpace(rule.Metadata["filename"])
