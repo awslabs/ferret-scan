@@ -471,16 +471,16 @@ rules:
         finding_type: PERSON_NAME
         line_number: "327"
     - id: SUP-00000100
-      hash: e9ca7dd8bd2f938034f4c1cf4388f297ce99790e671f2514539e66f10b293245 # pragma: allowlist secret
+      hash: 517ede907eaa17e34401e22c23c90c6664428a82c4506a254c9d86757771c194 # pragma: allowlist secret
       reason: "fixture: documentation example of what the scanner reports"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-09T19:55:24.922465003Z
+      last_seen_at: 2026-12-03T21:12:32.394575325Z
       metadata:
         confidence: "100.00"
         filename: CONFIDENCE_CONTRACT.md
         finding_type: IBAN
-        line_number: "334"
+        line_number: "348"
     - id: SUP-00000101
       hash: 9d7edd8887f2820e3c91b6a77d01dcf9da765dddea3d329f7c553ccaa9569ae7 # pragma: allowlist secret
       reason: "fixture: documentation example of what the scanner reports"
