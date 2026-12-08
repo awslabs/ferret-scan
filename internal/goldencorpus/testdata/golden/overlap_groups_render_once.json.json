@@ -520,28 +520,6 @@
       "text": "212-555-0142",
       "type": "PHONE",
       "validator": "phone"
-    },
-    {
-      "confidence": 5,
-      "confidence_level": "LOW",
-      "filename": "<golden:overlap_groups_render_once>",
-      "line_number": 6,
-      "metadata": {
-        "confidence_adjustment": 0,
-        "context_impact": -10,
-        "original_confidence": 5,
-        "original_file": "<golden:overlap_groups_render_once>",
-        "source": "preprocessed_content",
-        "validation_checks": {
-          "not_test": true,
-          "plausible_year": true,
-          "valid_date": true
-        },
-        "validation_path": "document"
-      },
-      "text": "12.19.85",
-      "type": "DATE_OF_BIRTH",
-      "validator": "dob"
     }
   ]
 }

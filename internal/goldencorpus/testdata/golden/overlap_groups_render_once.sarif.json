@@ -988,58 +988,6 @@
           },
           "rank": 32.5,
           "ruleId": "PHONE"
-        },
-        {
-          "level": "error",
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "<golden:overlap_groups_render_once>"
-                },
-                "contextRegion": {
-                  "snippet": {
-                    "text": "server 203.\nserver 203.12.19.85 reached\n reached"
-                  },
-                  "startLine": 6
-                },
-                "region": {
-                  "endColumn": 20,
-                  "snippet": {
-                    "text": "server 203.12.19.85 reached"
-                  },
-                  "startColumn": 12,
-                  "startLine": 6
-                }
-              }
-            }
-          ],
-          "message": {
-            "text": "Date of Birth Detected in <golden:overlap_groups_render_once> at line 6 (confidence: 5.0% - LOW). Matched text: '12.19.85'"
-          },
-          "partialFingerprints": {
-            "ferretFindingIdentity/v1": "9eea79905ded2efb29ef9c0dab4f8d70112f547f7f58e890407a511af1f0e3b2"
-          },
-          "properties": {
-            "confidence": 5,
-            "confidenceLevel": "LOW",
-            "metadata": {
-              "confidence_adjustment": 0,
-              "context_impact": -10,
-              "original_confidence": 5,
-              "original_file": "<golden:overlap_groups_render_once>",
-              "source": "preprocessed_content",
-              "validation_checks": {
-                "not_test": true,
-                "plausible_year": true,
-                "valid_date": true
-              },
-              "validation_path": "document"
-            },
-            "validator": "dob"
-          },
-          "rank": 32.5,
-          "ruleId": "DATE_OF_BIRTH"
         }
       ],
       "tool": {
@@ -1084,19 +1032,6 @@
               "id": "CARD_TRACK_DATA",
               "shortDescription": {
                 "text": "Card Track Data Detected"
-              }
-            },
-            {
-              "fullDescription": {
-                "text": "A date of birth was detected in the scanned content. A date of birth is a common identity-verification factor and, combined with a name, is frequently enough to pass a knowledge-based authentication check."
-              },
-              "help": {
-                "text": "Remove the date of birth or replace it with a synthetic one. Judge severity by what sits beside it: a date alone is weak, while a date next to a name or an account number is a usable identity-verification pair. Note that a date of birth has a very small search space, so hashing or truncating one does not make it private."
-              },
-              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#date_of_birth",
-              "id": "DATE_OF_BIRTH",
-              "shortDescription": {
-                "text": "Date of Birth Detected"
               }
             },
             {
