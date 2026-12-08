@@ -86,7 +86,7 @@ request-level use, and calls are thread-safe.
 ```yaml
 repos:
   - repo: https://github.com/awslabs/ferret-scan
-    rev: v2.6.2
+    rev: v2.7.0
     hooks:
       - id: ferret-scan
 ```
