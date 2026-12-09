@@ -39,8 +39,7 @@ const selfScanWorkflowPath = "../.github/workflows/ferret-scan.yml"
 
 // The steps are found by name. A renamed step fails here loudly rather than being skipped.
 const (
-	stepDownload         = "Download binary"
-	stepChmod            = "Make binary executable"
+	stepBuild            = "Build ferret-scan"
 	stepScope            = "Determine scan scope"
 	stepChangedFiles     = "Get changed files (PR only)"
 	stepScanChangedFiles = "Run Ferret Scan on changed files"
@@ -63,7 +62,7 @@ const (
 const (
 	selfScanScript = "scripts/self-scan.sh"
 	selfScanOut    = `--out "$RUNNER_TEMP/self-scan"`
-	selfScanBin    = "bin/ferret-scan" // where the download step puts the build job's binary
+	selfScanBin    = "bin/ferret-scan" // where make build writes the binary
 )
 
 type workflowStep struct {
@@ -194,9 +193,9 @@ func TestSelfScanWorkflowRunsTheScriptInBlockModeAndFailsClosed(t *testing.T) {
 		}
 	}
 
-	// The download step puts the binary where the scan steps' FERRET_BIN points.
-	if got := fmt.Sprint(wf.step(t, stepDownload).With["path"]); got != "bin/" {
-		t.Errorf("step %q path = %q, want bin/ (FERRET_BIN is %s)", stepDownload, got, selfScanBin)
+	// The build step compiles the binary where the scan steps' FERRET_BIN points.
+	if code := scriptCode(wf.step(t, stepBuild).Run); !strings.Contains(code, "make build") {
+		t.Errorf("step %q does not run `make build` (FERRET_BIN is %s)", stepBuild, selfScanBin)
 	}
 
 	// Both scan steps are the script. The profile owns the excludes and the ledger and the script
@@ -216,7 +215,7 @@ func TestSelfScanWorkflowRunsTheScriptInBlockModeAndFailsClosed(t *testing.T) {
 			t.Errorf("step %q `if:` = %q, want %q", sc.name, s.If, sc.cond)
 		}
 		if got := fmt.Sprint(s.Env["FERRET_BIN"]); got != selfScanBin {
-			t.Errorf("step %q env FERRET_BIN = %q, want %s (the downloaded build)", sc.name, got, selfScanBin)
+			t.Errorf("step %q env FERRET_BIN = %q, want %s (the built binary)", sc.name, got, selfScanBin)
 		}
 		code := scriptCode(s.Run)
 		var calls []string
@@ -528,8 +527,8 @@ func gitIn(t *testing.T, dir string, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// modelledSteps are the run: steps runJob runs. The chmod of the downloaded binary is the one it
-// leaves out: here the binary is FERRET_BIN. A new run: step fails runJob until it is added.
+// modelledSteps are the run: steps runJob runs. The build step is the one it leaves out: here the
+// binary is supplied as FERRET_BIN rather than compiled. A new run: step fails runJob until it is added.
 var modelledSteps = map[string]bool{
 	stepScope: true, stepChangedFiles: true, stepScanChangedFiles: true, stepScanFullRepo: true, stepGate: true,
 }
@@ -574,7 +573,7 @@ func runJob(t *testing.T, wf selfScanWorkflow, ferret string, co selfScanCheckou
 	run := jobRun{}
 	failed := false
 	for _, s := range wf.Jobs["ferret-scan"].Steps {
-		if s.Run == "" || s.Name == stepChmod {
+		if s.Run == "" || s.Name == stepBuild {
 			continue
 		}
 		if !modelledSteps[s.Name] {
