@@ -418,7 +418,7 @@ func TestScanStoreBounds(t *testing.T) {
 		t.Fatal(err)
 	}
 	clock = clock.Add(scanTTL + time.Second)
-	if _, _, ok := s.get(sess, []string{first}); ok {
+	if _, ok := s.get(sess, []string{first}); ok {
 		t.Error("an entry older than scanTTL is still returned")
 	}
 
@@ -433,10 +433,10 @@ func TestScanStoreBounds(t *testing.T) {
 	if len(s.entries) != maxStoredScans {
 		t.Errorf("store holds %d entries, bound is %d", len(s.entries), maxStoredScans)
 	}
-	if _, _, ok := s.get(sess, ids[:1]); ok {
+	if _, ok := s.get(sess, ids[:1]); ok {
 		t.Error("the oldest entry survived the count bound")
 	}
-	if _, _, ok := s.get(sess, ids[len(ids)-1:]); !ok {
+	if _, ok := s.get(sess, ids[len(ids)-1:]); !ok {
 		t.Error("the newest entry was evicted")
 	}
 
