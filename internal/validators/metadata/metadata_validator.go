@@ -282,7 +282,7 @@ func (v *Validator) initializeDefaultValidationRules() {
 		SensitiveFields: []string{
 			"gpslatitude", "gpslongitude", "gpsaltitude", "xyz",
 			"gps_coordinates", "coordinates", // Add consolidated GPS coordinates
-			"gps_source", // GPS data source indicator
+			// gps_source retired: the extractor no longer writes a source label (#1159).
 			"camera_make", "camera_model", "device_make", "recording_device", "device_serial",
 			"recorded_by", "director", "producer", "cinematographer",
 			"studio", "production_company", "recording_location",

@@ -1951,9 +1951,9 @@ func searchAppleMetadataInData(data string, metadata *VideoMetadata) {
 					switch propertyName {
 					case "GPS_Location":
 						parseISO6709Location(value, metadata)
-						if metadata.GPSLatitude != 0 || metadata.GPSLongitude != 0 {
-							metadata.Properties["GPS_SOURCE"] = "Apple QuickTime Location"
-						}
+						// No source label is recorded: a constant the extractor writes itself is not in
+						// the file, and the validator reported it as a second GPS finding (#1159).
+						// The coordinate alone is the finding.
 						// Don't add GPS_Location to Properties to avoid duplication with GPS_Coordinates
 						continue
 					}

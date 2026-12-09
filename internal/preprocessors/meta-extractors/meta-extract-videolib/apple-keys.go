@@ -261,7 +261,20 @@ var appleKeyField = map[string]string{
 // an unreported value cannot be redacted.
 func applyAppleKeyValue(entry metaKeyEntry, value string, metadata *VideoMetadata) bool {
 	value = strings.TrimSpace(value)
-	if value == "" || entry.name == "" {
+	if entry.name == "" {
+		return false
+	}
+
+	// The key was decoded from the table, so the raw text scrape must not also guess at it. Recorded
+	// before every return below, including the ISO 6709 one and an empty value, because a scrape
+	// "answer" for a key whose real value was binary, empty or unparseable is exactly the garbage
+	// this replaces (#1159: the location key escaped through the early return).
+	if metadata.decodedAppleKeys == nil {
+		metadata.decodedAppleKeys = make(map[string]bool)
+	}
+	metadata.decodedAppleKeys[entry.name] = true
+
+	if value == "" {
 		return false
 	}
 
@@ -283,14 +296,6 @@ func applyAppleKeyValue(entry metaKeyEntry, value string, metadata *VideoMetadat
 	if entry.namespace == appleKeyNamespace {
 		field = appleKeyField[shortName]
 	}
-
-	// The key was decoded from the table, so the raw text scrape must not also guess at it. Recorded
-	// even when the value is dropped below, because a scrape "answer" for a key whose real value was
-	// binary or unparseable is exactly the garbage this replaces.
-	if metadata.decodedAppleKeys == nil {
-		metadata.decodedAppleKeys = make(map[string]bool)
-	}
-	metadata.decodedAppleKeys[entry.name] = true
 
 	claimed := true
 	switch field {
