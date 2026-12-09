@@ -925,8 +925,8 @@ func (fr *FileRouter) GetMetadataType(filePath string) string {
 // gate can never claim to process an extension that no preprocessor supports.
 //
 // Previously the router carried its own broader hardcoded list (adding e.g.
-// .heic/.doc/.avi/.ogg) that had DRIFTED from what the preprocessors' own
-// FileExtensionValidator recognizes. A .heic file passed the gate, then reached
+// .raw/.doc/.avi/.ogg) that had DRIFTED from what the preprocessors' own
+// FileExtensionValidator recognizes. A .raw file passed the gate, then reached
 // processFileInternal where every preprocessor's CanProcess returned false,
 // producing a mid-pipeline "no preprocessor can handle file" error instead of a
 // clean "unsupported file type" skip. Deriving the gate from the same validator

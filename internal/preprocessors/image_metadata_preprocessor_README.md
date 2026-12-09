@@ -21,6 +21,7 @@ The ImageMetadataPreprocessor supports the following image formats:
 - **GIF** (`.gif`) - Basic metadata extraction
 - **BMP** (`.bmp`) - Basic metadata extraction
 - **WebP** (`.webp`) - Basic metadata extraction
+- **HEIC, HEIF, AVIF** (`.heic`, `.heif`, `.avif`) - the Exif and XMP *items* of the ISO base media container are read through `meta`/`iinf`/`iloc` (#1158); the container is recognised by its `ftyp` brand, not the extension, and a meta box or item that cannot be followed is disclosed as `image metadata may be incomplete: ...` (coverage cut short). No redactor is registered for these types: `--enable-redaction` refuses and reports the value as left in cleartext
 
 ## ProcessorType
 

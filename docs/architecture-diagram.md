@@ -656,7 +656,7 @@ The system implements sophisticated file type filtering to optimize performance 
 - **Audio Files**: .mp3, .flac, .wav, .m4a
 
 > **Corrected 2026-08.** These three lists over-claimed by sixteen extensions. Video named
-> `.avi .mkv .wmv .flv .webm .ogv`, images `.heic .heif .raw .cr2 .nef .arw`, and audio
+> `.avi .mkv .wmv .flv .webm .ogv`, images `.raw .cr2 .nef .arw` (`.heic .heif` since #1158), and audio
 > `.ogg .aac .wma .opus` — none of which any preprocessor handles. They route to a clean
 > "unsupported type" skip, which `router.TestExtensionRouting_UnsupportedTypesSkipped` asserts,
 > so the effect of listing them here was to tell a reader that a file the tool declines to open

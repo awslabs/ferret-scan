@@ -52,7 +52,7 @@ func TestCovImagePreprocessorBasics(t *testing.T) {
 			t.Errorf("CanProcess(%q) = %v", p, !want)
 		}
 	}
-	if len(imp.GetSupportedExtensions()) != 8 {
+	if len(imp.GetSupportedExtensions()) != 11 {
 		t.Errorf("extensions = %v", imp.GetSupportedExtensions())
 	}
 }

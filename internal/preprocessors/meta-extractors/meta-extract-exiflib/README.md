@@ -14,6 +14,7 @@ This library extracts EXIF metadata from image files using Go's standard librari
 
 - JPEG (.jpg, .jpeg)
 - TIFF (.tif, .tiff)
+- HEIC, HEIF, AVIF (.heic, .heif, .avif): `heif.go` reads the Exif and XMP items of the container (see `docs/COVERAGE_DISCLOSURE.md`)
 - Other formats with EXIF data
 
 ## Usage

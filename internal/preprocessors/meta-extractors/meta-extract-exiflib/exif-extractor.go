@@ -16,10 +16,10 @@ import (
 	"github.com/rwcarlsen/goexif/tiff"
 )
 
-// ExifData represents the extracted EXIF metadata
+// ExifData represents the extracted EXIF metadata. ExtractionWarning is a payload-free note, set only for a HEIF container, that its item table was not fully examined (#1158).
 type ExifData struct {
-	FilePath string
-	Tags     map[string]string
+	FilePath, ExtractionWarning string
+	Tags                        map[string]string
 }
 
 // exifWalker implements the Walker interface to extract all EXIF tags
@@ -75,7 +75,22 @@ func ExtractExif(filePath string) (*ExifData, error) {
 	}
 	rawData := make([]byte, 1024*1024) // Read first 1MB
 	n, _ := f.Read(rawData)
-	if n > 0 {
+	// A HEIF container (HEIC, HEIF, AVIF) keeps Exif and XMP in ITEMS found through meta/iinf/iloc,
+	// and the rest of the file is compressed HEVC or AV1. None of the byte scans below may run over
+	// it: the item table is the authority (#1158). Dispatched on the ftyp brand, not the extension.
+	heif := n > 0 && IsHEIF(rawData[:n])
+	if heif {
+		size := int64(0)
+		if st, serr := f.Stat(); serr == nil {
+			size = st.Size()
+		}
+		var hx *exif.Exif
+		hx, result.ExtractionWarning = extractHEIF(f, size, result.Tags)
+		if hx != nil {
+			hx.Walk(&exifWalker{tags: result.Tags})
+			x = hx
+		}
+	} else if n > 0 {
 		// Two of these four are safe to run over ANY bytes and two are not, and the discriminator is
 		// the length of the marker they search for.
 		//
@@ -143,6 +158,12 @@ func ExtractExif(filePath string) (*ExifData, error) {
 	if stat, err := os.Stat(filePath); err == nil {
 		result.Tags["FileSize"] = fmt.Sprintf("%d bytes", stat.Size())
 		result.Tags["FileModTime"] = stat.ModTime().Format("2006:01:02 15:04:05")
+	}
+
+	if x == nil && heif && (foundMetadata || result.ExtractionWarning != "") {
+		// A HEIF file that carried XMP, or that could not be fully examined, is returned as it is: the
+		// warning must reach the caller, and the minimal-metadata fallback would drop it.
+		return result, nil
 	}
 
 	if x == nil {

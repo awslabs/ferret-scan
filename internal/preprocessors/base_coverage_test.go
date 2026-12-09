@@ -454,7 +454,7 @@ func TestCovFileExtensionValidator(t *testing.T) {
 	if got := sorted(v.GetVideoExtensions()); got != ".3g2,.3gp,.m4v,.mov,.mp4" {
 		t.Errorf("video = %s", got)
 	}
-	if got := sorted(v.GetImageExtensions()); got != ".bmp,.gif,.jpeg,.jpg,.png,.tif,.tiff,.webp" {
+	if got := sorted(v.GetImageExtensions()); got != ".avif,.bmp,.gif,.heic,.heif,.jpeg,.jpg,.png,.tif,.tiff,.webp" {
 		t.Errorf("image = %s", got)
 	}
 	office := sorted(v.GetOfficeExtensions())

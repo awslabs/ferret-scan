@@ -53,7 +53,7 @@ The system identifies files that can contain meaningful metadata using the FileR
 - **Validation Focus**: Author names, creator tools, modification history, embedded metadata
 
 #### Image Files (`image_metadata`)
-- **Extensions**: .jpg, .jpeg, .png, .gif, .tiff, .tif, .bmp, .webp, .heic, .heif, .raw, .cr2, .nef, .arw
+- **Extensions**: .jpg, .jpeg, .png, .gif, .tiff, .tif, .bmp, .webp, .heic, .heif, .avif
 - **Metadata Sources**: EXIF data, GPS coordinates, camera information, device identifiers
 - **Validation Focus**: GPS locations, device serial numbers, photographer information, software paths
 

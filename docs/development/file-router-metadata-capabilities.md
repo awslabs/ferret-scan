@@ -44,7 +44,7 @@ func (fr *FileRouter) CanContainMetadata(filePath string) bool {
 |----------|------------|------------------|
 | **Office Documents** | .docx, .docm, .doc, .xlsx, .xlsm, .xls, .pptx, .pptm, .ppt, .odt, .ods, .odp, .ott, .ots, .otp | Document properties, author info, comments, creation dates |
 | **PDF Documents** | .pdf | XMP metadata, document properties, creation tools |
-| **Image Files** | .jpg, .jpeg, .png, .gif, .tiff, .tif, .bmp, .webp, .heic, .heif, .raw, .cr2, .nef, .arw | EXIF data, GPS coordinates, camera info, device IDs |
+| **Image Files** | .jpg, .jpeg, .png, .gif, .tiff, .tif, .bmp, .webp, .heic, .heif, .avif | EXIF data, GPS coordinates, camera info, device IDs |
 | **Video Files** | .mp4, .mov, .avi, .mkv, .wmv, .flv, .webm, .m4v, .3gp, .ogv | Video metadata, recording info, device data, location data |
 | **Audio Files** | .mp3, .flac, .wav, .ogg, .m4a, .aac, .wma, .opus | ID3 tags, artist info, album data, recording details |
 
@@ -92,7 +92,7 @@ func (fr *FileRouter) GetMetadataType(filePath string) string {
 |--------------|-----------------|-------------------|
 | `"office_metadata"` | .docx, .docm, .doc, .xlsx, .xlsm, .xls, .pptx, .pptm, .ppt, .odt, .ods, .odp, .ott, .ots, .otp | Document properties, author info, comments |
 | `"document_metadata"` | .pdf | PDF metadata, XMP data, creation tools |
-| `"image_metadata"` | .jpg, .jpeg, .png, .gif, .bmp, .tiff, .tif, .webp, .heic, .heif, .raw, .cr2, .nef, .arw | EXIF data, GPS coordinates, camera info |
+| `"image_metadata"` | .jpg, .jpeg, .png, .gif, .bmp, .tiff, .tif, .webp, .heic, .heif, .avif | EXIF data, GPS coordinates, camera info |
 | `"video_metadata"` | .mp4, .mov, .avi, .mkv, .wmv, .flv, .webm, .m4v, .3gp, .ogv | Video metadata, recording info, device data |
 | `"audio_metadata"` | .mp3, .flac, .wav, .ogg, .m4a, .aac, .wma, .opus | ID3 tags, artist info, album data |
 | `"none"` | All other extensions | No metadata processing |

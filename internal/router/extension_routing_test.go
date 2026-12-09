@@ -29,7 +29,7 @@ func TestExtensionRouting_MatchesPreprocessorCapability(t *testing.T) {
 		".docx", ".doc", ".xlsx", ".xls", ".pptx", ".ppt", ".odt", ".ods", ".odp",
 		".pdf",
 		".jpg", ".jpeg", ".png", ".gif", ".tiff", ".tif", ".bmp", ".webp",
-		".heic", ".heif", ".raw", ".cr2", ".nef", ".arw",
+		".heic", ".heif", ".avif", ".raw", ".cr2", ".nef", ".arw",
 		".mp4", ".mov", ".avi", ".mkv", ".wmv", ".flv", ".webm", ".m4v", ".3gp", ".ogv",
 		".mp3", ".flac", ".wav", ".ogg", ".m4a", ".aac", ".wma", ".opus",
 	}
@@ -102,7 +102,9 @@ func TestExtensionRouting_UnsupportedTypesSkipped(t *testing.T) {
 		// them. They are now read by the legacy OLE extractor, so they belong in
 		// the supported set above — this test's contract is "handled by no
 		// preprocessor", not "legacy".
-		".heic", ".heif", ".raw", ".cr2", ".nef", ".arw",
+		// .heic/.heif were here and moved to the supported set above with #1158: the EXIF and XMP
+		// items of a HEIF container are read now. .raw/.cr2/.nef/.arw still have no reader.
+		".raw", ".cr2", ".nef", ".arw",
 		// .3gp/.3g2 were here and have moved to the supported set above, now that the 3GPP asset
 		// boxes are read. The rest genuinely have no preprocessor.
 		".avi", ".mkv", ".wmv", ".flv", ".webm", ".ogv",
