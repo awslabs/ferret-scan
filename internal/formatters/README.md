@@ -248,6 +248,7 @@ if err != nil {
 - GitLab Security Report format (schema v15.0.4)
 - Integrates with GitLab Security Dashboard and merge request widgets
 - Maps Ferret confidence levels to GitLab severity (High→Critical, Medium→High, Low→Medium)
+- With `--show-suppressed`, suppressed findings are listed after the active ones at severity `Info`, with the same id and location as an active finding and a description that starts with the rule id, reason and expiry; without it the report is unchanged
 - Sanitizes sensitive data to prevent exposure in vulnerability descriptions
 - Generates deterministic vulnerability IDs for consistent tracking
 - Includes proper GitLab analyzer and scanner metadata
@@ -260,7 +261,7 @@ if err != nil {
 - All sensitive data findings are reported at "error" level (since all detections are sensitive by nature)
 - Detection confidence is preserved in result properties (`confidence` and `confidenceLevel`)
 - Includes comprehensive rule definitions for each detection type with descriptions and remediation guidance
-- Supports suppressed findings with SARIF suppression metadata (level "none" with justification)
+- Supports suppressed findings (with `--show-suppressed`): `level: "none"` and one suppression object `{kind: "external", status: "accepted", justification: <rule reason>}`; the rule id is in `properties.suppressedBy`. When a run holds any suppressed result, every active result carries `"suppressions": []` (SARIF 2.1.0 §3.27.23); a run without suppressed results has no `suppressions` key
 - Includes contextual information (contextRegion) when available from detector matches
 - Result ranking combines data type sensitivity and detection confidence for prioritization
 - Respects `FormatterOptions.ShowMatch` for snippet inclusion to control sensitive data exposure

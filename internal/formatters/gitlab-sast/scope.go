@@ -28,7 +28,7 @@ const scanMessageLevelInfo = "info"
 //
 // Called before the formatter's zero-matches early return, which is the path a narrowed scan that
 // found nothing takes.
-func addScopeMessages(report *GitLabSecurityReport, options formatters.FormatterOptions) {
+func addScopeMessages(report *GitLabSecurityReport, options formatters.FormatterOptions, suppressedListed bool) {
 	s := options.Scan
 	if report == nil || s == nil {
 		return
@@ -69,10 +69,14 @@ func addScopeMessages(report *GitLabSecurityReport, options formatters.Formatter
 	}
 
 	if options.Stats != nil && options.Stats.Suppressed > 0 {
+		tail := "are not listed"
+		if suppressedListed {
+			tail = "are listed at severity Info"
+		}
 		msgs = append(msgs, GitLabScanMessage{
 			Level: scanMessageLevelInfo,
-			Value: fmt.Sprintf("ferret-scan: %d finding(s) were suppressed by suppression rules and are not listed.",
-				options.Stats.Suppressed),
+			Value: fmt.Sprintf("ferret-scan: %d finding(s) were suppressed by suppression rules and %s.",
+				options.Stats.Suppressed, tail),
 		})
 	}
 
