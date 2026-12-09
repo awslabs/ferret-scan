@@ -173,7 +173,7 @@ cat customer-export.csv | ferret-scan --stdin --enable-redaction --redaction-str
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/awslabs/ferret-scan
-    rev: v2.7.0
+    rev: v2.8.0
     hooks:
       - id: ferret-scan
 ```
