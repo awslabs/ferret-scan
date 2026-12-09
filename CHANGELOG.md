@@ -18,6 +18,182 @@ Entries for the next release live as one file per pull request in [`changelog.d/
 and become a dated section below this heading when the release tag is pushed;
 `make changelog-preview` shows that section now. Nothing else goes under this heading.
 
+## [v2.8.0] - 2026-12-09
+
+### 🚀 Features
+
+- **suppressions:** a suppression file can now hold a value rule, `value_type` + `value_text` and no
+  `hash`, that suppresses every occurrence of one reviewed value (same finding type, same text once the
+  surrounding whitespace is trimmed) in any file at any line, instead of one hash rule per occurrence.
+  It is written by hand in the same `rules:` list, takes `enabled`, `expires_at` and `reason` like any
+  rule, is counted in `stats.suppressed`, named by `--show-suppressed` (`suppressed_by` is its `id`) and
+  kept out of redaction; a hash rule that matches the same finding is the one named. There is no new flag.
+  The text is stored in clear (a digest of a low-entropy value is as sensitive as the value), matched
+  exactly (no case folding, pattern or canonical form), and a half rule, or one that also has a `hash`,
+  is refused and named on stderr. `--generate-suppressions` output is unchanged and leaves a value rule
+  as it is, and no hash moves. A binary from before this change refuses the rule (unknown key) and
+  reports the findings. (#1117)
+- **national ID (Asia-Pacific):** the `NATIONAL_ID` check reads 18 Asia-Pacific personal identity, social-security
+  and tax numbers beside their own label, in the scheme's own script where it has one: `AU_TFN`, `AU_ABN`,
+  `AU_ACN`, `NZ_IRD`, `IN_AADHAAR`, `IN_PAN`, `IN_GSTIN`, `IN_EPIC`, `SG_NRIC_FIN`, `TW_NATIONAL_ID`, `HK_HKID`,
+  `JP_MY_NUMBER`, `KR_RRN`, `CN_RESIDENT_ID`, `TH_NATIONAL_ID`, `MY_MYKAD`, `PK_CNIC` and `ID_NIK`. A value with a
+  valid check digit is HIGH; a labelled value whose check digit fails is LOW (`checksum_valid=false`); `IN_PAN`,
+  `IN_EPIC`, `MY_MYKAD`, `PK_CNIC` and `ID_NIK` have no check digit and stay MEDIUM (70); `AU_ABN`, `AU_ACN` and a
+  company's `IN_GSTIN` are on public registers and stay LOW (30); `KR_RRN` is HIGH with its pre-2020 check digit and
+  MEDIUM without it. Every strategy redacts them, and a synthetic replacement fails the scheme's shape so a redacted
+  copy never re-detects ([#1118](https://github.com/awslabs/ferret-scan/issues/1118)). A label followed by a
+  fullwidth colon or an ideographic space now reads. ⚠ Labelled Asia-Pacific IDs that were unreported (or read as
+  PHONE, SSN or CREDIT_CARD) now also produce a `NATIONAL_ID` finding, so a hook that gates on HIGH can newly fail;
+  `--checks` without `NATIONAL_ID`, or a suppression rule, opts out. The existing findings of other checks do not
+  change. Not in this release: `AU_MEDICARE` (`MEDICAL_ID`), unlabelled values, a label heading a column.
+- **metadata:** `.heic`, `.heif` and `.avif` files are read. A HEIF container keeps its Exif block and its XMP
+  packet as items listed in the `meta` box, so a HEIC photo (the iPhone's default format) was skipped as an
+  unsupported type and its GPS, camera make and model, software and author were never reported. The same
+  picture with the same EXIF block reported `GPS 100` as `.jpg` and nothing as `.heic`. The container is
+  recognised by the brand in its `ftyp` box, not by the extension, so a HEIC saved as `.jpg` is read and a
+  JPEG saved as `.heic` is still read as a JPEG. The Exif item goes through the decoder the JPEG path uses, so
+  the finding text is the JPEG's; an XMP item is reported under the labels the JPEG path gives XMP. The image
+  data is compressed HEVC or AV1, so none of the raw byte scans run inside a HEIF container: the item table is
+  the only source. A meta box, item table or item that is truncated, over a size limit or uses a layout this
+  reader does not implement is disclosed as `image metadata may be incomplete: ...` (coverage cut short, exit 3
+  under `--fail-on-incomplete`); a HEIF file with no Exif and no XMP item is processed with no note.
+  ⚠ Redaction is not added: `--enable-redaction` on a HEIC writes no copy and reports the value as left in
+  cleartext with the cause `no redactor for this file type`, as it does for `.tiff` and `.webp`. A folder
+  of iPhone photos that was skipped as `.heic × N` is now scanned, so a run can newly report GPS and device
+  findings ([#1158](https://github.com/awslabs/ferret-scan/issues/1158)).
+
+### 🐛 Bug Fixes
+
+- **intellectual property:** a copyright or confidentiality marker inside a document's software-provenance
+  metadata field (PDF `Creator`/`Producer`, Office `Application`/`AppVersion`, image `Software`/`CreatorTool`),
+  such as `Acme PDF Library 5.2.1 Copyright (c) 2026 Acme Inc`, no longer reads HIGH or MEDIUM.
+  The `INTELLECTUAL_PROPERTY` finding is held at 55 (LOW) with `confidence_ceiling=55`; it is still reported and,
+  where the format has a redactor, still redacted.
+  The same sentence in body text is unchanged ([#1087](https://github.com/awslabs/ferret-scan/issues/1087)).
+  ⚠ A vendor copyright line in a producer field drops from HIGH or MEDIUM to LOW, so a hook that gates on
+  HIGH or MEDIUM stops failing on it.
+- A date inside a dotted-quad number and a number inside an ARN are no longer reported a second time
+  as another type (#1093). Three groups of `12.19.85.4` or `10.20.30.1994` were reported as
+  `DATE_OF_BIRTH`; the account id, resource id or bucket part of `arn:aws:iam::123456789012:role/x`
+  was reported as `US_BANK_ACCOUNT`, `DATE_OF_BIRTH`, `VIN`, `NPI`, `SSN` or `RECOVERY_CODES`. The
+  address or the ARN is still reported once, and a bare date or a bare account number on its own is
+  unchanged. The check is shape-based, so it holds with the `ipaddress` and `cloudresources` checks
+  disabled. On the private test corpus (82,135 findings, scanned with `main` at 109bf13f) these were
+  2,936 findings that sat inside another finding on the same line: 2,640 `DATE_OF_BIRTH` in an
+  address, 222 `US_BANK_ACCOUNT`, 28 `DATE_OF_BIRTH`, 25 `VIN`, 13 `NPI`, 6 `SSN` and 2
+  `RECOVERY_CODES` in an ARN.
+- **cli (--help):** `--help` now lists all 43 registered flags: `--show-suppressed` and `--bind` were
+  missing, so `--help` never said the web UI has no authentication. Three wrong statements are
+  fixed: the `--suppression-file` default is `suppressions.yaml` in the config directory (or
+  `suppressions.file` from the config), not `./.ferret-scan-suppressions.yaml`, which is not read
+  unless named; `--fail-on-incomplete` names all 8 NOT FULLY EXAMINED causes plus the
+  not-redacted condition and says where the report goes; the project config names are the five
+  `FindConfigFile` checks, `config.yaml` first. CONFIGURATION prints the resolved config paths.
+  New tests fail when a registered flag has no `--help` row, when a row names an unregistered flag,
+  and when a validator count in README.md or docs/architecture-diagram.md differs from the check
+  registry; `docs/architecture-diagram.md` said 19 validators and now says 20. No finding, exit code
+  or structured output changes
+  ([#1123](https://github.com/awslabs/ferret-scan/issues/1123)).
+- **pdf:** the document information (Title, Author, Subject, Keywords, Creator, Producer) is read
+  through a PDF parser instead of a regular expression over raw bytes, so the author is found
+  whatever the layout of the Info dictionary (a dictionary over several lines, no space after `obj`,
+  parentheses in the value, UTF-16 hex or octal-escaped text, an object stream, an appended
+  revision) and in the XMP packet (`dc:creator`, `dc:title`, `dc:description`, `pdf:Keywords`).
+  Measured on the 61 public corpus PDFs, the validator receives the Info author for 20 of 21 files
+  (11 before; the 21st is a 40-bit RC4 file that is now disclosed) and an author for both XMP-only
+  files (0 before); on 359 private PDFs, 130 of 134 authors (58 before). A value that XMP repeats is
+  reported once; a different one is reported as well. `internal/xmpmeta` now reads the text of
+  `rdf:li` entries as the property that holds them, so the MP4, MOV and M4A extractors also read
+  `dc:creator` and similar array-form values. The extractor's own placeholder
+  `[Encrypted or malformed data]` (8 of 61 public and 37 of 356 private PDFs) and the ciphertext of
+  an encrypted Info dictionary are no longer reported as findings; an encrypted file whose
+  information could not be decrypted, an undecodable XMP packet and an XMP packet cut at its limit
+  are disclosed as `coverage cut short`. Non-ASCII values (UTF-16, UTF-8) are reported as readable
+  text. ([#1157](https://github.com/awslabs/ferret-scan/issues/1157))
+- **video (location):** a `.mov` or `.mp4` that carries its location in the Apple key
+  `com.apple.quicktime.location.ISO6709` reported two `GPS` findings at 100 on some files: the
+  coordinate and the text `Apple QuickTime Location`, a label the extractor wrote itself and the
+  METADATA validator reported as a location. Whether it appeared depended on the size and box order
+  of the file (2 of 4 files built from the same tags). The extractor no longer writes the label, the
+  validator no longer lists `gps_source` among the sensitive video fields, and the location key is
+  now marked decoded like every other key of the table, so the raw text scrape never answers it
+  again. The coordinate is reported once on all four files
+  ([#1159](https://github.com/awslabs/ferret-scan/issues/1159)).
+- **image metadata:** a crafted EXIF/TIFF block in a JPEG, PNG, TIFF or WebP file can no longer make the scan
+  allocate gigabytes of memory or loop until it is killed. The bounded structure check that HEIC/HEIF files
+  already had is now applied to the Exif block of every image format before it is decoded. A block that
+  loops, runs past its own length or declares more values than it holds is not decoded, and the file is
+  reported as not fully examined (the same disclosure as a HEIC whose Exif item cannot be read), so
+  `--fail-on-incomplete` counts it ([#1163](https://github.com/awslabs/ferret-scan/issues/1163)).
+  ⚠ A TIFF with more than 16 IFDs in its chain (a long multi-page scan) is now reported as not fully examined
+  instead of read.
+- **gitlab-sast:** `--show-suppressed` now lists suppressed findings in the report. They were
+  dropped, so GitLab showed a suppressed finding as one that was never detected, and the only trace
+  was a count in `scan.messages`. Each is emitted at severity `Info` with the id, location and
+  identifiers of an active finding (so suppressing a finding changes the severity of its existing
+  GitLab record instead of resolving it), and a description that begins with the rule id, the
+  reason and the expiry. The `scan.messages` count now says "are listed at severity Info". Without
+  `--show-suppressed` the report is byte-identical
+  ([#1166](https://github.com/awslabs/ferret-scan/issues/1166)).
+- **cli:** a repeated `--file` kept only the last value, so `--file a --file b --file c` scanned `c`
+  alone and exited 0. `--file` now repeats and every value is scanned, as the positional form is;
+  `--file -` (stdin) mixed with another `--file` is refused instead of dropping one side
+  ([#1167](https://github.com/awslabs/ferret-scan/issues/1167)).
+
+### 📚 Documentation
+
+- **suppressions:** `docs/suppression-system.md` no longer claims that rules are hashed "for privacy" or
+  that confidence is filtered once in the scanner, its rule example matches a generated rule (no
+  `created_by`, no 7-day expiry, with `last_seen_at`), and the web response example drops the
+  `suppressed_count` field no code emits. The 620 ns lookup table and the contradictory file-size limits are
+  replaced by what was measured, the regex "Pattern Suppressions" plan is retired with its reason, and
+  the hash section gains a worked example whose hash a test recomputes. The proposal
+  `AI_ENHANCEMENT_FERRET_EXPLAIN.md` points at the current `suppression.go` lines, and the documented
+  suppression-file guard also extracts and checks value rules. (#1122)
+- **sarif:** `internal/formatters/README.md` now states the suppressed-result representation that
+  v2.7.0 emits: `kind: "external"`, `status: "accepted"`, the rule reason as `justification`, and
+  `"suppressions": []` on every active result of a run that holds a suppressed one
+  ([#1128](https://github.com/awslabs/ferret-scan/issues/1128)).
+
+### ✅ Tests
+
+- **gitlab-sast, preprocessors:** the 22 functions in `internal/formatters/gitlab-sast` and
+  `internal/preprocessors` that no test executed (18 in the formatter: error types, validator
+  helpers, `EnsureNoSensitiveData`, `ToJSON`; 4 in the extractors: EXIF `Walk` and
+  `GetSortedKeys`, `extractCoreProps`, PDF `Truncated`) now run under real assertions, so the
+  package count of 0.0% functions goes from 22 to 0 ([#1092](https://github.com/awslabs/ferret-scan/issues/1092)).
+- **redactors, router, web, platform:** the 125 functions in `internal/redactors/...`,
+  `internal/router`, `internal/web` and `internal/platform` that no test of their own package
+  executed (platform 23, redactors 79, router 14, web 9: the output manager's copy and path
+  helpers, the audit-log accessors, the image/office/PDF/RTF/plain-text redactor accessors and
+  `RedactContent`, the position correlator's heuristic path, card-track synthesis, the web UI's
+  static handlers and `/health`, `/config-info`) now run under real assertions, so the package
+  count of 0.0% functions goes from 125 to 0 ([#1092](https://github.com/awslabs/ferret-scan/issues/1092)).
+
+### 🔨 Internal
+
+- **office-text-extractor:** `(*ooxmlPackage).matching` lost its `suffix` parameter, which all
+  ten callers passed as `".xml"`; the suffix is now fixed inside the function. No behaviour
+  change ([#1090](https://github.com/awslabs/ferret-scan/issues/1090)).
+- **web:** `(*scanStore).get` lost its `missing` result, which no caller read (the export handler
+  deliberately does not echo the id); it now returns the scans and whether every id resolved. No
+  behaviour change ([#1090](https://github.com/awslabs/ferret-scan/issues/1090)).
+- The fixed-line match-count guard in `TestAssignLineColumnsComplexityDistinctValues` is measured on the CPU clock through `internal/perfguard`, not a wall-clock best of 3. Test-only; no behaviour change (#1147).
+- **ci:** a pull request no longer repeats work it has already done
+  ([#1155](https://github.com/awslabs/ferret-scan/issues/1155)). The scan job and the Python package
+  job each build what they use instead of waiting for a separate `build` job, which sent them back
+  into the runner queue. `build-shared.yml` is gone, and with it a second Go-cache step that ended
+  in tar errors on every run and saved a copy of about 920 MB for each pull request: eight copies
+  held 7.2 GB of the repository's 10 GB cache quota. The Python job's Go cache has a key of its own
+  and so holds the six cross-compiled targets: 6 s for those builds on an unchanged tree, against
+  149 s. Its tests run against the linux-amd64 binary built for the wheel instead of compiling
+  another one. `CHANGELOG`, `Ferret Scan Security Check`, `Build Python Package` and
+  `Multi-Architecture Docker Build` cancel the pull-request run that a newer push, label or edit
+  supersedes; a run on `main` or on a tag is never cancelled. `Build Python Package` starts on a
+  pull request only when Go source, an embedded file under `cmd/`, `internal/` or `pkg/`,
+  `python-package/` or the workflow itself changed. A code pull request goes from 16 jobs that run
+  to 12. Nothing a tag push builds, publishes or attaches changes.
+
 ## [v2.7.0] - 2026-12-03
 
 ### 🔒 Security
