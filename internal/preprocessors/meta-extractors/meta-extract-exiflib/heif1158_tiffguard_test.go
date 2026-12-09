@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// The crafted TIFF blocks below each make the goexif decoder allocate gigabytes or loop. heifTIFFIsSafe
+// The crafted TIFF blocks below each make the goexif decoder allocate gigabytes or loop. tiffIsSafe
 // must refuse every one before the decoder sees it. Measured on the branch head before this guard was
 // hardened (21288d3e, 6 GB address-space cap): ptr-short and ptr-long2 asked for a 12,889,096,192-byte
 // block, cycle-int16 ran out of memory at 3.6 GB and amplify at 3.8 GB.
@@ -90,8 +90,8 @@ func TestHEIF1158_TIFFGuardRefusesCraftedBlocks(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if heifTIFFIsSafe(tc.tiff) {
-				t.Fatal("heifTIFFIsSafe accepted a block the decoder turns into gigabytes or a loop")
+			if tiffIsSafe(tc.tiff) {
+				t.Fatal("tiffIsSafe accepted a block the decoder turns into gigabytes or a loop")
 			}
 			b := heif1158GPS(func(o *heif1158Opts) { o.items[1].payload = heif1158ExifPayload(tc.tiff) })
 			tags := map[string]string{}
@@ -114,7 +114,7 @@ func TestHEIF1158_TIFFGuardAcceptsTheHarmlessTwins(t *testing.T) {
 		"the standard GPS block":                heif1158TIFF(),
 	}
 	for name, tiff := range cases {
-		if !heifTIFFIsSafe(tiff) {
+		if !tiffIsSafe(tiff) {
 			t.Errorf("%s: refused", name)
 		}
 	}
