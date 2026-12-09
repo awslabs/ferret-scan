@@ -1050,7 +1050,7 @@ func main() {
 	preprocessOnly := flag.Bool("preprocess-only", false, "Output preprocessed text and exit (no validation or redaction)")
 	preprocessOnlyShort := flag.Bool("p", false, "Output preprocessed text and exit (alias for --preprocess-only)")
 	explainFindings := flag.Bool("explain", false, "Annotate each finding with a plain-language rationale, a verdict (likely real/test/uncertain), and a drafted suppression reason. Fully offline; no data leaves the host.")
-	suppressionFile := flag.String("suppression-file", "", "Path to suppression configuration file (default: $XDG_CONFIG_HOME/ferret-scan/suppressions.yaml on Unix, %APPDATA%\\ferret-scan\\suppressions.yaml on Windows)")
+	suppressionFile := flag.String("suppression-file", "", "Path to suppression configuration file (default: suppressions.yaml in the config directory: $FERRET_CONFIG_DIR, else $XDG_CONFIG_HOME/ferret-scan on Unix or %APPDATA%\\ferret-scan on Windows, else ~/.ferret-scan; or suppressions.file from the config. A file in the current directory is not read unless named here)")
 	generateSuppressions := flag.Bool("generate-suppressions", false, "Generate suppression rules for all findings (disabled by default, can be enabled in YAML)")
 	// Opt-in expiry. Generated rules used to expire after one week ALWAYS, which quietly made a
 	// committed baseline inert seven days later — this repository's own 245-rule baseline had been
@@ -1062,7 +1062,7 @@ func main() {
 	quiet := flag.Bool("quiet", false, "Suppress progress output and the suppression, exclusion and config-provenance notes on stderr, which the report carries (not under --format csv); useful for scripts and CI/CD")
 	precommitMode := flag.Bool("pre-commit-mode", false, "Enable pre-commit optimizations (quiet mode, no colors, appropriate exit codes)")
 	allowProjectConfig := flag.Bool("allow-project-config", false, "In pre-commit mode, use a config file found in the working directory instead of refusing it. Command line only: no config key or environment variable sets it")
-	failOnIncomplete := flag.Bool("fail-on-incomplete", false, "Exit non-zero (3) if any file was not fully scanned — coverage cut short (timeout, cancellation, or budget), the file could not be opened at all, or a document yielded no extractable text. Default off: all three conditions only warn on stderr.")
+	failOnIncomplete := flag.Bool("fail-on-incomplete", false, "Exit 3 when the exit code would otherwise be 0 and any file was NOT FULLY EXAMINED (cannot read; cannot parse; no body text (metadata still scanned); coverage cut short; symlink not followed; file too large to scan; not a regular file; path refused as traversal) or, with --enable-redaction, a file's reported values were left in cleartext. Default off: the exit code is unaffected and the report still prints (text summary on stdout when files were scanned, else stderr)")
 
 	// Redaction flags
 	enableRedaction := flag.Bool("enable-redaction", false, "Enable redaction of sensitive data found in documents")
