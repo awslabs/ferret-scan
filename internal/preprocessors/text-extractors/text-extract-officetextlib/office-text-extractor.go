@@ -216,8 +216,8 @@ func extractDocxText(files []*zip.File, content *TextContent) (*TextContent, err
 		pkg.relatedParts("", "officeDocument"),
 		[]*zip.File{pkg.lookup("word/document.xml"), pkg.lookup("word/main.xml")},
 	)
-	headerFiles := pkg.matching("word/header", ".xml")
-	footerFiles := pkg.matching("word/footer", ".xml")
+	headerFiles := pkg.matching("word/header")
+	footerFiles := pkg.matching("word/footer")
 	corePropsFile := pkg.lookup("docProps/core.xml")
 
 	// Comments, footnotes and endnotes carry ordinary user prose and were read by nothing.
@@ -247,9 +247,9 @@ func extractDocxText(files []*zip.File, content *TextContent) (*TextContent, err
 		pkg.relatedParts(ownerPart, "comments"),
 		pkg.relatedParts(ownerPart, "footnotes"),
 		pkg.relatedParts(ownerPart, "endnotes"),
-		pkg.matching("word/comments", ".xml"),
-		pkg.matching("word/footnotes", ".xml"),
-		pkg.matching("word/endnotes", ".xml"),
+		pkg.matching("word/comments"),
+		pkg.matching("word/footnotes"),
+		pkg.matching("word/endnotes"),
 	)
 
 	if len(documentFiles) == 0 {
@@ -425,7 +425,7 @@ func extractXlsxText(files []*zip.File, content *TextContent) (*TextContent, err
 		relShared = append(relShared, pkg.relatedParts(wb.Name, "sharedStrings")...)
 	}
 
-	worksheets := unionParts(relSheets, pkg.matching("xl/worksheets/", ".xml"))
+	worksheets := unionParts(relSheets, pkg.matching("xl/worksheets/"))
 	sharedStringsFiles := unionParts(relShared, []*zip.File{pkg.lookup("xl/sharedStrings.xml")})
 	corePropsFile := pkg.lookup("docProps/core.xml")
 
@@ -449,9 +449,9 @@ func extractXlsxText(files []*zip.File, content *TextContent) (*TextContent, err
 	}
 	commentFiles := unionParts(
 		relComments,
-		pkg.matching("xl/comments", ".xml"),
-		pkg.matching("xl/threadedComments/", ".xml"),
-		pkg.matching("xl/persons/", ".xml"),
+		pkg.matching("xl/comments"),
+		pkg.matching("xl/threadedComments/"),
+		pkg.matching("xl/persons/"),
 	)
 
 	// Shared strings are referenced by POSITION, so only one table can be
@@ -549,8 +549,8 @@ func extractPptxText(files []*zip.File, content *TextContent) (*TextContent, err
 		relMasters = append(relMasters, pkg.relatedParts(pres.Name, "slideMaster")...)
 	}
 
-	slides := unionParts(relSlides, pkg.matching("ppt/slides/slide", ".xml"))
-	masters := unionParts(relMasters, pkg.matching("ppt/slideMasters/", ".xml"))
+	slides := unionParts(relSlides, pkg.matching("ppt/slides/slide"))
+	masters := unionParts(relMasters, pkg.matching("ppt/slideMasters/"))
 	corePropsFile := pkg.lookup("docProps/core.xml")
 
 	content.BodyParts = len(slides) + len(masters)
