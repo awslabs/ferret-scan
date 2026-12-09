@@ -31,11 +31,13 @@ type Metadata struct {
 	Version     string
 	Encrypted   bool
 	Properties  map[string]string
+
+	ExtraValues       map[string][]string
+	ExtractionWarning string
 }
 
 // ExtractMetadata extracts metadata from a PDF document with improved error handling and memory efficiency
 func ExtractMetadata(filePath string) (*Metadata, error) {
-	// Check if file exists
 	fileInfo, err := os.Stat(filePath)
 	if err != nil {
 		return nil, fmt.Errorf("file error: %v", err)
@@ -50,11 +52,9 @@ func ExtractMetadata(filePath string) (*Metadata, error) {
 		Properties: make(map[string]string),
 	}
 
-	// Enforce (not just warn on) a file-size ceiling before the unbounded
-	// os.ReadFile below, mirroring the office extractor's validateFileSize. The
-	// previous code only printed a warning and then read the whole file anyway,
-	// so a large attacker-supplied PDF could OOM-kill the process (Glasswing
-	// MEDIUM). Reject oversized files instead.
+	// Enforce (not just warn on) a file-size ceiling before the unbounded os.ReadFile
+	// below, mirroring the office extractor's validateFileSize: a large attacker-supplied
+	// PDF could OOM-kill the process (Glasswing MEDIUM). Reject oversized files instead.
 	const maxSafeFileSize = 100 * 1024 * 1024 // 100MB
 	if fileInfo.Size() > maxSafeFileSize {
 		return metadata, fmt.Errorf("PDF file too large: %d bytes (max: %d)", fileInfo.Size(), maxSafeFileSize)
@@ -73,7 +73,7 @@ func ExtractMetadata(filePath string) (*Metadata, error) {
 	}
 
 	// Extract metadata from the PDF
-	extractInfoDictionary(data, metadata)
+	status := readDocumentInfo(data, metadata)
 	if os.Getenv("FERRET_DEBUG") != "" {
 		// Lengths only. Creator and Producer are document metadata the METADATA validator
 		// reports as findings — a real PDF carried "Marcus Whitfield SSN 449-87-4100" in
@@ -84,35 +84,11 @@ func ExtractMetadata(filePath string) (*Metadata, error) {
 			len(metadata.Creator), len(metadata.Producer))
 	}
 
-	// Try direct extraction for specific fields if they're still empty
-	if metadata.Creator == "" {
-		metadata.Creator = extractDirectField(data, "Creator")
-		// Try alternative field names
-		if metadata.Creator == "" {
-			metadata.Creator = extractDirectField(data, "CreatorTool")
-		}
-	}
-
-	if metadata.Producer == "" {
-		metadata.Producer = extractDirectField(data, "Producer")
-		// Try alternative field names
-		if metadata.Producer == "" {
-			metadata.Producer = extractDirectField(data, "PDF Producer")
-		}
-	}
-
-	// Check for malformed or encrypted metadata
-	if containsNonPrintableChars(metadata.Creator) {
-		metadata.Creator = "[Encrypted or malformed data]"
-	}
-
-	if containsNonPrintableChars(metadata.Producer) {
-		metadata.Producer = "[Encrypted or malformed data]"
-	}
-
-	// Try XMP metadata as a last resort
-	if metadata.Creator == "" || metadata.Producer == "" {
-		extractXMPMetadata(data, metadata)
+	// The byte-scanning fallbacks below run only when no parser read the file. When it did, no
+	// regular expression decides which object is the Info dictionary and no scraped value is
+	// added (#1157); an encrypted file the parser could not open yields no scraped value at all.
+	if status == infoFallback {
+		extractFallbackFields(data, metadata)
 	}
 
 	// Extract page count
@@ -144,8 +120,9 @@ func extractPDFVersion(data []byte) string {
 	return "Unknown"
 }
 
-// extractInfoDictionary extracts metadata from the PDF Info dictionary
-func extractInfoDictionary(data []byte, metadata *Metadata) {
+// extractInfoDictionaryByRegexp extracts metadata from the PDF Info dictionary by scanning raw
+// bytes. It is the fallback for a file no PDF parser opens.
+func extractInfoDictionaryByRegexp(data []byte, metadata *Metadata) {
 	// First approach: Look for the Info dictionary reference
 	infoPattern := regexp.MustCompile(`/Info\s+(\d+)\s+\d+\s+R`)
 	infoMatches := infoPattern.FindSubmatch(data)
@@ -406,24 +383,6 @@ func extractXMPMetadata(data []byte, metadata *Metadata) {
 			metadata.Producer = producerMatches[1]
 		}
 	}
-}
-
-// containsNonPrintableChars checks if a string contains non-printable characters
-func containsNonPrintableChars(s string) bool {
-	if s == "" {
-		return false
-	}
-
-	// Count non-printable characters
-	nonPrintable := 0
-	for _, r := range s {
-		if r < 32 || r > 126 {
-			nonPrintable++
-		}
-	}
-
-	// If more than 20% of characters are non-printable, consider it malformed
-	return float64(nonPrintable)/float64(len(s)) > 0.2
 }
 
 // extractInt extracts an integer from a string with bounds checking

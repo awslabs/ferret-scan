@@ -213,6 +213,28 @@ An embedded part of a type nothing can read stays silent on purpose. A line on s
 every decorative `.emf` in every slide deck trains operators to ignore the warnings that
 matter.
 
+### What `coverage cut short` covers in a PDF's document information
+
+A PDF's Title, Author, Subject, Keywords, Creator and Producer come from the trailer's Info
+dictionary and the catalog's XMP packet, read through a PDF parser. Three cases keep some of them
+from being read, and each says so:
+
+| case | what the operator sees |
+|---|---|
+| an encrypted file whose Info strings could not be decrypted (AES-256, a 40-bit or 64-bit RC4 key, or a file the parser does not open) | `pdf metadata may be incomplete: the file is encrypted and its document information could not be decrypted` |
+| an XMP packet that exists but could not be decoded | `pdf metadata may be incomplete: the XMP metadata stream could not be decoded` |
+| an XMP packet over the size or value limit | `pdf metadata may be incomplete: the XMP metadata packet is larger than the 2097152 bytes read, so only the first 2097152 were parsed` or `... holds more values than the 4096 read, so only the first 4096 were reported` |
+
+Before #1157 the first case reported the file's ciphertext as an `AUTHOR_INFO` finding, followed by a
+second finding whose text was `[Encrypted or malformed data]`, and exited 0 under
+`--fail-on-incomplete`. Neither string is in the file, so neither could be located or redacted. An
+encrypted file the parser does open (an empty user password with AES-128 or 128-bit RC4) is decrypted
+and reported normally.
+
+The text extractor may speak about the same file; the two statements are joined with `; ` and the
+file is classified `coverage cut short` whenever either segment is not a no-text statement. The
+disclosure is payload-free: it names no value from the file.
+
 ### What `coverage cut short` covers in a video container
 
 Video metadata sits in the `moov` box, which the standards permit anywhere in the file and which

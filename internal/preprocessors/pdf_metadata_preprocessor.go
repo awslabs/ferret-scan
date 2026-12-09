@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/awslabs/ferret-scan/v2/internal/coverage"
 	"github.com/awslabs/ferret-scan/v2/internal/observability"
 	metaextractpdflib "github.com/awslabs/ferret-scan/v2/internal/preprocessors/meta-extractors/meta-extract-pdflib"
 )
@@ -78,7 +79,17 @@ func (pmp *PDFMetadataPreprocessor) processPDFMetadata(filePath string) (*Proces
 	pmp.LogSuccessfulProcessing(meta.Filename, meta.FileSize, meta.MimeType)
 
 	// Build successful content using shared utilities
-	return pmp.BuildSuccessContent(filePath, text, "pdf_metadata", meta.PageCount), nil
+	content := pmp.BuildSuccessContent(filePath, text, "pdf_metadata", meta.PageCount)
+
+	// Carry a payload-free note when part of the document information could not be read (an
+	// encrypted file that would not open, an XMP packet cut at its limit). Extraction succeeded and
+	// produced findings, so this is a warning and not an error; the cause is "cut short" because some
+	// of the file was read (#1157).
+	if content != nil && meta.ExtractionWarning != "" {
+		content.ExtractionWarning = meta.ExtractionWarning
+		content.ExtractionCause = coverage.CauseCutShort
+	}
+	return content, nil
 }
 
 // extractPDFMetadataWithContext extracts PDF metadata with context monitoring for timeout handling
@@ -194,17 +205,25 @@ func (pmp *PDFMetadataPreprocessor) buildPDFMetadataText(meta *metaextractpdflib
 	metadataText.WriteString(formatter.FormatBooleanField("Encrypted", meta.Encrypted))
 
 	// Document properties
-	metadataText.WriteString(formatter.FormatMetadataField("Title", meta.Title))
-	metadataText.WriteString(formatter.FormatMetadataField("Author", meta.Author))
-	metadataText.WriteString(formatter.FormatMetadataField("Subject", meta.Subject))
-	metadataText.WriteString(formatter.FormatMetadataField("Keywords", meta.Keywords))
-	metadataText.WriteString(formatter.FormatMetadataField("Creator", meta.Creator))
+	// A value the XMP packet gives a field that the Info dictionary filled differently follows the
+	// field as one more line with the same label, so both are reported.
+	writeField := func(label, value string) {
+		metadataText.WriteString(formatter.FormatMetadataField(label, value))
+		for _, extra := range meta.ExtraValues[label] {
+			metadataText.WriteString(formatter.FormatMetadataField(label, extra))
+		}
+	}
+	writeField("Title", meta.Title)
+	writeField("Author", meta.Author)
+	writeField("Subject", meta.Subject)
+	writeField("Keywords", meta.Keywords)
+	writeField("Creator", meta.Creator)
 
 	// Producer field with debug logging. The value is document metadata that the
 	// metadata validator scans (Producer strings carry internal tool and host
 	// names), so log only its length (BSC4).
 	if meta.Producer != "" {
-		metadataText.WriteString(formatter.FormatMetadataField("Producer", meta.Producer))
+		writeField("Producer", meta.Producer)
 		pmp.LogDebugInfo(fmt.Sprintf("Adding Producer to metadata content: [HIDDEN] (len=%d)", len(meta.Producer)))
 	}
 
