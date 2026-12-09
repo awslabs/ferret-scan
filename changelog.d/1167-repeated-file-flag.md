@@ -1,4 +1,4 @@
-### 🐛 Fixed
+### 🐛 Bug Fixes
 
 - **cli:** a repeated `--file` kept only the last value, so `--file a --file b --file c` scanned `c`
   alone and exited 0. `--file` now repeats and every value is scanned, as the positional form is;
