@@ -16,7 +16,7 @@ import (
 	"github.com/rwcarlsen/goexif/tiff"
 )
 
-// ExifData represents the extracted EXIF metadata. ExtractionWarning is a payload-free note, set only for a HEIF container, that its item table was not fully examined (#1158).
+// ExifData represents the extracted EXIF metadata. ExtractionWarning is a payload-free note, set for a HEIF container whose item table was not fully examined (#1158) and for an Exif block the structure check refused (#1163).
 type ExifData struct {
 	FilePath, ExtractionWarning string
 	Tags                        map[string]string
@@ -63,7 +63,18 @@ func ExtractExif(filePath string) (*ExifData, error) {
 	// end if nothing else found anything either — which keeps the contract the caller depends on for
 	// genuinely empty or invalid files. See extractImageMetadataWithFallback, which branches on this
 	// message.
-	x, exifErr := exif.Decode(f)
+	//
+	// The block is vetted first (#1163): a crafted one makes the decoder allocate gigabytes or loop.
+	var x *exif.Exif
+	var exifErr error
+	refused := !exifBlockIsSafe(f)
+	if refused {
+		exifErr = fmt.Errorf("exif: block refused by the structure check")
+	} else if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return nil, fmt.Errorf("error rewinding file: %v", err)
+	} else {
+		x, exifErr = exif.Decode(f)
+	}
 	if exifErr == nil {
 		walker := &exifWalker{tags: result.Tags}
 		x.Walk(walker)
@@ -142,7 +153,9 @@ func ExtractExif(filePath string) (*ExifData, error) {
 				// the decoder above already reads — it just never sees it, because exif.Decode looks
 				// for a JPEG APP1 marker. Only consulted when the file-level decode found nothing,
 				// so a JPEG's own EXIF is never overridden.
-				if px, perr := exif.Decode(bytes.NewReader(payload)); perr == nil {
+				if !exifBlockIsSafe(bytes.NewReader(payload)) {
+					refused = true
+				} else if px, perr := exif.Decode(bytes.NewReader(payload)); perr == nil {
 					px.Walk(&exifWalker{tags: result.Tags})
 					x = px
 				}
@@ -160,7 +173,11 @@ func ExtractExif(filePath string) (*ExifData, error) {
 		result.Tags["FileModTime"] = stat.ModTime().Format("2006:01:02 15:04:05")
 	}
 
-	if x == nil && heif && (foundMetadata || result.ExtractionWarning != "") {
+	if refused && !heif {
+		result.ExtractionWarning = exifWarning1163
+	}
+
+	if x == nil && (heif || refused) && (foundMetadata || result.ExtractionWarning != "") {
 		// A HEIF file that carried XMP, or that could not be fully examined, is returned as it is: the
 		// warning must reach the caller, and the minimal-metadata fallback would drop it.
 		return result, nil
