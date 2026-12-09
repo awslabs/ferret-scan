@@ -210,6 +210,26 @@ var typeParent = map[string]string{
 	"BG_EGN":            "NATIONAL_ID",
 	"RO_CNP":            "NATIONAL_ID",
 	"EE_ISIKUKOOD":      "NATIONAL_ID",
+
+	// The Asia-Pacific national identifiers (#1118), same check, same family copy.
+	"AU_TFN":         "NATIONAL_ID",
+	"AU_ABN":         "NATIONAL_ID",
+	"AU_ACN":         "NATIONAL_ID",
+	"NZ_IRD":         "NATIONAL_ID",
+	"IN_AADHAAR":     "NATIONAL_ID",
+	"IN_PAN":         "NATIONAL_ID",
+	"IN_GSTIN":       "NATIONAL_ID",
+	"IN_EPIC":        "NATIONAL_ID",
+	"SG_NRIC_FIN":    "NATIONAL_ID",
+	"TW_NATIONAL_ID": "NATIONAL_ID",
+	"HK_HKID":        "NATIONAL_ID",
+	"JP_MY_NUMBER":   "NATIONAL_ID",
+	"KR_RRN":         "NATIONAL_ID",
+	"CN_RESIDENT_ID": "NATIONAL_ID",
+	"TH_NATIONAL_ID": "NATIONAL_ID",
+	"MY_MYKAD":       "NATIONAL_ID",
+	"PK_CNIC":        "NATIONAL_ID",
+	"ID_NIK":         "NATIONAL_ID",
 }
 
 // supplementalDescriptors supplies copy the migrated registry does not have — both for families that

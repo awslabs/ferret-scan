@@ -3,7 +3,10 @@
 
 package nationalid
 
-import "strings"
+import (
+	"strings"
+	"unicode/utf8"
+)
 
 // Labels: every row of this validator is tier B (#884 Part B, B2). A value is reported only when a
 // label for ITS type sits immediately before it on the same line, separated by filler alone. A shape
@@ -178,6 +181,9 @@ func init() {
 	} {
 		labelsByType[t] = ls
 	}
+	for t, ls := range apacLabels {
+		labelsByType[t] = ls
+	}
 	for _, t := range Types {
 		for _, l := range labelsByType[t] {
 			anyLabelText = append(anyLabelText, l.text)
@@ -267,7 +273,26 @@ func isFillerByte(c byte) bool {
 // strongSeparator reports whether the gap between label and value says "this is the value of that
 // label" in itself: a colon, '=', '#', or an ordinal sign.
 func strongSeparator(gap string) bool {
-	return strings.ContainsAny(gap, ":=#") || strings.Contains(gap, "º") || strings.Contains(gap, "°")
+	return strings.ContainsAny(gap, ":=#：＝") || strings.Contains(gap, "º") || strings.Contains(gap, "°")
+}
+
+// trimFiller moves end left past filler bytes and the fullwidth punctuation CJK text puts between a
+// label and its value (the colon U+FF1A, the ideographic space U+3000, U+3001, U+FF0C, U+FF08/09, U+FF1D).
+func trimFiller(prefix string, end int) int {
+	for end > 0 {
+		if isFillerByte(prefix[end-1]) {
+			end--
+			continue
+		}
+		r, n := utf8.DecodeLastRuneInString(prefix[:end])
+		switch r {
+		case '\uff1a', '\u3000', '\u3001', '\uff0c', '\uff08', '\uff09', '\uff1d':
+			end -= n
+			continue
+		}
+		return end
+	}
+	return end
 }
 
 func isWordByte(c byte) bool {
@@ -291,9 +316,7 @@ func labelBefore(line string, start int, dataType string) (l label, gap string, 
 	// Number: 123" ends in a filler word of its own, so the label is tried before each strip.
 	end := len(prefix)
 	for words := 0; ; words++ {
-		for end > 0 && isFillerByte(prefix[end-1]) {
-			end--
-		}
+		end = trimFiller(prefix, end)
 		if l, ok := labelEndingAt(prefix[:end], prefix[end:], dataType); ok {
 			return l, prefix[end:], true
 		}
@@ -318,7 +341,7 @@ func labelEndingAt(head, gap, dataType string) (label, bool) {
 			continue
 		}
 		before := len(headFolded) - len(l.text)
-		if before > 0 && isWordByte(headFolded[before-1]) {
+		if before > 0 && isWordByte(headFolded[before-1]) && l.text[0] < 0x80 {
 			continue // the label is the tail of a longer word ("pasin")
 		}
 		if l.abbr {

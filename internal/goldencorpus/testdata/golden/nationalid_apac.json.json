@@ -1,0 +1,312 @@
+{
+  "results": [
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_apac>",
+      "line_number": 1,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "AU",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "670 808 603",
+      "type": "AU_TFN",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_apac>",
+      "line_number": 14,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "CN",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "110101199001015668",
+      "type": "CN_RESIDENT_ID",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_apac>",
+      "line_number": 11,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "HK",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "A073923(8)",
+      "type": "HK_HKID",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_apac>",
+      "line_number": 5,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "IN",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "2895 9596 5135",
+      "type": "IN_AADHAAR",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_apac>",
+      "line_number": 7,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "IN",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "27AAAPA0335A1ZT",
+      "type": "IN_GSTIN",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_apac>",
+      "line_number": 12,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "JP",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "5138 2810 0260",
+      "type": "JP_MY_NUMBER",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_apac>",
+      "line_number": 13,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "KR",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "900101-1082118",
+      "type": "KR_RRN",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_apac>",
+      "line_number": 4,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "NZ",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "14-461-140",
+      "type": "NZ_IRD",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_apac>",
+      "line_number": 9,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "SG",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "S3214415B",
+      "type": "SG_NRIC_FIN",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_apac>",
+      "line_number": 15,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "TH",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "1-6114-04776-32-2",
+      "type": "TH_NATIONAL_ID",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "filename": "<golden:nationalid_apac>",
+      "line_number": 10,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "TW",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "A105957845",
+      "type": "TW_NATIONAL_ID",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 70,
+      "confidence_level": "MEDIUM",
+      "filename": "<golden:nationalid_apac>",
+      "line_number": 18,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "confidence_ceiling": 70,
+        "country": "ID",
+        "original_confidence": 70,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "3171010101907797",
+      "type": "ID_NIK",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 70,
+      "confidence_level": "MEDIUM",
+      "filename": "<golden:nationalid_apac>",
+      "line_number": 8,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "confidence_ceiling": 70,
+        "country": "IN",
+        "original_confidence": 70,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "FNV0295659",
+      "type": "IN_EPIC",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 70,
+      "confidence_level": "MEDIUM",
+      "filename": "<golden:nationalid_apac>",
+      "line_number": 6,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "confidence_ceiling": 70,
+        "country": "IN",
+        "original_confidence": 70,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "ZYJPS0060Q",
+      "type": "IN_PAN",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 70,
+      "confidence_level": "MEDIUM",
+      "filename": "<golden:nationalid_apac>",
+      "line_number": 16,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "confidence_ceiling": 70,
+        "country": "MY",
+        "original_confidence": 70,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "900101-01-1282",
+      "type": "MY_MYKAD",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 70,
+      "confidence_level": "MEDIUM",
+      "filename": "<golden:nationalid_apac>",
+      "line_number": 17,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "confidence_ceiling": 70,
+        "country": "PK",
+        "original_confidence": 70,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "31674-2771049-0",
+      "type": "PK_CNIC",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 30,
+      "confidence_level": "LOW",
+      "filename": "<golden:nationalid_apac>",
+      "line_number": 2,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "confidence_ceiling": 30,
+        "country": "AU",
+        "original_confidence": 30,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "50 923 077 713",
+      "type": "AU_ABN",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 30,
+      "confidence_level": "LOW",
+      "filename": "<golden:nationalid_apac>",
+      "line_number": 3,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "confidence_ceiling": 30,
+        "country": "AU",
+        "original_confidence": 30,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "text": "921 932 989",
+      "type": "AU_ACN",
+      "validator": "nationalid"
+    }
+  ]
+}

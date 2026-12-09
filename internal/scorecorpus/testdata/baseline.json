@@ -84,8 +84,8 @@
       "extra_same_span": 0
     },
     "NATIONAL_ID": {
-      "tp": 22,
-      "tp_high_medium": 22,
+      "tp": 37,
+      "tp_high_medium": 37,
       "fn_missed": 0,
       "fn_band": 0,
       "fp_high_medium": 0,
@@ -166,11 +166,11 @@
       "residue4": 0
     }
   },
-  "sink_labels": 243,
+  "sink_labels": 258,
   "suppression": {
-    "cases": 71,
-    "targeted": 71,
-    "silenced": 71,
+    "cases": 72,
+    "targeted": 72,
+    "silenced": 72,
     "collateral": 0,
     "ineffective": 0
   },
@@ -179,8 +179,8 @@
     "findings": 0
   },
   "global": {
-    "cases": 173,
-    "labels": 243,
-    "negatives": 37
+    "cases": 175,
+    "labels": 258,
+    "negatives": 38
   }
 }
