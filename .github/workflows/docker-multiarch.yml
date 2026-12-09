@@ -56,6 +56,13 @@ permissions:
   security-events: write
   id-token: write # Required for AWS OIDC
 
+# One run per pull request: a newer push cancels the build of the head it replaced (#1155). A push to
+# main, a tag push and a dispatch are each a group of their own (the run id), so a run that pushes
+# an image is never cancelled and never waits behind another run.
+concurrency:
+  group: docker-multiarch-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   ECR_REGISTRY: public.ecr.aws/g4m5x5s3
   ECR_REPOSITORY: ferret-scan

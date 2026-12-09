@@ -179,8 +179,8 @@ The GitHub Actions workflow runs `scripts/self-scan.sh` ([docs/testing/SELF_SCAN
 
 A copy of the workflow in another repository needs `scripts/self-scan.sh`, a `.ferret-scan/selfscan.yaml`
 with that repository's excludes and the path of its ledger, and the ledger file itself (the script exits 2
-without it; an empty ledger is the header, `version: "1.0"` and `rules:`). It also needs
-`.github/workflows/build-shared.yml`, which builds the binary the scan runs.
+without it; an empty ledger is the header, `version: "1.0"` and `rules:`). It also needs its own way to
+put a `ferret-scan` binary at `bin/ferret-scan` (the **Build ferret-scan** step here runs `make build`).
 
 ### Gate mode (`GATE_MODE`)
 
