@@ -1028,7 +1028,8 @@ func parseExcludePatterns(excludeStr string) []string {
 
 func main() {
 	// Parse command line flags
-	inputFile := flag.String("file", "", "Path to the input file, directory, or glob pattern (e.g., *.pdf)")
+	inputFile, inputFiles := new(string), []string(nil) // --file repeats; see appendInputFile (#1167)
+	flag.Func("file", "Path to the input file, directory, or glob pattern (e.g., *.pdf); repeatable, every value is scanned, and \"-\" (stdin) cannot be combined with other values", appendInputFile(inputFile, &inputFiles))
 	configFile := flag.String("config", "", "Path to configuration file (YAML)")
 	profileName := flag.String("profile", "", "Profile name to use from config file")
 	listProfiles := flag.Bool("list-profiles", false, "List available profiles in config file")
@@ -1464,10 +1465,9 @@ func main() {
 	// --version and --help were answered above, before prepareRun (#1085).
 
 	// Handle file arguments (files/directories)
+	// --file may repeat: every value is a path to scan, as the positional arguments below are (#1167).
 	var inputPaths []string
-	if *inputFile != "" {
-		inputPaths = append(inputPaths, *inputFile)
-	}
+	inputPaths = append(inputPaths, inputFiles...)
 
 	// Add any additional arguments as file paths (for shell-expanded globs)
 	// Only do this if help is not being requested

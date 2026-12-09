@@ -58,7 +58,7 @@ var arrListForms = []*regexp.Regexp{
 func arrValueTakingFlags(t *testing.T) map[string]bool {
 	t.Helper()
 	out := map[string]bool{}
-	reg := regexp.MustCompile(`flag\.(String|Int|Int64|Uint|Uint64|Float64|Duration)\("([a-z0-9-]+)"`)
+	reg := regexp.MustCompile(`flag\.(String|Func|Int|Int64|Uint|Uint64|Float64|Duration)\("([a-z0-9-]+)"`)
 	entries, err := os.ReadDir(".")
 	if err != nil {
 		t.Fatalf("read cmd dir: %v", err)
