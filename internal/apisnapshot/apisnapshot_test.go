@@ -187,7 +187,7 @@ func TestGenerateRefuses(t *testing.T) {
 		dir  string
 		want []string
 	}{
-		{"generic", []string{"Map: type parameters are not supported"}},
+		{"generic", []string{"Map: type parameters are not supported", "Zero: type parameters are not supported"}},
 		{"typeset", []string{"Number: a type-set interface (a constraint) is not supported"}},
 		{"unresolvable", []string{"go list", "example.com/nowhere/missing"}},
 		// Linux and macOS exclude goos_windows.go and Windows compiles it; either way it is refused.
@@ -223,6 +223,36 @@ func TestGenerateRefuses(t *testing.T) {
 			t.Fatalf("err = %v; want a refusal to render two packages as one", err)
 		}
 	})
+}
+
+// TestGenerateKeepsTheEnvironmentTheRunStartedWith is what a TestMain that points HOME and the
+// config directories at empty directories (#1204, #1205) does to the go command Generate runs: it
+// must still find the caches the run started with, and write nothing into the redirected ones.
+func TestGenerateKeepsTheEnvironmentTheRunStartedWith(t *testing.T) {
+	redirected := t.TempDir()
+	for _, name := range []string{"HOME", "USERPROFILE", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "APPDATA",
+		"LOCALAPPDATA", "GOCACHE", "GOPATH", "GOMODCACHE", "GOENV"} {
+		dir := filepath.Join(redirected, name)
+		if err := os.Mkdir(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv(name, dir)
+	}
+	// The render fixture imports io and time, whose export data a fresh cache would rebuild.
+	generate(t, filepath.Join("testdata", "render"), "")
+	var left []string
+	err := filepath.WalkDir(redirected, func(path string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			left = append(left, path)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(left) > 0 {
+		t.Fatalf("the go command wrote %d files into the redirected directories, e.g. %s", len(left), left[0])
+	}
 }
 
 // TestRenderWritesEveryKindOfType pins the line of each kind of type against testdata/render/want.txt:
