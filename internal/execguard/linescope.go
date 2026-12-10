@@ -136,8 +136,16 @@ func (d *Document) prepare() {
 				d.changed = append(d.changed, i)
 			}
 		}
-		d.normTable = tabular.Analyze(d.normalized)
-		d.sameTable = sameTable(tabular.Analyze(d.content), d.normTable)
+		normTable, okNorm := analyzeTable(d.normalized)
+		origTable, okOrig := analyzeTable(d.content)
+		if !okNorm || !okOrig {
+			// The validators run this analysis inside SafeRun; here it runs on the fan-out goroutine,
+			// so a panic is contained instead: no line scope, every validator re-runs the whole
+			// normalized document and meets the same input it did before this change.
+			return
+		}
+		d.normTable = normTable
+		d.sameTable = sameTable(origTable, normTable)
 		if d.normTable.IsTable() {
 			// Only a table needs its header and sampled rows kept. A copy of a document that is not
 			// one must read as none either, which buildScoped checks.
@@ -221,7 +229,7 @@ func (d *Document) buildScoped(r LineReach) *scopedCopy {
 	// copy of any other document must read as no table. Checked rather than assumed: if the first lines
 	// of a copy look like a header, or if tabular ever samples more rows than tableReadLines keeps, the
 	// copy falls back to the whole document instead of handing a validator a different column header.
-	if !sameTableAt(tabular.Analyze(text), d.normTable, docLine) {
+	if t, ok := analyzeTable(text); !ok || !sameTableAt(t, d.normTable, docLine) {
 		return nil
 	}
 
@@ -265,6 +273,19 @@ func tableReadLines(lines []string) []int {
 		}
 	}
 	return out
+}
+
+// tableAnalyzer is tabular.Analyze, behind a variable so a test can make it panic.
+var tableAnalyzer = tabular.Analyze
+
+// analyzeTable is tabular.Analyze with a panic contained, reported as ok == false.
+func analyzeTable(s string) (t *tabular.Table, ok bool) {
+	defer func() {
+		if recover() != nil {
+			t, ok = nil, false
+		}
+	}()
+	return tableAnalyzer(s), true
 }
 
 // sameTable reports whether two analyses of documents with the same lines describe the same table, or

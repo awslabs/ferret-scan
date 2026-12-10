@@ -256,6 +256,29 @@ func TestScopedCopyThatWouldReadAsATableFallsBack(t *testing.T) {
 	}
 }
 
+// The table analysis the line scope runs happens on the fan-out goroutine, outside SafeRun, so a panic in
+// it must be contained: the pass falls back to the whole normalized document, which the validator then
+// meets inside SafeRun exactly as before the line scope existed.
+func TestTableAnalysisPanicFallsBackToTheWholeDocument(t *testing.T) {
+	saved := tableAnalyzer
+	tableAnalyzer = func(string) *tabular.Table { panic("table analysis bug") }
+	t.Cleanup(func() { tableAnalyzer = saved })
+
+	lines := prose(200)
+	lines[100] = "See ID\u2013123\u2013456 in the appendix"
+	p := &lineProbe{}
+	got, err := ValidateDocument(context.Background(), "PROBE", p, NewDocument(strings.Join(lines, "\n")), "doc.txt", &LineReach{})
+	if err != nil {
+		t.Fatalf("ValidateDocument: %v", err)
+	}
+	if len(p.handed) != 2 || nonEmptyLines(p.handed[1]) != 200 {
+		t.Fatalf("second pass was handed %d calls; want the whole 200-line document on the second", len(p.handed))
+	}
+	if len(got) != 1 || got[0].LineNumber != 101 {
+		t.Errorf("got %+v, want the finding on line 101", got)
+	}
+}
+
 // A document with nothing the normalization changes is validated once, as before.
 func TestASCIIDocumentIsValidatedOnce(t *testing.T) {
 	p := &lineProbe{}
