@@ -28,7 +28,7 @@ import (
 // Limit: encoding/json never consults LogValue or Format on nested elements,
 // so a []Match or a map holding Matches given to slog's JSON handler still
 // marshals Text, exactly as json.Marshal does. Do not log such a value; the
-// static guard in payload_guard_test.go covers the types, not the call sites.
+// static guard in internal/payloadguard covers the types, not the call sites.
 
 var (
 	_ fmt.Formatter  = Match{}

@@ -1,7 +1,7 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-package detector
+package payloadguard
 
 import (
 	"go/ast"
@@ -41,7 +41,7 @@ var guardExempt = map[string]bool{
 var guardDirs = map[string]string{
 	"redact":   "../../pkg/redact",
 	"scan":     "../../pkg/scan",
-	"detector": ".",
+	"detector": "../detector",
 }
 
 // pkgSrc is one package's non-test sources: file name -> source text.

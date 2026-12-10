@@ -107,3 +107,18 @@ func TestFormatKeepsSafeFields(t *testing.T) {
 		t.Errorf("slog RedactFileResult lacks coverage: %s", tb.String())
 	}
 }
+
+// json.Marshal of a Finding is unchanged by Format/LogValue: no marshaller was added, and the
+// json:"-" context fields stay out of it. The literal was produced on main before this change.
+func TestFindingJSONUnchanged(t *testing.T) {
+	f := Finding{Type: "SSN", Validator: "ssn", Confidence: 90, LineNumber: 3, Text: "t", Filename: "f.txt",
+		ContextBefore: "b", ContextAfter: "a", FullLine: "l"}
+	got, err := json.Marshal(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = `{"Type":"SSN","Validator":"ssn","Confidence":90,"LineNumber":3,"Text":"t","Filename":"f.txt","Rationale":"","Verdict":"","SuppressedBy":"","ClusterMembers":null}`
+	if string(got) != want {
+		t.Errorf("json.Marshal(Finding) changed:\n got %s\nwant %s", got, want)
+	}
+}
