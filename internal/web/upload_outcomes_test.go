@@ -10,6 +10,8 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -256,7 +258,10 @@ func TestJSONEndpointsBoundTheRequestBody(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	ws := NewWebServerWithOptions("0", "127.0.0.1", "", "", nil)
+	// The create endpoint saves a rule, so the server gets a rules file of its own: an empty
+	// path would make it write into the default suppression file, the developer's own (#1187).
+	rules := filepath.Join(t.TempDir(), "suppressions.yaml")
+	ws := NewWebServerWithOptions("0", "127.0.0.1", "", rules, nil)
 	// Called directly rather than through the mux: routes are registered when the server
 	// starts, and these tests construct the server without starting it.
 	endpoints := map[string]http.HandlerFunc{
@@ -281,9 +286,19 @@ func TestJSONEndpointsBoundTheRequestBody(t *testing.T) {
 			}
 			// A legitimate small body must still decode — otherwise the cap is indistinguishable
 			// from the endpoint being broken.
-			if body := post(small); strings.Contains(body, "Invalid JSON in request body") {
+			smallBody := post(small)
+			if body := smallBody; strings.Contains(body, "Invalid JSON in request body") {
 				t.Errorf("a %d-byte body was refused, so the cap is rejecting legitimate requests; "+
 					"response=%s", len(small), truncate(body, 160))
+			}
+			// The create call must have succeeded, and into the test's own file.
+			if ep == "/suppressions/create" {
+				if !strings.Contains(smallBody, "Suppression rule created successfully") {
+					t.Errorf("the small create request did not succeed; response=%s", truncate(smallBody, 160))
+				}
+				if _, err := os.Stat(rules); err != nil {
+					t.Errorf("the rule was not saved to the test's rules file: %v", err)
+				}
 			}
 		})
 	}

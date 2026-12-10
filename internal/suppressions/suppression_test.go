@@ -59,7 +59,7 @@ func TestAddAndIsSuppressed(t *testing.T) {
 }
 
 func TestIsSuppressed_NotSuppressed(t *testing.T) {
-	sm := NewSuppressionManager("")
+	sm := NewSuppressionManager(filepath.Join(t.TempDir(), "suppressions.yaml"))
 	match := newTestMatch("EMAIL", "nobody@example.com", "file.txt")
 
 	suppressed, rule := sm.IsSuppressed(match)
@@ -121,7 +121,7 @@ func TestCleanupExpired(t *testing.T) {
 }
 
 func TestSetEnabled(t *testing.T) {
-	sm := NewSuppressionManager("")
+	sm := NewSuppressionManager(filepath.Join(t.TempDir(), "suppressions.yaml"))
 	sm.SetEnabled(false)
 	if sm.IsEnabled() {
 		t.Error("expected manager to be disabled")
