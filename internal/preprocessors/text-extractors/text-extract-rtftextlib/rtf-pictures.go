@@ -51,6 +51,11 @@ type Pictures struct {
 
 // ExtractPictures decodes the JPEG and PNG pictures of an RTF document. It reads the document once and
 // is linear in its length; a document that is not RTF has none.
+//
+// kept: no production caller yet. Handing these pictures to the image reader needs a preprocessor
+// with the router registered for .rtf, and the RTF redactor has to refuse, or rewrite, a picture whose
+// finding it cannot find in the prose: its residue check looks for the value's text, which a picture
+// stored as hexadecimal never holds, so it would write a copy with the picture intact (#1197).
 func ExtractPictures(data []byte) Pictures {
 	return extractPictures(data, officeLimits)
 }
