@@ -97,6 +97,10 @@ type Config struct {
 	// Platform-specific configurations
 	Platform *PlatformConfig `yaml:"platform,omitempty"`
 
+	// CustomTypes is the opt-in `custom_types:` list (#1150). It validates itself while it
+	// decodes; see custom_types.go. Nil when the file declares none.
+	CustomTypes CustomTypeList `yaml:"custom_types,omitempty"`
+
 	// Profiles for different scanning scenarios
 	Profiles map[string]Profile `yaml:"profiles"`
 

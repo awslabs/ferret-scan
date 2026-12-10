@@ -141,27 +141,27 @@ rules:
         finding_type: PERSON_NAME
         line_number: "131"
     - id: SUP-00000060
-      hash: 046d126f25d5283474a19616460358a17b8692c95cc99a505d4ae529fcc29743 # pragma: allowlist secret
+      hash: 4c74550f940480ebc55ee3874d55a276df311f3ab31c41f61a2d73a8ad288560 # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-01T21:38:39.922028792Z
+      last_seen_at: 2026-12-10T19:07:51.011605692Z
       metadata:
         confidence: "100.00"
         filename: main.go
         finding_type: SSN
-        line_number: "1571"
+        line_number: "1580"
     - id: SUP-00000061
-      hash: 4859c718d0e0a4839ef257927a66f30aa899af761f621b0c9612870848fe6b3a # pragma: allowlist secret
+      hash: b7bfae8f3bad238661b6331aaa4f7faf649a184d487e879fd60675e48af04b37 # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-01T21:38:39.922028792Z
+      last_seen_at: 2026-12-10T19:07:51.011605692Z
       metadata:
         confidence: "100.00"
         filename: main.go
         finding_type: SSN
-        line_number: "3319"
+        line_number: "3328"
     - id: SUP-00000063
       hash: f76ce4f61f7959209633795ce78893f87cf13b9c98fc9e4c028c01f2cbcb61f3 # pragma: allowlist secret
       reason: "fixture: documentation example of what the scanner reports"
