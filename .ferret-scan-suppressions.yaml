@@ -856,16 +856,16 @@ rules:
         finding_type: US_STREET_ADDRESS
         line_number: "125"
     - id: SUP-00000144
-      hash: 170cad48792f519266782fd0537aaffadb54e55baee66e31a783afd898989364 # pragma: allowlist secret
+      hash: de4bd09b50c06389d9f3a2b4ce00e75b77c37051fa1c6f6917c3f17fa9b37645 # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-01T21:38:39.922028792Z
+      last_seen_at: 2026-12-10T19:03:24.852037143Z
       metadata:
         confidence: "100.00"
         filename: embedded.go
         finding_type: SSN
-        line_number: "334"
+        line_number: "335"
     - id: SUP-00000146
       hash: 4b5413ec68989f353cecf652ea2e2318043c40a80ab1af727f943f95f8e18256 # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
@@ -1296,27 +1296,27 @@ rules:
         finding_type: US_STREET_ADDRESS
         line_number: "134"
     - id: SUP-00000198
-      hash: aa6c5dcaba98695e92837171e56f0c275abff44a1f5af4c2da0abc2b802a5b23 # pragma: allowlist secret
+      hash: 9b4e3b4201ee553454462e68d2847f70e17c2e792a82bd098b31cf351897f62c # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-19T22:58:15.998325222Z
+      last_seen_at: 2026-12-10T19:03:24.852037143Z
       metadata:
         confidence: "97.50"
         filename: redactor.go
         finding_type: PASSPORT
-        line_number: "1089"
+        line_number: "1093"
     - id: SUP-00000200
-      hash: 2712bd2465c0ad5860b8b3298f9eeca44706153c2cdbf1416bc887cba5dc7c21 # pragma: allowlist secret
+      hash: b21bcc7f42f5f0bb10ef1980820678d477f57547a8e2ad0bdc551a6ecd8451b7 # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-01T18:34:15.308607666Z
+      last_seen_at: 2026-12-10T19:03:24.852037143Z
       metadata:
         confidence: "100.00"
         filename: redactor.go
         finding_type: SSN
-        line_number: "1844"
+        line_number: "1848"
     - id: SUP-00000201
       hash: cf54c5f03e10d8aa914538e4ef603571d7d5955c9e960ddc48b4e5ec2ebcf192 # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
