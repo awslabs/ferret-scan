@@ -262,19 +262,20 @@ in the web UI:
 
 **Method 1: Auto-generate disabled rules**
 ```bash
-# Generate suppression rules for all findings (disabled by default)
-ferret-scan --file document.txt --generate-suppressions
+# Generate suppression rules for all findings (disabled by default). Without --suppression-file
+# the rules go to the default file (see "Configuration Files" above), not the current directory
+ferret-scan --file document.txt --generate-suppressions --suppression-file .ferret-scan-suppressions.yaml
 
 # Run again: it refreshes last_seen_at, re-anchors rules whose finding moved to another line,
 # and prints what it did ("Updated suppression rules: added 0 (disabled by default), refreshed 3, ...")
-ferret-scan --file document.txt --generate-suppressions
+ferret-scan --file document.txt --generate-suppressions --suppression-file .ferret-scan-suppressions.yaml
 
 # Edit the generated .ferret-scan-suppressions.yaml file
 # Change 'enabled: false' to 'enabled: true' for rules you want to activate
 ```
 
 **Method 2: Manual creation**
-To create a suppression manually, you need the finding hash. The scan output (text, JSON and the other
+A rule for one occurrence needs the finding hash. The scan output (text, JSON and the other
 report formats) does not print it; the hash is written into a rule. Generate the disabled rule with
 `--generate-suppressions`, then edit it:
 
@@ -284,6 +285,9 @@ ferret-scan --file document.txt --generate-suppressions --suppression-file .ferr
 
 Open `.ferret-scan-suppressions.yaml`, find the rule for the finding (its `metadata` names the type, file
 and line), set `enabled: true` and write a `reason`.
+
+A rule for one exact value, wherever it is reported, needs no hash: write `value_type` and `value_text`
+by hand (see [value-wide rules](../suppression-system.md#value-wide-rules)).
 
 ## Security Features
 
@@ -315,7 +319,7 @@ and line), set `enabled: true` and write a `reason`.
 ### 1. Use Auto-generation for Bulk Suppressions
 ```bash
 # Generate all findings as disabled suppressions
-ferret-scan --file . --recursive --generate-suppressions
+ferret-scan --file . --recursive --generate-suppressions --suppression-file .ferret-scan-suppressions.yaml
 
 # Review and selectively enable suppressions
 vim .ferret-scan-suppressions.yaml
@@ -354,7 +358,7 @@ still hold, and delete the rest.
 ### 7. Track Finding Activity
 ```bash
 # A run that generates rules updates last_seen_at; a scan that does not generate leaves the file alone
-ferret-scan --file . --recursive --generate-suppressions
+ferret-scan --file . --recursive --generate-suppressions --suppression-file .ferret-scan-suppressions.yaml
 
 # Review which findings are still active vs stale
 grep "last_seen_at" .ferret-scan-suppressions.yaml
@@ -385,8 +389,8 @@ fi
 ```bash
 #!/bin/bash
 # Run scan on staged files. --pre-commit-mode makes findings set the exit code; without it a
-# scan exits 0 whatever it finds.
-git diff --cached --name-only | xargs ferret-scan --pre-commit-mode --file
+# scan exits 0 whatever it finds. The rule file is named: one in the current directory is not read otherwise.
+git diff --cached --name-only | xargs ferret-scan --pre-commit-mode --suppression-file .ferret-scan-suppressions.yaml --file
 
 # If findings detected, show suppression info
 if [ $? -ne 0 ]; then
@@ -405,10 +409,13 @@ fi
 
 ### Getting Finding Hashes
 ```bash
-# Neither the scan output nor --debug prints a hash. Generate the rule and read its hash:
+# Neither the scan output nor --debug prints a rule hash. Generate the rule and read its hash:
 ferret-scan --file document.txt --generate-suppressions --suppression-file .ferret-scan-suppressions.yaml
 grep -n "hash:" .ferret-scan-suppressions.yaml
 ```
+
+The `partialFingerprints["ferretFindingIdentity/v1"]` value in SARIF output is a different digest (it
+leaves the line number out) and does not work as a rule `hash`.
 
 ### Suppression File Not Found
 ```bash

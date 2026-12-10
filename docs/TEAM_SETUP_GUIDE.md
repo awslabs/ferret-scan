@@ -275,8 +275,9 @@ rules:
     enabled: true
 ```
 
-A rule matches by `hash`, which `--generate-suppressions` writes; there is no `pattern:` key, and
-a top-level `suppressions:` key loads no rules (see
+A rule matches by `hash`, which `--generate-suppressions` writes, or by one exact value (`value_type`
+with `value_text`, written by hand: see [value-wide rules](suppression-system.md#value-wide-rules)).
+There is no `pattern:` key, and a top-level `suppressions:` key loads no rules (see
 [the suppression guide](user-guides/README-Suppressions.md)).
 
 ## Team Adoption Strategy

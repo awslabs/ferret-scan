@@ -393,10 +393,10 @@ consumes the thing I just changed?"**:
 
 | Changed | Sinks that must be exercised |
 |---|---|
-| Byte offsets / spans | redaction (writes at those offsets). The suppression hash reads the line number, not the byte offset |
+| Byte offsets / spans | redaction (writes at those offsets). The suppression hash reads no byte offset, only the line number; a span that starts or ends somewhere else is a match-text change (see that row) |
 | Match order | redaction — replacement is a destructive sequential rewrite, so order decides the result |
 | Confidence | every band filter (`--confidence`, exit codes); not the suppression hash, which does not read it |
-| Match text | `--show-match`, the suppression hash (through its digest of the match text), redaction token length |
+| Match text | `--show-match`, the suppression hash (it digests the match text and the text on either side of it), redaction token length |
 | Detection (new/lost findings) | redaction output, `stats.suppressed` counts, all 7 formats |
 
 **Before opening any PR, write the checklist out and mark every dimension either
