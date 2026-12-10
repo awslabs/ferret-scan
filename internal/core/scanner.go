@@ -285,8 +285,10 @@ func ScanFileCtx(ctx context.Context, scanConfig ScanConfig) (*ScanResult, error
 	}
 
 	// Advisory explanation pass. Runs AFTER suppression so it only annotates
-	// findings that will surface and cannot affect suppression-hash identity
-	// (the hash depends on Confidence, which Annotate never mutates).
+	// findings that will surface. Position does not matter for suppression
+	// identity: the current finding hash reads no Metadata and no
+	// Confidence (only the legacy formulas do), and Annotate writes only
+	// Metadata.
 	if scanConfig.Explain {
 		explain.Annotate(unsuppressed, explain.NewSignalSynthesizer())
 	}
