@@ -209,6 +209,29 @@ func TestScopedCopyReadsAsTheSameTable(t *testing.T) {
 	}
 }
 
+// The scoped copy is checked against the whole document's table rather than trusted: if the lines kept
+// for tabular.Analyze ever fell short of what it reads (here, simulated by dropping them), the copy reads
+// as another table and the pass falls back to the whole document.
+func TestScopedCopyFallsBackWhenItReadsAsAnotherTable(t *testing.T) {
+	rows := []string{"name,email,passport_number,phone"}
+	for i := 0; i < 60; i++ {
+		rows = append(rows, fmt.Sprintf("Jane Roe,jane%d@corp.example,98765%04d,206-555-01%02d", i, i, i%100))
+	}
+	rows[45] = strings.ReplaceAll(rows[45], "-", "\u2013")
+	d := NewDocument(strings.Join(rows, "\n"))
+	d.prepare()
+	if !d.normTable.IsTable() {
+		t.Fatal("fixture is not a table")
+	}
+	if c := d.buildScoped(LineReach{}); c == nil {
+		t.Fatal("with the table's lines kept, the scoped copy must be used")
+	}
+	d.tableLines = nil
+	if c := d.buildScoped(LineReach{}); c != nil {
+		t.Error("a scoped copy without the header reads as no table, so it must fall back to the whole document")
+	}
+}
+
 // A document with nothing the normalization changes is validated once, as before.
 func TestASCIIDocumentIsValidatedOnce(t *testing.T) {
 	p := &lineProbe{}

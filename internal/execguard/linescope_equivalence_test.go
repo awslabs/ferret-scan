@@ -83,6 +83,40 @@ func TestLineScopedPassEqualsWholeDocumentPass(t *testing.T) {
 		len(inputs), len(scoped), compared, total, added)
 }
 
+// The dual-path bridge hands each built-in validator its reach. With one en dash between digits in a
+// 5,000-line document, the second pass of line-scoped validators re-runs three lines and the 21 the table
+// analysis reads, so the scan allocates about what the document without the en dash allocates; before
+// #1114 it re-ran the whole document and allocated about twice as much. Counted in allocations, not time,
+// so the guard does not depend on the machine.
+func TestBridgeScopesTheSecondPassOfLineScopedValidators(t *testing.T) {
+	isolateConfigDirs(t)
+	d := validators.NewDetector(nil)
+	if err := d.SetupValidators(core.BuildValidatorSet(core.ParseChecksToRun([]string{"EMAIL", "PHONE", "SSN"}), nil, nil)); err != nil {
+		t.Fatalf("SetupValidators: %v", err)
+	}
+	lines := make([]string, 5000)
+	for i := range lines {
+		lines[i] = fmt.Sprintf("Contact user%d@corp.example or 206-555-01%02d about item %d.", i, i%100, i)
+	}
+	plain := strings.Join(lines, "\n") + "\n"
+	lines[2500] = triggerLine
+	dashed := strings.Join(lines, "\n") + "\n"
+
+	allocs := func(content string) float64 {
+		return testing.AllocsPerRun(2, func() {
+			if _, err := d.ValidateContent(content, "doc.txt"); err != nil {
+				t.Fatalf("ValidateContent: %v", err)
+			}
+		})
+	}
+	a, b := allocs(plain), allocs(dashed)
+	t.Logf("allocations per scan: %.0f without the en dash, %.0f with it (%.2fx)", a, b, b/a)
+	if b > 1.25*a {
+		t.Errorf("one en dash raised a scan's allocations from %.0f to %.0f (%.2fx): the second pass is "+
+			"re-running the whole document, not the changed lines", a, b, b/a)
+	}
+}
+
 // sweepLinesPerInput bounds how many lines of each golden input the default sweep rewrites. Two keeps the
 // test near 40 s under -race; FERRET_LINESCOPE_SWEEP=all is the exhaustive run.
 const sweepLinesPerInput = 2
