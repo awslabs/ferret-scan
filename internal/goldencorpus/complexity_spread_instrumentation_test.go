@@ -32,7 +32,7 @@ import (
 // #620, #643 and #648 all came from tuning these bounds against local measurements; this test is
 // the refusal to do that a fourth time.
 //
-// WHERE THE NUMBERS SURFACE. The go-test.yml step "Report the complexity guard's measured ratios"
+// WHERE THE NUMBERS SURFACE. The go-test.yml step "Complexity guards (no race detector)"
 // runs `-v -run '...|TestGrowthRatio'` on all three runners, every push — this test's name matches
 // that pattern on purpose, so the readings appear in that step's log with no workflow change.
 //

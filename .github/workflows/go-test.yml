@@ -43,9 +43,10 @@ on:
 permissions:
   contents: read
 
-# One run per pull request: a newer push cancels the runs of the head it replaced (#1155). A push to
-# main and a manual dispatch are each a group of their own (the run id), so they are never cancelled
-# and never wait behind another run.
+# One run per pull request: a newer push cancels the matrix of the head it replaced (#1155). Of 175
+# pull-request runs between 2026-11-07 and 2026-12-04, 14 kept running after a newer push to the same
+# pull request, 173 minutes in total and each on all three runners. A push to main and a dispatch are
+# each a group of their own (the run id), so they are never cancelled and never wait behind another run.
 concurrency:
   group: go-test-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -130,7 +131,7 @@ jobs:
       - name: Build
         run: go build ./...
 
-      - name: Complexity guards (no race detector), with their measured ratios
+      - name: Complexity guards (no race detector)
         # The O(n^2) guards are skipped under -race by the main suite and run here instead. They measure
         # single-goroutine CPU-time ratios, so the detector can find nothing in them, and it costs two
         # things: ~70x memory (101MB -> 6.9-8.1GB on this guard, measured) and accuracy, because it
@@ -141,16 +142,29 @@ jobs:
         # seconds and exhausting 16GB of RAM plus all 3GB of swap. Not a gate that can be dropped --
         # without this step the guards would not run at all.
         #
-        # -v, so this one run is also the report of every measured ratio and margin (#1155). The guards
-        # used to run a second time in a separate reporting step only to get -v, about a minute more on
-        # each of the three runners. `go test` hides t.Logf output for a PASSING package unless -v is
-        # set, and the O(n^2) guard compares a ratio of CPU-time readings against a single threshold
-        # (8.0) chosen from measurements taken on one platform, so the numbers have to be in every log:
-        # they are how the next retune gets evidence instead of a failure (#599). Every asserted
-        # reading prints a "margin" line naming its distance from the bound and the runner image, and
-        # a margin under 1.5x is raised as a ::warning annotation (perfguard.ReportMargin). The
-        # Windows skips are visible here too. KEEP -v: dropping it silences all of that without
-        # failing anything.
+        # -v IS LOAD-BEARING; KEEP IT. The guards log every ratio, but `go test` hides t.Logf output
+        # for a PASSING package unless -v is set (fmt.Println is hidden too -- both measured), so until
+        # #599 these numbers had appeared in no CI log and the 8.0 threshold was resting on one
+        # machine's: the synthetic-quadratic control read 7.46x and 7.85x on ubuntu-latest, BELOW its
+        # own threshold, against 13.49x-14.06x on darwin/arm64. With -v this step prints all 18
+        # validator targets plus every control, on all three runners, every run. The numbers are
+        # recorded at maxGrowthRatio -- from run 34281522336 on main: ubuntu 3.30x-4.64x correct /
+        # 15.16x quadratic, macos 3.86x-4.65x / 15.49x, so 8.0 has the repo's 1.5x margin on both
+        # sides on both, and the ubuntu concern is RESOLVED (dropping -race from the guard in #602
+        # removed the amplifier). Windows asserts 0 of 18: its 15.625ms CPU tick leaves every base
+        # under the 8 ticks perfguard requires, so the tick gate declines them all, and this log is the
+        # only place those skips are visible. It is how the next retune gets evidence instead of a
+        # failure.
+        #
+        # Every asserted reading also prints a "margin" line naming its distance from the bound and the
+        # runner image, and a margin under 1.5x is raised as a ::warning annotation on the run
+        # (perfguard.ReportMargin). That is printed straight to stdout, and like t.Logf it is visible
+        # for a passing package only under -v -- which is why the detector and SVG guards are listed in
+        # COMPLEXITY_PKGS too: until #731 their readings had never appeared in any log.
+        #
+        # One run, not two (#1155). A separate report step used to repeat this exact command with -v
+        # added, straight after this one: 60-91 s on each of the three runners for readings this run
+        # already takes.
         run: |
           read -r -a pkgs <<< "$COMPLEXITY_PKGS"
           go test -list "$COMPLEXITY_GUARDS" "${pkgs[@]}" > "$RUNNER_TEMP/complexity.list"
@@ -177,10 +191,15 @@ jobs:
         shell: bash
 
       - name: Report the detector guards' margins under the race detector
-        # The detector line-memo guard is also read under -race, because the main suite asserts it
-        # there and a -race margin is a different population from the plain one (measured: 458-495MB
-        # peak RSS for this one test). The plain reading of every guard is printed by the gate step
-        # above, so this step carries only the extra reading (#1155).
+        # The plain readings of every guard are printed by the step above. This adds the one reading
+        # that step cannot give: the detector line-memo and distinct-values guards under -race,
+        # because the main suite asserts them there and a -race margin is a different population from
+        # the plain one (measured: 458-495MB peak RSS for the memo test).
+        #
+        # Placed after Build rather than after the test step ON PURPOSE: the granularity step added by
+        # #597 anchors after the test step, and two insertions at the same point conflict -- measured
+        # with a real merge, not guessed. Running before the main suite is equivalent for a
+        # continue-on-error reporting step.
         #
         # continue-on-error: this is observation, not a gate. The assertions run in the suite proper.
         run: go test -race -v -count=1 -run 'TestAssignLineColumnsMemoIsLoadBearing|TestAssignLineColumnsComplexityDistinctValues' ./internal/detector/
