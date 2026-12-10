@@ -57,6 +57,18 @@ func TestExtractContextMiddleOfFile(t *testing.T) {
 	if want := "-suf\nl4"; got.AfterText != want {
 		t.Errorf("AfterText = %q, want %q", got.AfterText, want)
 	}
+
+	// Two lines on each side: the lines of a side are joined with newlines.
+	got, err = ce.WithContextLines(2).ExtractContext(path, 3, "MATCH")
+	if err != nil {
+		t.Fatalf("ExtractContext: %v", err)
+	}
+	if want := "l1\nl2\nfix-"; got.BeforeText != want {
+		t.Errorf("two lines: BeforeText = %q, want %q", got.BeforeText, want)
+	}
+	if want := "-suf\nl4\nl5"; got.AfterText != want {
+		t.Errorf("two lines: AfterText = %q, want %q", got.AfterText, want)
+	}
 }
 
 func TestExtractContextEdgesOfFileAndLine(t *testing.T) {

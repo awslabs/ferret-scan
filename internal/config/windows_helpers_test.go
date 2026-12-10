@@ -103,16 +103,16 @@ func TestFindWindowsConfigFileUnsetVariablesAreSkipped(t *testing.T) {
 
 func TestResolveWindowsEnvVar(t *testing.T) {
 	base := t.TempDir()
-	t.Setenv("T3B_RESOLVE_BASE", base)
-	t.Setenv("T3B_RESOLVE_PLAIN", base+string(filepath.Separator)+"a"+string(filepath.Separator)+".."+string(filepath.Separator)+"b")
-	t.Setenv("T3B_RESOLVE_EMBEDDED", "$T3B_RESOLVE_BASE/sub")
-	t.Setenv("T3B_RESOLVE_EMPTY", "")
+	t.Setenv("FERRET_TEST_RESOLVE_BASE", base)
+	t.Setenv("FERRET_TEST_RESOLVE_PLAIN", base+string(filepath.Separator)+"a"+string(filepath.Separator)+".."+string(filepath.Separator)+"b")
+	t.Setenv("FERRET_TEST_RESOLVE_EMBEDDED", "$FERRET_TEST_RESOLVE_BASE/sub")
+	t.Setenv("FERRET_TEST_RESOLVE_EMPTY", "")
 
 	cases := []struct{ name, variable, want string }{
-		{"unset", "T3B_RESOLVE_NEVER_SET", ""},
-		{"empty", "T3B_RESOLVE_EMPTY", ""},
-		{"path is cleaned", "T3B_RESOLVE_PLAIN", filepath.Join(base, "b")},
-		{"embedded variable is expanded", "T3B_RESOLVE_EMBEDDED", filepath.Join(base, "sub")},
+		{"unset", "FERRET_TEST_RESOLVE_NEVER_SET", ""},
+		{"empty", "FERRET_TEST_RESOLVE_EMPTY", ""},
+		{"path is cleaned", "FERRET_TEST_RESOLVE_PLAIN", filepath.Join(base, "b")},
+		{"embedded variable is expanded", "FERRET_TEST_RESOLVE_EMBEDDED", filepath.Join(base, "sub")},
 	}
 	for _, c := range cases {
 		if got := resolveWindowsEnvVar(c.variable); got != c.want {

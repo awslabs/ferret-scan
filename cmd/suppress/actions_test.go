@@ -175,7 +175,13 @@ func TestExitBranchesHelper(t *testing.T) {
 	if mode == "" {
 		t.Skip("helper for the subprocess tests below")
 	}
-	manager := suppressions.NewSuppressionManager(os.Getenv(helperEnv + "_FILE"))
+	file := os.Getenv(helperEnv + "_FILE")
+	if file == "" {
+		// Never fall back to "": that names the user's own suppressions file.
+		os.Stderr.WriteString(helperEnv + "_FILE is not set\n")
+		os.Exit(2)
+	}
+	manager := suppressions.NewSuppressionManager(file)
 	switch mode {
 	case "remove":
 		removeSuppression(manager, "SUP-99999999")
