@@ -19,8 +19,9 @@ import (
 // records every content it is handed so a test can count the lines the second pass gave it.
 //
 // labelAbove reports a value only when the line above holds "member id:", the shape of a label written on
-// its own line. onlyBeforeEmpty reports a value only when the line below is empty, a decision that reads
-// a neighbour, so a scoped copy that emptied the neighbour would report what the whole document does not.
+// its own line. onlyBeforeEmpty reports a value only when the line below is empty or absent, a decision
+// that reads a neighbour, so on a line whose neighbour the scoped copy does not hold it reports what the
+// whole document does not.
 type lineProbe struct {
 	labelAbove      bool
 	onlyBeforeEmpty bool
@@ -137,8 +138,8 @@ func TestLineScopedPassReadsTheLabelOnTheLineAbove(t *testing.T) {
 	}
 }
 
-// A match on a line at the edge of the scope read a neighbour the scoped copy emptied, so it is not a
-// finding of the whole-document pass and must not be reported: only covered lines count.
+// A match on a line at the edge of the scope read a neighbour the scoped copy does not hold, so it is not
+// a finding of the whole-document pass and must not be reported: only covered lines count.
 func TestLineScopedPassDropsMatchesOnUncoveredLines(t *testing.T) {
 	lines := prose(300)
 	lines[100] = "pages 10\u201312"
@@ -157,7 +158,7 @@ func TestLineScopedPassDropsMatchesOnUncoveredLines(t *testing.T) {
 		t.Fatalf("whole-document pass reported %+v; the fixture expects nothing", whole)
 	}
 	if len(scoped) != 0 {
-		t.Errorf("line-scoped pass reported %+v: line 102 read its emptied neighbour, so it is not covered", scoped)
+		t.Errorf("line-scoped pass reported %+v: line 102 read a neighbour the copy does not hold, so it is not covered", scoped)
 	}
 }
 
