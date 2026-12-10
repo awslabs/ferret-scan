@@ -29,7 +29,7 @@
     {
       "category": "sast",
       "confidence": "High",
-      "description": "Ferret Scan detected medical or healthcare identifier in this file.\n\n**Location:** <golden:normalized_pass_nbsp_label_1114> (line 2)\n**Confidence:** MEDIUM (80.0%)\n**Detected by:** medicalid validator\n\n**Context:**\n```\nMember ID: W123456780\n```\n\n**Additional Information:**\n- context_impact: 10\n\n**Remediation:**\nRemove patient identifiers (MRN, Medicare MBI, NHS or CHI number, insurance member ID) or replace them with synthetic values, and confirm the record's handling requirements. A DEA number is also a prescribing credential. An NPI is published publicly and is usually safe alone.",
+      "description": "Ferret Scan detected medical or healthcare identifier in this file.\n\n**Location:** <golden:normalized_pass_nbsp_label_1114> (line 31)\n**Confidence:** MEDIUM (80.0%)\n**Detected by:** medicalid validator\n\n**Context:**\n```\nMember ID: W123456780\n```\n\n**Additional Information:**\n- context_impact: 10\n\n**Remediation:**\nRemove patient identifiers (MRN, Medicare MBI, NHS or CHI number, insurance member ID) or replace them with synthetic values, and confirm the record's handling requirements. A DEA number is also a prescribing credential. An NPI is published publicly and is usually safe alone.",
       "id": "ferret-<HASH>",
       "identifiers": [
         {
@@ -44,9 +44,9 @@
         }
       ],
       "location": {
-        "end_line": 2,
+        "end_line": 31,
         "file": "<golden:normalized_pass_nbsp_label_1114>",
-        "start_line": 2
+        "start_line": 31
       },
       "message": "Medical or healthcare identifier detected: [HIDDEN] (confidence: MEDIUM)",
       "name": "Medical Identifier Detected",

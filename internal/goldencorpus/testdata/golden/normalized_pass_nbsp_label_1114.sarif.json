@@ -15,7 +15,7 @@
                   "snippet": {
                     "text": "Member ID: \nMember ID: W123456780"
                   },
-                  "startLine": 2
+                  "startLine": 31
                 },
                 "region": {
                   "endColumn": 23,
@@ -23,13 +23,13 @@
                     "text": "Member ID: W123456780"
                   },
                   "startColumn": 13,
-                  "startLine": 2
+                  "startLine": 31
                 }
               }
             }
           ],
           "message": {
-            "text": "Medical Identifier Detected in <golden:normalized_pass_nbsp_label_1114> at line 2 (confidence: 80.0% - MEDIUM). Matched text: 'W123456780'"
+            "text": "Medical Identifier Detected in <golden:normalized_pass_nbsp_label_1114> at line 31 (confidence: 80.0% - MEDIUM). Matched text: 'W123456780'"
           },
           "partialFingerprints": {
             "ferretFindingIdentity/v1": "b05c06a618438e26bfcb777d64de4e6bc422c9c358638c7238965ce14f342871"

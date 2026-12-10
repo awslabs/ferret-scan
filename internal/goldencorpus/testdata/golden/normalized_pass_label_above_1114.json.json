@@ -5,7 +5,7 @@
       "confidence_level": "MEDIUM",
       "end_column": 11,
       "filename": "<golden:normalized_pass_label_above_1114>",
-      "line_number": 3,
+      "line_number": 32,
       "metadata": {
         "confidence_adjustment": 0,
         "context_impact": 10,

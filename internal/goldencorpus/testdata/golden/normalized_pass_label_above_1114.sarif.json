@@ -17,13 +17,13 @@
                     "text": "W123456780"
                   },
                   "startColumn": 1,
-                  "startLine": 3
+                  "startLine": 32
                 }
               }
             }
           ],
           "message": {
-            "text": "Medical Identifier Detected in <golden:normalized_pass_label_above_1114> at line 3 (confidence: 80.0% - MEDIUM). Matched text: 'W123456780'"
+            "text": "Medical Identifier Detected in <golden:normalized_pass_label_above_1114> at line 32 (confidence: 80.0% - MEDIUM). Matched text: 'W123456780'"
           },
           "partialFingerprints": {
             "ferretFindingIdentity/v1": "a058857863282a382c816320666adbfd6729b5283a2945089412329e77f60e3a"
