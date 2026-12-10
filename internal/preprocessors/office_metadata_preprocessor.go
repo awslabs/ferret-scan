@@ -4,6 +4,7 @@
 package preprocessors
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"sort"
@@ -17,6 +18,29 @@ import (
 // OfficeMetadataPreprocessor extracts metadata from Office documents
 type OfficeMetadataPreprocessor struct {
 	*BaseMetadataPreprocessor
+}
+
+// ErrRefused is matched (errors.Is) by an error a preprocessor returns when it DECLINED the file by
+// its name, not because the bytes failed to parse. The router discloses such a refusal when a
+// sibling preprocessor succeeds, because nothing else says that part of the file went unread
+// (#1198). An ordinary parse failure does not match it.
+var ErrRefused = errors.New("preprocessor refused the file")
+
+// refusedError is err, unchanged in its message, that also matches ErrRefused.
+type refusedError struct{ err error }
+
+func (e *refusedError) Error() string        { return e.err.Error() }
+func (e *refusedError) Unwrap() error        { return e.err }
+func (e *refusedError) Is(target error) bool { return target == ErrRefused }
+
+// isOfficePathRefusal reports whether err is the Office reader's refusal of the path it was given
+// (a path that climbs above the working directory, or a URL), as opposed to a failure to read the
+// file. The reader returns these as plain errors, so the test is on its two messages;
+// TestOfficePathRefusalMatchesTheReader pins them to the reader's own output.
+func isOfficePathRefusal(err error) bool {
+	m := err.Error()
+	return strings.Contains(m, "path traversal attempt detected in:") ||
+		strings.Contains(m, "URL schemes not allowed in file paths:")
 }
 
 // NewOfficeMetadataPreprocessor creates a new Office metadata preprocessor
@@ -43,6 +67,9 @@ func (omp *OfficeMetadataPreprocessor) processOfficeMetadata(filePath string) (*
 	// Extract metadata using the Office library
 	meta, err := meta_extract_officelib.ExtractMetadata(filePath)
 	if err != nil {
+		if isOfficePathRefusal(err) {
+			err = &refusedError{err: err}
+		}
 		return omp.BuildErrorContent(filePath, "office_metadata",
 			fmt.Errorf("failed to extract Office metadata: %w", err)), err
 	}

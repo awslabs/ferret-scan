@@ -778,6 +778,29 @@ func (fr *FileRouter) processFileInternal(filePath string, config *ProcessingCon
 
 	// Return combined results if any preprocessor succeeded
 	if len(successfulProcessors) > 0 {
+		// A reader that FAILED beside a sibling that succeeded is a disclosure, not a footnote.
+		// Only a successful result's text and a result's own ExtractionWarning reach the file's
+		// outcome, so an error from the other reader used to vanish: the Office metadata reader's
+		// refusal of a `../in.docx` path left the text extractor's body as the whole file, which
+		// reported Success, Incomplete false and no NotExamined entry, with the document's
+		// properties and every embedded part unread (#1198).
+		//
+		// Only a REFUSAL is carried (preprocessors.ErrRefused): the reader declined the file's
+		// path, so nothing is known to be wrong with the bytes and nothing but this disclosure
+		// says that part of the file went unread. An ordinary parse failure beside a sibling that
+		// succeeded is left as it was: a plain-text file named `x.doc` fails the OLE reader and is
+		// read whole by the text extractor, and calling that incomplete would change the outcome
+		// of the corpus case file_doc_legacy_not_a_container.
+		//
+		// A reader that already put its reason in ExtractionWarning is not named twice.
+		for _, pResult := range ordered {
+			if pResult.err == nil || !errors.Is(pResult.err, preprocessors.ErrRefused) ||
+				(pResult.result != nil && pResult.result.ExtractionWarning != "") {
+				continue
+			}
+			extractionWarnings = append(extractionWarnings, readerFailureWarning(pResult.name, pResult.err))
+			extractionCauses = append(extractionCauses, coverage.CauseCutShort)
+		}
 		combinedMetadata["successful_processors"] = successfulProcessors
 		// Single successful processor → use its text directly (zero extra copy);
 		// multiple → the builder holds the byte-identical concatenation.
@@ -1057,4 +1080,11 @@ func generateRequestID() string {
 	bytes := make([]byte, 8)
 	rand.Read(bytes)
 	return fmt.Sprintf("%x", bytes)
+}
+
+// readerFailureWarning is the disclosure for a preprocessor that refused the file while another
+// preprocessor of the same file succeeded: it names the reader and its error, in the shape of the
+// other extraction warnings ("<reader>: <what happened>").
+func readerFailureWarning(name string, err error) string {
+	return name + ": reader refused the file, its part was not examined: " + err.Error()
 }

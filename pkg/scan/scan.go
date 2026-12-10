@@ -387,6 +387,13 @@ func withCallerCancellation(ctx context.Context, res *Result) (*Result, error) {
 // preprocessor that turns a PDF or a .docx into text) takes no context and cannot
 // be interrupted, so a cancellation that arrives during extraction is observed
 // when extraction returns, before any validator runs.
+//
+// Paths: a path that, once cleaned, still climbs above the working directory
+// ("../in.docx") is resolved to an absolute path before the scan, and the file is
+// scanned as that path would be; the result's file names stay the string the caller
+// passed. Any other path is used exactly as given. The path is not refused: the
+// Office reader refuses such a path on its own, which used to drop a document's
+// properties and embedded parts without a word (#1198).
 func ScanFile(ctx context.Context, path string, opts FileOptions) (*Result, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -416,8 +423,13 @@ func ScanFile(ctx context.Context, path string, opts FileOptions) (*Result, erro
 		return nil, err
 	}
 
+	alias, err := resolveFilePath(path)
+	if err != nil {
+		return nil, fmt.Errorf("scan: cannot resolve %s: %w", path, err)
+	}
+
 	coreResult, err := core.ScanFileCtx(ctx, core.ScanConfig{
-		FilePath:            path,
+		FilePath:            alias.resolved,
 		Checks:              checks,
 		EnablePreprocessors: true,
 		Explain:             opts.Explain,
@@ -429,7 +441,9 @@ func ScanFile(ctx context.Context, path string, opts FileOptions) (*Result, erro
 		return nil, err
 	}
 
-	return withCallerCancellation(ctx, mapResult(coreResult))
+	res := mapResult(coreResult)
+	alias.restoreResult(res)
+	return withCallerCancellation(ctx, res)
 }
 
 // CheckNames returns the canonical validator IDs the engine recognizes (e.g.
