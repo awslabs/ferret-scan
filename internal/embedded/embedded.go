@@ -31,6 +31,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"errors"
+	"io"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -525,6 +526,58 @@ const MaxDispatchedParts = 512
 func IsPartPath(name string) bool {
 	n := strings.ToLower(name)
 	return strings.Contains(n, "/media/") || strings.Contains(n, "/embeddings/")
+}
+
+// odfMimetypePrefix starts the content of the `mimetype` entry of every OpenDocument
+// package (ODF 1.2 section 3.3): application/vnd.oasis.opendocument.text, .spreadsheet,
+// .presentation and their template forms.
+const odfMimetypePrefix = "application/vnd.oasis.opendocument."
+
+// odfPicturesDir is the folder an OpenDocument package keeps its pictures in, lower-cased
+// because every comparison here is case-insensitive.
+const odfPicturesDir = "pictures/"
+
+// IsOpenDocumentPackage reports whether the entries of a zip declare an OpenDocument
+// package: a `mimetype` entry whose content starts with the OASIS prefix.
+//
+// The decision comes from the package and not from a file name, because the package
+// type is what decides where a format keeps its pictures. The scanner and the redactor
+// both call this on the entries they already hold, so the two sides cannot disagree
+// about which package a file is. Reads at most 256 bytes of one entry.
+func IsOpenDocumentPackage(files []*zip.File) bool {
+	for _, f := range files {
+		if f.Name != "mimetype" {
+			continue
+		}
+		rc, err := f.Open()
+		if err != nil {
+			return false
+		}
+		head := make([]byte, len(odfMimetypePrefix))
+		n, _ := io.ReadFull(rc, head)
+		_ = rc.Close()
+		return string(head[:n]) == odfMimetypePrefix
+	}
+	return false
+}
+
+// IsPartPathIn is IsPartPath for a package whose type is known. opendocument is the
+// answer of IsOpenDocumentPackage for the package the entry belongs to.
+//
+// An OpenDocument package keeps its pictures in a top-level Pictures/ folder, which
+// the OOXML test above does not match (no "/media/" segment). The folder is admitted
+// only for an OpenDocument package, so a Word or Excel package with a stray Pictures/
+// entry behaves as before. A directory entry (a name ending in "/") holds no bytes
+// and is not a part. What an admitted part is read as stays with Kind and the router.
+func IsPartPathIn(opendocument bool, name string) bool {
+	if IsPartPath(name) {
+		return true
+	}
+	if !opendocument {
+		return false
+	}
+	n := strings.ToLower(name)
+	return strings.HasPrefix(n, odfPicturesDir) && !strings.HasSuffix(n, "/")
 }
 
 // SafeExt returns the extension to give a temporary file materialized from an
