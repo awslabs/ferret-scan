@@ -1,0 +1,3 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH      FILE
+------------------------------------------------------------------------------------
+[MEDIUM] medicalid    INSURANCE_MEMBER_ID    80.00% line     2:13 W123456780 <golden:normalized_pass_nbsp_label_1114>

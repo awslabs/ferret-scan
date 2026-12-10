@@ -1,0 +1,11 @@
+=== REDACTED ===
+Notes for the file.
+Member ID:
+**********
+The review continued with the usual items.
+The review continued with the usual items.
+The review continued with the usual items.
+The review continued with the usual items.
+See pages 10–12 of the appendix.
+=== FINDINGS (sorted) ===
+type=INSURANCE_MEMBER_ID line=3 conf=medium match=W123456780

@@ -1,0 +1,8 @@
+=== REDACTED ===
+The quarterly review covered the usual topics in some detail.
+Member ID: CLkErfHhIr
+The review continued with the usual items.
+The review continued with the usual items.
+See pages 10–12 of the appendix.
+=== FINDINGS (sorted) ===
+type=INSURANCE_MEMBER_ID line=2 conf=80.00 match=W123456780

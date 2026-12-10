@@ -159,7 +159,22 @@ func SafeRun(ctx context.Context, name string, fn func() ([]detector.Match, erro
 // chokepoint: it prefers the context-aware method when the validator implements
 // ContextAwareValidator, otherwise it calls the legacy ValidateContent. Either
 // way the call is wrapped by SafeRun (panic recovery + boundary cancellation).
+//
+// The normalized second pass re-runs the validator over the whole normalized document. A caller that
+// dispatches several validators over one document uses ValidateDocument, which shares that work and can
+// scope the pass to the lines the normalization changed.
 func ValidateContent(ctx context.Context, name string, v detector.Validator, content, originalPath string) ([]detector.Match, error) {
+	return ValidateDocument(ctx, name, v, NewDocument(content), originalPath, nil)
+}
+
+// ValidateDocument is ValidateContent over doc's content, with the normalized second pass scoped by
+// reach. A nil reach re-runs the validator over the whole normalized document, exactly as
+// ValidateContent does. A non-nil reach re-runs it over a copy of the normalized document holding only
+// the lines the normalization changed, each widened by the reach, and the lines tabular.Analyze reads;
+// see LineReach for what a validator must satisfy to be given one, and normalizedPassMatches for what
+// is kept.
+func ValidateDocument(ctx context.Context, name string, v detector.Validator, doc *Document, originalPath string, reach *LineReach) ([]detector.Match, error) {
+	content := doc.content
 	b := budgetFor(ctx, name)
 
 	// Per-validator TIME budget: derive a child deadline tighter than the parent
@@ -197,12 +212,14 @@ func ValidateContent(ctx context.Context, name string, v detector.Validator, con
 	// The broader gate was measured and rejected: 833 of 1,497 real documents contain a normalizable
 	// character — almost always an en dash or a non-breaking space in prose — so gating on that alone
 	// ran every validator twice on 55% of the corpus for +59% wall clock and 8 findings. See
-	// textnorm.HasNormalizableNearDigit for the measurement and the reasoning.
+	// textnorm.HasNormalizableNearDigit for the measurement and the reasoning. The gate is still per
+	// document; with a reach the pass re-runs only the lines the normalization changed (#1114), so one
+	// en dash on one line no longer re-runs the validator over the whole file.
 	//
 	// Placed BEFORE the match budget below so the cap applies to the union rather than to the first
 	// pass alone: a budget that counted only one pass would let the total exceed it.
-	if err == nil && textnorm.HasNormalizableNearDigit(content) {
-		matches = append(matches, normalizedPassMatches(ctx, name, v, content, originalPath, matches)...)
+	if err == nil && doc.triggered() {
+		matches = append(matches, normalizedPassMatches(ctx, name, v, doc, originalPath, matches, reach)...)
 	}
 
 	// Per-validator MATCH budget: cap only a SUCCESSFUL result. Never truncate a
@@ -236,23 +253,34 @@ func ValidateContent(ctx context.Context, name string, v detector.Validator, con
 // reproduce exactly what the validator matched — and a match that fails is DROPPED rather than
 // reported. That trades a finding for never redacting the wrong bytes, and the drop is silent only in
 // the sense that the value was already invisible before this pass existed.
+//
+// # The line scope
+//
+// With a reach, the validator is handed the scoped copy instead of the whole normalized document: every
+// line outside the scope is emptied, newlines kept, so a finding's LineNumber is still the document line.
+// Only matches on covered lines are kept, those whose whole reach lies inside the scope, because there
+// the validator read exactly what it reads in the whole normalized document. Every finding the whole
+// document pass can add lies on a covered line (see LineReach.width), so the scoped pass reports the same
+// findings; a match on an uncovered line read an emptied neighbour and would not be one.
 func normalizedPassMatches(
 	ctx context.Context,
 	name string,
 	v detector.Validator,
-	content, originalPath string,
+	doc *Document,
+	originalPath string,
 	first []detector.Match,
+	reach *LineReach,
 ) []detector.Match {
-	normalized, _ := textnorm.Normalize(content)
-	if normalized == content {
+	input, ok := doc.secondPassInput(reach)
+	if !ok {
 		return nil
 	}
 
 	found, err := SafeRun(ctx, name, func() ([]detector.Match, error) {
 		if cav, ok := v.(ContextAwareValidator); ok {
-			return cav.ValidateContentCtx(ctx, normalized, originalPath)
+			return cav.ValidateContentCtx(ctx, input.text, originalPath)
 		}
-		return v.ValidateContent(normalized, originalPath)
+		return v.ValidateContent(input.text, originalPath)
 	})
 	if err != nil || len(found) == 0 {
 		// A failure in the ADDITIVE pass must not fail the scan: the first pass already succeeded,
@@ -268,8 +296,7 @@ func normalizedPassMatches(
 		seen[matchKey(m.Type, m.LineNumber, textnorm.Fold(m.Text))] = struct{}{}
 	}
 
-	origLines := strings.Split(content, "\n")
-	normLines := strings.Split(normalized, "\n")
+	origLines, normLines := doc.origLines, doc.normLines
 
 	var out []detector.Match
 	for _, m := range found {
@@ -283,6 +310,9 @@ func normalizedPassMatches(
 		// thing in both.
 		idx := m.LineNumber - 1
 		if idx < 0 || idx >= len(origLines) || idx >= len(normLines) {
+			continue
+		}
+		if input.covered != nil && !input.covered[idx] {
 			continue
 		}
 		origLine, normLine := origLines[idx], normLines[idx]

@@ -1,0 +1,29 @@
+{
+  "results": [
+    {
+      "confidence": 80,
+      "confidence_level": "MEDIUM",
+      "end_column": 23,
+      "filename": "<golden:normalized_pass_nbsp_label_1114>",
+      "line_number": 2,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 10,
+        "original_confidence": 80,
+        "subtype": "INSURANCE_MEMBER_ID",
+        "validation_checks": {
+          "insurance_label": true,
+          "letters_and_digits": true,
+          "not_a_more_specific_id": true,
+          "not_other_id_shape": true,
+          "not_test_data": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 13,
+      "text": "W123456780",
+      "type": "INSURANCE_MEMBER_ID",
+      "validator": "medicalid"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ferret-scan" tests="1" failures="1" errors="0" time="0.000">
+  <testsuite name="security-scan" tests="1" failures="1" errors="0" time="0.000">
+    <testcase name="&lt;golden:normalized_pass_nbsp_label_1114&gt;" classname="security-scan" time="0.001">
+      <failure message="INSURANCE_MEMBER_ID found: W123456780" type="INSURANCE_MEMBER_ID">Line 2, column 13: INSURANCE_MEMBER_ID detected with 80.0% confidence (MEDIUM)&#xA;Match: W123456780&#xA;Validator: medicalid</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
