@@ -37,10 +37,15 @@ import (
 const (
 	configDirChildEnv = "FERRET_SCAN_TEST_CONFIG_DIR_CHILD"
 	configDirWorkEnv  = "FERRET_SCAN_TEST_CONFIG_DIR_WORK"
+	configDirHomeEnv  = "FERRET_SCAN_TEST_CONFIG_DIR_HOME"
 )
 
 func TestRedactionNeedsNoUserConfigDir(t *testing.T) {
 	if os.Getenv(configDirChildEnv) != "" {
+		// The home under test is the one the parent chose, not one TestMain put in its place.
+		if got, want := os.Getenv("HOME"), os.Getenv(configDirHomeEnv); got != want {
+			t.Fatalf("the child runs with HOME=%s, want the %s its parent chose", got, want)
+		}
 		redactWithoutTouchingHome(t, os.Getenv(configDirWorkEnv))
 		return
 	}
@@ -74,6 +79,7 @@ func TestRedactionNeedsNoUserConfigDir(t *testing.T) {
 			cmd.Env = append(withoutEnv(os.Environ(), "HOME", "XDG_CONFIG_HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA"),
 				configDirChildEnv+"=1",
 				configDirWorkEnv+"="+t.TempDir(),
+				configDirHomeEnv+"="+tc.home,
 				// What os.UserConfigDir and os.UserHomeDir read: $XDG_CONFIG_HOME, else
 				// $HOME/.config, on Linux; $HOME/Library/Application Support on macOS;
 				// %AppData% and %USERPROFILE% on Windows.
