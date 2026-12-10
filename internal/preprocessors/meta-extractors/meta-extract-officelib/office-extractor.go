@@ -817,6 +817,13 @@ func isEmbeddedPartPath(name string) bool {
 	return embedded.IsPartPath(name)
 }
 
+// isEmbeddedPartPathIn is isEmbeddedPartPath for a package whose type is known: an
+// OpenDocument package also keeps its pictures under Pictures/ (#1195). The redactor
+// asks embedded.IsPartPathIn with the same answer, so the two sides admit the same parts.
+func isEmbeddedPartPathIn(opendocument bool, name string) bool {
+	return embedded.IsPartPathIn(opendocument, name)
+}
+
 // embeddedMediaType classifies an embedded part by extension, returning "" for
 // anything no preprocessor can read.
 //
@@ -879,8 +886,9 @@ func extractEmbeddedImages(reader *zip.ReadCloser, metadata *Metadata) {
 	budget := newExtractionBudget(nil)
 	considered := 0
 
+	opendocument := embedded.IsOpenDocumentPackage(reader.File)
 	for _, file := range reader.File {
-		if !isEmbeddedPartPath(file.Name) {
+		if !isEmbeddedPartPathIn(opendocument, file.Name) {
 			continue
 		}
 
@@ -1206,8 +1214,9 @@ func ExtractEmbeddedMediaForProcessing(filePath string, traversal *embedded.Budg
 	// PERSIST and re-enter the router; the per-container budget bounds inflate work.
 	budget := newExtractionBudget(traversal)
 
+	opendocument := embedded.IsOpenDocumentPackage(reader.File)
 	for _, file := range reader.File {
-		if !isEmbeddedPartPath(file.Name) {
+		if !isEmbeddedPartPathIn(opendocument, file.Name) {
 			continue
 		}
 
