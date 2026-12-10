@@ -50,6 +50,7 @@ func TestLineGateSwitchesOffForADigitFreePattern(t *testing.T) {
 const gateInput = "" +
 	"no digits here at all\n" +
 	"call me on +  or ( ) or 00 or ext x\n" +
+	"no digit, but every opener of a wide reading: + (+ ( ) ext x\n" +
 	"\n" +
 	"Phone: (212) 867-5309\n" +
 	"Ｐｈｏｎｅ ０１２ ３４５ ６７８９ and ٠١٢ ٣٤٥ ٦٧٨٩\n" +
@@ -74,6 +75,35 @@ func TestLineGateChangesNoFinding(t *testing.T) {
 		if !reflect.DeepEqual(a, b) {
 			t.Fatalf("gate changed the findings:\n on: %v\noff: %v", a, b)
 		}
+	}
+}
+
+// The gate is derived once per pattern set, not once per file. Deriving it parses every pattern
+// (about 750 allocations); a cached answer costs the key and nothing else. The bound is on
+// allocations, not on time, with room on both sides: 2 measured, 8 allowed, 746 when it derives again.
+func TestLineGateIsDerivedOncePerPatternSet(t *testing.T) {
+	v := NewValidator()
+	lineGate(v.patterns)
+	if allocs := testing.AllocsPerRun(200, func() { lineGate(v.patterns) }); allocs > 8 {
+		t.Fatalf("lineGate allocates %.0f times per call on a pattern set it has seen: it derives the gate again for every file", allocs)
+	}
+}
+
+// The cached gate follows the patterns: one replaced in place, in the same slice at the same length,
+// switches the gate off, and putting the original back switches it on again.
+func TestLineGateFollowsAPatternReplacedInPlace(t *testing.T) {
+	v := NewValidator()
+	if _, ok := lineGate(v.patterns); !ok {
+		t.Fatal("no gate for the validator's own patterns")
+	}
+	original := v.patterns[0].regex
+	v.patterns[0].regex = regexp.MustCompile(`\bcall-[A-Z]{7}\b`)
+	if _, ok := lineGate(v.patterns); ok {
+		t.Fatal("the gate of the earlier pattern set was served after a pattern was replaced in place")
+	}
+	v.patterns[0].regex = original
+	if _, ok := lineGate(v.patterns); !ok {
+		t.Fatal("the gate did not come back with the original pattern")
 	}
 }
 

@@ -5,6 +5,9 @@ package phone
 
 import (
 	"regexp"
+	"strconv"
+	"strings"
+	"sync"
 
 	"github.com/awslabs/ferret-scan/v2/internal/validators/patterngate"
 )
@@ -25,8 +28,49 @@ import (
 //   - resolve on such a line has no finding and no set-aside match to widen, and its wide readings
 //     (scanWideReadings: "+", "(+", "(" and "00", each followed by an ASCII digit) cannot start
 //     without a digit either.
+//
+// The derivation runs once per pattern set (gateCache). It parses every pattern again, about 65 µs
+// and 750 allocations for the 16 patterns, and ValidateContentCtx runs for every file and pass: on
+// a 1 KB file that was more than the rest of the validator's work when no line held a digit, and
+// 15% on top of it when every line did (measured).
 func lineGate(patterns []phonePattern) (patterngate.Class, bool) {
-	return patterngate.Derive(patternRegexes(patterns), patterngate.Digits)
+	key := gateKey(patterns)
+	if cached, ok := gateCache.Load(key); ok {
+		g := cached.(derivedGate)
+		return g.class, g.ok
+	}
+	class, ok := patterngate.Derive(patternRegexes(patterns), patterngate.Digits)
+	gateCache.Store(key, derivedGate{class: class, ok: ok})
+	return class, ok
+}
+
+// gateCache holds the derived gate of each pattern set seen, keyed by gateKey. A process has one
+// pattern set (NewValidator's); a test that adds or replaces a pattern makes another.
+var gateCache sync.Map
+
+type derivedGate struct {
+	class patterngate.Class
+	ok    bool
+}
+
+// gateKey is the source text of the patterns in order, each with its length in front so that two
+// pattern sets cannot share a key. The source text is all the derivation reads (patterngate.Needs
+// parses re.String()), so the key changes whenever the answer could: a pattern replaced in place
+// gets a new gate, not the old one.
+func gateKey(patterns []phonePattern) string {
+	n := 0
+	for i := range patterns {
+		n += len(patterns[i].regex.String()) + 8
+	}
+	var b strings.Builder
+	b.Grow(n)
+	for i := range patterns {
+		src := patterns[i].regex.String()
+		b.WriteString(strconv.Itoa(len(src)))
+		b.WriteByte(':')
+		b.WriteString(src)
+	}
+	return b.String()
 }
 
 func patternRegexes(patterns []phonePattern) []*regexp.Regexp {
