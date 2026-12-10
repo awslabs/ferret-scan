@@ -43,6 +43,14 @@ on:
 permissions:
   contents: read
 
+# One run per pull request: a newer push cancels the matrix of the head it replaced (#1155). Of 175
+# pull-request runs between 2026-11-07 and 2026-12-04, 14 kept running after a newer push to the same
+# pull request, 173 minutes in total and each on all three runners. A push to main and a dispatch are
+# each a group of their own (the run id), so they are never cancelled and never wait behind another run.
+concurrency:
+  group: go-test-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     name: ${{ matrix.os }} / Go ${{ matrix.go-version }}
@@ -133,6 +141,30 @@ jobs:
         # reporting FAIL; sampling the machine showed goldencorpus.test growing 1.2GB -> 14.4GB in 45
         # seconds and exhausting 16GB of RAM plus all 3GB of swap. Not a gate that can be dropped --
         # without this step the guards would not run at all.
+        #
+        # -v IS LOAD-BEARING; KEEP IT. The guards log every ratio, but `go test` hides t.Logf output
+        # for a PASSING package unless -v is set (fmt.Println is hidden too -- both measured), so until
+        # #599 these numbers had appeared in no CI log and the 8.0 threshold was resting on one
+        # machine's: the synthetic-quadratic control read 7.46x and 7.85x on ubuntu-latest, BELOW its
+        # own threshold, against 13.49x-14.06x on darwin/arm64. With -v this step prints all 18
+        # validator targets plus every control, on all three runners, every run. The numbers are
+        # recorded at maxGrowthRatio -- from run 34281522336 on main: ubuntu 3.30x-4.64x correct /
+        # 15.16x quadratic, macos 3.86x-4.65x / 15.49x, so 8.0 has the repo's 1.5x margin on both
+        # sides on both, and the ubuntu concern is RESOLVED (dropping -race from the guard in #602
+        # removed the amplifier). Windows asserts 0 of 18: its 15.625ms CPU tick leaves every base
+        # under the 8 ticks perfguard requires, so the tick gate declines them all, and this log is the
+        # only place those skips are visible. It is how the next retune gets evidence instead of a
+        # failure.
+        #
+        # Every asserted reading also prints a "margin" line naming its distance from the bound and the
+        # runner image, and a margin under 1.5x is raised as a ::warning annotation on the run
+        # (perfguard.ReportMargin). That is printed straight to stdout, and like t.Logf it is visible
+        # for a passing package only under -v -- which is why the detector and SVG guards are listed in
+        # COMPLEXITY_PKGS too: until #731 their readings had never appeared in any log.
+        #
+        # One run, not two (#1155). A separate report step used to repeat this exact command with -v
+        # added, straight after this one: 60-91 s on each of the three runners for readings this run
+        # already takes.
         run: |
           read -r -a pkgs <<< "$COMPLEXITY_PKGS"
           go test -list "$COMPLEXITY_GUARDS" "${pkgs[@]}" > "$RUNNER_TEMP/complexity.list"
@@ -151,54 +183,26 @@ jobs:
           # here effectively alone -- the other two packages matched no tests. The first run with all
           # three concurrent hit a zero wall-clock reading on windows-latest that 44 earlier readings
           # never had; serialising restores the condition the evidence was gathered under.
-          go test -p 1 -count=1 -run "$COMPLEXITY_GUARDS" "${pkgs[@]}" 2>&1 | tee "$RUNNER_TEMP/complexity.out"
+          go test -p 1 -v -count=1 -run "$COMPLEXITY_GUARDS" "${pkgs[@]}" 2>&1 | tee "$RUNNER_TEMP/complexity.out"
           if grep 'no tests to run' "$RUNNER_TEMP/complexity.out"; then
             echo "::error title=complexity guards::a package above ran zero guards: COMPLEXITY_GUARDS no longer matches its tests"
             exit 1
           fi
         shell: bash
 
-      - name: Report the complexity guard's measured ratios
-        # The O(n^2) guard compares a ratio of CPU-time readings against a single threshold (8.0),
-        # and that threshold was chosen from measurements taken on ONE platform. It does not hold
-        # everywhere: the synthetic-quadratic control read 7.46x and 7.85x on ubuntu-latest -- BELOW
-        # its own 8.0 threshold -- against 13.49x-14.06x on darwin/arm64, so on that runner the guard
-        # could not detect the regression it exists for.
-        #
-        # The guard logs every ratio, but `go test` hides t.Logf output for a PASSING package unless
-        # -v is set (fmt.Println is hidden too -- both measured), so these numbers have never appeared
-        # in any CI log and the threshold has been resting on one machine's. This prints all 18
-        # validator targets plus every control, on all three runners, every run. See #599.
-        #
-        # This step did its job on its first run and the numbers are now recorded at maxGrowthRatio.
-        # From run 34281522336 on main: ubuntu 3.30x-4.64x correct / 15.16x quadratic, macos
-        # 3.86x-4.65x / 15.49x -- so 8.0 has the repo's 1.5x margin on both sides on both, and the
-        # ubuntu concern above is RESOLVED (dropping -race from the guard in #602 removed the
-        # amplifier). Windows asserts 0 of 18: its 15.625ms CPU tick leaves every base under the 8
-        # ticks perfguard requires, so the tick gate declines them all. KEEP THIS STEP -- it is how
-        # the next retune gets evidence instead of a failure, and it is the only place the Windows
-        # skips are visible.
+      - name: Report the detector guards' margins under the race detector
+        # The plain readings of every guard are printed by the step above. This adds the one reading
+        # that step cannot give: the detector line-memo and distinct-values guards under -race,
+        # because the main suite asserts them there and a -race margin is a different population from
+        # the plain one (measured: 458-495MB peak RSS for the memo test).
         #
         # Placed after Build rather than after the test step ON PURPOSE: the granularity step added by
         # #597 anchors after the test step, and two insertions at the same point conflict -- measured
         # with a real merge, not guessed. Running before the main suite is equivalent for a
         # continue-on-error reporting step.
         #
-        # Every asserted reading also prints a "margin" line naming its distance from the bound and the
-        # runner image, and a margin under 1.5x is raised as a ::warning annotation on the run
-        # (perfguard.ReportMargin). That is printed straight to stdout, and like t.Logf it is visible
-        # for a passing package only under -v -- which is why the detector and SVG guards are listed
-        # here too: until #731 their readings had never appeared in any log.
-        #
         # continue-on-error: this is observation, not a gate. The assertions run in the suite proper.
-        #
-        # The detector line-memo guard is also read under -race, because the main suite asserts it
-        # there and a -race margin is a different population from the plain one (measured: 458-495MB
-        # peak RSS for this one test).
-        run: |
-          read -r -a pkgs <<< "$COMPLEXITY_PKGS"
-          go test -p 1 -v -count=1 -run "$COMPLEXITY_GUARDS" "${pkgs[@]}"
-          go test -race -v -count=1 -run 'TestAssignLineColumnsMemoIsLoadBearing|TestAssignLineColumnsComplexityDistinctValues' ./internal/detector/
+        run: go test -race -v -count=1 -run 'TestAssignLineColumnsMemoIsLoadBearing|TestAssignLineColumnsComplexityDistinctValues' ./internal/detector/
         shell: bash
         continue-on-error: true
 
