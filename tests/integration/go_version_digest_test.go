@@ -89,7 +89,8 @@ exit 1
 		t.Helper()
 		cmd := exec.Command(script, args...)
 		cmd.Dir = dir
-		cmd.Env = append(os.Environ(), "PATH="+fakes+string(os.PathListSeparator)+os.Getenv("PATH"))
+		// The script may run `go mod edit`, which needs the real home directory (#1194).
+		cmd.Env = append(hostEnv, "PATH="+fakes+string(os.PathListSeparator)+os.Getenv("PATH"))
 		out, err := cmd.CombinedOutput()
 		code := 0
 		if err != nil {

@@ -45,7 +45,9 @@ func sharedCLIBinary(t *testing.T) string {
 		}
 		bin := filepath.Join(dir, name)
 		sharedCLIBuilds++
-		if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
+		build := exec.Command("go", "build", "-o", bin, ".")
+		build.Env = hostEnv // the toolchain needs the real home directory (developer_files_isolation_test.go)
+		if out, err := build.CombinedOutput(); err != nil {
 			sharedCLIErr = fmt.Errorf("go build: %w\n%s", err, out)
 			return
 		}
@@ -58,10 +60,17 @@ func sharedCLIBinary(t *testing.T) string {
 }
 
 func TestMain(m *testing.M) {
+	root, err := isolateDeveloperFiles()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "TestMain: cannot isolate the developer's files:", err)
+		os.Exit(1)
+	}
 	code := m.Run()
 	if sharedCLIDir != "" {
 		_ = os.RemoveAll(sharedCLIDir)
 	}
+	code = reportFilesLeft(code)
+	_ = os.RemoveAll(root)
 	os.Exit(code)
 }
 

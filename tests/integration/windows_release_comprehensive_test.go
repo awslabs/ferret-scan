@@ -51,7 +51,7 @@ func TestWindowsReleaseDistributionValidation(t *testing.T) {
 
 				// Build binary for specific architecture
 				buildCmd := exec.Command("go", "build", "-o", binaryPath, "../../cmd")
-				buildCmd.Env = append(os.Environ(),
+				buildCmd.Env = append(hostEnv,
 					"GOOS=windows",
 					fmt.Sprintf("GOARCH=%s", arch.arch),
 					"CGO_ENABLED=0",
@@ -128,7 +128,7 @@ func TestWindowsReleaseDistributionValidation(t *testing.T) {
 		// Build main binary
 		binaryPath := filepath.Join(packageDir, "bin", "ferret-scan.exe")
 		buildCmd := exec.Command("go", "build", "-o", binaryPath, "../../cmd")
-		buildCmd.Env = append(os.Environ(),
+		buildCmd.Env = append(hostEnv,
 			"GOOS=windows",
 			"GOARCH=amd64",
 			"CGO_ENABLED=0",
@@ -142,7 +142,7 @@ func TestWindowsReleaseDistributionValidation(t *testing.T) {
 		// Build suppress utility
 		suppressBinaryPath := filepath.Join(packageDir, "bin", "ferret-suppress.exe")
 		suppressBuildCmd := exec.Command("go", "build", "-o", suppressBinaryPath, "../../cmd/suppress/main.go")
-		suppressBuildCmd.Env = append(os.Environ(),
+		suppressBuildCmd.Env = append(hostEnv,
 			"GOOS=windows",
 			"GOARCH=amd64",
 			"CGO_ENABLED=0",
@@ -557,7 +557,7 @@ if ($LASTEXITCODE -eq 0) {
 
 		binaryPath := filepath.Join(binaryDir, "ferret-scan.exe")
 		buildCmd := exec.Command("go", "build", "-o", binaryPath, "../../cmd")
-		buildCmd.Env = append(os.Environ(),
+		buildCmd.Env = append(hostEnv,
 			"GOOS=windows",
 			"GOARCH=amd64",
 			"CGO_ENABLED=0",

@@ -23,7 +23,7 @@ func reportRootBinary(t *testing.T) string {
 	binPath := filepath.Join(t.TempDir(), binName)
 
 	cmd := exec.Command("go", "build", "-o", binPath, "../../cmd")
-	cmd.Env = append(os.Environ(), "CGO_ENABLED=0")
+	cmd.Env = append(hostEnv, "CGO_ENABLED=0")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("failed to build ferret-scan: %v\n%s", err, out)
 	}

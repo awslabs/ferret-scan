@@ -161,7 +161,7 @@ func TestWebCLIBindsTheAddressItIsGiven(t *testing.T) {
 	}
 	bin := filepath.Join(t.TempDir(), name)
 	build := exec.Command("go", "build", "-o", bin, "../../cmd")
-	build.Env = os.Environ()
+	build.Env = hostEnv
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build ./cmd: %v\n%s", err, out)
 	}

@@ -51,7 +51,7 @@ func TestWindowsBinaryDistributionAndInstallation(t *testing.T) {
 
 				// Build binary for specific architecture
 				buildCmd := exec.Command("go", "build", "-o", binaryPath, "../../cmd")
-				buildCmd.Env = append(os.Environ(),
+				buildCmd.Env = append(hostEnv,
 					"GOOS=windows",
 					fmt.Sprintf("GOARCH=%s", arch.arch),
 					"CGO_ENABLED=0",
@@ -106,7 +106,7 @@ func TestWindowsBinaryDistributionAndInstallation(t *testing.T) {
 		// Build binary for packaging
 		binaryPath := filepath.Join(packageDir, "ferret-scan.exe")
 		buildCmd := exec.Command("go", "build", "-o", binaryPath, "../../cmd")
-		buildCmd.Env = append(os.Environ(),
+		buildCmd.Env = append(hostEnv,
 			"GOOS=windows",
 			"GOARCH=amd64",
 			"CGO_ENABLED=0",
@@ -252,7 +252,7 @@ For more information, visit: https://github.com/your-org/ferret-scan
 
 		binaryPath := filepath.Join(binaryDir, "ferret-scan.exe")
 		buildCmd := exec.Command("go", "build", "-o", binaryPath, "../../cmd")
-		buildCmd.Env = append(os.Environ(),
+		buildCmd.Env = append(hostEnv,
 			"GOOS=windows",
 			"GOARCH=amd64",
 			"CGO_ENABLED=0",
@@ -612,6 +612,7 @@ func TestWindowsReleaseErrorHandlingAndUserExperience(t *testing.T) {
 	binaryPath := filepath.Join(tempDir, "ferret-scan.exe")
 
 	buildCmd := exec.Command("go", "build", "-o", binaryPath, "../../cmd")
+	buildCmd.Env = hostEnv // the toolchain needs the real home directory
 	buildOutput, err := buildCmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("Failed to build binary for error handling test: %v\nOutput: %s", err, string(buildOutput))

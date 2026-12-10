@@ -58,7 +58,9 @@ Intro prose that must never move.
 		t.Fatal(err)
 	}
 
-	out, err := exec.Command("bash", script, "v2.6.0", file).CombinedOutput()
+	promote := exec.Command("bash", script, "v2.6.0", file)
+	promote.Env = hostEnv // the script runs `go run`, which needs the real home directory (#1194)
+	out, err := promote.CombinedOutput()
 	if err != nil {
 		t.Fatalf("promotion failed: %v\n%s", err, out)
 	}
@@ -105,7 +107,9 @@ func TestPromoteChangelogIsIdempotentAndRefusesTheWrongStates(t *testing.T) {
 		}
 	}
 	run := func(args ...string) (string, error) {
-		out, err := exec.Command("bash", append([]string{script}, args...)...).CombinedOutput()
+		cmd := exec.Command("bash", append([]string{script}, args...)...)
+		cmd.Env = hostEnv // the script runs `go run`, which needs the real home directory (#1194)
+		out, err := cmd.CombinedOutput()
 		return string(out), err
 	}
 
@@ -504,7 +508,7 @@ func runPromote(t *testing.T, dir string, args ...string) (string, int) {
 	t.Helper()
 	cmd := exec.Command("bash", append([]string{scriptPath(t)}, args...)...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GIT_CEILING_DIRECTORIES="+filepath.Dir(dir))
+	cmd.Env = append(hostEnv, "GIT_CEILING_DIRECTORIES="+filepath.Dir(dir)) // runs `go run`: real home directory (#1194)
 	out, err := cmd.CombinedOutput()
 	var exit *exec.ExitError
 	switch {

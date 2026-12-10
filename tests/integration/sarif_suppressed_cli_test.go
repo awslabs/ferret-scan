@@ -35,8 +35,18 @@ var sarifCLIBinary string
 
 // TestMain builds the CLI one time for every test in this package that asks for
 // it, so the package does not add a `go build` per test (#1177).
+//
+// It also keeps the package's tests away from the developer's own suppression file and config
+// (#1194): see developer_files_isolation_test.go.
 func TestMain(m *testing.M) {
-	os.Exit(runWithSarifCLI(m))
+	root, err := isolateDeveloperFiles()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "TestMain: cannot isolate the developer's files:", err)
+		os.Exit(1)
+	}
+	code := reportFilesLeft(runWithSarifCLI(m))
+	_ = os.RemoveAll(root)
+	os.Exit(code)
 }
 
 func runWithSarifCLI(m *testing.M) int {
@@ -53,7 +63,7 @@ func runWithSarifCLI(m *testing.M) int {
 	}
 	bin := filepath.Join(dir, name)
 	cmd := exec.Command("go", "build", "-o", bin, "../../cmd")
-	cmd.Env = append(os.Environ(), "CGO_ENABLED=0")
+	cmd.Env = append(hostEnv, "CGO_ENABLED=0")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		fmt.Fprintf(os.Stderr, "failed to build ferret-scan: %v\n%s", err, out)
 		return 1
