@@ -61,8 +61,8 @@ type Picture struct {
 type pictureKind int
 
 const (
-	pictureJPEG        pictureKind = iota // /DCTDecode alone and the bytes start with a JPEG SOI
-	pictureOtherFilter                    // a JPEG behind a second filter, JPEG 2000, or any other raster
+	pictureJPEG    pictureKind = iota // /DCTDecode alone, and the bytes start with a JPEG SOI
+	pictureNotRead                    // anything else: a second filter, JPEG 2000, another raster
 )
 
 // pdfPicture is one image XObject the walk found, before any limit is applied.
@@ -72,10 +72,11 @@ type pdfPicture struct {
 	raw  []byte // the stream bytes, set for pictureJPEG only
 }
 
-// Payload-free note wording, one per limit. Each names the picture by its structural name and never
-// carries a byte of it. A note is written only for a picture that holds a metadata block the image
-// reader reads (embedded.PictureHoldsMetadata): a scanned PDF of 1,000 pages without Exif cut by a limit loses
-// nothing the reader would have reported, and saying so on every such file would be noise (#1197 item 5).
+// Payload-free note wording. A note names a picture by its structural name and never carries a byte of
+// it, and it is written only for a picture that holds a block the image reader reports from
+// (embedded.PictureHoldsMetadata): a scanned PDF of 1,000 pages without Exif cut by a limit loses
+// nothing the reader would have reported, and saying so on every such file would be noise (#1197
+// item 5).
 const (
 	pictureHoldsMetadata = "it holds an Exif, XMP or IPTC block"
 	noteUnreadablePDF    = "pdf pictures were not examined: the file's image objects could not be read, and it holds an Exif, XMP or IPTC block"
@@ -206,7 +207,7 @@ func (w *pictureWalk) resources(res types.Dict, path string, depth int) {
 				w.resources(inner, path+"-"+safePictureName(k), depth+1)
 			}
 		case "Image":
-			p := pdfPicture{name: w.uniqueName(path + "-" + safePictureName(k)), kind: pictureOtherFilter}
+			p := pdfPicture{name: w.uniqueName(path + "-" + safePictureName(k)), kind: pictureNotRead}
 			if len(sd.FilterPipeline) == 1 && sd.FilterPipeline[0].Name == "DCTDecode" && embedded.IsJPEG(sd.Raw) {
 				p.kind, p.raw = pictureJPEG, sd.Raw
 			}
