@@ -457,7 +457,7 @@ Ferret Scan supports a sophisticated suppression system for handling false posit
 
 ```bash
 # Generate suppressions for existing code
-./bin/ferret-scan --file . --recursive --generate-suppressions
+./bin/ferret-scan --file . --recursive --generate-suppressions --suppression-file .ferret-scan-suppressions.yaml
 
 # Review and enable legitimate suppressions
 vim .ferret-scan-suppressions.yaml
@@ -494,7 +494,7 @@ repos:
     hooks:
       - id: ferret-scan
         name: Ferret Scan
-        entry: ./bin/ferret-scan --pre-commit-mode --show-suppressed
+        entry: ./bin/ferret-scan --pre-commit-mode --show-suppressed --suppression-file .ferret-scan-suppressions.yaml
         language: system
         files: \.(py|js|ts|go|java)$
         pass_filenames: true
@@ -557,7 +557,7 @@ entry: go run ./cmd --pre-commit-mode
 **2. "Too many false positives"**
 ```bash
 # Use suppressions (recommended)
-./bin/ferret-scan --file . --recursive --generate-suppressions
+./bin/ferret-scan --file . --recursive --generate-suppressions --suppression-file .ferret-scan-suppressions.yaml
 
 # Or adjust confidence levels
 entry: ./bin/ferret-scan --pre-commit-mode --confidence high
