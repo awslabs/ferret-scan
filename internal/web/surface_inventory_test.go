@@ -111,7 +111,7 @@ func binaryFlags(t *testing.T) []string {
 		}
 		bin := filepath.Join(dir, name)
 		build := exec.Command("go", "build", "-o", bin, "../../cmd")
-		build.Env = os.Environ()
+		build.Env = hostEnv
 		if out, err := build.CombinedOutput(); err != nil {
 			inventoryErr = err
 			inventoryOutput = string(out)

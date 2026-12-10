@@ -28,12 +28,16 @@ import (
 // clean full scan of a neutral file, in all seven formats.
 
 // scopeCLIEnv neutralises pre-commit auto-detection, which on Windows fires from Git Bash variables
-// alone (see internal/scorecorpus's precommitOffEnv), and points the user config dir at an empty one.
+// alone (see internal/scorecorpus's precommitOffEnv), and points every place the CLI looks for the
+// developer's own files at an empty directory (#1194): the user config dir, and the home directory,
+// which also holds ~/.ferret.yaml and the config home whatever FERRET_CONFIG_DIR says. The build in
+// buildScopeCLI keeps the real environment, because the toolchain needs the real home directory.
 func scopeCLIEnv(cfgDir string, extra ...string) []string {
 	env := os.Environ()
 	env = append(env, "PRE_COMMIT=", "_PRE_COMMIT_RUNNING=", "PRE_COMMIT_HOOK=", "GIT_HOOK_TYPE=",
 		"MSYSTEM=", "MINGW_PREFIX=", "GIT_EXEC_PATH=", "GITHUB_DESKTOP=", "FERRET_DEBUG=",
-		"FERRET_CONFIG_DIR="+cfgDir)
+		"FERRET_CONFIG_DIR="+cfgDir,
+		"HOME="+cfgDir, "USERPROFILE="+cfgDir, "XDG_CONFIG_HOME="+cfgDir, "APPDATA="+cfgDir)
 	return append(env, extra...)
 }
 

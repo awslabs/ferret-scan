@@ -33,6 +33,7 @@ func TestWindowsErrorHandlingAndUserExperience(t *testing.T) {
 	binaryPath := filepath.Join(tempDir, "ferret-scan.exe")
 
 	buildCmd := exec.Command("go", "build", "-o", binaryPath, "../../cmd")
+	buildCmd.Env = hostEnv // the toolchain needs the real home directory
 	buildOutput, err := buildCmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("Failed to build binary for error handling test: %v\nOutput: %s", err, string(buildOutput))
@@ -457,6 +458,7 @@ func TestWindowsUserInterfaceExperience(t *testing.T) {
 	binaryPath := filepath.Join(tempDir, "ferret-scan.exe")
 
 	buildCmd := exec.Command("go", "build", "-o", binaryPath, "../../cmd")
+	buildCmd.Env = hostEnv // the toolchain needs the real home directory
 	buildOutput, err := buildCmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("Failed to build binary for UI test: %v\nOutput: %s", err, string(buildOutput))

@@ -31,7 +31,7 @@ func stdinBinary(t *testing.T) string {
 	// Build the entire cmd package, not just main.go — auxiliary .go files
 	// (e.g. stdin.go) live in the same package and must be compiled in.
 	cmd := exec.Command("go", "build", "-o", binPath, "../../cmd")
-	cmd.Env = append(os.Environ(), "CGO_ENABLED=0")
+	cmd.Env = append(hostEnv, "CGO_ENABLED=0")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("failed to build ferret-scan: %v\n%s", err, out)
 	}
