@@ -147,9 +147,10 @@ configuration and no suppression rule reaches any of them.
   path loses the set's root (the host directory, `/home/ferret/in`), so it is relative to the set;
   `stats.duration_seconds` is dropped; results are sorted by file, line, type, text and confidence
   (the CLI emits them in completion order within a band, which is not an output contract). `/scan`
-  responses carry no clock or version field and are compared whole. `/export` bodies are compared
-  after the export normalisation of instrument B; `/health` on `status`, `service`, `version` and
-  `commit`; the security headers whole.
+  responses lose `scan_id`, the random handle each server returns for `/export`, and are otherwise
+  compared whole: they carry no clock or version field. `/export` bodies are compared after the
+  export normalisation of instrument B, which also drops `stats.duration_seconds` from json and
+  yaml bodies; `/health` on `status`, `service`, `version` and `commit`; the security headers whole.
 - **1 vs 2**, and 3 vs 4: the same finding sets, keyed by relative path, type, line, confidence and
   the value's SHA-256, plus the count of files not examined, except entries in
   `scripts/surface-parity/allowlist.tsv`. A finding inside an embedded attachment is named

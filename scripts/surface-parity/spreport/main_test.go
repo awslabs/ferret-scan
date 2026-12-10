@@ -209,6 +209,86 @@ func TestRedactionCountsRefusedFilesPastTheListCap(t *testing.T) {
 
 // A JSON export is held to the number of findings its /scan responses held: an empty or short 200
 // body, and the 400 an old results-posting client got after #988, must fail rather than pass.
+// Two servers that scan the same file agree on everything in a /scan response except scan_id, the
+// random handle each returns for /export. With it left in, `web == container-web` failed on every
+// file (113 of 113 on the golden inputs) while the findings were identical.
+func TestNormalizeWebDropsTheScanIDAndNothingElse(t *testing.T) {
+	body := func(id string) string {
+		return `{"scan_id":"` + id + `","success":true,"results":[
+			{"filename":"a.txt","line_number":1,"type":"EMAIL","confidence":33.5,
+			 "metadata":{"reconstruction_timestamp":"1794061970"}}]}`
+	}
+	norm := func(id string) string {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, "00000.json"), []byte(body(id)), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		got, _ := normalizeWeb(dir, [][2]string{{"00000", "a.txt"}})
+		return string(got)
+	}
+	a, b := norm("71d43fd3687971cedb676e4f13795d28"), norm("c57ef314513dbf200920558d48dcf32f")
+	if a != b {
+		t.Errorf("two scans that differ only in scan_id normalise differently:\n%s\n%s", a, b)
+	}
+	if strings.Contains(a, "scan_id") || strings.Contains(a, "71d43fd3") {
+		t.Errorf("normalised /scan still holds the scan id:\n%s", a)
+	}
+	for _, kept := range []string{`"success": true`, `"type": "EMAIL"`, `"confidence": 33.5`, `"reconstruction_timestamp": "<TIMESTAMP>"`} {
+		if !strings.Contains(a, kept) {
+			t.Errorf("normalised /scan lost %q:\n%s", kept, a)
+		}
+	}
+	// A real difference still shows: the normaliser must not hide a finding that changed.
+	dir := t.TempDir()
+	changed := strings.Replace(body("71d43fd3687971cedb676e4f13795d28"), `"confidence":33.5`, `"confidence":90`, 1)
+	if err := os.WriteFile(filepath.Join(dir, "00000.json"), []byte(changed), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := normalizeWeb(dir, [][2]string{{"00000", "a.txt"}}); string(got) == a {
+		t.Error("a changed confidence normalised to the same document")
+	}
+}
+
+// json and yaml /export bodies carry stats.duration_seconds since #1055. It is that server's own
+// timing, so it failed `web == container-web` for both formats on every export (8 of 28 bodies on
+// the golden inputs) while every other byte matched.
+func TestNormalizeExportDropsTheScanDurationAndNothingElse(t *testing.T) {
+	for _, tc := range []struct {
+		format, a, b, kept string
+	}{
+		{"json", `{"results":[{"type":"SSN"}],"stats":{"total_findings":1,"duration_seconds":0.9625045910000002}}`,
+			`{"results":[{"type":"SSN"}],"stats":{"total_findings":1,"duration_seconds":0.959317123}}`, `"total_findings": 1`},
+		{"yaml", "stats:\n    total_findings: 1\n    duration_seconds: 0.9625045910000002\nresults:\n    - type: SSN\n",
+			"stats:\n    total_findings: 1\n    duration_seconds: 0.959317123\nresults:\n    - type: SSN\n", "total_findings: 1"},
+		{"yaml", "stats:\n    duration_seconds: 1.5e-05\n", "stats:\n    duration_seconds: 2\n", "stats:"},
+	} {
+		na, nb := string(normalizeExport(tc.format, []byte(tc.a))), string(normalizeExport(tc.format, []byte(tc.b)))
+		if na != nb {
+			t.Errorf("%s: bodies that differ only in the duration normalise differently:\n%s\n%s", tc.format, na, nb)
+		}
+		if strings.Contains(na, "0.9625") || strings.Contains(na, "1.5e-05") {
+			t.Errorf("%s: normalised body still holds the duration:\n%s", tc.format, na)
+		}
+		if !strings.Contains(na, tc.kept) {
+			t.Errorf("%s: normalised body lost %q:\n%s", tc.format, tc.kept, na)
+		}
+	}
+	// A real difference still shows, in both formats.
+	if bytes.Equal(normalizeExport("json", []byte(`{"stats":{"total_findings":1,"duration_seconds":1}}`)),
+		normalizeExport("json", []byte(`{"stats":{"total_findings":2,"duration_seconds":1}}`))) {
+		t.Error("json: a changed finding count normalised to the same body")
+	}
+	if bytes.Equal(normalizeExport("yaml", []byte("stats:\n    total_findings: 1\n    duration_seconds: 1\n")),
+		normalizeExport("yaml", []byte("stats:\n    total_findings: 2\n    duration_seconds: 1\n"))) {
+		t.Error("yaml: a changed finding count normalised to the same body")
+	}
+	// A finding whose text merely names the key is not a duration line and is left alone.
+	const inText = "results:\n    - text: 'duration_seconds: 12 is in the log'\n"
+	if got := string(normalizeExport("yaml", []byte(inText))); got != inText {
+		t.Errorf("yaml: a value that only mentions the key was rewritten:\n%s", got)
+	}
+}
+
 func TestExportCountHoldsTheJSONBodyToTheScans(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "0000.expect"), []byte("3\n"), 0o644); err != nil {
