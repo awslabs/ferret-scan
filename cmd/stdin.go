@@ -291,7 +291,7 @@ func runStdinScan(in stdinScanInputs) int {
 				fmt.Fprintf(os.Stderr, "Error: Failed to generate suppression rules: %v\n", err)
 			} else {
 				suppressions.WriteGenerationReport(generationNotes, suppressionManager.LastGeneration())
-				fmt.Fprintln(generationNotes, "Edit the suppression file to enable specific rules by setting 'enabled: true'")
+				fmt.Fprint(generationNotes, generationEditNote(suppressionManager.GetConfigPath()))
 			}
 		} else {
 			fmt.Fprintln(generationNotes, "No findings to generate suppression rules for")
