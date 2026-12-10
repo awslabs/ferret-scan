@@ -92,7 +92,6 @@ type Snapshot struct {
 // listedPackage is the part of go list's JSON this package reads.
 type listedPackage struct {
 	ImportPath     string
-	Name           string
 	Dir            string
 	Export         string
 	GoFiles        []string
@@ -165,7 +164,7 @@ func Generate(opts Options) (*Snapshot, error) {
 // goList runs go list -deps -export over one pattern and decodes every package it prints.
 func goList(goCmd, dir, pattern string, env []string) ([]*listedPackage, error) {
 	cmd := exec.Command(goCmd, "list", "-deps", "-export",
-		"-json=ImportPath,Name,Dir,Export,GoFiles,CgoFiles,IgnoredGoFiles,DepOnly,Error", "--", pattern)
+		"-json=ImportPath,Dir,Export,GoFiles,CgoFiles,IgnoredGoFiles,DepOnly,Error", "--", pattern)
 	cmd.Dir = dir
 	cmd.Env = append(slices.Clip(hostEnv), env...)
 	var stdout, stderr bytes.Buffer
