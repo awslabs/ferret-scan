@@ -32,7 +32,7 @@ func TestTheWorkedHashInTheDocsIsTheHashTheCodeComputes(t *testing.T) {
 	const line = "Contact: jane.doe@example.com"
 	m := detector.Match{Type: "EMAIL", Text: "jane.doe@example.com", Filename: "notes/contacts.txt", LineNumber: 3,
 		Context: detector.LineContext(line, len("Contact: "), len(line))}
-	got := NewSuppressionManager("").generateFindingHash(m)
+	got := NewSuppressionManager(filepath.Join(t.TempDir(), "suppressions.yaml")).generateFindingHash(m)
 	if got != found[0][1] {
 		t.Errorf("the page prints %s for the worked example, the code computes %s", found[0][1], got)
 	}

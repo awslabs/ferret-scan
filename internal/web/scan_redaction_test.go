@@ -96,7 +96,7 @@ func TestScanJSON_SuppressionHashRoundTrips(t *testing.T) {
 	}
 
 	// Scan-time hash: the manager hashes the real match (IsSuppressed path).
-	mgr := suppressions.NewSuppressionManager("")
+	mgr := suppressions.NewSuppressionManager(rulesFileInTempDir(t))
 	scanHash, err := mgr.GenerateFindingHashFromData(map[string]interface{}{
 		"type":        match.Type,
 		"text":        match.Text,
