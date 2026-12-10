@@ -73,14 +73,32 @@ type Explainer interface {
 //   - Confidence is never read-modified-written; we only add a metadata key.
 //   - It is safe to call with a nil explainer (no-op) so callers can wire it
 //     unconditionally and gate on a flag.
-//   - It runs AFTER suppression-hash computation in the pipeline, so adding the
-//     annotation cannot change a finding's suppression identity.
+//   - A HIGH finding (Confidence >= highConfidence, the tier SignalSynthesizer
+//     uses) never carries a verdict other than likely_real, whatever the
+//     explainer returned. The explanation of the default SignalSynthesizer is
+//     stored in its place, so verdict, rationale and drafted reason agree.
+//     Here, at the seam, the guarantee holds for any Explainer, not only the
+//     one that happens to implement it. SignalSynthesizer's own answer is
+//     already likely_real for HIGH, so for it the clamp changes nothing.
+//
+// Where it runs: before suppression in cmd/main.go (--file) and in
+// internal/web/server.go, after suppression in internal/core/scanner.go
+// (ScanFile and ScanContent). The position does not matter for suppression
+// identity: the current finding hash (internal/suppressions
+// generateFindingHash) reads the type, the line text, the file's basename, the
+// line number, the context windows and the matched value. It reads no
+// Metadata, and no Confidence (only the two legacy formulas, still accepted
+// when matching old rules, fold Confidence in). Annotate writes only Metadata
+// and never touches Confidence.
 func Annotate(matches []detector.Match, e Explainer) {
 	if e == nil {
 		return
 	}
 	for i := range matches {
 		ex := e.Explain(matches[i])
+		if matches[i].Confidence >= highConfidence && ex.Verdict != VerdictLikelyReal {
+			ex = NewSignalSynthesizer().Explain(matches[i])
+		}
 		if matches[i].Metadata == nil {
 			matches[i].Metadata = make(map[string]any)
 		}
