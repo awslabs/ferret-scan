@@ -472,7 +472,7 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 	// Per-line buffers of the widest-span pass, reused across lines.
 	res := &lineResolver{}
 
-	// Process each pattern type
+	gate, gated := lineGate(v.patterns)
 	for lineNum, line := range lines {
 		// Cooperative cancellation (v2 Phase 3): bail promptly on deadline/cancel.
 		if execguard.LineLoopCancelled(ctx, lineNum) {
@@ -481,16 +481,16 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 			}
 			return matches, ctx.Err()
 		}
-		// Per-line state hoisted out of the per-match loop:
-		//   - dedup indexes the cleaned-digit form of every match already accepted
-		//     on THIS line so duplicate detection is O(1)-amortized per candidate
-		//     instead of re-running the clean regex and a full containment scan over
-		//     the whole accumulated match list (this O(M^2) churn was the single-line
-		//     DoS). Semantics are identical to the original isDuplicateMatch.
-		//   - ls holds everything else that is a property of the line rather than of
-		//     a match (its keyword evidence, its column bounds, the emission
-		//     predicate's caches), each computed once, on first use, so a line with
-		//     no candidate pays for none of it and a match-dense line stays linear.
+		// A line with no byte of the gate class holds no candidate of any pattern, so nothing below
+		// can find or widen anything on it: see lineGate for why each piece of per-line state is
+		// safe to skip. The cancellation poll above still runs for every line, and a line that
+		// holds a digit takes the path below exactly as before.
+		if gated && !gate.In(line) {
+			continue
+		}
+		// Per-line state hoisted out of the per-match loop: dedup indexes the cleaned digits of the
+		// matches accepted on THIS line (O(1) duplicate checks, the single-line DoS fix); ls holds the
+		// rest of what belongs to the line rather than to a match, each computed on first use.
 		dedup := newLineDedup()
 		ls := &lineScoring{v: v, doc: doc, line: line, lineNum: lineNum}
 		res.reset()
