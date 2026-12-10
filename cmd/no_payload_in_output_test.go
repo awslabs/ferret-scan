@@ -53,6 +53,14 @@ func TestNoPayloadInCLIOutput(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds the binary")
 	}
+	// Not on Windows for now (#1177). What this asserts is the same Go code on every platform, and
+	// the linux and macOS runners assert it. On windows-latest this package under -race already
+	// takes 465 to 492 s of go test's 600 s default, because its tests link the CLI 131 times; this
+	// test's extra link and dozen process launches took the first run of #1175 past the limit
+	// ("panic: test timed out after 10m0s"). Remove this skip once the package builds the binary once.
+	if runtime.GOOS == "windows" {
+		t.Skip("cmd under -race is at about 80% of the 10m test timeout on windows-latest (#1177); linux and macOS assert this")
+	}
 	bin := buildForCLIContract(t)
 	values, extras := payloadSentinels()
 	forms := func(s string) []string {
