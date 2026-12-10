@@ -48,10 +48,15 @@ func TestGenerateSuppressionsNamesTheFileItWrote(t *testing.T) {
 	}
 
 	cfgFile := filepath.Join(dir, "named-config.yaml") // not in work: a ferret.yaml there would be a project config
+	defaultPath := filepath.Join(cfgDir, "suppressions.yaml")
 	flagPath := filepath.Join(dir, "by-flag.yaml")
+	relPath := filepath.Join(work, "relative.yaml") // --suppression-file relative.yaml: the CLI runs in work
 	cfgFilePath := filepath.Join(dir, "by-config.yaml")
+	// The config names its file with forward slashes. The path is printed as it was given, so on Windows
+	// the second line shows those slashes and not the backslashes of filepath.Join.
+	cfgFileShown := filepath.ToSlash(cfgFilePath)
 	if err := os.WriteFile(cfgFile,
-		[]byte("suppressions:\n  file: '"+filepath.ToSlash(cfgFilePath)+"'\n"), 0o600); err != nil {
+		[]byte("suppressions:\n  file: '"+cfgFileShown+"'\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -59,30 +64,33 @@ func TestGenerateSuppressionsNamesTheFileItWrote(t *testing.T) {
 		name  string
 		stdin string
 		args  []string
-		want  string
+		shown string // the path as the second line prints it: as it was given, or the default as it resolved
+		file  string // the rule file that must hold the rule afterwards
 	}{
-		{"file, default path", "", []string{"--file", "document.txt"}, filepath.Join(cfgDir, "suppressions.yaml")},
-		{"file, flag", "", []string{"--file", "document.txt", "--suppression-file", flagPath}, flagPath},
-		{"file, suppressions.file", "", []string{"--file", "document.txt", "--config", cfgFile}, cfgFilePath},
-		{"stdin, default path", generateNamesFileCard, []string{"--stdin", "--stdin-name", "document.txt"}, filepath.Join(cfgDir, "suppressions.yaml")},
-		{"stdin, flag", generateNamesFileCard, []string{"--stdin", "--stdin-name", "document.txt", "--suppression-file", flagPath}, flagPath},
-		{"stdin, suppressions.file", generateNamesFileCard, []string{"--stdin", "--stdin-name", "document.txt", "--config", cfgFile}, cfgFilePath},
+		{"file, default path", "", []string{"--file", "document.txt"}, defaultPath, defaultPath},
+		{"file, flag", "", []string{"--file", "document.txt", "--suppression-file", flagPath}, flagPath, flagPath},
+		{"file, relative flag", "", []string{"--file", "document.txt", "--suppression-file", "relative.yaml"}, "relative.yaml", relPath},
+		{"file, suppressions.file", "", []string{"--file", "document.txt", "--config", cfgFile}, cfgFileShown, cfgFilePath},
+		{"stdin, default path", generateNamesFileCard, []string{"--stdin", "--stdin-name", "document.txt"}, defaultPath, defaultPath},
+		{"stdin, flag", generateNamesFileCard, []string{"--stdin", "--stdin-name", "document.txt", "--suppression-file", flagPath}, flagPath, flagPath},
+		{"stdin, relative flag", generateNamesFileCard, []string{"--stdin", "--stdin-name", "document.txt", "--suppression-file", "relative.yaml"}, "relative.yaml", relPath},
+		{"stdin, suppressions.file", generateNamesFileCard, []string{"--stdin", "--stdin-name", "document.txt", "--config", cfgFile}, cfgFileShown, cfgFilePath},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Each case starts from no rule file, so every run adds exactly one rule.
-			_ = os.Remove(filepath.Join(cfgDir, "suppressions.yaml"))
-			_ = os.Remove(flagPath)
-			_ = os.Remove(cfgFilePath)
+			for _, p := range []string{defaultPath, flagPath, relPath, cfgFilePath} {
+				_ = os.Remove(p)
+			}
 			args := append([]string{"--generate-suppressions"}, c.args...)
 			r := runCLI(t, bin, work, env, c.stdin, args...)
-			wantSecond := "Edit " + c.want + " to enable specific rules by setting 'enabled: true'\n"
+			wantSecond := "Edit " + c.shown + " to enable specific rules by setting 'enabled: true'\n"
 			if !strings.Contains(r.stderr, generateFirstLinePrefix+wantSecond) {
 				t.Errorf("stderr lacks the unchanged first line followed by the named second line\nwant: %q%q\ngot:  %q",
 					generateFirstLinePrefix, wantSecond, r.stderr)
 			}
-			if b, err := os.ReadFile(c.want); err != nil || !strings.Contains(string(b), "hash:") { // #nosec G304 -- test temp dir
-				t.Errorf("the named file %s holds no rule (err %v)", c.want, err)
+			if b, err := os.ReadFile(c.file); err != nil || !strings.Contains(string(b), "hash:") { // #nosec G304 -- test temp dir
+				t.Errorf("the named file %s holds no rule (err %v)", c.file, err)
 			}
 		})
 	}

@@ -1100,11 +1100,9 @@ func (ws *WebServer) runFullCLIScan(ctx context.Context, filePath, originalFilen
 
 	// Annotate findings with an advisory explanation now that filenames are
 	// stable (the drafted suppression reason references the filename). This is
-	// always on for the web UI: it powers the "Add Suppression" reason
-	// prefill, is fully offline, and writes only Match.Metadata. The current
-	// suppression hash reads neither Metadata nor Confidence (identityParts in
-	// internal/suppressions; only the legacy formulas v1 and v4 fold
-	// Confidence in), so the hashes computed below are unaffected.
+	// always on for the web UI: it powers the "Add Suppression" reason prefill and is fully offline. The
+	// hashes computed below are unaffected: Annotate writes only Match.Metadata, and the current hash reads
+	// neither Metadata nor Confidence (identityParts; only the legacy formulas v1 and v4 fold Confidence in).
 	explain.Annotate(result.Matches, explain.NewSignalSynthesizer())
 
 	// Apply suppressions now that filenames are stable.
