@@ -1,0 +1,25 @@
+results:
+    - text: 452-11-9384
+      line_number: 2
+      start_column: 14
+      end_column: 25
+      type: SSN
+      confidence: 100
+      confidence_level: HIGH
+      filename: bin_picture.rtf
+      validator: ssn
+      metadata:
+        confidence_adjustment: 0
+        context_impact: 45
+        original_confidence: 100
+        original_file: bin_picture.rtf
+        source: preprocessed_content
+        validation_checks:
+            digits: true
+            format: true
+            not_common_pattern: true
+            not_repeating: true
+            not_sequential: true
+            not_test_number: true
+            valid_area: true
+        validation_path: document

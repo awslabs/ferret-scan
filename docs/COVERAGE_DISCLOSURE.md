@@ -235,6 +235,38 @@ The text extractor may speak about the same file; the two statements are joined 
 file is classified `coverage cut short` whenever either segment is not a no-text statement. The
 disclosure is payload-free: it names no value from the file.
 
+### What `coverage cut short` covers in a PDF's pictures
+
+A picture a PDF stores as an image XObject with `/Filter /DCTDecode` and no other filter is a JPEG
+file byte for byte, and it is read as an embedded part, as `word/media/image1.jpg` is in a `.docx`
+(#1197). Its findings are attributed `file.pdf -> page1-Im1.jpg`: the page it is first drawn on and
+the resource names that lead to it (`page3-Fm1-Im0.jpg` for a picture a form draws). The limits are
+the Office reader's: 50 MB per picture, 4,096 pictures, the 200 MB budget for the file and the
+200 MB budget for the file and everything nested inside it. A picture a limit keeps out is named only
+when it holds an Exif, XMP or IPTC block, the blocks the image reader reports from; a picture
+without one loses nothing that would have been reported, and a note on every scanned PDF that a
+limit cut would be noise.
+
+| case | what the operator sees |
+|---|---|
+| a picture over the 50 MB embedded cap | `pdf picture "page1-Im1.jpg" was not examined: it holds an Exif, XMP or IPTC block and is N bytes, over the 52428800-byte embedded cap` |
+| a picture past either 200 MB budget | `pdf picture "page1-Im1.jpg" was not examined: it holds an Exif, XMP or IPTC block and would exceed the 209715200-byte ...` (the two wordings of the container table above) |
+| pictures past the 4,096-picture limit | `N pdf picture(s) holding an Exif, XMP or IPTC block beyond the 4096-picture limit were not examined (file holds M pictures)` |
+| a PDF already at the nesting bound (3) | `N pdf picture(s) holding an Exif, XMP or IPTC block were not examined: container nesting limit (3) reached` |
+| a file whose image objects the parser cannot walk, holding such a block in its bytes | `pdf pictures were not examined: the file's image objects could not be read, and it holds an Exif, XMP or IPTC block` |
+
+Not read, and not noted: a JPEG behind a second filter (`[/FlateDecode /DCTDecode]`), a JPEG 2000
+stream (`/JPXDecode`), an inline image (`BI ... ID ... EI` in a content stream) and every other
+raster form. Their bytes are not a picture file the image reader takes. A picture drawn only by an
+annotation, a pattern or a page thumbnail is not reached by the walk, which follows each page's
+resources and the forms they draw.
+
+There is no PDF redactor, so `--enable-redaction` on a PDF writes no copy and names it under
+`VALUES LEFT IN CLEARTEXT` with the cause `no redactor for this file type`, as for any PDF finding.
+The count beside it counts the findings attributed to the file itself: a finding attributed to one
+of its pictures is not in it, and a PDF whose only findings are in its pictures is named on stderr
+(`redaction incomplete`) but not in that section.
+
 ### What `coverage cut short` covers in a video container
 
 Video metadata sits in the `moov` box, which the standards permit anywhere in the file and which

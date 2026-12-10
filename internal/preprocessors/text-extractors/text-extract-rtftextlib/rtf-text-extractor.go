@@ -389,6 +389,15 @@ func parse(s string) (string, []string, []Span) {
 			word, param, hasParam, next := readControl(s, i)
 			i = next
 
+			// \binN is stepped over by its declared length in EVERY group, a skipped destination
+			// included. Its bytes are binary and may hold braces and backslashes: read one by one
+			// inside a skipped \pict, a '}' among them closed the group early and the rest of the
+			// picture's bytes were emitted as prose (#1197).
+			if word == "bin" {
+				i, warnings = skipBinary(s, i, param, hasParam, warnings)
+				continue
+			}
+
 			if skipDepth >= 0 {
 				continue
 			}
@@ -435,20 +444,6 @@ func parse(s string) (string, []string, []Span) {
 			case word == "uc":
 				if v, err := strconv.Atoi(param); err == nil && v >= 0 {
 					unicodeSkip = v
-				}
-			case word == "bin":
-				// A binary blob whose length is declared in the parameter. Skipped by LENGTH rather
-				// than scanned for a closing brace, because its bytes may contain braces.
-				if hasParam {
-					if n, err := strconv.Atoi(param); err == nil && n > 0 {
-						if i+n <= len(s) {
-							i += n
-						} else {
-							warnings = append(warnings,
-								"rtf: a \\bin blob declared more bytes than the file contains; the rest of the document was not read")
-							i = len(s)
-						}
-					}
 				}
 			case skippedDestinations[word]:
 				// Skip this destination and everything nested in it.
@@ -533,6 +528,24 @@ func readControl(s string, i int) (word, param string, hasParam bool, next int) 
 		i++
 	}
 	return word, param, hasParam, i
+}
+
+// skipBinary steps over the N bytes a \binN declares, starting at i, the byte after the control word
+// and its delimiter. A \bin with no parameter, or a zero or negative one, declares nothing. A blob that
+// runs past the end of the file is disclosed, since the document after it was not read.
+func skipBinary(s string, i int, param string, hasParam bool, warnings []string) (int, []string) {
+	if !hasParam {
+		return i, warnings
+	}
+	n, err := strconv.Atoi(param)
+	if err != nil || n <= 0 {
+		return i, warnings
+	}
+	if n <= len(s)-i {
+		return i + n, warnings
+	}
+	return len(s), append(warnings,
+		"rtf: a \\bin blob declared more bytes than the file contains; the rest of the document was not read")
 }
 
 // skipUnicodeFallback advances past the codepage fallback characters that follow a \u escape.

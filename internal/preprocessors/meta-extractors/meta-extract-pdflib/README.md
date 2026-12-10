@@ -8,7 +8,10 @@ This library extracts metadata from PDF documents using Go's standard libraries.
 - Provides document information (version, page count, etc.)
 - Extracts creation and modification dates
 - Retrieves document security settings
-- No external dependencies - uses only Go standard libraries
+- Writes the JPEG pictures the document stores to temporary files for the image reader
+  (`ExtractPicturesForProcessing`, #1197; see `pdf_metadata_preprocessor_README.md`)
+- Reads the document information with `github.com/ledongthuc/pdf` and walks the pictures with
+  `github.com/pdfcpu/pdfcpu`
 
 ## Usage
 
