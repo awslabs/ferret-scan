@@ -95,6 +95,11 @@ jobs:
           python -m pytest python-package/tests -v
 
       - name: Test installation and functionality
+        env:
+          # The wheel's own binary, as in the step above. Unset, a development version does not match
+          # the bundled binary's --version and the wrapper downloads the latest release instead, so
+          # the smoke scan would exercise that release, over the network (#1116).
+          FERRET_SCAN_BINARY: ${{ github.workspace }}/python-package/ferret_scan/binaries/ferret-scan-linux-amd64
         run: |
           cd python-package
           pip install dist/*.whl
@@ -102,13 +107,20 @@ jobs:
           # Test version
           ferret-scan --version
 
-          # Test basic functionality
+          # Test basic functionality. README.md "Exit codes": 0 means the scan ran, and findings do
+          # not change it. This file holds a card number, so a non-zero status is a failure of the
+          # wrapper or the binary, not a finding (#1116: `|| true` used to hide it).
           echo "Test credit card: 4111-1111-1111-1111" > test.txt
-          ferret-scan --file test.txt --confidence high || true
+          rc=0
+          ferret-scan --file test.txt --confidence high || rc=$?
           rm test.txt
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::ferret-scan --file test.txt exited $rc, documented exit code is 0"
+            exit 1
+          fi
 
           # Test help
-          ferret-scan --help | head -5
+          ferret-scan --help > help.txt
 
           echo "✅ Python package installation and basic functionality tests passed"
 
@@ -144,6 +156,82 @@ jobs:
             ---
 
             **Note**: The PyPI package will be available shortly after this release is published.
+
+  # The wrapper tests and the smoke scan again on macOS and Windows (#1116; Linux runs them in
+  # test-and-release above). Each runner takes the wheel that job built and runs the binary inside
+  # it for its own platform, so what is tested is what ships. Nothing here builds, publishes or
+  # attaches anything: the publish jobs do not need it.
+  wrapper-tests:
+    runs-on: ${{ matrix.os }}
+    needs: test-and-release
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest # arm64
+            binary: ferret-scan-darwin-arm64
+          - os: windows-latest # amd64
+            binary: ferret-scan-windows-amd64.exe
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Download Python package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: python-package-release
+          path: wheel/
+
+      - name: Take this platform's binary out of the wheel
+        env:
+          BINARY_NAME: ${{ matrix.binary }}
+        run: |
+          python - <<'PY'
+          import glob, os, stat, zipfile
+          wheel = glob.glob("wheel/*.whl")
+          assert len(wheel) == 1, wheel
+          os.makedirs("platform-bin", exist_ok=True)
+          name = os.environ["BINARY_NAME"]
+          with zipfile.ZipFile(wheel[0]) as z:
+              z.extract("ferret_scan/binaries/" + name, "platform-bin")
+          path = os.path.join("platform-bin", "ferret_scan", "binaries", name)
+          os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write("FERRET_SCAN_BINARY=" + os.path.abspath(path) + "\n")
+          PY
+
+      - name: Run wrapper unit tests
+        run: |
+          test -x "$FERRET_SCAN_BINARY"
+          "$FERRET_SCAN_BINARY" --version
+          pip install -r python-package/requirements-dev.txt
+          python -m pytest python-package/tests -v
+
+      - name: Test installation and functionality
+        run: |
+          cd "$RUNNER_TEMP"
+          pip install "$GITHUB_WORKSPACE"/wheel/*.whl
+          ferret-scan --version
+          echo "Test credit card: 4111-1111-1111-1111" > test.txt
+          rc=0
+          ferret-scan --file test.txt --confidence high || rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::ferret-scan --file test.txt exited $rc, documented exit code is 0"
+            exit 1
+          fi
+          ferret-scan --help > help.txt
 
   # Publish to PyPI for tag pushes (trusted publisher should be configured for this workflow)
   publish-to-pypi:
