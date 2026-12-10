@@ -1,0 +1,3 @@
+### 🚀 Features
+
+- A config file can now declare a `custom_types:` list. This release loads and validates it only: nothing scans for the declared types yet. A declaration that breaks a rule of the design note (a bad name, pattern, keyword mode, checksum, confidence or example, an unknown key, or a pattern with fewer than two literal letters per match under `keyword_mode: boost`) stops the run with exit 1 and a message that names the type and the field, for an explicit `--config` and for a discovered config alike, with or without `--pre-commit-mode`. A config without `custom_types:` loads exactly as before. (#1150)

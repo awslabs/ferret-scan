@@ -131,6 +131,9 @@ func loadConfiguration(configFile string) *config.Config {
 		cfg, err := config.LoadConfigStrict(configFile)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			if _, ok := config.AsCustomTypesError(err); ok {
+				os.Exit(1)
+			}
 			fmt.Fprintf(os.Stderr,
 				"Hint: regex values in YAML need single-quoted or unquoted "+
 					"scalars; double-quoted strings process \\b, \\s, etc. "+
@@ -141,7 +144,13 @@ func loadConfiguration(configFile string) *config.Config {
 		}
 		return cfg
 	}
-	cfg := config.LoadConfigOrDefault(configFile)
+	// A rejected custom_types section is exit 1 here too, in every mode: falling back to the defaults
+	// would silently drop the user's type (design note section 7).
+	cfg, err := config.LoadConfigFailLoud(configFile)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		os.Exit(1)
+	}
 	if cfg == nil {
 		fmt.Fprintf(os.Stderr, "Warning: Error loading config file, using defaults\n")
 		cfg, _ = config.LoadConfig("")
