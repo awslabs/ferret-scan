@@ -18,6 +18,13 @@ import (
 // matched text, no input. The deliberate accessors are unchanged:
 // Findings(), AuditRecord() and FindingsWithMatchText().
 //
+// Limits. fmt handles %T and %p itself, before it looks for a Formatter. %p of
+// a pointer prints an address, but %p of a Result or Request value is a bad
+// verb: fmt prints the raw fields inside "%!p(...)" and calls no method (go
+// vet does not report it, because vet accepts any verb for a Formatter). A
+// struct that keeps a Result or Request in an unexported field prints it raw
+// too, because fmt cannot call methods through one. Do not print such values.
+//
 // The methods must never format the receiver with a reflecting verb: that
 // would recurse into Format.
 
@@ -39,7 +46,8 @@ func (r Result) suppressedCount() int {
 	return n
 }
 
-// Format prints a payload-free summary for every verb:
+// Format prints a payload-free summary for every verb fmt passes to a
+// Formatter (all but %T and %p, see Limits above):
 //
 //	redact.Result{Redacted:[N bytes] Findings:N Suppressed:N Incomplete:false}
 //
@@ -79,7 +87,8 @@ func (q Request) strategyName() string {
 }
 
 // Format prints Label, the input length in bytes, the strategy and the
-// suppression rule count, never Text, for every verb.
+// suppression rule count, never Text, for every verb fmt passes to a Formatter
+// (all but %T and %p, see Limits above).
 func (q Request) Format(f fmt.State, _ rune) {
 	fmt.Fprintf(f, "redact.Request{Label:%q Text:[%d bytes] Strategy:%s Rules:%d}",
 		q.Label, len(q.Text), q.strategyName(), len(q.AllowSuppressions))

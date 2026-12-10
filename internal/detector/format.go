@@ -25,10 +25,22 @@ import (
 // The methods must never format the receiver with a reflecting verb: that
 // would recurse into Format.
 //
-// Limit: encoding/json never consults LogValue or Format on nested elements,
-// so a []Match or a map holding Matches given to slog's JSON handler still
-// marshals Text, exactly as json.Marshal does. Do not log such a value; the
-// static guard in internal/payloadguard covers the types, not the call sites.
+// Limits. Three routes never reach these methods, and each prints the payload:
+//
+//   - %p with a value. fmt handles %T and %p itself, before it looks for a
+//     Formatter. %p of a pointer, slice or map prints an address. %p of a
+//     Match value, or of an array or struct holding one, is a bad verb: fmt
+//     prints the raw fields inside "%!p(...)" and calls no method. go vet does
+//     not report it, because vet accepts any verb for a type that implements
+//     fmt.Formatter.
+//   - An unexported struct field. fmt cannot call methods through one, so a
+//     struct that keeps a Match in an unexported field prints it raw.
+//   - encoding/json. It never consults LogValue or Format on nested elements,
+//     so a []Match or a map holding Matches given to slog's JSON handler still
+//     marshals Text, exactly as json.Marshal does.
+//
+// Do not print or log such a value. The static guard in internal/payloadguard
+// covers the types, not the call sites.
 
 var (
 	_ fmt.Formatter  = Match{}
@@ -49,7 +61,8 @@ func metadataKeys(m map[string]any) []string {
 	return keys
 }
 
-// Format prints a payload-free summary for every verb.
+// Format prints a payload-free summary for every verb fmt passes to a
+// Formatter (all but %T and %p, see Limits above).
 func (c ContextInfo) Format(f fmt.State, _ rune) {
 	fmt.Fprintf(f, "detector.ContextInfo{BeforeText:[%d bytes] AfterText:[%d bytes] FullLine:[%d bytes] PositiveKeywords:%d NegativeKeywords:%d ConfidenceImpact:%g}",
 		len(c.BeforeText), len(c.AfterText), len(c.FullLine),
@@ -68,7 +81,8 @@ func (c ContextInfo) LogValue() slog.Value {
 	)
 }
 
-// Format prints a payload-free summary for every verb.
+// Format prints a payload-free summary for every verb fmt passes to a
+// Formatter (all but %T and %p, see Limits above).
 func (m Match) Format(f fmt.State, _ rune) {
 	fmt.Fprintf(f, "detector.Match{Type:%q Line:%d Confidence:%g Validator:%q Filename:%q SourceKind:%q Columns:%d-%d Text:[%d bytes] SecureText:%t Context:%s Metadata:[%s]}",
 		m.Type, m.LineNumber, m.Confidence, m.Validator, m.Filename, string(m.SourceKind),

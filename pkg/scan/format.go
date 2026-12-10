@@ -27,6 +27,17 @@ import (
 // elements, so a bare []Finding given to slog's JSON handler marshals Text just
 // as json.Marshal does; log res (a Result) or len(findings) instead.
 //
+// Two more routes never reach these methods, and each prints the payload:
+//
+//   - %p with a value. fmt handles %T and %p itself, before it looks for a
+//     Formatter. %p of a pointer, slice or map prints an address. %p of a
+//     Finding or Result value, or of an array or struct holding one, is a bad
+//     verb: fmt prints the raw fields inside "%!p(...)" and calls no method.
+//     go vet does not report it, because vet accepts any verb for a type that
+//     implements fmt.Formatter.
+//   - An unexported struct field. fmt cannot call methods through one, so a
+//     struct that keeps a Finding in an unexported field prints it raw.
+//
 // The methods must never format the receiver with a reflecting verb: that
 // would recurse into Format.
 
@@ -43,7 +54,8 @@ var (
 	_ slog.LogValuer = RedactCoverage{}
 )
 
-// Format prints a payload-free summary for every verb.
+// Format prints a payload-free summary for every verb fmt passes to a
+// Formatter (all but %T and %p, see the routes listed above).
 func (f Finding) Format(s fmt.State, _ rune) {
 	fmt.Fprintf(s, "scan.Finding{Type:%q Validator:%q Confidence:%g Line:%d Text:[%d bytes] Filename:%q Verdict:%q Rationale:[%d bytes] ClusterMembers:%d Context:[before %d, after %d, line %d bytes]}",
 		f.Type, f.Validator, f.Confidence, f.LineNumber, len(f.Text), f.Filename, f.Verdict,
@@ -65,7 +77,8 @@ func (f Finding) LogValue() slog.Value {
 	)
 }
 
-// Format prints counts and the incompleteness state for every verb.
+// Format prints counts and the incompleteness state for every verb fmt passes
+// to a Formatter (all but %T and %p, see the routes listed above).
 func (r Result) Format(s fmt.State, _ rune) {
 	fmt.Fprintf(s, "scan.Result{Findings:%d Incomplete:%t", len(r.Findings), r.Incomplete)
 	if r.Incomplete {

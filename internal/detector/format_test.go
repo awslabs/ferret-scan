@@ -97,6 +97,23 @@ func TestFormatHidesPayload(t *testing.T) {
 	}
 }
 
+// pVerb is a variable so that the format is not a constant go vet would have to judge.
+var pVerb = "%p"
+
+// %p never reaches Format: fmt handles it before it looks for a Formatter. The safe half is
+// asserted: a pointer, a slice and a map print an address. The other half is the documented
+// limit: %p of a value is a bad verb, and fmt prints the raw fields inside "%!p(...)". It is
+// logged, not asserted, so a Go release that changes it shows up here.
+func TestPercentPIsOutsideFormat(t *testing.T) {
+	m, secrets := plantedMatch()
+	for name, v := range map[string]any{"*Match": &m, "[]Match": []Match{m}, "map": map[string]Match{"k": m}} {
+		assertNone(t, name+" %p", fmt.Sprintf(pVerb, v), secrets)
+	}
+	if out := fmt.Sprintf(pVerb, m); !strings.Contains(out, secrets[0]) {
+		t.Log("the p verb on a Match value no longer prints Text; update the Limits comment in format.go")
+	}
+}
+
 func TestFormatKeepsSafeFields(t *testing.T) {
 	m, _ := plantedMatch()
 	got := fmt.Sprintf("%+v", m)
