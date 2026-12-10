@@ -1,0 +1,108 @@
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname BANK_ACCOUNT
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname CLOUD_RESOURCES
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname CREDIT_CARD
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname DATE_OF_BIRTH
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname DRIVERS_LICENSE
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname EMAIL
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname INTELLECTUAL_PROPERTY
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname IP_ADDRESS
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname MEDICAL_ID
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname METADATA
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname NATIONAL_ID
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname OTP
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname PASSPORT
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname PERSON_NAME
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname PHONE
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname PHYSICAL_ADDRESS
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname SECRETS
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname SOCIAL_MEDIA
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname SSN
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, checkname VIN
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, const ConfidenceHigh Confidence = "HIGH"
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, const ConfidenceLow Confidence = "LOW"
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, const ConfidenceMedium Confidence = "MEDIUM"
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, const StrategyFormatPreserving RedactStrategy = 0
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, const StrategySimple RedactStrategy = 1
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, const StrategySynthetic RedactStrategy = 2
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, func CanProcessFile(string) (bool, string)
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, func CheckNames() []string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, func ClampScore(float64) int
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, func ConfidenceOf(float64) Confidence
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, func ParseStrategy(string) RedactStrategy
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, func ParseStrategyStrict(string) (RedactStrategy, error)
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, func RedactFile(string, RedactFileOptions) (*RedactFileResult, error)
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, func RedactFileContext(context.Context, string, RedactFileOptions) (*RedactFileResult, error)
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, func RedactText(string, []Finding, RedactStrategy) (*Redacted, error)
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, func ScanFile(context.Context, string, FileOptions) (*Result, error)
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, func ScanText(context.Context, string, TextOptions) (*Result, error)
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, method (*Finding) Band() Confidence
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, method (*RedactStrategy) String() string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, method (Finding) Band() Confidence
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, method (RedactStrategy) String() string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Confidence string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type FileOptions struct
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type FileOptions struct, Checks []string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type FileOptions struct, ConfigPath string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type FileOptions struct, DisableConfigDiscovery bool
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type FileOptions struct, Explain bool
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type FileOptions struct, LogWriter io.Writer
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type FileOptions struct, MaxLiveBytes int64
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Finding struct
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Finding struct, ClusterMembers []Finding
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Finding struct, Confidence float64
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Finding struct, ContextAfter string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Finding struct, ContextBefore string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Finding struct, Filename string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Finding struct, FullLine string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Finding struct, LineNumber int
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Finding struct, Rationale string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Finding struct, SuppressedBy string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Finding struct, Text string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Finding struct, Type string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Finding struct, Validator string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Finding struct, Verdict string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type NotExaminedFile struct
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type NotExaminedFile struct, Cause string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type NotExaminedFile struct, Detail string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type NotExaminedFile struct, Path string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type NotExaminedFile struct, comparable
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactConfigWarnings struct
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactConfigWarnings struct, Lines []string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactCoverage struct
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactCoverage struct, Incomplete bool
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactCoverage struct, IncompleteReason string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactCoverage struct, NotExamined []NotExaminedFile
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactFileOptions struct
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactFileOptions struct, Checks []string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactFileOptions struct, ConfigPath string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactFileOptions struct, DisableConfigDiscovery bool
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactFileOptions struct, LogWriter io.Writer
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactFileOptions struct, OutputDir string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactFileOptions struct, Strategy RedactStrategy
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactFileResult struct
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactFileResult struct, ConfigWarnings *RedactConfigWarnings
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactFileResult struct, Coverage *RedactCoverage
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactFileResult struct, RedactedFilePath string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactFileResult struct, RedactionCount int
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactFileResult struct, Strategy string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactFileResult struct, comparable
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type RedactStrategy int
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Redacted struct
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Redacted struct, Count int
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Redacted struct, Text string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Redacted struct, comparable
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Result struct
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Result struct, ConfigWarnings []string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Result struct, Findings []Finding
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Result struct, Incomplete bool
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Result struct, IncompleteReason string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type Result struct, NotExamined []NotExaminedFile
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type TextOptions struct
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type TextOptions struct, Checks []string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type TextOptions struct, ConfigPath string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type TextOptions struct, DisableConfigDiscovery bool
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type TextOptions struct, Explain bool
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type TextOptions struct, Label string
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, type TextOptions struct, LogWriter io.Writer
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, var ErrIncomplete error
+pkg github.com/awslabs/ferret-scan/v2/pkg/scan, var ErrStrategyNotSupported error

@@ -1,0 +1,78 @@
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, checkname BANK_ACCOUNT
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, checkname CLOUD_RESOURCES
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, checkname CREDIT_CARD
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, checkname DATE_OF_BIRTH
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, checkname DRIVERS_LICENSE
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, checkname EMAIL
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, checkname INTELLECTUAL_PROPERTY
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, checkname IP_ADDRESS
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, checkname MEDICAL_ID
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, checkname OTP
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, checkname PASSPORT
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, checkname PERSON_NAME
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, checkname PHONE
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, checkname PHYSICAL_ADDRESS
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, checkname SECRETS
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, checkname SOCIAL_MEDIA
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, checkname SSN
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, checkname VIN
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, const ConfidenceHigh Confidence = "high"
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, const ConfidenceLow Confidence = "low"
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, const ConfidenceMedium Confidence = "medium"
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, const FormatPreserving Strategy = 1
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, const MaxInputBytes untyped int = 104857600
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, const Simple Strategy = 0
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, const Synthetic Strategy = 2
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, func NewEngine(EngineOptions) (*Engine, error)
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, func ValidCheckNames() []string
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, method (*Engine) Close() error
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, method (*Engine) Redact(context.Context, Request) (*Result, error)
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, method (*Result) AuditRecord() AuditRecord
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, method (*Result) Findings() []Finding
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, method (*Result) FindingsWithMatchText() []FindingWithMatchText
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, method (*Strategy) String() string
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, method (Strategy) String() string
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type AuditRecord struct
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type AuditRecord struct, Duration time.Duration
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type AuditRecord struct, FindingsByType map[string]int
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type AuditRecord struct, InputBytes int
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type AuditRecord struct, Label string
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type AuditRecord struct, RedactedBytes int
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type AuditRecord struct, Strategy Strategy
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type AuditRecord struct, SuppressedByType map[string]int
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type AuditRecord struct, Timestamp time.Time
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Confidence string
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Engine struct
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type EngineOptions struct
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type EngineOptions struct, Checks []string
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type EngineOptions struct, Debug bool
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type EngineOptions struct, LogWriter io.Writer
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type EngineOptions struct, Strategy Strategy
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Finding struct
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Finding struct, Confidence Confidence
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Finding struct, LineNumber int
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Finding struct, SuppressedBy string
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Finding struct, Type string
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Finding struct, comparable
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type FindingWithMatchText struct
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type FindingWithMatchText struct, MatchText string
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type FindingWithMatchText struct, comparable
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type FindingWithMatchText struct, embedded Finding Finding
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Request struct
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Request struct, AllowSuppressions []Rule
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Request struct, Label string
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Request struct, OverrideStrategy bool
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Request struct, Strategy Strategy
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Request struct, Text string
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Result struct
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Result struct, Redacted string
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Rule struct
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Rule struct, ExpiresAt *time.Time
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Rule struct, Reason string
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Rule struct, Scope string
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Rule struct, Type string
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Rule struct, comparable
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, type Strategy int
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, var ErrEmptyText error
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, var ErrEngineClosed error
+pkg github.com/awslabs/ferret-scan/v2/pkg/redact, var ErrTextTooLarge error

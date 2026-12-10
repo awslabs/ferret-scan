@@ -1,0 +1,44 @@
+pkg example.com/render, const Big untyped int = 1099511627776
+pkg example.com/render, const Initial untyped rune = 120
+pkg example.com/render, const Name untyped string = "render\tfixture"
+pkg example.com/render, const Ratio untyped float = 1/4
+pkg example.com/render, const Typed time.Duration = 3000000000
+pkg example.com/render, const Yes untyped bool = true
+pkg example.com/render, func Visit(*Node, ...func(*Node) bool) (int, error)
+pkg example.com/render, method (*Leaf) Size() int
+pkg example.com/render, method (*Node) Level() int
+pkg example.com/render, method (*Node) Size() int
+pkg example.com/render, method (*Node) Write([]uint8) (int, error)
+pkg example.com/render, method (Node) Level() int
+pkg example.com/render, method (Node) Size() int
+pkg example.com/render, method (Node) Write([]uint8) (int, error)
+pkg example.com/render, type Duration = time.Duration
+pkg example.com/render, type Handler func(io.Writer, []uint8) error
+pkg example.com/render, type Leaf struct
+pkg example.com/render, type Leaf struct, Value string
+pkg example.com/render, type Leaf struct, comparable
+pkg example.com/render, type Matrix [4]float64
+pkg example.com/render, type Matrix [4]float64, comparable
+pkg example.com/render, type Node struct
+pkg example.com/render, type Node struct, Next *Node
+pkg example.com/render, type Node struct, Tags []string
+pkg example.com/render, type Node struct, embedded Leaf *Leaf
+pkg example.com/render, type Node struct, embedded Writer io.Writer
+pkg example.com/render, type Rows [2][]string
+pkg example.com/render, type Set map[string]struct{}
+pkg example.com/render, type Walker interface { Close, Walk, unexported methods }
+pkg example.com/render, type Walker interface, Close() error
+pkg example.com/render, type Walker interface, Walk(*Node) error
+pkg example.com/render, var Callback func(int, ...string) (bool, error)
+pkg example.com/render, var Closer interface{ Close() error }
+pkg example.com/render, var Empty any
+pkg example.com/render, var Events <-chan string
+pkg example.com/render, var Grid [2][3]uint8
+pkg example.com/render, var Letters []int32
+pkg example.com/render, var Pipes chan (<-chan int)
+pkg example.com/render, var Point struct{ X int "json:\"p\""; Y int "json:\"p\"" }
+pkg example.com/render, var Raw []uint8
+pkg example.com/render, var Reader io.Reader
+pkg example.com/render, var Results chan<- error
+pkg example.com/render, var Table map[string][]int
+pkg example.com/render, var When *time.Time

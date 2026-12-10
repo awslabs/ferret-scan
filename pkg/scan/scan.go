@@ -117,6 +117,11 @@ type FileOptions struct {
 }
 
 // Finding is one piece of sensitive data detected.
+//
+// Finding is not comparable, and has not been since v2.4.5: that patch release added
+// ClusterMembers, a slice (#650), so == does not compile for a Finding, and a Finding cannot be a
+// map key, a field of a map key or a comparable type argument. To deduplicate findings, key on a
+// struct of the fields that identify one, for example Filename, LineNumber, Type and Text (#1127).
 type Finding struct {
 	Type       string  // validator-assigned classification (e.g. "SSN", "VISA", "EMAIL")
 	Validator  string  // which validator produced it

@@ -1,0 +1,10 @@
+# Lines of api.txt that this package may no longer provide, each with its reason. An entry is a
+# break of the compatibility promise inside a major version, decided in an issue or a pull request:
+# TestExportedAPISnapshot allows the line and prints the entry on every run (go test -v shows it).
+# One entry per break:
+#
+#   line: <the line of api.txt, exactly>
+#   reason: <why, naming the issue or pull request that decided it: #NNN>
+#
+# An entry whose line the package still provides, or that api.txt does not record, fails the test.
+# See docs/development/API_COMPATIBILITY.md.
