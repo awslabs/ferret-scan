@@ -77,6 +77,13 @@ func cutShortFiller() string {
 	return strings.Repeat("the quarterly report covers routine operational matters for the period under review ", 14)[:1150]
 }
 
+// cutShortBudgetFiller is cutShortFiller with one digit in every phrase: the same 1,150 bytes,
+// and as neutral. PHONE skips a line that holds no ASCII digit (#1114), and the budget runs need
+// PHONE to read every line: see cutShortBudgetParas.
+func cutShortBudgetFiller() string {
+	return strings.Repeat("the quarterly report covers routine operational matters for the period under review in section 4 ", 14)[:1150]
+}
+
 // cutShortBudgetParas is the small fixture's ten addresses followed by about 1 MB of
 // filler. The size is for the time-budget runs, not the findings: a 1ns budget is a
 // timer, not an already-expired deadline, on a clock as coarse as Windows's (ticks of
@@ -85,12 +92,16 @@ func cutShortFiller() string {
 // (once per 256 lines) well after the timer fires, with a margin over the tick plus the
 // runtime's timer dispatch. That is a property of the validator as much as of the size:
 // over this filler PHONE's pass takes 400-600 ms (measured, dev host), SSN's about
-// 35 ms, because the filler holds no digit runs for SSN to examine. Every budget run
-// here therefore budgets PHONE. Well under CLOUD_RESOURCES's 5 MB cap, so the only
+// 35 ms, because the filler holds no digit run for SSN to examine. Every budget run
+// here therefore budgets PHONE. The digit in the filler is what keeps PHONE reading: over
+// the digit-free cutShortFiller its pass takes about 5 ms since #1114, and the 1ns runs
+// then passed on Linux and macOS, where 1ns has expired before the validator starts, and
+// failed on windows-latest. TestCutShortBudgetFixtureOutlastsACoarseClock holds the premise
+// on every platform. Well under CLOUD_RESOURCES's 5 MB cap, so the only
 // cut-short in these runs is the budget. The deflated .docx is a few KB.
 func cutShortBudgetParas() []string {
 	paras := cutShortEmails()
-	filler := cutShortFiller()
+	filler := cutShortBudgetFiller()
 	for i := 0; i < 900; i++ {
 		paras = append(paras, filler)
 	}
@@ -152,6 +163,28 @@ func writeCutShortFile(t *testing.T, dir, name string, data []byte) string {
 		t.Fatal(err)
 	}
 	return p
+}
+
+// TestCutShortBudgetFixtureOutlastsACoarseClock holds the premise of every PHONE=1ns run in this
+// package where it can be seen on any platform. Those runs need PHONE to be still reading the
+// budget fixture when the 1ns budget fires. On Windows that is up to one clock tick (15.6 ms)
+// after the validator starts; on Linux and macOS it is before it starts, so there a fixture PHONE
+// finishes in 5 ms passes every one of those runs, and fails only on windows-latest (#1114's line
+// gate over the digit-free filler did exactly that). A 100 ms budget is a timer on every
+// platform, about six ticks: if PHONE finishes the fixture inside it, this fails here too and
+// says why. Measured on the dev host, PHONE reads the fixture for about 440 ms.
+func TestCutShortBudgetFixtureOutlastsACoarseClock(t *testing.T) {
+	bin := buildForExitTest(t)
+	dir := t.TempDir()
+	txt := writeCutShortFile(t, dir, "budget.txt", []byte(strings.Join(cutShortBudgetParas(), "\n")+"\n"))
+	run := runCutShort(t, bin, dir, "--file", txt, "--checks", "EMAIL,PHONE", "--validator-budget", "PHONE=100ms",
+		"--fail-on-incomplete", "--format", "json", "--confidence", "all", "--limit", "0", "--config", os.DevNull)
+	if run.rc != 3 {
+		t.Fatalf("PHONE finished the budget fixture inside a 100 ms budget: rc %d, want 3. The PHONE=1ns runs "+
+			"of this package then pass where 1ns has expired before the validator starts (Linux, macOS) and fail "+
+			"where it is a timer (Windows). Give cutShortBudgetFiller text that PHONE has to read.\nstderr: %s",
+			run.rc, run.stderr)
+	}
 }
 
 func TestMetadataCapableFileKeepsFindingsOnACutShort(t *testing.T) {
