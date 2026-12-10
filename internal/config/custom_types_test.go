@@ -4,6 +4,7 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -462,7 +463,7 @@ func TestCustomTypes_TypedErrorThroughTheLoaders(t *testing.T) {
 	if err == nil || cfg != nil {
 		t.Fatalf("LoadConfigFailLoud must return the error, got cfg=%v err=%v", cfg, err)
 	}
-	if _, ok := AsCustomTypesError(err); !ok || !strings.Contains(err.Error(), path) {
+	if _, ok := AsCustomTypesError(err); !ok || !strings.Contains(err.Error(), fmt.Sprintf("%q", path)) {
 		t.Errorf("fail-loud error must be typed and name the file: %v", err)
 	}
 	// LoadConfigOrDefault is unchanged: it still swallows into the defaults.
