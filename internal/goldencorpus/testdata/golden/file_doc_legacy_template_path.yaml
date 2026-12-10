@@ -1,6 +1,8 @@
 results:
     - text: 449-87-4100
       line_number: 3
+      start_column: 30
+      end_column: 41
       type: SSN
       confidence: 100
       confidence_level: HIGH
@@ -23,6 +25,8 @@ results:
         validation_path: document
     - text: \\corp-fs01\templates\quarterly.dot
       line_number: 2
+      start_column: 11
+      end_column: 46
       type: TEMPLATE_INFO
       confidence: 85.00000000000001
       confidence_level: MEDIUM
@@ -50,6 +54,8 @@ results:
         validation_path: metadata
     - text: Jane Analyst
       line_number: 1
+      start_column: 9
+      end_column: 21
       type: AUTHOR_INFO
       confidence: 60.00000000000001
       confidence_level: MEDIUM

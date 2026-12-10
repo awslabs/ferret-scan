@@ -3,6 +3,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 22,
       "filename": "<golden:vin_check_digit>",
       "line_number": 1,
       "metadata": {
@@ -21,6 +22,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 5,
       "text": "1HGCM82633A004352",
       "type": "VIN",
       "validator": "vin"
@@ -28,6 +30,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 23,
       "filename": "<golden:vin_check_digit>",
       "line_number": 3,
       "metadata": {
@@ -45,6 +48,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 6,
       "text": "JH4KA7561PC008269",
       "type": "VIN",
       "validator": "vin"

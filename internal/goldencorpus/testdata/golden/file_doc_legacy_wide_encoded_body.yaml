@@ -1,6 +1,8 @@
 results:
     - text: 449-87-4100
       line_number: 2
+      start_column: 30
+      end_column: 41
       type: SSN
       confidence: 100
       confidence_level: HIGH
@@ -23,6 +25,8 @@ results:
         validation_path: document
     - text: 4532-0151-1283-0366
       line_number: 2
+      start_column: 56
+      end_column: 75
       type: VISA
       confidence: 100
       confidence_level: HIGH
@@ -47,6 +51,8 @@ results:
         vendor: Visa
     - text: Jane Analyst
       line_number: 1
+      start_column: 9
+      end_column: 21
       type: AUTHOR_INFO
       confidence: 60.00000000000001
       confidence_level: MEDIUM

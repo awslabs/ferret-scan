@@ -3,6 +3,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 61,
       "filename": "<golden:overlap_groups_render_once>",
       "line_number": 4,
       "metadata": {
@@ -24,6 +25,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 10,
       "text": "%B4532015112830366^DOE/JANE^2912101000000000000000?",
       "type": "CARD_TRACK_DATA",
       "validator": "creditcard"
@@ -31,6 +33,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 20,
       "filename": "<golden:overlap_groups_render_once>",
       "line_number": 6,
       "metadata": {
@@ -54,6 +57,7 @@
         "validation_path": "document",
         "version": "IPv4"
       },
+      "start_column": 8,
       "text": "203.12.19.85",
       "type": "IP_ADDRESS",
       "validator": "ipaddress"
@@ -61,6 +65,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 27,
       "filename": "<golden:overlap_groups_render_once>",
       "line_number": 3,
       "metadata": {
@@ -81,6 +86,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 18,
       "text": "512010001",
       "type": "PASSPORT",
       "validator": "passport"
@@ -88,6 +94,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 19,
       "filename": "<golden:overlap_groups_render_once>",
       "line_number": 2,
       "metadata": {
@@ -131,6 +138,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 1,
       "text": "Dr. Renée Müller",
       "type": "PERSON_NAME",
       "validator": "PERSON_NAME"
@@ -138,6 +146,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 20,
       "filename": "<golden:overlap_groups_render_once>",
       "line_number": 7,
       "metadata": {
@@ -163,6 +172,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 6,
       "text": "+1 449-87-4100",
       "type": "PHONE",
       "validator": "phone"
@@ -170,6 +180,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 46,
       "filename": "<golden:overlap_groups_render_once>",
       "line_number": 8,
       "metadata": {
@@ -191,6 +202,7 @@
         "validation_path": "document",
         "vendor": "Visa"
       },
+      "start_column": 27,
       "text": "4532-0151-1283-0366",
       "type": "VISA",
       "validator": "creditcard"
@@ -198,6 +210,7 @@
     {
       "confidence": 93,
       "confidence_level": "HIGH",
+      "end_column": 25,
       "filename": "<golden:overlap_groups_render_once>",
       "line_number": 1,
       "metadata": {
@@ -243,6 +256,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 13,
       "text": "Jane Ann Doe",
       "type": "PERSON_NAME",
       "validator": "PERSON_NAME"
@@ -250,6 +264,7 @@
     {
       "confidence": 93,
       "confidence_level": "HIGH",
+      "end_column": 27,
       "filename": "<golden:overlap_groups_render_once>",
       "line_number": 2,
       "metadata": {
@@ -295,6 +310,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 5,
       "text": "Renée Müller García",
       "type": "PERSON_NAME",
       "validator": "PERSON_NAME"
@@ -302,6 +318,7 @@
     {
       "confidence": 85,
       "confidence_level": "MEDIUM",
+      "end_column": 49,
       "filename": "<golden:overlap_groups_render_once>",
       "line_number": 5,
       "metadata": {
@@ -321,6 +338,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 13,
       "text": "Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org",
       "type": "API_KEY_OR_SECRET",
       "validator": "secrets"
@@ -328,6 +346,7 @@
     {
       "confidence": 75,
       "confidence_level": "MEDIUM",
+      "end_column": 28,
       "filename": "<golden:overlap_groups_render_once>",
       "line_number": 4,
       "metadata": {
@@ -350,6 +369,7 @@
         "validation_path": "document",
         "vendor": "Visa"
       },
+      "start_column": 12,
       "text": "4532015112830366",
       "type": "VISA",
       "validator": "creditcard"
@@ -357,6 +377,7 @@
     {
       "confidence": 65,
       "confidence_level": "MEDIUM",
+      "end_column": 21,
       "filename": "<golden:overlap_groups_render_once>",
       "line_number": 1,
       "metadata": {
@@ -401,6 +422,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 9,
       "text": "Dr. Jane Ann",
       "type": "PERSON_NAME",
       "validator": "PERSON_NAME"
@@ -408,6 +430,7 @@
     {
       "confidence": 60,
       "confidence_level": "MEDIUM",
+      "end_column": 20,
       "filename": "<golden:overlap_groups_render_once>",
       "line_number": 7,
       "metadata": {
@@ -427,6 +450,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 9,
       "text": "449-87-4100",
       "type": "SSN",
       "validator": "ssn"
@@ -434,6 +458,7 @@
     {
       "confidence": 50,
       "confidence_level": "LOW",
+      "end_column": 27,
       "filename": "<golden:overlap_groups_render_once>",
       "line_number": 3,
       "metadata": {
@@ -453,6 +478,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 18,
       "text": "512010001",
       "type": "SSN",
       "validator": "ssn"
@@ -460,6 +486,7 @@
     {
       "confidence": 40,
       "confidence_level": "LOW",
+      "end_column": 49,
       "filename": "<golden:overlap_groups_render_once>",
       "line_number": 5,
       "metadata": {
@@ -484,6 +511,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 13,
       "text": "Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org",
       "type": "BUSINESS",
       "validator": "email"
@@ -491,6 +519,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 18,
       "filename": "<golden:overlap_groups_render_once>",
       "line_number": 8,
       "metadata": {
@@ -517,6 +546,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 6,
       "text": "212-555-0142",
       "type": "PHONE",
       "validator": "phone"

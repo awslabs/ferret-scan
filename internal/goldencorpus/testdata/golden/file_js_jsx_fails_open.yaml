@@ -1,6 +1,8 @@
 results:
     - text: process.env.JWT_SECRET
       line_number: 4
+      start_column: 18
+      end_column: 40
       type: API_KEY_OR_SECRET
       confidence: 85
       confidence_level: MEDIUM
@@ -23,6 +25,8 @@ results:
         validation_path: document
     - text: JsxTextS3cretVal55
       line_number: 8
+      start_column: 17
+      end_column: 35
       type: API_KEY_OR_SECRET
       confidence: 85
       confidence_level: MEDIUM
@@ -45,6 +49,8 @@ results:
         validation_path: document
     - text: JsxChildPassVal66</code>
       line_number: 10
+      start_column: 23
+      end_column: 47
       type: API_KEY_OR_SECRET
       confidence: 85
       confidence_level: MEDIUM

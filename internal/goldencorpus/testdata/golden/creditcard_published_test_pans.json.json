@@ -3,6 +3,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 28,
       "filename": "<golden:creditcard_published_test_pans>",
       "line_number": 3,
       "metadata": {
@@ -25,6 +26,7 @@
         "validation_path": "document",
         "vendor": "American Express"
       },
+      "start_column": 13,
       "text": "378282246310005",
       "type": "AMERICAN_EXPRESS",
       "validator": "creditcard"
@@ -32,6 +34,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 32,
       "filename": "<golden:creditcard_published_test_pans>",
       "line_number": 5,
       "metadata": {
@@ -54,6 +57,7 @@
         "validation_path": "document",
         "vendor": "Diners Club"
       },
+      "start_column": 16,
       "text": "3056930009020004",
       "type": "DINERS_CLUB",
       "validator": "creditcard"
@@ -61,6 +65,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 30,
       "filename": "<golden:creditcard_published_test_pans>",
       "line_number": 4,
       "metadata": {
@@ -83,6 +88,7 @@
         "validation_path": "document",
         "vendor": "Discover"
       },
+      "start_column": 14,
       "text": "6011111111111117",
       "type": "DISCOVER",
       "validator": "creditcard"
@@ -90,6 +96,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 21,
       "filename": "<golden:creditcard_published_test_pans>",
       "line_number": 8,
       "metadata": {
@@ -112,6 +119,7 @@
         "validation_path": "document",
         "vendor": "JCB"
       },
+      "start_column": 5,
       "text": "3530111333300000",
       "type": "JCB",
       "validator": "creditcard"
@@ -119,6 +127,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 39,
       "filename": "<golden:creditcard_published_test_pans>",
       "line_number": 7,
       "metadata": {
@@ -141,6 +150,7 @@
         "validation_path": "document",
         "vendor": "MasterCard"
       },
+      "start_column": 23,
       "text": "2223003122003222",
       "type": "MASTERCARD",
       "validator": "creditcard"
@@ -148,6 +158,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 26,
       "filename": "<golden:creditcard_published_test_pans>",
       "line_number": 9,
       "metadata": {
@@ -170,6 +181,7 @@
         "validation_path": "document",
         "vendor": "UnionPay"
       },
+      "start_column": 10,
       "text": "6200000000000005",
       "type": "UNIONPAY",
       "validator": "creditcard"
@@ -177,6 +189,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 30,
       "filename": "<golden:creditcard_published_test_pans>",
       "line_number": 1,
       "metadata": {
@@ -199,6 +212,7 @@
         "validation_path": "document",
         "vendor": "Visa"
       },
+      "start_column": 14,
       "text": "4242424242424242",
       "type": "VISA",
       "validator": "creditcard"
@@ -206,6 +220,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 29,
       "filename": "<golden:creditcard_published_test_pans>",
       "line_number": 6,
       "metadata": {
@@ -228,6 +243,7 @@
         "validation_path": "document",
         "vendor": "Visa"
       },
+      "start_column": 13,
       "text": "4000056655665556",
       "type": "VISA",
       "validator": "creditcard"
@@ -235,6 +251,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 38,
       "filename": "<golden:creditcard_published_test_pans>",
       "line_number": 10,
       "metadata": {
@@ -257,6 +274,7 @@
         "validation_path": "document",
         "vendor": "Visa"
       },
+      "start_column": 22,
       "text": "4012888888881881",
       "type": "VISA",
       "validator": "creditcard"
@@ -264,6 +282,7 @@
     {
       "confidence": 1,
       "confidence_level": "LOW",
+      "end_column": 33,
       "filename": "<golden:creditcard_published_test_pans>",
       "line_number": 2,
       "metadata": {
@@ -286,6 +305,7 @@
         "validation_path": "document",
         "vendor": "MasterCard"
       },
+      "start_column": 14,
       "text": "5555 5555 5555 4444",
       "type": "MASTERCARD",
       "validator": "creditcard"

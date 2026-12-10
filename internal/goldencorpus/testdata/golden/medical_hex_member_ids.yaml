@@ -1,6 +1,8 @@
 results:
     - text: AB1234563
       line_number: 10
+      start_column: 37
+      end_column: 46
       type: DEA_NUMBER
       confidence: 100
       confidence_level: HIGH
@@ -21,6 +23,8 @@ results:
         validation_path: document
     - text: E1122334455
       line_number: 1
+      start_column: 12
+      end_column: 23
       type: INSURANCE_MEMBER_ID
       confidence: 80
       confidence_level: MEDIUM
@@ -40,6 +44,8 @@ results:
         validation_path: document
     - text: ABCDEF123456
       line_number: 2
+      start_column: 12
+      end_column: 24
       type: INSURANCE_MEMBER_ID
       confidence: 80
       confidence_level: MEDIUM
@@ -59,6 +65,8 @@ results:
         validation_path: document
     - text: BEEF1234567
       line_number: 3
+      start_column: 12
+      end_column: 23
       type: INSURANCE_MEMBER_ID
       confidence: 80
       confidence_level: MEDIUM
@@ -78,6 +86,8 @@ results:
         validation_path: document
     - text: 1234567890AB
       line_number: 4
+      start_column: 16
+      end_column: 28
       type: INSURANCE_MEMBER_ID
       confidence: 80
       confidence_level: MEDIUM
@@ -97,6 +107,8 @@ results:
         validation_path: document
     - text: 55DEADBEEF12
       line_number: 5
+      start_column: 12
+      end_column: 24
       type: INSURANCE_MEMBER_ID
       confidence: 80
       confidence_level: MEDIUM

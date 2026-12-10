@@ -3,6 +3,7 @@
     {
       "confidence": 85,
       "confidence_level": "MEDIUM",
+      "end_column": 66,
       "filename": "application.properties",
       "line_number": 1,
       "metadata": {
@@ -22,6 +23,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 50,
       "text": "9NZzXZrztbPDDrR6",
       "type": "API_KEY_OR_SECRET",
       "validator": "secrets"
@@ -29,6 +31,7 @@
     {
       "confidence": 85,
       "confidence_level": "MEDIUM",
+      "end_column": 57,
       "filename": "application.properties",
       "line_number": 2,
       "metadata": {
@@ -48,6 +51,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 41,
       "text": "tqpDgKMrV7zFDRzn",
       "type": "API_KEY_OR_SECRET",
       "validator": "secrets"

@@ -1,6 +1,6 @@
-Filename,Type,Confidence Level,Confidence %,Line Number,Text
-quarterly.doc,SSN,HIGH,100.0,5,449-87-4100
-quarterly.doc,VISA,HIGH,100.0,6,4532-0151-1283-0366
-quarterly.doc,AUTHOR_INFO,MEDIUM,60.0,1,Jane Analyst
-quarterly.doc,LAST_MODIFIED_BY,MEDIUM,60.0,3,Ops Reviewer
-quarterly.doc,APPLICATION_INFO,LOW,40.0,2,Microsoft Word 97
+Filename,Type,Confidence Level,Confidence %,Line Number,Text,Start Column,End Column
+quarterly.doc,SSN,HIGH,100.0,5,449-87-4100,14,25
+quarterly.doc,VISA,HIGH,100.0,6,4532-0151-1283-0366,6,25
+quarterly.doc,AUTHOR_INFO,MEDIUM,60.0,1,Jane Analyst,9,21
+quarterly.doc,LAST_MODIFIED_BY,MEDIUM,60.0,3,Ops Reviewer,17,29
+quarterly.doc,APPLICATION_INFO,LOW,40.0,2,Microsoft Word 97,14,31

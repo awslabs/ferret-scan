@@ -1,6 +1,8 @@
 results:
     - text: 670 808 603
       line_number: 1
+      start_column: 6
+      end_column: 17
       type: AU_TFN
       confidence: 95
       confidence_level: HIGH
@@ -15,6 +17,8 @@ results:
         validation_path: document
     - text: "110101199001015668"
       line_number: 14
+      start_column: 16
+      end_column: 34
       type: CN_RESIDENT_ID
       confidence: 95
       confidence_level: HIGH
@@ -29,6 +33,8 @@ results:
         validation_path: document
     - text: A073923(8)
       line_number: 11
+      start_column: 7
+      end_column: 17
       type: HK_HKID
       confidence: 95
       confidence_level: HIGH
@@ -43,6 +49,8 @@ results:
         validation_path: document
     - text: 2895 9596 5135
       line_number: 5
+      start_column: 10
+      end_column: 24
       type: IN_AADHAAR
       confidence: 95
       confidence_level: HIGH
@@ -57,6 +65,8 @@ results:
         validation_path: document
     - text: 27AAAPA0335A1ZT
       line_number: 7
+      start_column: 8
+      end_column: 23
       type: IN_GSTIN
       confidence: 95
       confidence_level: HIGH
@@ -71,6 +81,8 @@ results:
         validation_path: document
     - text: 5138 2810 0260
       line_number: 12
+      start_column: 12
+      end_column: 26
       type: JP_MY_NUMBER
       confidence: 95
       confidence_level: HIGH
@@ -85,6 +97,8 @@ results:
         validation_path: document
     - text: 900101-1082118
       line_number: 13
+      start_column: 21
+      end_column: 35
       type: KR_RRN
       confidence: 95
       confidence_level: HIGH
@@ -99,6 +113,8 @@ results:
         validation_path: document
     - text: 14-461-140
       line_number: 4
+      start_column: 13
+      end_column: 23
       type: NZ_IRD
       confidence: 95
       confidence_level: HIGH
@@ -113,6 +129,8 @@ results:
         validation_path: document
     - text: S3214415B
       line_number: 9
+      start_column: 7
+      end_column: 16
       type: SG_NRIC_FIN
       confidence: 95
       confidence_level: HIGH
@@ -127,6 +145,8 @@ results:
         validation_path: document
     - text: 1-6114-04776-32-2
       line_number: 15
+      start_column: 10
+      end_column: 27
       type: TH_NATIONAL_ID
       confidence: 95
       confidence_level: HIGH
@@ -141,6 +161,8 @@ results:
         validation_path: document
     - text: A105957845
       line_number: 10
+      start_column: 19
+      end_column: 29
       type: TW_NATIONAL_ID
       confidence: 95
       confidence_level: HIGH
@@ -155,6 +177,8 @@ results:
         validation_path: document
     - text: "3171010101907797"
       line_number: 18
+      start_column: 6
+      end_column: 22
       type: ID_NIK
       confidence: 70
       confidence_level: MEDIUM
@@ -169,6 +193,8 @@ results:
         validation_path: document
     - text: FNV0295659
       line_number: 8
+      start_column: 7
+      end_column: 17
       type: IN_EPIC
       confidence: 70
       confidence_level: MEDIUM
@@ -183,6 +209,8 @@ results:
         validation_path: document
     - text: ZYJPS0060Q
       line_number: 6
+      start_column: 6
+      end_column: 16
       type: IN_PAN
       confidence: 70
       confidence_level: MEDIUM
@@ -197,6 +225,8 @@ results:
         validation_path: document
     - text: 900101-01-1282
       line_number: 16
+      start_column: 8
+      end_column: 22
       type: MY_MYKAD
       confidence: 70
       confidence_level: MEDIUM
@@ -211,6 +241,8 @@ results:
         validation_path: document
     - text: 31674-2771049-0
       line_number: 17
+      start_column: 7
+      end_column: 22
       type: PK_CNIC
       confidence: 70
       confidence_level: MEDIUM
@@ -225,6 +257,8 @@ results:
         validation_path: document
     - text: 50 923 077 713
       line_number: 2
+      start_column: 6
+      end_column: 20
       type: AU_ABN
       confidence: 30
       confidence_level: LOW
@@ -240,6 +274,8 @@ results:
         validation_path: document
     - text: 921 932 989
       line_number: 3
+      start_column: 6
+      end_column: 17
       type: AU_ACN
       confidence: 30
       confidence_level: LOW

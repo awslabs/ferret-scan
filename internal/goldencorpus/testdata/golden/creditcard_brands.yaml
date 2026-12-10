@@ -1,6 +1,8 @@
 results:
     - text: "374245455400126"
       line_number: 3
+      start_column: 6
+      end_column: 21
       type: AMERICAN_EXPRESS
       confidence: 100
       confidence_level: HIGH
@@ -25,6 +27,8 @@ results:
         vendor: American Express
     - text: "5425233430109903"
       line_number: 2
+      start_column: 12
+      end_column: 28
       type: MASTERCARD
       confidence: 100
       confidence_level: HIGH
@@ -49,6 +53,8 @@ results:
         vendor: MasterCard
     - text: "4532015112830366"
       line_number: 1
+      start_column: 6
+      end_column: 22
       type: VISA
       confidence: 100
       confidence_level: HIGH

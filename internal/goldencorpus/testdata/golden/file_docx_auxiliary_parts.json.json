@@ -3,6 +3,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 13,
       "filename": "aux_parts.docx",
       "line_number": 10,
       "metadata": {
@@ -48,6 +49,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 1,
       "text": "Marion Reyes",
       "type": "PERSON_NAME",
       "validator": "PERSON_NAME"
@@ -55,6 +57,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 25,
       "filename": "aux_parts.docx",
       "line_number": 3,
       "metadata": {
@@ -74,6 +77,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 14,
       "text": "449-87-4100",
       "type": "SSN",
       "validator": "ssn"
@@ -81,6 +85,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 30,
       "filename": "aux_parts.docx",
       "line_number": 6,
       "metadata": {
@@ -100,6 +105,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 19,
       "text": "204-11-8830",
       "type": "SSN",
       "validator": "ssn"
@@ -107,6 +113,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 33,
       "filename": "aux_parts.docx",
       "line_number": 14,
       "metadata": {
@@ -126,6 +133,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 22,
       "text": "225-66-9014",
       "type": "SSN",
       "validator": "ssn"
@@ -133,6 +141,7 @@
     {
       "confidence": 60.00000000000001,
       "confidence_level": "MEDIUM",
+      "end_column": 21,
       "filename": "aux_parts.docx",
       "line_number": 1,
       "metadata": {
@@ -154,6 +163,7 @@
         },
         "validation_path": "metadata"
       },
+      "start_column": 9,
       "text": "Jane Analyst",
       "type": "AUTHOR_INFO",
       "validator": "metadata"
@@ -161,6 +171,7 @@
     {
       "confidence": 60.00000000000001,
       "confidence_level": "MEDIUM",
+      "end_column": 29,
       "filename": "aux_parts.docx",
       "line_number": 2,
       "metadata": {
@@ -182,6 +193,7 @@
         },
         "validation_path": "metadata"
       },
+      "start_column": 17,
       "text": "Ops Reviewer",
       "type": "LAST_MODIFIED_BY",
       "validator": "metadata"

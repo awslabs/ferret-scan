@@ -1,7 +1,7 @@
-Filename,Type,Confidence Level,Confidence %,Line Number,Text
-<golden:keyword_separator_forms>,INSURANCE_MEMBER_ID,MEDIUM,80.0,1,W1234567801
-<golden:keyword_separator_forms>,INSURANCE_MEMBER_ID,MEDIUM,80.0,2,X9876543210
-<golden:keyword_separator_forms>,INSURANCE_MEMBER_ID,MEDIUM,80.0,3,W1122009988
-<golden:keyword_separator_forms>,INSURANCE_MEMBER_ID,MEDIUM,80.0,4,X5556667778
-<golden:keyword_separator_forms>,INSURANCE_MEMBER_ID,MEDIUM,80.0,5,W3344556677
-<golden:keyword_separator_forms>,INSURANCE_MEMBER_ID,MEDIUM,80.0,6,W9998887776
+Filename,Type,Confidence Level,Confidence %,Line Number,Text,Start Column,End Column
+<golden:keyword_separator_forms>,INSURANCE_MEMBER_ID,MEDIUM,80.0,1,W1234567801,12,23
+<golden:keyword_separator_forms>,INSURANCE_MEMBER_ID,MEDIUM,80.0,2,X9876543210,12,23
+<golden:keyword_separator_forms>,INSURANCE_MEMBER_ID,MEDIUM,80.0,3,W1122009988,12,23
+<golden:keyword_separator_forms>,INSURANCE_MEMBER_ID,MEDIUM,80.0,4,X5556667778,16,27
+<golden:keyword_separator_forms>,INSURANCE_MEMBER_ID,MEDIUM,80.0,5,W3344556677,13,24
+<golden:keyword_separator_forms>,INSURANCE_MEMBER_ID,MEDIUM,80.0,6,W9998887776,11,22

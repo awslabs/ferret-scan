@@ -1,6 +1,8 @@
 results:
     - text: jane.smith@acmecorp.io
       line_number: 2
+      start_column: 6
+      end_column: 28
       type: BUSINESS
       confidence: 100
       confidence_level: HIGH
@@ -28,6 +30,8 @@ results:
         validation_path: document
     - text: bob.jones@acmecorp.io
       line_number: 3
+      start_column: 5
+      end_column: 26
       type: BUSINESS
       confidence: 100
       confidence_level: HIGH
@@ -55,6 +59,8 @@ results:
         validation_path: document
     - text: amy.lee@acmecorp.io
       line_number: 4
+      start_column: 5
+      end_column: 24
       type: BUSINESS
       confidence: 100
       confidence_level: HIGH
@@ -82,6 +88,8 @@ results:
         validation_path: document
     - text: sam.roe@acmecorp.io
       line_number: 5
+      start_column: 5
+      end_column: 24
       type: BUSINESS
       confidence: 100
       confidence_level: HIGH
@@ -109,6 +117,8 @@ results:
         validation_path: document
     - text: "987654321"
       line_number: 2
+      start_column: 29
+      end_column: 38
       type: PASSPORT
       confidence: 100
       confidence_level: HIGH
@@ -132,6 +142,8 @@ results:
         validation_path: document
     - text: "512345678"
       line_number: 3
+      start_column: 27
+      end_column: 36
       type: PASSPORT
       confidence: 100
       confidence_level: HIGH
@@ -155,6 +167,8 @@ results:
         validation_path: document
     - text: "512345671"
       line_number: 4
+      start_column: 25
+      end_column: 34
       type: PASSPORT
       confidence: 100
       confidence_level: HIGH
@@ -178,6 +192,8 @@ results:
         validation_path: document
     - text: "987654322"
       line_number: 5
+      start_column: 25
+      end_column: 34
       type: PASSPORT
       confidence: 100
       confidence_level: HIGH

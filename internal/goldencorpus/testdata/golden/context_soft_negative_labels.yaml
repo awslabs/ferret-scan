@@ -1,6 +1,8 @@
 results:
     - text: "5425233430109903"
       line_number: 2
+      start_column: 25
+      end_column: 41
       type: MASTERCARD
       confidence: 100
       confidence_level: HIGH
@@ -25,6 +27,8 @@ results:
         vendor: MasterCard
     - text: "4532015112830366"
       line_number: 1
+      start_column: 27
+      end_column: 43
       type: VISA
       confidence: 100
       confidence_level: HIGH
@@ -49,6 +53,8 @@ results:
         vendor: Visa
     - text: "1234567"
       line_number: 3
+      start_column: 25
+      end_column: 32
       type: MRN
       confidence: 65
       confidence_level: MEDIUM
@@ -68,6 +74,8 @@ results:
         validation_path: document
     - text: "490154203237518"
       line_number: 4
+      start_column: 6
+      end_column: 21
       type: VISA
       confidence: 15
       confidence_level: LOW
@@ -92,6 +100,8 @@ results:
         vendor: Visa
     - text: "4532015112830366"
       line_number: 5
+      start_column: 11
+      end_column: 27
       type: VISA
       confidence: 15
       confidence_level: LOW

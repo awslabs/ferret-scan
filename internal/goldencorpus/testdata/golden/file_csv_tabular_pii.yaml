@@ -1,6 +1,8 @@
 results:
     - text: 449-87-4100
       line_number: 2
+      start_column: 25
+      end_column: 36
       type: SSN
       confidence: 85
       confidence_level: MEDIUM
@@ -23,6 +25,8 @@ results:
         validation_path: document
     - text: 529-11-2233
       line_number: 3
+      start_column: 21
+      end_column: 32
       type: SSN
       confidence: 85
       confidence_level: MEDIUM
@@ -45,6 +49,8 @@ results:
         validation_path: document
     - text: alice@example.com
       line_number: 2
+      start_column: 7
+      end_column: 24
       type: BUSINESS
       confidence: 75
       confidence_level: MEDIUM
@@ -72,6 +78,8 @@ results:
         validation_path: document
     - text: bob@example.org
       line_number: 3
+      start_column: 5
+      end_column: 20
       type: BUSINESS
       confidence: 75
       confidence_level: MEDIUM
@@ -99,6 +107,8 @@ results:
         validation_path: document
     - text: "5425233430109903"
       line_number: 3
+      start_column: 33
+      end_column: 49
       type: MASTERCARD
       confidence: 25
       confidence_level: LOW
@@ -123,6 +133,8 @@ results:
         vendor: MasterCard
     - text: "4532015112830366"
       line_number: 2
+      start_column: 37
+      end_column: 53
       type: VISA
       confidence: 25
       confidence_level: LOW

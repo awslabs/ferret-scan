@@ -3,6 +3,7 @@
     {
       "confidence": 92,
       "confidence_level": "HIGH",
+      "end_column": 45,
       "filename": "<golden:context_decoys_personname>",
       "line_number": 3,
       "metadata": {
@@ -48,6 +49,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 30,
       "text": "James Whitfield",
       "type": "PERSON_NAME",
       "validator": "PERSON_NAME"
@@ -55,6 +57,7 @@
     {
       "confidence": 92,
       "confidence_level": "HIGH",
+      "end_column": 14,
       "filename": "<golden:context_decoys_personname>",
       "line_number": 5,
       "metadata": {
@@ -100,6 +103,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 1,
       "text": "Sarah Okonkwo",
       "type": "PERSON_NAME",
       "validator": "PERSON_NAME"
@@ -107,6 +111,7 @@
     {
       "confidence": 92,
       "confidence_level": "HIGH",
+      "end_column": 37,
       "filename": "<golden:context_decoys_personname>",
       "line_number": 7,
       "metadata": {
@@ -152,6 +157,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 24,
       "text": "Daniel Moreau",
       "type": "PERSON_NAME",
       "validator": "PERSON_NAME"
@@ -159,6 +165,7 @@
     {
       "confidence": 92,
       "confidence_level": "HIGH",
+      "end_column": 15,
       "filename": "<golden:context_decoys_personname>",
       "line_number": 9,
       "metadata": {
@@ -204,6 +211,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 1,
       "text": "Priya Raghavan",
       "type": "PERSON_NAME",
       "validator": "PERSON_NAME"
@@ -211,6 +219,7 @@
     {
       "confidence": 80,
       "confidence_level": "MEDIUM",
+      "end_column": 22,
       "filename": "<golden:context_decoys_personname>",
       "line_number": 1,
       "metadata": {
@@ -258,6 +267,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 1,
       "text": "Contact Maria Delgado",
       "type": "PERSON_NAME",
       "validator": "PERSON_NAME"

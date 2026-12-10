@@ -3,6 +3,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 17,
       "filename": "<golden:nationalid_apac>",
       "line_number": 1,
       "metadata": {
@@ -13,6 +14,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 6,
       "text": "670 808 603",
       "type": "AU_TFN",
       "validator": "nationalid"
@@ -20,6 +22,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 34,
       "filename": "<golden:nationalid_apac>",
       "line_number": 14,
       "metadata": {
@@ -30,6 +33,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 16,
       "text": "110101199001015668",
       "type": "CN_RESIDENT_ID",
       "validator": "nationalid"
@@ -37,6 +41,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 17,
       "filename": "<golden:nationalid_apac>",
       "line_number": 11,
       "metadata": {
@@ -47,6 +52,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 7,
       "text": "A073923(8)",
       "type": "HK_HKID",
       "validator": "nationalid"
@@ -54,6 +60,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 24,
       "filename": "<golden:nationalid_apac>",
       "line_number": 5,
       "metadata": {
@@ -64,6 +71,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 10,
       "text": "2895 9596 5135",
       "type": "IN_AADHAAR",
       "validator": "nationalid"
@@ -71,6 +79,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 23,
       "filename": "<golden:nationalid_apac>",
       "line_number": 7,
       "metadata": {
@@ -81,6 +90,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 8,
       "text": "27AAAPA0335A1ZT",
       "type": "IN_GSTIN",
       "validator": "nationalid"
@@ -88,6 +98,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 26,
       "filename": "<golden:nationalid_apac>",
       "line_number": 12,
       "metadata": {
@@ -98,6 +109,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 12,
       "text": "5138 2810 0260",
       "type": "JP_MY_NUMBER",
       "validator": "nationalid"
@@ -105,6 +117,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 35,
       "filename": "<golden:nationalid_apac>",
       "line_number": 13,
       "metadata": {
@@ -115,6 +128,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 21,
       "text": "900101-1082118",
       "type": "KR_RRN",
       "validator": "nationalid"
@@ -122,6 +136,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 23,
       "filename": "<golden:nationalid_apac>",
       "line_number": 4,
       "metadata": {
@@ -132,6 +147,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 13,
       "text": "14-461-140",
       "type": "NZ_IRD",
       "validator": "nationalid"
@@ -139,6 +155,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 16,
       "filename": "<golden:nationalid_apac>",
       "line_number": 9,
       "metadata": {
@@ -149,6 +166,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 7,
       "text": "S3214415B",
       "type": "SG_NRIC_FIN",
       "validator": "nationalid"
@@ -156,6 +174,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 27,
       "filename": "<golden:nationalid_apac>",
       "line_number": 15,
       "metadata": {
@@ -166,6 +185,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 10,
       "text": "1-6114-04776-32-2",
       "type": "TH_NATIONAL_ID",
       "validator": "nationalid"
@@ -173,6 +193,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 29,
       "filename": "<golden:nationalid_apac>",
       "line_number": 10,
       "metadata": {
@@ -183,6 +204,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 19,
       "text": "A105957845",
       "type": "TW_NATIONAL_ID",
       "validator": "nationalid"
@@ -190,6 +212,7 @@
     {
       "confidence": 70,
       "confidence_level": "MEDIUM",
+      "end_column": 22,
       "filename": "<golden:nationalid_apac>",
       "line_number": 18,
       "metadata": {
@@ -200,6 +223,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 6,
       "text": "3171010101907797",
       "type": "ID_NIK",
       "validator": "nationalid"
@@ -207,6 +231,7 @@
     {
       "confidence": 70,
       "confidence_level": "MEDIUM",
+      "end_column": 17,
       "filename": "<golden:nationalid_apac>",
       "line_number": 8,
       "metadata": {
@@ -217,6 +242,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 7,
       "text": "FNV0295659",
       "type": "IN_EPIC",
       "validator": "nationalid"
@@ -224,6 +250,7 @@
     {
       "confidence": 70,
       "confidence_level": "MEDIUM",
+      "end_column": 16,
       "filename": "<golden:nationalid_apac>",
       "line_number": 6,
       "metadata": {
@@ -234,6 +261,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 6,
       "text": "ZYJPS0060Q",
       "type": "IN_PAN",
       "validator": "nationalid"
@@ -241,6 +269,7 @@
     {
       "confidence": 70,
       "confidence_level": "MEDIUM",
+      "end_column": 22,
       "filename": "<golden:nationalid_apac>",
       "line_number": 16,
       "metadata": {
@@ -251,6 +280,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 8,
       "text": "900101-01-1282",
       "type": "MY_MYKAD",
       "validator": "nationalid"
@@ -258,6 +288,7 @@
     {
       "confidence": 70,
       "confidence_level": "MEDIUM",
+      "end_column": 22,
       "filename": "<golden:nationalid_apac>",
       "line_number": 17,
       "metadata": {
@@ -268,6 +299,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 7,
       "text": "31674-2771049-0",
       "type": "PK_CNIC",
       "validator": "nationalid"
@@ -275,6 +307,7 @@
     {
       "confidence": 30,
       "confidence_level": "LOW",
+      "end_column": 20,
       "filename": "<golden:nationalid_apac>",
       "line_number": 2,
       "metadata": {
@@ -286,6 +319,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 6,
       "text": "50 923 077 713",
       "type": "AU_ABN",
       "validator": "nationalid"
@@ -293,6 +327,7 @@
     {
       "confidence": 30,
       "confidence_level": "LOW",
+      "end_column": 17,
       "filename": "<golden:nationalid_apac>",
       "line_number": 3,
       "metadata": {
@@ -304,6 +339,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 6,
       "text": "921 932 989",
       "type": "AU_ACN",
       "validator": "nationalid"

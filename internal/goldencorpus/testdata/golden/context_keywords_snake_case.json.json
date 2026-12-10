@@ -3,6 +3,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 26,
       "filename": "<golden:context_keywords_snake_case>",
       "line_number": 1,
       "metadata": {
@@ -22,6 +23,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 15,
       "text": "449-87-4100",
       "type": "SSN",
       "validator": "ssn"
@@ -29,6 +31,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 22,
       "filename": "<golden:context_keywords_snake_case>",
       "line_number": 2,
       "metadata": {
@@ -48,6 +51,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 11,
       "text": "449-87-4101",
       "type": "SSN",
       "validator": "ssn"
@@ -55,6 +59,7 @@
     {
       "confidence": 90,
       "confidence_level": "HIGH",
+      "end_column": 25,
       "filename": "<golden:context_keywords_snake_case>",
       "line_number": 3,
       "metadata": {
@@ -70,6 +75,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 15,
       "text": "1985-03-14",
       "type": "DATE_OF_BIRTH",
       "validator": "dob"
@@ -77,6 +83,7 @@
     {
       "confidence": 65,
       "confidence_level": "MEDIUM",
+      "end_column": 25,
       "filename": "<golden:context_keywords_snake_case>",
       "line_number": 6,
       "metadata": {
@@ -96,6 +103,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 14,
       "text": "449-87-4102",
       "type": "SSN",
       "validator": "ssn"
@@ -103,6 +111,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 36,
       "filename": "<golden:context_keywords_snake_case>",
       "line_number": 4,
       "metadata": {
@@ -124,6 +133,7 @@
         "validation_path": "document",
         "vendor": "Visa"
       },
+      "start_column": 20,
       "text": "4532015112830366",
       "type": "VISA",
       "validator": "creditcard"
@@ -131,6 +141,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 38,
       "filename": "<golden:context_keywords_snake_case>",
       "line_number": 5,
       "metadata": {
@@ -153,6 +164,7 @@
         "validation_path": "document",
         "vendor": "Visa"
       },
+      "start_column": 22,
       "text": "4012888888881881",
       "type": "VISA",
       "validator": "creditcard"

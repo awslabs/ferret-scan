@@ -3,6 +3,7 @@
     {
       "confidence": 36,
       "confidence_level": "LOW",
+      "end_column": 36,
       "filename": "settings.json",
       "line_number": 2,
       "metadata": {
@@ -27,6 +28,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 19,
       "text": "admin@example.com",
       "type": "BUSINESS",
       "validator": "email"

@@ -1,6 +1,8 @@
 results:
     - text: "021000021"
       line_number: 6
+      start_column: 9
+      end_column: 18
       type: ABA_ROUTING
       confidence: 65
       confidence_level: MEDIUM
@@ -14,6 +16,8 @@ results:
         validation_path: document
     - text: 1EG4-TE5-MK73
       line_number: 7
+      start_column: 12
+      end_column: 25
       type: MEDICARE_MBI
       confidence: 40
       confidence_level: LOW
@@ -32,6 +36,8 @@ results:
         validation_path: document
     - text: DE89 3704 0044 0532 0130 00
       line_number: 5
+      start_column: 11
+      end_column: 38
       type: IBAN
       confidence: 15
       confidence_level: LOW

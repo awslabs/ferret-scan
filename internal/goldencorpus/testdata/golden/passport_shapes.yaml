@@ -1,6 +1,8 @@
 results:
     - text: "512345678"
       line_number: 1
+      start_column: 18
+      end_column: 27
       type: PASSPORT
       confidence: 100
       confidence_level: HIGH
@@ -24,6 +26,8 @@ results:
         validation_path: document
     - text: "987654321"
       line_number: 2
+      start_column: 13
+      end_column: 22
       type: PASSPORT
       confidence: 100
       confidence_level: HIGH
@@ -47,6 +51,8 @@ results:
         validation_path: document
     - text: P<GBRSMITH<<JOHN<ALBERT<<<<<<<<<<<<<<<<<<<<<
       line_number: 3
+      start_column: 1
+      end_column: 45
       type: PASSPORT
       confidence: 80
       confidence_level: MEDIUM

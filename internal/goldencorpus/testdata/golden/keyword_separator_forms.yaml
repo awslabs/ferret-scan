@@ -1,6 +1,8 @@
 results:
     - text: W1234567801
       line_number: 1
+      start_column: 12
+      end_column: 23
       type: INSURANCE_MEMBER_ID
       confidence: 80
       confidence_level: MEDIUM
@@ -20,6 +22,8 @@ results:
         validation_path: document
     - text: X9876543210
       line_number: 2
+      start_column: 12
+      end_column: 23
       type: INSURANCE_MEMBER_ID
       confidence: 80
       confidence_level: MEDIUM
@@ -39,6 +43,8 @@ results:
         validation_path: document
     - text: W1122009988
       line_number: 3
+      start_column: 12
+      end_column: 23
       type: INSURANCE_MEMBER_ID
       confidence: 80
       confidence_level: MEDIUM
@@ -58,6 +64,8 @@ results:
         validation_path: document
     - text: X5556667778
       line_number: 4
+      start_column: 16
+      end_column: 27
       type: INSURANCE_MEMBER_ID
       confidence: 80
       confidence_level: MEDIUM
@@ -77,6 +85,8 @@ results:
         validation_path: document
     - text: W3344556677
       line_number: 5
+      start_column: 13
+      end_column: 24
       type: INSURANCE_MEMBER_ID
       confidence: 80
       confidence_level: MEDIUM
@@ -96,6 +106,8 @@ results:
         validation_path: document
     - text: W9998887776
       line_number: 6
+      start_column: 11
+      end_column: 22
       type: INSURANCE_MEMBER_ID
       confidence: 80
       confidence_level: MEDIUM

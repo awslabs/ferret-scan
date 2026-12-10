@@ -3,6 +3,7 @@
     {
       "confidence": 60,
       "confidence_level": "MEDIUM",
+      "end_column": 18,
       "filename": "<golden:ssn_positive_and_denylisted>",
       "line_number": 1,
       "metadata": {
@@ -22,6 +23,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 7,
       "text": "449-87-4100",
       "type": "SSN",
       "validator": "ssn"

@@ -1,6 +1,8 @@
 results:
     - text: "378282246310005"
       line_number: 3
+      start_column: 13
+      end_column: 28
       type: AMERICAN_EXPRESS
       confidence: 15
       confidence_level: LOW
@@ -26,6 +28,8 @@ results:
         vendor: American Express
     - text: "3056930009020004"
       line_number: 5
+      start_column: 16
+      end_column: 32
       type: DINERS_CLUB
       confidence: 15
       confidence_level: LOW
@@ -51,6 +55,8 @@ results:
         vendor: Diners Club
     - text: "6011111111111117"
       line_number: 4
+      start_column: 14
+      end_column: 30
       type: DISCOVER
       confidence: 15
       confidence_level: LOW
@@ -76,6 +82,8 @@ results:
         vendor: Discover
     - text: "3530111333300000"
       line_number: 8
+      start_column: 5
+      end_column: 21
       type: JCB
       confidence: 15
       confidence_level: LOW
@@ -101,6 +109,8 @@ results:
         vendor: JCB
     - text: "2223003122003222"
       line_number: 7
+      start_column: 23
+      end_column: 39
       type: MASTERCARD
       confidence: 15
       confidence_level: LOW
@@ -126,6 +136,8 @@ results:
         vendor: MasterCard
     - text: "6200000000000005"
       line_number: 9
+      start_column: 10
+      end_column: 26
       type: UNIONPAY
       confidence: 15
       confidence_level: LOW
@@ -151,6 +163,8 @@ results:
         vendor: UnionPay
     - text: "4242424242424242"
       line_number: 1
+      start_column: 14
+      end_column: 30
       type: VISA
       confidence: 15
       confidence_level: LOW
@@ -176,6 +190,8 @@ results:
         vendor: Visa
     - text: "4000056655665556"
       line_number: 6
+      start_column: 13
+      end_column: 29
       type: VISA
       confidence: 15
       confidence_level: LOW
@@ -201,6 +217,8 @@ results:
         vendor: Visa
     - text: "4012888888881881"
       line_number: 10
+      start_column: 22
+      end_column: 38
       type: VISA
       confidence: 15
       confidence_level: LOW
@@ -226,6 +244,8 @@ results:
         vendor: Visa
     - text: 5555 5555 5555 4444
       line_number: 2
+      start_column: 14
+      end_column: 33
       type: MASTERCARD
       confidence: 1
       confidence_level: LOW

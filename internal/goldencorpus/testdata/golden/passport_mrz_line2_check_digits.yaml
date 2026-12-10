@@ -1,6 +1,8 @@
 results:
     - text: L898902C36GBR7408122M1204159ZE184226B<<<<<10
       line_number: 2
+      start_column: 1
+      end_column: 45
       type: PASSPORT
       confidence: 85
       confidence_level: MEDIUM
@@ -24,6 +26,8 @@ results:
         validation_path: document
     - text: P<GBRSMITH<<JOHN<ALBERT<<<<<<<<<<<<<<<<<<<<<
       line_number: 1
+      start_column: 1
+      end_column: 45
       type: PASSPORT
       confidence: 80
       confidence_level: MEDIUM

@@ -1,6 +1,8 @@
 results:
     - text: Marion Reyes
       line_number: 10
+      start_column: 1
+      end_column: 13
       type: PERSON_NAME
       confidence: 100
       confidence_level: HIGH
@@ -46,6 +48,8 @@ results:
         validation_path: document
     - text: 449-87-4100
       line_number: 3
+      start_column: 14
+      end_column: 25
       type: SSN
       confidence: 100
       confidence_level: HIGH
@@ -68,6 +72,8 @@ results:
         validation_path: document
     - text: 204-11-8830
       line_number: 6
+      start_column: 19
+      end_column: 30
       type: SSN
       confidence: 100
       confidence_level: HIGH
@@ -90,6 +96,8 @@ results:
         validation_path: document
     - text: 225-66-9014
       line_number: 14
+      start_column: 22
+      end_column: 33
       type: SSN
       confidence: 100
       confidence_level: HIGH
@@ -112,6 +120,8 @@ results:
         validation_path: document
     - text: Jane Analyst
       line_number: 1
+      start_column: 9
+      end_column: 21
       type: AUTHOR_INFO
       confidence: 60.00000000000001
       confidence_level: MEDIUM
@@ -136,6 +146,8 @@ results:
         validation_path: metadata
     - text: Ops Reviewer
       line_number: 2
+      start_column: 17
+      end_column: 29
       type: LAST_MODIFIED_BY
       confidence: 60.00000000000001
       confidence_level: MEDIUM

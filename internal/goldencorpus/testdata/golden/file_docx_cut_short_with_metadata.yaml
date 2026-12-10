@@ -1,6 +1,8 @@
 results:
     - text: Sample Author
       line_number: 1
+      start_column: 9
+      end_column: 22
       type: AUTHOR_INFO
       confidence: 55.000000000000014
       confidence_level: LOW
@@ -27,6 +29,8 @@ results:
         validation_path: metadata
     - text: user00001@example.com
       line_number: 1
+      start_column: 9
+      end_column: 30
       type: BUSINESS
       confidence: 48
       confidence_level: LOW
@@ -54,6 +58,8 @@ results:
         validation_path: document
     - text: user00002@example.com
       line_number: 3
+      start_column: 9
+      end_column: 30
       type: BUSINESS
       confidence: 48
       confidence_level: LOW
@@ -81,6 +87,8 @@ results:
         validation_path: document
     - text: user00003@example.com
       line_number: 5
+      start_column: 9
+      end_column: 30
       type: BUSINESS
       confidence: 48
       confidence_level: LOW
@@ -108,6 +116,8 @@ results:
         validation_path: document
     - text: user00004@example.com
       line_number: 7
+      start_column: 9
+      end_column: 30
       type: BUSINESS
       confidence: 48
       confidence_level: LOW
@@ -135,6 +145,8 @@ results:
         validation_path: document
     - text: user00005@example.com
       line_number: 9
+      start_column: 9
+      end_column: 30
       type: BUSINESS
       confidence: 48
       confidence_level: LOW
@@ -162,6 +174,8 @@ results:
         validation_path: document
     - text: user00006@example.com
       line_number: 11
+      start_column: 9
+      end_column: 30
       type: BUSINESS
       confidence: 48
       confidence_level: LOW
@@ -189,6 +203,8 @@ results:
         validation_path: document
     - text: user00007@example.com
       line_number: 13
+      start_column: 9
+      end_column: 30
       type: BUSINESS
       confidence: 48
       confidence_level: LOW
@@ -216,6 +232,8 @@ results:
         validation_path: document
     - text: user00008@example.com
       line_number: 15
+      start_column: 9
+      end_column: 30
       type: BUSINESS
       confidence: 48
       confidence_level: LOW
@@ -243,6 +261,8 @@ results:
         validation_path: document
     - text: user00009@example.com
       line_number: 17
+      start_column: 9
+      end_column: 30
       type: BUSINESS
       confidence: 48
       confidence_level: LOW
@@ -270,6 +290,8 @@ results:
         validation_path: document
     - text: user00010@example.com
       line_number: 19
+      start_column: 9
+      end_column: 30
       type: BUSINESS
       confidence: 48
       confidence_level: LOW

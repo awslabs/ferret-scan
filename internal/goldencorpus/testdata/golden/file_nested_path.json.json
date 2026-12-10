@@ -3,6 +3,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 24,
       "filename": "src/nested/config.py",
       "line_number": 2,
       "metadata": {
@@ -22,6 +23,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 13,
       "text": "449-87-4100",
       "type": "SSN",
       "validator": "ssn"
@@ -29,6 +31,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 32,
       "filename": "src/nested/config.py",
       "line_number": 1,
       "metadata": {
@@ -50,6 +53,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 12,
       "text": "AKIAIOSFODNN7EXAMPLE",
       "type": "AWS_ACCESS_KEY",
       "validator": "secrets"

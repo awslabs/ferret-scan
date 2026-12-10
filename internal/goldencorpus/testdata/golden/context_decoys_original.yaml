@@ -1,6 +1,8 @@
 results:
     - text: 449-87-4100
       line_number: 1
+      start_column: 14
+      end_column: 25
       type: SSN
       confidence: 100
       confidence_level: HIGH
@@ -23,6 +25,8 @@ results:
         validation_path: document
     - text: 449-87-4100
       line_number: 2
+      start_column: 13
+      end_column: 24
       type: SSN
       confidence: 55
       confidence_level: LOW
@@ -45,6 +49,8 @@ results:
         validation_path: document
     - text: 526-33-8210
       line_number: 3
+      start_column: 13
+      end_column: 24
       type: SSN
       confidence: 40
       confidence_level: LOW
@@ -67,6 +73,8 @@ results:
         validation_path: document
     - text: 212-555-0142
       line_number: 4
+      start_column: 12
+      end_column: 24
       type: PHONE
       confidence: 15
       confidence_level: LOW
@@ -96,6 +104,8 @@ results:
         validation_path: document
     - text: 212-555-0142
       line_number: 5
+      start_column: 12
+      end_column: 24
       type: PHONE
       confidence: 15
       confidence_level: LOW
@@ -125,6 +135,8 @@ results:
         validation_path: document
     - text: 313-555-0175
       line_number: 6
+      start_column: 5
+      end_column: 17
       type: PHONE
       confidence: 15
       confidence_level: LOW

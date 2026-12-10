@@ -3,6 +3,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 21,
       "filename": "<golden:creditcard_brands>",
       "line_number": 3,
       "metadata": {
@@ -24,6 +25,7 @@
         "validation_path": "document",
         "vendor": "American Express"
       },
+      "start_column": 6,
       "text": "374245455400126",
       "type": "AMERICAN_EXPRESS",
       "validator": "creditcard"
@@ -31,6 +33,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 28,
       "filename": "<golden:creditcard_brands>",
       "line_number": 2,
       "metadata": {
@@ -52,6 +55,7 @@
         "validation_path": "document",
         "vendor": "MasterCard"
       },
+      "start_column": 12,
       "text": "5425233430109903",
       "type": "MASTERCARD",
       "validator": "creditcard"
@@ -59,6 +63,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 22,
       "filename": "<golden:creditcard_brands>",
       "line_number": 1,
       "metadata": {
@@ -80,6 +85,7 @@
         "validation_path": "document",
         "vendor": "Visa"
       },
+      "start_column": 6,
       "text": "4532015112830366",
       "type": "VISA",
       "validator": "creditcard"

@@ -1,6 +1,8 @@
 results:
     - text: 449-87-4100
       line_number: 3
+      start_column: 5
+      end_column: 16
       type: SSN
       confidence: 100
       confidence_level: HIGH
@@ -23,6 +25,8 @@ results:
         validation_path: document
     - text: 4532-0151-1283-0366
       line_number: 4
+      start_column: 6
+      end_column: 25
       type: VISA
       confidence: 100
       confidence_level: HIGH
@@ -47,6 +51,8 @@ results:
         vendor: Visa
     - text: john.doe@example.com
       line_number: 1
+      start_column: 9
+      end_column: 29
       type: BUSINESS
       confidence: 33
       confidence_level: LOW
@@ -74,6 +80,8 @@ results:
         validation_path: document
     - text: AKIAIOSFODNN7EXAMPLE
       line_number: 2
+      start_column: 9
+      end_column: 29
       type: AWS_ACCESS_KEY
       confidence: 15
       confidence_level: LOW
@@ -97,6 +105,8 @@ results:
         validation_path: document
     - text: 212-555-0142
       line_number: 1
+      start_column: 38
+      end_column: 50
       type: PHONE
       confidence: 15
       confidence_level: LOW

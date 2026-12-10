@@ -1,7 +1,7 @@
-Filename,Type,Confidence Level,Confidence %,Line Number,Text
-<golden:context_decoys_original>,SSN,HIGH,100.0,1,449-87-4100
-<golden:context_decoys_original>,SSN,LOW,55.0,2,449-87-4100
-<golden:context_decoys_original>,SSN,LOW,40.0,3,526-33-8210
-<golden:context_decoys_original>,PHONE,LOW,15.0,4,212-555-0142
-<golden:context_decoys_original>,PHONE,LOW,15.0,5,212-555-0142
-<golden:context_decoys_original>,PHONE,LOW,15.0,6,313-555-0175
+Filename,Type,Confidence Level,Confidence %,Line Number,Text,Start Column,End Column
+<golden:context_decoys_original>,SSN,HIGH,100.0,1,449-87-4100,14,25
+<golden:context_decoys_original>,SSN,LOW,55.0,2,449-87-4100,13,24
+<golden:context_decoys_original>,SSN,LOW,40.0,3,526-33-8210,13,24
+<golden:context_decoys_original>,PHONE,LOW,15.0,4,212-555-0142,12,24
+<golden:context_decoys_original>,PHONE,LOW,15.0,5,212-555-0142,12,24
+<golden:context_decoys_original>,PHONE,LOW,15.0,6,313-555-0175,5,17

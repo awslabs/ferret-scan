@@ -3,6 +3,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 66,
       "filename": "src/models.ts",
       "line_number": 29,
       "metadata": {
@@ -23,6 +24,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 48,
       "text": "ConnStrS3cretVal77",
       "type": "API_KEY_OR_SECRET",
       "validator": "secrets"
@@ -30,6 +32,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 52,
       "filename": "src/models.ts",
       "line_number": 30,
       "metadata": {
@@ -50,6 +53,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 34,
       "text": "CommentS3cretVal88",
       "type": "API_KEY_OR_SECRET",
       "validator": "secrets"

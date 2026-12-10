@@ -1,16 +1,16 @@
-Filename,Type,Confidence Level,Confidence %,Line Number,Text
-<golden:overlap_groups_render_once>,CARD_TRACK_DATA,HIGH,100.0,4,%B4532015112830366^DOE/JANE^2912101000000000000000?
-<golden:overlap_groups_render_once>,IP_ADDRESS,HIGH,100.0,6,203.12.19.85
-<golden:overlap_groups_render_once>,PASSPORT,HIGH,100.0,3,512010001
-<golden:overlap_groups_render_once>,PERSON_NAME,HIGH,100.0,2,Dr. Renée Müller
-<golden:overlap_groups_render_once>,PHONE,HIGH,100.0,7,'+1 449-87-4100
-<golden:overlap_groups_render_once>,VISA,HIGH,100.0,8,4532-0151-1283-0366
-<golden:overlap_groups_render_once>,PERSON_NAME,HIGH,93.0,1,Jane Ann Doe
-<golden:overlap_groups_render_once>,PERSON_NAME,HIGH,93.0,2,Renée Müller García
-<golden:overlap_groups_render_once>,API_KEY_OR_SECRET,MEDIUM,85.0,5,Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org
-<golden:overlap_groups_render_once>,VISA,MEDIUM,75.0,4,4532015112830366
-<golden:overlap_groups_render_once>,PERSON_NAME,MEDIUM,65.0,1,Dr. Jane Ann
-<golden:overlap_groups_render_once>,SSN,MEDIUM,60.0,7,449-87-4100
-<golden:overlap_groups_render_once>,SSN,LOW,50.0,3,512010001
-<golden:overlap_groups_render_once>,BUSINESS,LOW,40.0,5,Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org
-<golden:overlap_groups_render_once>,PHONE,LOW,15.0,8,212-555-0142
+Filename,Type,Confidence Level,Confidence %,Line Number,Text,Start Column,End Column
+<golden:overlap_groups_render_once>,CARD_TRACK_DATA,HIGH,100.0,4,%B4532015112830366^DOE/JANE^2912101000000000000000?,10,61
+<golden:overlap_groups_render_once>,IP_ADDRESS,HIGH,100.0,6,203.12.19.85,8,20
+<golden:overlap_groups_render_once>,PASSPORT,HIGH,100.0,3,512010001,18,27
+<golden:overlap_groups_render_once>,PERSON_NAME,HIGH,100.0,2,Dr. Renée Müller,1,19
+<golden:overlap_groups_render_once>,PHONE,HIGH,100.0,7,'+1 449-87-4100,6,20
+<golden:overlap_groups_render_once>,VISA,HIGH,100.0,8,4532-0151-1283-0366,27,46
+<golden:overlap_groups_render_once>,PERSON_NAME,HIGH,93.0,1,Jane Ann Doe,13,25
+<golden:overlap_groups_render_once>,PERSON_NAME,HIGH,93.0,2,Renée Müller García,5,27
+<golden:overlap_groups_render_once>,API_KEY_OR_SECRET,MEDIUM,85.0,5,Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org,13,49
+<golden:overlap_groups_render_once>,VISA,MEDIUM,75.0,4,4532015112830366,12,28
+<golden:overlap_groups_render_once>,PERSON_NAME,MEDIUM,65.0,1,Dr. Jane Ann,9,21
+<golden:overlap_groups_render_once>,SSN,MEDIUM,60.0,7,449-87-4100,9,20
+<golden:overlap_groups_render_once>,SSN,LOW,50.0,3,512010001,18,27
+<golden:overlap_groups_render_once>,BUSINESS,LOW,40.0,5,Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org,13,49
+<golden:overlap_groups_render_once>,PHONE,LOW,15.0,8,212-555-0142,6,18

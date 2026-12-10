@@ -1,6 +1,8 @@
 results:
     - text: ConnStrS3cretVal77
       line_number: 29
+      start_column: 48
+      end_column: 66
       type: API_KEY_OR_SECRET
       confidence: 95
       confidence_level: HIGH
@@ -24,6 +26,8 @@ results:
         validation_path: document
     - text: CommentS3cretVal88
       line_number: 30
+      start_column: 34
+      end_column: 52
       type: API_KEY_OR_SECRET
       confidence: 95
       confidence_level: HIGH

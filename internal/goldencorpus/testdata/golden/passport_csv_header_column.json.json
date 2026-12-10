@@ -3,6 +3,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 28,
       "filename": "<golden:passport_csv_header_column>",
       "line_number": 2,
       "metadata": {
@@ -27,6 +28,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 6,
       "text": "jane.smith@acmecorp.io",
       "type": "BUSINESS",
       "validator": "email"
@@ -34,6 +36,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 26,
       "filename": "<golden:passport_csv_header_column>",
       "line_number": 3,
       "metadata": {
@@ -58,6 +61,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 5,
       "text": "bob.jones@acmecorp.io",
       "type": "BUSINESS",
       "validator": "email"
@@ -65,6 +69,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 24,
       "filename": "<golden:passport_csv_header_column>",
       "line_number": 4,
       "metadata": {
@@ -89,6 +94,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 5,
       "text": "amy.lee@acmecorp.io",
       "type": "BUSINESS",
       "validator": "email"
@@ -96,6 +102,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 24,
       "filename": "<golden:passport_csv_header_column>",
       "line_number": 5,
       "metadata": {
@@ -120,6 +127,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 5,
       "text": "sam.roe@acmecorp.io",
       "type": "BUSINESS",
       "validator": "email"
@@ -127,6 +135,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 38,
       "filename": "<golden:passport_csv_header_column>",
       "line_number": 2,
       "metadata": {
@@ -147,6 +156,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 29,
       "text": "987654321",
       "type": "PASSPORT",
       "validator": "passport"
@@ -154,6 +164,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 36,
       "filename": "<golden:passport_csv_header_column>",
       "line_number": 3,
       "metadata": {
@@ -174,6 +185,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 27,
       "text": "512345678",
       "type": "PASSPORT",
       "validator": "passport"
@@ -181,6 +193,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 34,
       "filename": "<golden:passport_csv_header_column>",
       "line_number": 4,
       "metadata": {
@@ -201,6 +214,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 25,
       "text": "512345671",
       "type": "PASSPORT",
       "validator": "passport"
@@ -208,6 +222,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 34,
       "filename": "<golden:passport_csv_header_column>",
       "line_number": 5,
       "metadata": {
@@ -228,6 +243,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 25,
       "text": "987654322",
       "type": "PASSPORT",
       "validator": "passport"

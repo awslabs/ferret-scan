@@ -1,6 +1,8 @@
 results:
     - text: 449-87-4100
       line_number: 3
+      start_column: 30
+      end_column: 41
       type: SSN
       confidence: 100
       confidence_level: HIGH
@@ -23,6 +25,8 @@ results:
         validation_path: document
     - text: Fairbanks Holdings
       line_number: 1
+      start_column: 10
+      end_column: 28
       type: COMPANY_INFO
       confidence: 55.00000000000001
       confidence_level: LOW

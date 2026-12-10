@@ -1,6 +1,8 @@
 results:
     - text: 449-87-4100
       line_number: 2
+      start_column: 13
+      end_column: 24
       type: SSN
       confidence: 100
       confidence_level: HIGH
@@ -23,6 +25,8 @@ results:
         validation_path: document
     - text: AKIAIOSFODNN7EXAMPLE
       line_number: 1
+      start_column: 12
+      end_column: 32
       type: AWS_ACCESS_KEY
       confidence: 15
       confidence_level: LOW

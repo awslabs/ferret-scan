@@ -1,6 +1,8 @@
 results:
     - text: d7Q8N92jGKT5WdZ4
       line_number: 5
+      start_column: 39
+      end_column: 55
       type: API_KEY_OR_SECRET
       confidence: 100
       confidence_level: HIGH

@@ -537,9 +537,9 @@ func (f *Formatter) appendSummaryLine(w io.Writer, match detector.Match, confide
 	}
 
 	// Format line number (fixed width, right-aligned)
-	lineStr := fmt.Sprintf("line %5d", match.LineNumber)
+	lineStr := fmt.Sprintf("line %8s", shared.LineColumn(match.LineNumber, match.StartColumn))
 	if !options.NoColor {
-		lineStr = f.colors["magenta"].Sprintf("line %5d", match.LineNumber)
+		lineStr = f.colors["magenta"].Sprintf("line %8s", shared.LineColumn(match.LineNumber, match.StartColumn))
 	}
 
 	// Format validator name (fixed width)
@@ -628,11 +628,11 @@ func (f *Formatter) appendDetailedMatch(w io.Writer, match detector.Match, confi
 		f.colors["cyan"].Fprintf(w, "Match found in ")
 		f.colors["white"].Fprintf(w, "%s", safeName)
 		f.colors["cyan"].Fprintf(w, " on ")
-		f.colors["magenta"].Fprintf(w, "line %d", match.LineNumber)
+		f.colors["magenta"].Fprintf(w, "line %s", shared.LineColumn(match.LineNumber, match.StartColumn))
 		f.colors["cyan"].Fprintf(w, ": %s\n", shownText)
 	} else {
-		fmt.Fprintf(w, "Match found in %s on line %d: %s\n",
-			safeName, match.LineNumber, shownText)
+		fmt.Fprintf(w, "Match found in %s on line %s: %s\n",
+			safeName, shared.LineColumn(match.LineNumber, match.StartColumn), shownText)
 	}
 
 	// Type
@@ -859,10 +859,10 @@ func (f *Formatter) appendDetailedSuppressedMatch(w io.Writer, suppressed detect
 		f.colors["cyan"].Fprintf(w, "Suppressed match found in ")
 		f.colors["white"].Fprintf(w, "%s", safeName)
 		f.colors["cyan"].Fprintf(w, " on ")
-		f.colors["magenta"].Fprintf(w, "line %d", match.LineNumber)
+		f.colors["magenta"].Fprintf(w, "line %s", shared.LineColumn(match.LineNumber, match.StartColumn))
 		f.colors["cyan"].Fprintf(w, ": %s\n", shownText)
 	} else {
-		fmt.Fprintf(w, "Suppressed match found in %s on line %d: %s\n", safeName, match.LineNumber, shownText)
+		fmt.Fprintf(w, "Suppressed match found in %s on line %s: %s\n", safeName, shared.LineColumn(match.LineNumber, match.StartColumn), shownText)
 	}
 
 	// Suppression info
