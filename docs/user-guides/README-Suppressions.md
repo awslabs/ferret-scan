@@ -162,10 +162,14 @@ can act on — three findings in your report that your own rules were meant to s
 Ferret Scan resolves the suppression file path in this order:
 
 1. Path specified with `--suppression-file` flag
-2. `$FERRET_CONFIG_DIR/suppressions.yaml` if `FERRET_CONFIG_DIR` env var is set
-3. Platform default:
+2. `suppressions.file` in the configuration file
+3. `$FERRET_CONFIG_DIR/suppressions.yaml` if `FERRET_CONFIG_DIR` env var is set
+4. Platform default:
    - **Unix**: `$XDG_CONFIG_HOME/ferret-scan/suppressions.yaml` (or `~/.ferret-scan/suppressions.yaml` if `XDG_CONFIG_HOME` is unset)
    - **Windows**: `%APPDATA%\ferret-scan\suppressions.yaml` (falls back to `%USERPROFILE%\.ferret-scan\suppressions.yaml`)
+
+A `.ferret-scan-suppressions.yaml` in the current directory is not read unless you name it with
+`--suppression-file` or `suppressions.file`.
 
 The `--suppression-file` flag is honored in **both** CLI and `--web` mode — the web server uses whichever path you pass it, not always the platform default.
 
@@ -175,7 +179,7 @@ When running with `--web`, the suppression manager is cached in memory and reloa
 
 ### Hash-indexed lookup
 
-`IsSuppressed` uses a hash index keyed on the rule hash, so suppression matching is O(1) regardless of how many rules exist. With 50,000 rules a per-call lookup runs in ~620 ns versus ~113 µs under the previous linear scan (183× faster).
+`IsSuppressed` uses a hash index keyed on the rule hash, so suppression matching is O(1) regardless of how many rules exist. A lookup does not grow with the number of rules (the earlier linear scan did); the per-finding cost is hashing the finding.
 
 ## Suppression File Format
 
@@ -258,36 +262,32 @@ in the web UI:
 
 **Method 1: Auto-generate disabled rules**
 ```bash
-# Generate suppression rules for all findings (disabled by default)
-ferret-scan --file document.txt --generate-suppressions
+# Generate suppression rules for all findings (disabled by default). Without --suppression-file
+# the rules go to the default file (see "Configuration Files" above), not the current directory
+ferret-scan --file document.txt --generate-suppressions --suppression-file .ferret-scan-suppressions.yaml
 
 # Run again: it refreshes last_seen_at, re-anchors rules whose finding moved to another line,
 # and prints what it did ("Updated suppression rules: added 0 (disabled by default), refreshed 3, ...")
-ferret-scan --file document.txt --generate-suppressions
+ferret-scan --file document.txt --generate-suppressions --suppression-file .ferret-scan-suppressions.yaml
 
 # Edit the generated .ferret-scan-suppressions.yaml file
 # Change 'enabled: false' to 'enabled: true' for rules you want to activate
 ```
 
 **Method 2: Manual creation**
-To create a suppression manually, you need the finding hash. Run a scan first:
+A rule for one occurrence needs the finding hash. The scan output (text, JSON and the other
+report formats) does not print it; the hash is written into a rule. Generate the disabled rule with
+`--generate-suppressions`, then edit it:
 
 ```bash
-# Run scan to see findings
-ferret-scan --file document.txt --format json
-
-# The output will include suppression info for each finding:
-{
-  "text": "[HIDDEN]",
-  "type": "SSN",
-  "suppression_info": {
-    "hash": "abc123...",
-    "suppressed": false
-  }
-}
+ferret-scan --file document.txt --generate-suppressions --suppression-file .ferret-scan-suppressions.yaml
 ```
 
-Then manually add the suppression rule to your `.ferret-scan-suppressions.yaml` file.
+Open `.ferret-scan-suppressions.yaml`, find the rule for the finding (its `metadata` names the type, file
+and line), set `enabled: true` and write a `reason`.
+
+A rule for one exact value, wherever it is reported, needs no hash: write `value_type` and `value_text`
+by hand (see [value-wide rules](../suppression-system.md#value-wide-rules)).
 
 ## Security Features
 
@@ -296,7 +296,7 @@ Then manually add the suppression rule to your `.ferret-scan-suppressions.yaml` 
 - **No verbatim values**: digests and metadata, not the matched text. Note that a digest of a
   low-entropy value is recoverable by enumeration — see the note at the top of this page — so treat a
   suppression file as being as sensitive as a report.
-- **Context-Aware**: Includes file location and surrounding context
+- **Context-Aware**: Includes the file's basename, the line number and the text surrounding the value (not the directory path)
 - **Tamper-Resistant**: Changes to the finding result in different hashes
 
 ### File Security
@@ -319,7 +319,7 @@ Then manually add the suppression rule to your `.ferret-scan-suppressions.yaml` 
 ### 1. Use Auto-generation for Bulk Suppressions
 ```bash
 # Generate all findings as disabled suppressions
-ferret-scan --file . --recursive --generate-suppressions
+ferret-scan --file . --recursive --generate-suppressions --suppression-file .ferret-scan-suppressions.yaml
 
 # Review and selectively enable suppressions
 vim .ferret-scan-suppressions.yaml
@@ -358,7 +358,7 @@ still hold, and delete the rest.
 ### 7. Track Finding Activity
 ```bash
 # A run that generates rules updates last_seen_at; a scan that does not generate leaves the file alone
-ferret-scan --file . --recursive --generate-suppressions
+ferret-scan --file . --recursive --generate-suppressions --suppression-file .ferret-scan-suppressions.yaml
 
 # Review which findings are still active vs stale
 grep "last_seen_at" .ferret-scan-suppressions.yaml
@@ -389,8 +389,8 @@ fi
 ```bash
 #!/bin/bash
 # Run scan on staged files. --pre-commit-mode makes findings set the exit code; without it a
-# scan exits 0 whatever it finds.
-git diff --cached --name-only | xargs ferret-scan --pre-commit-mode --file
+# scan exits 0 whatever it finds. The rule file is named: one in the current directory is not read otherwise.
+git diff --cached --name-only | xargs ferret-scan --pre-commit-mode --suppression-file .ferret-scan-suppressions.yaml --file
 
 # If findings detected, show suppression info
 if [ $? -ne 0 ]; then
@@ -403,23 +403,27 @@ fi
 
 ### Suppression Not Working
 1. **Check Hash**: Ensure the hash in your suppression file matches exactly
-2. **File Location**: Verify the suppression file is in the expected location
+2. **File Location**: Verify the suppression file is the one in use: the `--suppression-file` path, `suppressions.file`, or the default `suppressions.yaml` in the config directory. A file in the current directory is not read unless named
 3. **YAML Syntax**: Validate your YAML syntax
 4. **Permissions**: Ensure the suppression file is readable
 
 ### Getting Finding Hashes
 ```bash
-# Run scan with debug output to see hashes
-ferret-scan --file document.txt --debug 2>&1 | grep "hash"
+# Neither the scan output nor --debug prints a rule hash. Generate the rule and read its hash:
+ferret-scan --file document.txt --generate-suppressions --suppression-file .ferret-scan-suppressions.yaml
+grep -n "hash:" .ferret-scan-suppressions.yaml
 ```
+
+The `partialFingerprints["ferretFindingIdentity/v1"]` value in SARIF output is a different digest (it
+leaves the line number out) and does not work as a rule `hash`.
 
 ### Suppression File Not Found
 ```bash
-# Check current directory
+# Check the file you named
 ls -la .ferret-scan-suppressions.yaml
 
-# Check home directory
-ls -la ~/.ferret-scan-suppressions.yaml
+# Check the default (Unix without XDG_CONFIG_HOME or FERRET_CONFIG_DIR)
+ls -la ~/.ferret-scan/suppressions.yaml
 
 # Use explicit path
 ferret-scan --file document.txt --suppression-file /path/to/suppressions.yaml

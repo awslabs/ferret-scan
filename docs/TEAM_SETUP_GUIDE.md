@@ -57,7 +57,7 @@ rm test.txt
 | File | Purpose | Location | Commit? |
 |------|---------|----------|---------|
 | `.ferret-scan.yaml` | Team security policies | Repository root | ✅ Yes |
-| `.ferret-scan-suppressions.yaml` | Team suppressions | Repository root | ❌ No (in .gitignore) |
+| `.ferret-scan-suppressions.yaml` | Team suppressions (read only when named with `--suppression-file` or `suppressions.file`) | Repository root | ❌ No (in .gitignore) |
 | `.pre-commit-config.yaml` | Pre-commit hook config | Repository root | ✅ Yes |
 | `.github/workflows/ferret-scan.yml` | CI/CD integration | `.github/workflows/` | ✅ Yes |
 
@@ -245,7 +245,7 @@ scan does.
 
 ```bash
 # Generate initial suppressions for existing code
-ferret-scan --file . --recursive --generate-suppressions
+ferret-scan --file . --recursive --generate-suppressions --suppression-file .ferret-scan-suppressions.yaml
 
 # Review and enable appropriate suppressions
 vim .ferret-scan-suppressions.yaml
@@ -258,18 +258,27 @@ echo ".ferret-scan-suppressions.yaml" >> .gitignore
 ```yaml
 # .ferret-scan-suppressions.yaml
 version: "1.0"
-suppressions:
-  - id: "test-data-suppression"
-    pattern: "4111-1111-1111-1111"
+rules:
+  - id: SUP-00000001
+    hash: "a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456" # pragma: allowlist secret
     reason: "Test credit card number in documentation"
     enabled: true
     created_at: "2024-01-15T10:30:00Z"
+    metadata:
+      finding_type: CREDIT_CARD
+      filename: README.md
+      line_number: "42"
 
-  - id: "example-email-suppression"
-    pattern: "user@example.com"
+  - id: SUP-00000002
+    hash: "b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef12345678" # pragma: allowlist secret
     reason: "Example email in code comments"
     enabled: true
 ```
+
+A rule matches by `hash`, which `--generate-suppressions` writes, or by one exact value (`value_type`
+with `value_text`, written by hand: see [value-wide rules](suppression-system.md#value-wide-rules)).
+There is no `pattern:` key, and a top-level `suppressions:` key loads no rules (see
+[the suppression guide](user-guides/README-Suppressions.md)).
 
 ## Team Adoption Strategy
 
@@ -298,7 +307,7 @@ suppressions:
 **1. "Too many false positives"**
 ```bash
 # Generate suppressions for existing code
-ferret-scan --file . --recursive --generate-suppressions
+ferret-scan --file . --recursive --generate-suppressions --suppression-file .ferret-scan-suppressions.yaml
 
 # Or reduce sensitivity: in .pre-commit-config.yaml, narrow the entry's
 # --confidence flag (there is no FERRET_CONFIDENCE variable)

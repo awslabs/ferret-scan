@@ -69,8 +69,9 @@ func TestClassifyDomainUnknown(t *testing.T) {
 // This one was the more damaging of the two. DocumentType feeds
 // calculateConfidenceAdjustments, where a tabular type grants tabular_boost of
 // +20 — so a coin flip between "TSV" and "Code" moved EVERY finding in the
-// document across a confidence band. Confidence is part of the suppression hash,
-// so the flapping could also invalidate users' suppression rules between runs.
+// document across a confidence band. A suppression rule written by v2.3.0 or later
+// does not hash confidence, so the flapping does not move it; only a rule written
+// before v2.3.0, which hashed it, could stop matching.
 func TestDetectStructureIsDeterministic(t *testing.T) {
 	sd := NewStructureDetector()
 

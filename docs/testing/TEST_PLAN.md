@@ -188,8 +188,10 @@ also a redaction change**. Test it explicitly, do not infer it.
   before emission* so `stats.suppressed` stays 0 and nothing signals the value was
   hidden — that is a leak, not a suppression. A demoted-to-LOW finding is emitted
   (and therefore redacted); an erased one is not. Know which your change produces.
-- Suppression-hash stability: the hash embeds `%.2f` confidence, so a confidence
-  change silently invalidates saved suppressions — check when confidence math moves.
+- Suppression-hash stability: the current hash (formula v5) does not read confidence
+  (`internal/suppressions/suppression.go`, `generateFindingHash`), so a confidence change
+  does not move a saved rule. It reads type, line text, basename, line number, the match text and its
+  surrounding text — check when any of those change. Only a rule written before v2.3.0 hashed confidence.
 - Exercise the suppression *mutation* path only over loopback (TM-01); never test it
   against a `--bind 0.0.0.0` posture.
 
@@ -391,10 +393,10 @@ consumes the thing I just changed?"**:
 
 | Changed | Sinks that must be exercised |
 |---|---|
-| Byte offsets / spans | redaction (writes at those offsets) **and** the suppression hash (embeds position) |
+| Byte offsets / spans | redaction (writes at those offsets). The suppression hash reads no byte offset, only the line number; a span that starts or ends somewhere else is a match-text change (see that row) |
 | Match order | redaction — replacement is a destructive sequential rewrite, so order decides the result |
-| Confidence | suppression hash (embeds `%.2f`) **and** every band filter (`--confidence`, exit codes) |
-| Match text | `--show-match`, the suppression `context_hash`, redaction token length |
+| Confidence | every band filter (`--confidence`, exit codes); not the suppression hash, which does not read it |
+| Match text | `--show-match`, the suppression hash (it digests the match text and the text on either side of it), redaction token length |
 | Detection (new/lost findings) | redaction output, `stats.suppressed` counts, all 7 formats |
 
 **Before opening any PR, write the checklist out and mark every dimension either
