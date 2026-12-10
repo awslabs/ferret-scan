@@ -120,7 +120,7 @@ jobs:
           fi
 
           # Test help
-          ferret-scan --help > help.txt
+          ferret-scan --help | head -5
 
           echo "✅ Python package installation and basic functionality tests passed"
 
