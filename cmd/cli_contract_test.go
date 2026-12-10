@@ -45,16 +45,7 @@ import (
 
 func buildForCLIContract(t *testing.T) string {
 	t.Helper()
-	name := "ferret-scan-cli-contract"
-	if runtime.GOOS == "windows" {
-		name += ".exe"
-	}
-	bin := filepath.Join(t.TempDir(), name)
-	out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput()
-	if err != nil {
-		t.Fatalf("build: %v\n%s", err, out)
-	}
-	return bin
+	return sharedCLIBinary(t)
 }
 
 // machineInvocation is the flag set a typical machine consumer sends: a fixed format, a named

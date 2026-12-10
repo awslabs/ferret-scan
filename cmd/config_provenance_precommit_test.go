@@ -23,22 +23,14 @@ var precommitTriggers = []string{
 	"GIT_HOOK_TYPE",
 }
 
-// buildScanner compiles the CLI once for the tests below.
+// buildScanner returns the shared CLI binary (see sharedCLIBinary) for the tests below.
 //
 // An end-to-end binary is required rather than calling reportConfigProvenance directly: the defect was
 // not in that function but in the CALLER's gate, and a unit test on the function passes with the gate
 // wrong. That is exactly how this shipped.
 func buildScanner(t *testing.T) string {
 	t.Helper()
-	bin := filepath.Join(t.TempDir(), "ferret-scan-test")
-	if os.PathSeparator == '\\' {
-		bin += ".exe"
-	}
-	cmd := exec.Command("go", "build", "-o", bin, ".")
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("building the scanner: %v\n%s", err, out)
-	}
-	return bin
+	return sharedCLIBinary(t)
 }
 
 // projectConfigFixture writes a scannable file plus a project config that disables the types which

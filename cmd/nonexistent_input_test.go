@@ -7,7 +7,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 )
@@ -22,14 +21,7 @@ import (
 // "nothing to scan" fatal would break "scan this directory if anything is in it" pipelines, which
 // is why the validation is scoped to literal, nonexistent paths.
 func TestANonexistentInputIsABadArgument(t *testing.T) {
-	name := "ferret-scan-728"
-	if runtime.GOOS == "windows" {
-		name += ".exe"
-	}
-	bin := filepath.Join(t.TempDir(), name)
-	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
-		t.Fatalf("build: %v\n%s", err, out)
-	}
+	bin := sharedCLIBinary(t)
 
 	dir := t.TempDir()
 	existing := filepath.Join(dir, "a.txt")
