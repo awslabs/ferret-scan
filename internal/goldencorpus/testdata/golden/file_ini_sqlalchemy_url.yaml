@@ -1,6 +1,8 @@
 results:
     - text: Q7rpn8Wjk8DMn76B
       line_number: 3
+      start_column: 49
+      end_column: 65
       type: API_KEY_OR_SECRET
       confidence: 100
       confidence_level: HIGH

@@ -3,6 +3,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 65,
       "filename": "alembic.ini",
       "line_number": 3,
       "metadata": {
@@ -23,6 +24,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 49,
       "text": "Q7rpn8Wjk8DMn76B",
       "type": "API_KEY_OR_SECRET",
       "validator": "secrets"

@@ -3,6 +3,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 25,
       "filename": "notreally.doc",
       "line_number": 2,
       "metadata": {
@@ -22,6 +23,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 14,
       "text": "449-87-4100",
       "type": "SSN",
       "validator": "ssn"

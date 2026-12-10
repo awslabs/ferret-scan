@@ -352,8 +352,13 @@ func convertUnredacted(files []formatters.UnredactedFile) []JSONUnredacted {
 
 // JSONMatch represents a single match in JSON/YAML format
 type JSONMatch struct {
-	Text            string                 `json:"text" yaml:"text"`
-	LineNumber      int                    `json:"line_number" yaml:"line_number"`
+	Text       string `json:"text" yaml:"text"`
+	LineNumber int    `json:"line_number" yaml:"line_number"`
+	// StartColumn/EndColumn locate the match within its line: 1-based byte columns
+	// into the decoded line, EndColumn exclusive. Omitted when the finding has no
+	// literal span. They carry position and length only, never the value.
+	StartColumn     int                    `json:"start_column,omitempty" yaml:"start_column,omitempty"`
+	EndColumn       int                    `json:"end_column,omitempty" yaml:"end_column,omitempty"`
 	Type            string                 `json:"type" yaml:"type"`
 	Confidence      float64                `json:"confidence" yaml:"confidence"`
 	ConfidenceLevel string                 `json:"confidence_level" yaml:"confidence_level"`
@@ -545,6 +550,8 @@ func ConvertMatchesToJSONFormat(matches []detector.Match, suppressedMatches []de
 		jsonMatch := JSONMatch{
 			Text:            displayText,
 			LineNumber:      match.LineNumber,
+			StartColumn:     match.StartColumn,
+			EndColumn:       match.EndColumn,
 			Type:            match.Type,
 			Confidence:      match.Confidence,
 			ConfidenceLevel: confidenceLevel,

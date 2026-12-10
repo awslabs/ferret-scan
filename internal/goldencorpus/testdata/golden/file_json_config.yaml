@@ -1,6 +1,8 @@
 results:
     - text: admin@example.com
       line_number: 2
+      start_column: 19
+      end_column: 36
       type: BUSINESS
       confidence: 36
       confidence_level: LOW

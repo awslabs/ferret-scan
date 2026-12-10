@@ -3,6 +3,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 23,
       "filename": "<golden:nationalid_americas>",
       "line_number": 1,
       "metadata": {
@@ -13,6 +14,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 9,
       "text": "172.984.064-77",
       "type": "BR_CPF",
       "validator": "nationalid"
@@ -20,6 +22,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 26,
       "filename": "<golden:nationalid_americas>",
       "line_number": 5,
       "metadata": {
@@ -30,6 +33,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 15,
       "text": "613 891 563",
       "type": "CA_SIN",
       "validator": "nationalid"
@@ -37,6 +41,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 37,
       "filename": "<golden:nationalid_americas>",
       "line_number": 6,
       "metadata": {
@@ -47,6 +52,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 26,
       "text": "916-635-287",
       "type": "CA_SIN",
       "validator": "nationalid"
@@ -54,6 +60,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 17,
       "filename": "<golden:nationalid_americas>",
       "line_number": 2,
       "metadata": {
@@ -64,6 +71,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 6,
       "text": "6.001.216-4",
       "type": "CL_RUT",
       "validator": "nationalid"
@@ -71,6 +79,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 25,
       "filename": "<golden:nationalid_americas>",
       "line_number": 7,
       "metadata": {
@@ -81,6 +90,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 7,
       "text": "GOMR850412MJCMNL00",
       "type": "MX_CURP",
       "validator": "nationalid"
@@ -88,6 +98,7 @@
     {
       "confidence": 90,
       "confidence_level": "HIGH",
+      "end_column": 19,
       "filename": "<golden:nationalid_americas>",
       "line_number": 4,
       "metadata": {
@@ -98,6 +109,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 6,
       "text": "20-12173870-9",
       "type": "AR_CUIL",
       "validator": "nationalid"
@@ -105,6 +117,7 @@
     {
       "confidence": 90,
       "confidence_level": "HIGH",
+      "end_column": 14,
       "filename": "<golden:nationalid_americas>",
       "line_number": 3,
       "metadata": {
@@ -115,6 +128,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 5,
       "text": "6001216-4",
       "type": "CL_RUT",
       "validator": "nationalid"
@@ -122,6 +136,7 @@
     {
       "confidence": 40,
       "confidence_level": "LOW",
+      "end_column": 20,
       "filename": "<golden:nationalid_americas>",
       "line_number": 9,
       "metadata": {
@@ -133,6 +148,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 6,
       "text": "172.984.064-78",
       "type": "BR_CPF",
       "validator": "nationalid"

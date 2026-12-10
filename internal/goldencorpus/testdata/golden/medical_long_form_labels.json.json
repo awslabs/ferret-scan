@@ -3,6 +3,7 @@
     {
       "confidence": 85,
       "confidence_level": "MEDIUM",
+      "end_column": 51,
       "filename": "<golden:medical_long_form_labels>",
       "line_number": 3,
       "metadata": {
@@ -17,6 +18,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 40,
       "text": "1EG4TE5MK73",
       "type": "MEDICARE_MBI",
       "validator": "medicalid"
@@ -24,6 +26,7 @@
     {
       "confidence": 80,
       "confidence_level": "MEDIUM",
+      "end_column": 46,
       "filename": "<golden:medical_long_form_labels>",
       "line_number": 2,
       "metadata": {
@@ -40,6 +43,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 35,
       "text": "X9876543210",
       "type": "INSURANCE_MEMBER_ID",
       "validator": "medicalid"
@@ -47,6 +51,7 @@
     {
       "confidence": 80,
       "confidence_level": "MEDIUM",
+      "end_column": 23,
       "filename": "<golden:medical_long_form_labels>",
       "line_number": 6,
       "metadata": {
@@ -63,6 +68,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 12,
       "text": "W1122009988",
       "type": "INSURANCE_MEMBER_ID",
       "validator": "medicalid"
@@ -70,6 +76,7 @@
     {
       "confidence": 80,
       "confidence_level": "MEDIUM",
+      "end_column": 39,
       "filename": "<golden:medical_long_form_labels>",
       "line_number": 4,
       "metadata": {
@@ -86,6 +93,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 32,
       "text": "4472901",
       "type": "MRN",
       "validator": "medicalid"
@@ -93,6 +101,7 @@
     {
       "confidence": 70,
       "confidence_level": "MEDIUM",
+      "end_column": 42,
       "filename": "<golden:medical_long_form_labels>",
       "line_number": 1,
       "metadata": {
@@ -109,6 +118,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 31,
       "text": "W1234567801",
       "type": "INSURANCE_MEMBER_ID",
       "validator": "medicalid"
@@ -116,6 +126,7 @@
     {
       "confidence": 70,
       "confidence_level": "MEDIUM",
+      "end_column": 29,
       "filename": "<golden:medical_long_form_labels>",
       "line_number": 5,
       "metadata": {
@@ -132,6 +143,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 18,
       "text": "P5551234567",
       "type": "INSURANCE_MEMBER_ID",
       "validator": "medicalid"

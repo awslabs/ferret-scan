@@ -3,6 +3,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 22,
       "filename": "<golden:email_variants>",
       "line_number": 1,
       "metadata": {
@@ -27,6 +28,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 1,
       "text": "support@acme-corp.com",
       "type": "BUSINESS",
       "validator": "email"
@@ -34,6 +36,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 16,
       "filename": "<golden:email_variants>",
       "line_number": 2,
       "metadata": {
@@ -58,6 +61,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 1,
       "text": "alice@gmail.com",
       "type": "GMAIL",
       "validator": "email"
@@ -65,6 +69,7 @@
     {
       "confidence": 85,
       "confidence_level": "MEDIUM",
+      "end_column": 30,
       "filename": "<golden:email_variants>",
       "line_number": 3,
       "metadata": {
@@ -89,6 +94,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 1,
       "text": "no-reply@internal.example.org",
       "type": "BUSINESS",
       "validator": "email"

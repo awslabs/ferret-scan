@@ -3,6 +3,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 25,
       "filename": "books_named.xlsx",
       "line_number": 2,
       "metadata": {
@@ -22,6 +23,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 14,
       "text": "449-87-4100",
       "type": "SSN",
       "validator": "ssn"
@@ -29,6 +31,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 25,
       "filename": "books_named.xlsx",
       "line_number": 3,
       "metadata": {
@@ -50,6 +53,7 @@
         "validation_path": "document",
         "vendor": "Visa"
       },
+      "start_column": 6,
       "text": "4532-0151-1283-0366",
       "type": "VISA",
       "validator": "creditcard"
@@ -57,6 +61,7 @@
     {
       "confidence": 60.00000000000001,
       "confidence_level": "MEDIUM",
+      "end_column": 21,
       "filename": "books_named.xlsx",
       "line_number": 1,
       "metadata": {
@@ -78,6 +83,7 @@
         },
         "validation_path": "metadata"
       },
+      "start_column": 9,
       "text": "Jane Analyst",
       "type": "AUTHOR_INFO",
       "validator": "metadata"

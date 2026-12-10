@@ -1,6 +1,8 @@
 results:
     - text: 449-87-4100
       line_number: 2
+      start_column: 14
+      end_column: 25
       type: SSN
       confidence: 100
       confidence_level: HIGH

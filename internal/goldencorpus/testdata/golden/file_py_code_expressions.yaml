@@ -1,6 +1,8 @@
 results:
     - text: TripleEnvS3cretVal99
       line_number: 31
+      start_column: 9
+      end_column: 29
       type: API_KEY_OR_SECRET
       confidence: 100
       confidence_level: HIGH
@@ -24,6 +26,8 @@ results:
         validation_path: document
     - text: TripleEnvPassVal42
       line_number: 32
+      start_column: 13
+      end_column: 31
       type: API_KEY_OR_SECRET
       confidence: 100
       confidence_level: HIGH

@@ -1,6 +1,8 @@
 results:
     - text: john.doe@example.com
       line_number: 6
+      start_column: 9
+      end_column: 29
       type: AUTHOR_INFO
       confidence: 80
       confidence_level: MEDIUM
@@ -28,6 +30,8 @@ results:
         validation_path: metadata
     - text: contact 212-555-0142 or AKIAIOSFODNN7EXAMPLE
       line_number: 7
+      start_column: 10
+      end_column: 54
       type: DOCUMENT_COMMENTS
       confidence: 64.99999999999999
       confidence_level: MEDIUM
@@ -53,6 +57,8 @@ results:
         validation_path: metadata
     - text: john.doe@example.com
       line_number: 6
+      start_column: 9
+      end_column: 29
       type: BUSINESS
       confidence: 25
       confidence_level: LOW
@@ -80,6 +86,8 @@ results:
         validation_path: document
     - text: AKIAIOSFODNN7EXAMPLE
       line_number: 7
+      start_column: 34
+      end_column: 54
       type: AWS_ACCESS_KEY
       confidence: 15
       confidence_level: LOW
@@ -104,6 +112,8 @@ results:
         validation_path: document
     - text: 212-555-0142
       line_number: 7
+      start_column: 18
+      end_column: 30
       type: PHONE
       confidence: 15
       confidence_level: LOW

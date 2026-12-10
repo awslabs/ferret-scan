@@ -1,6 +1,8 @@
 results:
     - text: arn:aws:iam::111122223333:role/PaymentsAdmin
       line_number: 1
+      start_column: 6
+      end_column: 50
       type: AWS_ARN
       confidence: 95
       confidence_level: HIGH
@@ -24,6 +26,8 @@ results:
         validation_path: document
     - text: arn:aws:iam::111122223333:role/PaymentsAdmin
       line_number: 2
+      start_column: 9
+      end_column: 53
       type: AWS_ARN
       confidence: 75
       confidence_level: MEDIUM
@@ -48,6 +52,8 @@ results:
         validation_path: document
     - text: arn:aws:iam::123456789012:role/PaymentsAdmin
       line_number: 3
+      start_column: 6
+      end_column: 50
       type: AWS_ARN
       confidence: 15
       confidence_level: LOW

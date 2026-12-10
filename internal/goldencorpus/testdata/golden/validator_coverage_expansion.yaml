@@ -1,6 +1,8 @@
 results:
     - text: PSC 1523, Box 25, APO AE 09009
       line_number: 1
+      start_column: 9
+      end_column: 39
       type: US_MILITARY_ADDRESS
       confidence: 95
       confidence_level: HIGH
@@ -14,6 +16,8 @@ results:
         validation_path: document
     - text: 123 O'Brien St
       line_number: 3
+      start_column: 9
+      end_column: 23
       type: US_STREET_ADDRESS
       confidence: 95
       confidence_level: HIGH
@@ -31,6 +35,8 @@ results:
         validation_path: document
     - text: Rural Route 3 Box 88
       line_number: 2
+      start_column: 9
+      end_column: 29
       type: US_RURAL_ROUTE
       confidence: 90
       confidence_level: HIGH
@@ -44,6 +50,8 @@ results:
         validation_path: document
     - text: 456 King-Smith Rd
       line_number: 4
+      start_column: 9
+      end_column: 26
       type: US_STREET_ADDRESS
       confidence: 90
       confidence_level: HIGH
@@ -61,6 +69,8 @@ results:
         validation_path: document
     - text: D12345678901234
       line_number: 5
+      start_column: 27
+      end_column: 42
       type: DRIVERS_LICENSE
       confidence: 85
       confidence_level: MEDIUM
@@ -82,6 +92,8 @@ results:
         validation_path: document
     - text: k5cuwy3znrxw4z3t
       line_number: 7
+      start_column: 13
+      end_column: 29
       type: OTP_SECRET
       confidence: 85
       confidence_level: MEDIUM
@@ -100,6 +112,8 @@ results:
         validation_path: document
     - text: J1234567890123
       line_number: 6
+      start_column: 14
+      end_column: 28
       type: DRIVERS_LICENSE
       confidence: 70
       confidence_level: MEDIUM
@@ -121,6 +135,8 @@ results:
         validation_path: document
     - text: RR 4
       line_number: 8
+      start_column: 20
+      end_column: 24
       type: US_RURAL_ROUTE
       confidence: 40
       confidence_level: LOW

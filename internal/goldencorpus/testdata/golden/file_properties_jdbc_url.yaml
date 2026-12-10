@@ -1,6 +1,8 @@
 results:
     - text: 9NZzXZrztbPDDrR6
       line_number: 1
+      start_column: 50
+      end_column: 66
       type: API_KEY_OR_SECRET
       confidence: 85
       confidence_level: MEDIUM
@@ -23,6 +25,8 @@ results:
         validation_path: document
     - text: tqpDgKMrV7zFDRzn
       line_number: 2
+      start_column: 41
+      end_column: 57
       type: API_KEY_OR_SECRET
       confidence: 85
       confidence_level: MEDIUM

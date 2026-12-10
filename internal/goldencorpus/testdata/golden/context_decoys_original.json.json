@@ -3,6 +3,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 25,
       "filename": "<golden:context_decoys_original>",
       "line_number": 1,
       "metadata": {
@@ -22,6 +23,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 14,
       "text": "449-87-4100",
       "type": "SSN",
       "validator": "ssn"
@@ -29,6 +31,7 @@
     {
       "confidence": 55,
       "confidence_level": "LOW",
+      "end_column": 24,
       "filename": "<golden:context_decoys_original>",
       "line_number": 2,
       "metadata": {
@@ -48,6 +51,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 13,
       "text": "449-87-4100",
       "type": "SSN",
       "validator": "ssn"
@@ -55,6 +59,7 @@
     {
       "confidence": 40,
       "confidence_level": "LOW",
+      "end_column": 24,
       "filename": "<golden:context_decoys_original>",
       "line_number": 3,
       "metadata": {
@@ -74,6 +79,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 13,
       "text": "526-33-8210",
       "type": "SSN",
       "validator": "ssn"
@@ -81,6 +87,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 24,
       "filename": "<golden:context_decoys_original>",
       "line_number": 4,
       "metadata": {
@@ -107,6 +114,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 12,
       "text": "212-555-0142",
       "type": "PHONE",
       "validator": "phone"
@@ -114,6 +122,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 24,
       "filename": "<golden:context_decoys_original>",
       "line_number": 5,
       "metadata": {
@@ -140,6 +149,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 12,
       "text": "212-555-0142",
       "type": "PHONE",
       "validator": "phone"
@@ -147,6 +157,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 17,
       "filename": "<golden:context_decoys_original>",
       "line_number": 6,
       "metadata": {
@@ -173,6 +184,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 5,
       "text": "313-555-0175",
       "type": "PHONE",
       "validator": "phone"

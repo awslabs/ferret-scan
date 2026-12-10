@@ -3,6 +3,7 @@
     {
       "confidence": 85,
       "confidence_level": "MEDIUM",
+      "end_column": 40,
       "filename": "src/Help.js",
       "line_number": 4,
       "metadata": {
@@ -22,6 +23,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 18,
       "text": "process.env.JWT_SECRET",
       "type": "API_KEY_OR_SECRET",
       "validator": "secrets"
@@ -29,6 +31,7 @@
     {
       "confidence": 85,
       "confidence_level": "MEDIUM",
+      "end_column": 35,
       "filename": "src/Help.js",
       "line_number": 8,
       "metadata": {
@@ -48,6 +51,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 17,
       "text": "JsxTextS3cretVal55",
       "type": "API_KEY_OR_SECRET",
       "validator": "secrets"
@@ -55,6 +59,7 @@
     {
       "confidence": 85,
       "confidence_level": "MEDIUM",
+      "end_column": 47,
       "filename": "src/Help.js",
       "line_number": 10,
       "metadata": {
@@ -74,6 +79,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 23,
       "text": "JsxChildPassVal66</code>",
       "type": "API_KEY_OR_SECRET",
       "validator": "secrets"

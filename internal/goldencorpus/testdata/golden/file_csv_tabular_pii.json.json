@@ -3,6 +3,7 @@
     {
       "confidence": 85,
       "confidence_level": "MEDIUM",
+      "end_column": 36,
       "filename": "people.csv",
       "line_number": 2,
       "metadata": {
@@ -22,6 +23,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 25,
       "text": "449-87-4100",
       "type": "SSN",
       "validator": "ssn"
@@ -29,6 +31,7 @@
     {
       "confidence": 85,
       "confidence_level": "MEDIUM",
+      "end_column": 32,
       "filename": "people.csv",
       "line_number": 3,
       "metadata": {
@@ -48,6 +51,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 21,
       "text": "529-11-2233",
       "type": "SSN",
       "validator": "ssn"
@@ -55,6 +59,7 @@
     {
       "confidence": 75,
       "confidence_level": "MEDIUM",
+      "end_column": 24,
       "filename": "people.csv",
       "line_number": 2,
       "metadata": {
@@ -79,6 +84,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 7,
       "text": "alice@example.com",
       "type": "BUSINESS",
       "validator": "email"
@@ -86,6 +92,7 @@
     {
       "confidence": 75,
       "confidence_level": "MEDIUM",
+      "end_column": 20,
       "filename": "people.csv",
       "line_number": 3,
       "metadata": {
@@ -110,6 +117,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 5,
       "text": "bob@example.org",
       "type": "BUSINESS",
       "validator": "email"
@@ -117,6 +125,7 @@
     {
       "confidence": 25,
       "confidence_level": "LOW",
+      "end_column": 49,
       "filename": "people.csv",
       "line_number": 3,
       "metadata": {
@@ -138,6 +147,7 @@
         "validation_path": "document",
         "vendor": "MasterCard"
       },
+      "start_column": 33,
       "text": "5425233430109903",
       "type": "MASTERCARD",
       "validator": "creditcard"
@@ -145,6 +155,7 @@
     {
       "confidence": 25,
       "confidence_level": "LOW",
+      "end_column": 53,
       "filename": "people.csv",
       "line_number": 2,
       "metadata": {
@@ -166,6 +177,7 @@
         "validation_path": "document",
         "vendor": "Visa"
       },
+      "start_column": 37,
       "text": "4532015112830366",
       "type": "VISA",
       "validator": "creditcard"

@@ -148,8 +148,8 @@ func TestCSVRowWidthMatchesHeader(t *testing.T) {
 		requested bool
 		wantCols  int
 	}{
-		{"redaction requested", true, 8},
-		{"read-only scan", false, 6},
+		{"redaction requested", true, 10},
+		{"read-only scan", false, 8},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			options := formatters.FormatterOptions{

@@ -1,5 +1,5 @@
 LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH                         FILE
 -------------------------------------------------------------------------------------------------------
-[HIGH  ] email        BUSINESS              100.00% line     1 support@acme-corp.com         <golden:email_variants>
-[HIGH  ] email        GMAIL                 100.00% line     2 alice@gmail.com               <golden:email_variants>
-[MEDIUM] email        BUSINESS               85.00% line     3 no-reply@internal.example.org <golden:email_variants>
+[HIGH  ] email        BUSINESS              100.00% line      1:1 support@acme-corp.com         <golden:email_variants>
+[HIGH  ] email        GMAIL                 100.00% line      2:1 alice@gmail.com               <golden:email_variants>
+[MEDIUM] email        BUSINESS               85.00% line      3:1 no-reply@internal.example.org <golden:email_variants>

@@ -3,6 +3,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 50,
       "filename": "<golden:cloud_resources_test_context>",
       "line_number": 1,
       "metadata": {
@@ -24,6 +25,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 6,
       "text": "arn:aws:iam::111122223333:role/PaymentsAdmin",
       "type": "AWS_ARN",
       "validator": "cloud_resources"
@@ -31,6 +33,7 @@
     {
       "confidence": 75,
       "confidence_level": "MEDIUM",
+      "end_column": 53,
       "filename": "<golden:cloud_resources_test_context>",
       "line_number": 2,
       "metadata": {
@@ -53,6 +56,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 9,
       "text": "arn:aws:iam::111122223333:role/PaymentsAdmin",
       "type": "AWS_ARN",
       "validator": "cloud_resources"
@@ -60,6 +64,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 50,
       "filename": "<golden:cloud_resources_test_context>",
       "line_number": 3,
       "metadata": {
@@ -82,6 +87,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 6,
       "text": "arn:aws:iam::123456789012:role/PaymentsAdmin",
       "type": "AWS_ARN",
       "validator": "cloud_resources"

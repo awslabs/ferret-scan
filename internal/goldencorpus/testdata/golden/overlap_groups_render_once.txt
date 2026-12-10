@@ -1,17 +1,17 @@
 LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH                          FILE
 --------------------------------------------------------------------------------------------------------
-[HIGH  ] creditcard   CARD_TRACK_DATA       100.00% line     4 %B4532015112830366^DOE/JANE... <golden:overlap_groups_render_once>
-[HIGH  ] ipaddress    IP_ADDRESS            100.00% line     6 203.12.19.85                   <golden:overlap_groups_render_once>
-[HIGH  ] passport     PASSPORT              100.00% line     3 512010001                      <golden:overlap_groups_render_once>
-[HIGH  ] PERSON_NAME  PERSON_NAME           100.00% line     2 Dr. Renée Müller               <golden:overlap_groups_render_once>
-[HIGH  ] phone        PHONE                 100.00% line     7 +1 449-87-4100                 <golden:overlap_groups_render_once>
-[HIGH  ] creditcard   VISA                  100.00% line     8 4532-0151-1283-0366            <golden:overlap_groups_render_once>
-[HIGH  ] PERSON_NAME  PERSON_NAME            93.00% line     1 Jane Ann Doe                   <golden:overlap_groups_render_once>
-[HIGH  ] PERSON_NAME  PERSON_NAME            93.00% line     2 Renée Müller García            <golden:overlap_groups_render_once>
-[MEDIUM] secrets      API_KEY_OR_SECRET      85.00% line     5 Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@ex... <golden:overlap_groups_render_once>
-[MEDIUM] creditcard   VISA                   75.00% line     4 4532015112830366               <golden:overlap_groups_render_once>
-[MEDIUM] PERSON_NAME  PERSON_NAME            65.00% line     1 Dr. Jane Ann                   <golden:overlap_groups_render_once>
-[MEDIUM] ssn          SSN                    60.00% line     7 449-87-4100                    <golden:overlap_groups_render_once>
-[LOW   ] ssn          SSN                    50.00% line     3 512010001                      <golden:overlap_groups_render_once>
-[LOW   ] email        BUSINESS               40.00% line     5 Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@ex... <golden:overlap_groups_render_once>
-[LOW   ] phone        PHONE                  15.00% line     8 212-555-0142                   <golden:overlap_groups_render_once>
+[HIGH  ] creditcard   CARD_TRACK_DATA       100.00% line     4:10 %B4532015112830366^DOE/JANE... <golden:overlap_groups_render_once>
+[HIGH  ] ipaddress    IP_ADDRESS            100.00% line      6:8 203.12.19.85                   <golden:overlap_groups_render_once>
+[HIGH  ] passport     PASSPORT              100.00% line     3:18 512010001                      <golden:overlap_groups_render_once>
+[HIGH  ] PERSON_NAME  PERSON_NAME           100.00% line      2:1 Dr. Renée Müller               <golden:overlap_groups_render_once>
+[HIGH  ] phone        PHONE                 100.00% line      7:6 +1 449-87-4100                 <golden:overlap_groups_render_once>
+[HIGH  ] creditcard   VISA                  100.00% line     8:27 4532-0151-1283-0366            <golden:overlap_groups_render_once>
+[HIGH  ] PERSON_NAME  PERSON_NAME            93.00% line     1:13 Jane Ann Doe                   <golden:overlap_groups_render_once>
+[HIGH  ] PERSON_NAME  PERSON_NAME            93.00% line      2:5 Renée Müller García            <golden:overlap_groups_render_once>
+[MEDIUM] secrets      API_KEY_OR_SECRET      85.00% line     5:13 Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@ex... <golden:overlap_groups_render_once>
+[MEDIUM] creditcard   VISA                   75.00% line     4:12 4532015112830366               <golden:overlap_groups_render_once>
+[MEDIUM] PERSON_NAME  PERSON_NAME            65.00% line      1:9 Dr. Jane Ann                   <golden:overlap_groups_render_once>
+[MEDIUM] ssn          SSN                    60.00% line      7:9 449-87-4100                    <golden:overlap_groups_render_once>
+[LOW   ] ssn          SSN                    50.00% line     3:18 512010001                      <golden:overlap_groups_render_once>
+[LOW   ] email        BUSINESS               40.00% line     5:13 Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@ex... <golden:overlap_groups_render_once>
+[LOW   ] phone        PHONE                  15.00% line      8:6 212-555-0142                   <golden:overlap_groups_render_once>

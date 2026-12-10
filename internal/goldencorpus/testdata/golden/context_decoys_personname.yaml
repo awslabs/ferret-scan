@@ -1,6 +1,8 @@
 results:
     - text: James Whitfield
       line_number: 3
+      start_column: 30
+      end_column: 45
       type: PERSON_NAME
       confidence: 92
       confidence_level: HIGH
@@ -46,6 +48,8 @@ results:
         validation_path: document
     - text: Sarah Okonkwo
       line_number: 5
+      start_column: 1
+      end_column: 14
       type: PERSON_NAME
       confidence: 92
       confidence_level: HIGH
@@ -91,6 +95,8 @@ results:
         validation_path: document
     - text: Daniel Moreau
       line_number: 7
+      start_column: 24
+      end_column: 37
       type: PERSON_NAME
       confidence: 92
       confidence_level: HIGH
@@ -136,6 +142,8 @@ results:
         validation_path: document
     - text: Priya Raghavan
       line_number: 9
+      start_column: 1
+      end_column: 15
       type: PERSON_NAME
       confidence: 92
       confidence_level: HIGH
@@ -181,6 +189,8 @@ results:
         validation_path: document
     - text: Contact Maria Delgado
       line_number: 1
+      start_column: 1
+      end_column: 22
       type: PERSON_NAME
       confidence: 80
       confidence_level: MEDIUM

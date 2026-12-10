@@ -3,6 +3,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 35,
       "filename": "<golden:new_validators_display_formats>",
       "line_number": 1,
       "metadata": {
@@ -18,6 +19,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 22,
       "text": "1EG4-TE5-MK73",
       "type": "MEDICARE_MBI",
       "validator": "medicalid"
@@ -25,6 +27,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 24,
       "filename": "<golden:new_validators_display_formats>",
       "line_number": 6,
       "metadata": {
@@ -39,6 +42,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 9,
       "text": "123 42nd Street",
       "type": "US_STREET_ADDRESS",
       "validator": "physical_address"
@@ -46,6 +50,7 @@
     {
       "confidence": 90,
       "confidence_level": "HIGH",
+      "end_column": 20,
       "filename": "<golden:new_validators_display_formats>",
       "line_number": 4,
       "metadata": {
@@ -61,6 +66,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 13,
       "text": "3/14/87",
       "type": "DATE_OF_BIRTH",
       "validator": "dob"
@@ -68,6 +74,7 @@
     {
       "confidence": 90,
       "confidence_level": "HIGH",
+      "end_column": 54,
       "filename": "<golden:new_validators_display_formats>",
       "line_number": 4,
       "metadata": {
@@ -83,6 +90,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 38,
       "text": "March 14th, 1987",
       "type": "DATE_OF_BIRTH",
       "validator": "dob"
@@ -90,6 +98,7 @@
     {
       "confidence": 90,
       "confidence_level": "HIGH",
+      "end_column": 35,
       "filename": "<golden:new_validators_display_formats>",
       "line_number": 5,
       "metadata": {
@@ -105,6 +114,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 25,
       "text": "03.14.1987",
       "type": "DATE_OF_BIRTH",
       "validator": "dob"
@@ -112,6 +122,7 @@
     {
       "confidence": 90,
       "confidence_level": "HIGH",
+      "end_column": 35,
       "filename": "<golden:new_validators_display_formats>",
       "line_number": 7,
       "metadata": {
@@ -126,6 +137,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 17,
       "text": "1234 US Highway 61",
       "type": "US_STREET_ADDRESS",
       "validator": "physical_address"
@@ -133,6 +145,7 @@
     {
       "confidence": 85,
       "confidence_level": "MEDIUM",
+      "end_column": 33,
       "filename": "<golden:new_validators_display_formats>",
       "line_number": 8,
       "metadata": {
@@ -148,6 +161,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 12,
       "text": "742 evergreen terrace",
       "type": "US_STREET_ADDRESS",
       "validator": "physical_address"
@@ -155,6 +169,7 @@
     {
       "confidence": 70,
       "confidence_level": "MEDIUM",
+      "end_column": 32,
       "filename": "<golden:new_validators_display_formats>",
       "line_number": 3,
       "metadata": {
@@ -174,6 +189,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 18,
       "text": "D123-4567-8901",
       "type": "DRIVERS_LICENSE",
       "validator": "driverslicense"
@@ -181,6 +197,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 40,
       "filename": "<golden:new_validators_display_formats>",
       "line_number": 2,
       "metadata": {
@@ -199,6 +216,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 13,
       "text": "DE89 3704 0044 0532 0130 00",
       "type": "IBAN",
       "validator": "bank_account"

@@ -3,6 +3,7 @@
     {
       "confidence": 55.000000000000014,
       "confidence_level": "LOW",
+      "end_column": 22,
       "filename": "contacts.docx",
       "line_number": 1,
       "metadata": {
@@ -26,6 +27,7 @@
         },
         "validation_path": "metadata"
       },
+      "start_column": 9,
       "text": "Sample Author",
       "type": "AUTHOR_INFO",
       "validator": "metadata"
@@ -33,6 +35,7 @@
     {
       "confidence": 48,
       "confidence_level": "LOW",
+      "end_column": 30,
       "filename": "contacts.docx",
       "line_number": 1,
       "metadata": {
@@ -57,6 +60,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 9,
       "text": "user00001@example.com",
       "type": "BUSINESS",
       "validator": "email"
@@ -64,6 +68,7 @@
     {
       "confidence": 48,
       "confidence_level": "LOW",
+      "end_column": 30,
       "filename": "contacts.docx",
       "line_number": 3,
       "metadata": {
@@ -88,6 +93,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 9,
       "text": "user00002@example.com",
       "type": "BUSINESS",
       "validator": "email"
@@ -95,6 +101,7 @@
     {
       "confidence": 48,
       "confidence_level": "LOW",
+      "end_column": 30,
       "filename": "contacts.docx",
       "line_number": 5,
       "metadata": {
@@ -119,6 +126,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 9,
       "text": "user00003@example.com",
       "type": "BUSINESS",
       "validator": "email"
@@ -126,6 +134,7 @@
     {
       "confidence": 48,
       "confidence_level": "LOW",
+      "end_column": 30,
       "filename": "contacts.docx",
       "line_number": 7,
       "metadata": {
@@ -150,6 +159,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 9,
       "text": "user00004@example.com",
       "type": "BUSINESS",
       "validator": "email"
@@ -157,6 +167,7 @@
     {
       "confidence": 48,
       "confidence_level": "LOW",
+      "end_column": 30,
       "filename": "contacts.docx",
       "line_number": 9,
       "metadata": {
@@ -181,6 +192,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 9,
       "text": "user00005@example.com",
       "type": "BUSINESS",
       "validator": "email"
@@ -188,6 +200,7 @@
     {
       "confidence": 48,
       "confidence_level": "LOW",
+      "end_column": 30,
       "filename": "contacts.docx",
       "line_number": 11,
       "metadata": {
@@ -212,6 +225,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 9,
       "text": "user00006@example.com",
       "type": "BUSINESS",
       "validator": "email"
@@ -219,6 +233,7 @@
     {
       "confidence": 48,
       "confidence_level": "LOW",
+      "end_column": 30,
       "filename": "contacts.docx",
       "line_number": 13,
       "metadata": {
@@ -243,6 +258,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 9,
       "text": "user00007@example.com",
       "type": "BUSINESS",
       "validator": "email"
@@ -250,6 +266,7 @@
     {
       "confidence": 48,
       "confidence_level": "LOW",
+      "end_column": 30,
       "filename": "contacts.docx",
       "line_number": 15,
       "metadata": {
@@ -274,6 +291,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 9,
       "text": "user00008@example.com",
       "type": "BUSINESS",
       "validator": "email"
@@ -281,6 +299,7 @@
     {
       "confidence": 48,
       "confidence_level": "LOW",
+      "end_column": 30,
       "filename": "contacts.docx",
       "line_number": 17,
       "metadata": {
@@ -305,6 +324,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 9,
       "text": "user00009@example.com",
       "type": "BUSINESS",
       "validator": "email"
@@ -312,6 +332,7 @@
     {
       "confidence": 48,
       "confidence_level": "LOW",
+      "end_column": 30,
       "filename": "contacts.docx",
       "line_number": 19,
       "metadata": {
@@ -336,6 +357,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 9,
       "text": "user00010@example.com",
       "type": "BUSINESS",
       "validator": "email"

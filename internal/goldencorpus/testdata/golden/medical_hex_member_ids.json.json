@@ -3,6 +3,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 46,
       "filename": "<golden:medical_hex_member_ids>",
       "line_number": 10,
       "metadata": {
@@ -20,6 +21,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 37,
       "text": "AB1234563",
       "type": "DEA_NUMBER",
       "validator": "medicalid"
@@ -27,6 +29,7 @@
     {
       "confidence": 80,
       "confidence_level": "MEDIUM",
+      "end_column": 23,
       "filename": "<golden:medical_hex_member_ids>",
       "line_number": 1,
       "metadata": {
@@ -43,6 +46,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 12,
       "text": "E1122334455",
       "type": "INSURANCE_MEMBER_ID",
       "validator": "medicalid"
@@ -50,6 +54,7 @@
     {
       "confidence": 80,
       "confidence_level": "MEDIUM",
+      "end_column": 24,
       "filename": "<golden:medical_hex_member_ids>",
       "line_number": 2,
       "metadata": {
@@ -66,6 +71,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 12,
       "text": "ABCDEF123456",
       "type": "INSURANCE_MEMBER_ID",
       "validator": "medicalid"
@@ -73,6 +79,7 @@
     {
       "confidence": 80,
       "confidence_level": "MEDIUM",
+      "end_column": 23,
       "filename": "<golden:medical_hex_member_ids>",
       "line_number": 3,
       "metadata": {
@@ -89,6 +96,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 12,
       "text": "BEEF1234567",
       "type": "INSURANCE_MEMBER_ID",
       "validator": "medicalid"
@@ -96,6 +104,7 @@
     {
       "confidence": 80,
       "confidence_level": "MEDIUM",
+      "end_column": 28,
       "filename": "<golden:medical_hex_member_ids>",
       "line_number": 4,
       "metadata": {
@@ -112,6 +121,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 16,
       "text": "1234567890AB",
       "type": "INSURANCE_MEMBER_ID",
       "validator": "medicalid"
@@ -119,6 +129,7 @@
     {
       "confidence": 80,
       "confidence_level": "MEDIUM",
+      "end_column": 24,
       "filename": "<golden:medical_hex_member_ids>",
       "line_number": 5,
       "metadata": {
@@ -135,6 +146,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 12,
       "text": "55DEADBEEF12",
       "type": "INSURANCE_MEMBER_ID",
       "validator": "medicalid"

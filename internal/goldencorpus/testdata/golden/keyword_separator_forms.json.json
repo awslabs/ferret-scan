@@ -3,6 +3,7 @@
     {
       "confidence": 80,
       "confidence_level": "MEDIUM",
+      "end_column": 23,
       "filename": "<golden:keyword_separator_forms>",
       "line_number": 1,
       "metadata": {
@@ -19,6 +20,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 12,
       "text": "W1234567801",
       "type": "INSURANCE_MEMBER_ID",
       "validator": "medicalid"
@@ -26,6 +28,7 @@
     {
       "confidence": 80,
       "confidence_level": "MEDIUM",
+      "end_column": 23,
       "filename": "<golden:keyword_separator_forms>",
       "line_number": 2,
       "metadata": {
@@ -42,6 +45,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 12,
       "text": "X9876543210",
       "type": "INSURANCE_MEMBER_ID",
       "validator": "medicalid"
@@ -49,6 +53,7 @@
     {
       "confidence": 80,
       "confidence_level": "MEDIUM",
+      "end_column": 23,
       "filename": "<golden:keyword_separator_forms>",
       "line_number": 3,
       "metadata": {
@@ -65,6 +70,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 12,
       "text": "W1122009988",
       "type": "INSURANCE_MEMBER_ID",
       "validator": "medicalid"
@@ -72,6 +78,7 @@
     {
       "confidence": 80,
       "confidence_level": "MEDIUM",
+      "end_column": 27,
       "filename": "<golden:keyword_separator_forms>",
       "line_number": 4,
       "metadata": {
@@ -88,6 +95,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 16,
       "text": "X5556667778",
       "type": "INSURANCE_MEMBER_ID",
       "validator": "medicalid"
@@ -95,6 +103,7 @@
     {
       "confidence": 80,
       "confidence_level": "MEDIUM",
+      "end_column": 24,
       "filename": "<golden:keyword_separator_forms>",
       "line_number": 5,
       "metadata": {
@@ -111,6 +120,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 13,
       "text": "W3344556677",
       "type": "INSURANCE_MEMBER_ID",
       "validator": "medicalid"
@@ -118,6 +128,7 @@
     {
       "confidence": 80,
       "confidence_level": "MEDIUM",
+      "end_column": 22,
       "filename": "<golden:keyword_separator_forms>",
       "line_number": 6,
       "metadata": {
@@ -134,6 +145,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 11,
       "text": "W9998887776",
       "type": "INSURANCE_MEMBER_ID",
       "validator": "medicalid"

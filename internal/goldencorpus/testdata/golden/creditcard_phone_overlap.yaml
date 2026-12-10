@@ -1,6 +1,8 @@
 results:
     - text: 4532 0151 1283 0366
       line_number: 1
+      start_column: 6
+      end_column: 25
       type: VISA
       confidence: 100
       confidence_level: HIGH
@@ -25,6 +27,8 @@ results:
         vendor: Visa
     - text: 212-555-0142
       line_number: 2
+      start_column: 6
+      end_column: 18
       type: PHONE
       confidence: 15
       confidence_level: LOW

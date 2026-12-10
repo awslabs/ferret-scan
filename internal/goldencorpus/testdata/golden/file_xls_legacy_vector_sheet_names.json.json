@@ -3,6 +3,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 41,
       "filename": "sheetnames.xls",
       "line_number": 3,
       "metadata": {
@@ -22,6 +23,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 30,
       "text": "449-87-4100",
       "type": "SSN",
       "validator": "ssn"
@@ -29,6 +31,7 @@
     {
       "confidence": 55.00000000000001,
       "confidence_level": "LOW",
+      "end_column": 28,
       "filename": "sheetnames.xls",
       "line_number": 1,
       "metadata": {
@@ -50,6 +53,7 @@
         },
         "validation_path": "metadata"
       },
+      "start_column": 10,
       "text": "Fairbanks Holdings",
       "type": "COMPANY_INFO",
       "validator": "metadata"

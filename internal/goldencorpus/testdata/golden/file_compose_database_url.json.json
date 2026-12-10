@@ -3,6 +3,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 55,
       "filename": "docker-compose.yml",
       "line_number": 5,
       "metadata": {
@@ -24,6 +25,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 39,
       "text": "d7Q8N92jGKT5WdZ4",
       "type": "API_KEY_OR_SECRET",
       "validator": "secrets"

@@ -3,6 +3,7 @@
     {
       "confidence": 80,
       "confidence_level": "MEDIUM",
+      "end_column": 29,
       "filename": "clip.wav",
       "line_number": 6,
       "metadata": {
@@ -27,6 +28,7 @@
         },
         "validation_path": "metadata"
       },
+      "start_column": 9,
       "text": "john.doe@example.com",
       "type": "AUTHOR_INFO",
       "validator": "metadata"
@@ -34,6 +36,7 @@
     {
       "confidence": 64.99999999999999,
       "confidence_level": "MEDIUM",
+      "end_column": 54,
       "filename": "clip.wav",
       "line_number": 7,
       "metadata": {
@@ -56,6 +59,7 @@
         },
         "validation_path": "metadata"
       },
+      "start_column": 10,
       "text": "contact 212-555-0142 or AKIAIOSFODNN7EXAMPLE",
       "type": "DOCUMENT_COMMENTS",
       "validator": "metadata"
@@ -63,6 +67,7 @@
     {
       "confidence": 25,
       "confidence_level": "LOW",
+      "end_column": 29,
       "filename": "clip.wav",
       "line_number": 6,
       "metadata": {
@@ -87,6 +92,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 9,
       "text": "john.doe@example.com",
       "type": "BUSINESS",
       "validator": "email"
@@ -94,6 +100,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 54,
       "filename": "clip.wav",
       "line_number": 7,
       "metadata": {
@@ -115,6 +122,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 34,
       "text": "AKIAIOSFODNN7EXAMPLE",
       "type": "AWS_ACCESS_KEY",
       "validator": "secrets"
@@ -122,6 +130,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 30,
       "filename": "clip.wav",
       "line_number": 7,
       "metadata": {
@@ -148,6 +157,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 18,
       "text": "212-555-0142",
       "type": "PHONE",
       "validator": "phone"

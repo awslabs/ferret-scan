@@ -3,6 +3,7 @@
     {
       "confidence": 65,
       "confidence_level": "MEDIUM",
+      "end_column": 18,
       "filename": "<golden:new_validators_decoys>",
       "line_number": 6,
       "metadata": {
@@ -12,6 +13,7 @@
         "original_confidence": 65,
         "validation_path": "document"
       },
+      "start_column": 9,
       "text": "021000021",
       "type": "ABA_ROUTING",
       "validator": "bank_account"
@@ -19,6 +21,7 @@
     {
       "confidence": 40,
       "confidence_level": "LOW",
+      "end_column": 25,
       "filename": "<golden:new_validators_decoys>",
       "line_number": 7,
       "metadata": {
@@ -34,6 +37,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 12,
       "text": "1EG4-TE5-MK73",
       "type": "MEDICARE_MBI",
       "validator": "medicalid"
@@ -41,6 +45,7 @@
     {
       "confidence": 15,
       "confidence_level": "LOW",
+      "end_column": 38,
       "filename": "<golden:new_validators_decoys>",
       "line_number": 5,
       "metadata": {
@@ -59,6 +64,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 11,
       "text": "DE89 3704 0044 0532 0130 00",
       "type": "IBAN",
       "validator": "bank_account"

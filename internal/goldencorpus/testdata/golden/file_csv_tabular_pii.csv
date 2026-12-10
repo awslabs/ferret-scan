@@ -1,7 +1,7 @@
-Filename,Type,Confidence Level,Confidence %,Line Number,Text
-people.csv,SSN,MEDIUM,85.0,2,449-87-4100
-people.csv,SSN,MEDIUM,85.0,3,529-11-2233
-people.csv,BUSINESS,MEDIUM,75.0,2,alice@example.com
-people.csv,BUSINESS,MEDIUM,75.0,3,bob@example.org
-people.csv,MASTERCARD,LOW,25.0,3,5425233430109903
-people.csv,VISA,LOW,25.0,2,4532015112830366
+Filename,Type,Confidence Level,Confidence %,Line Number,Text,Start Column,End Column
+people.csv,SSN,MEDIUM,85.0,2,449-87-4100,25,36
+people.csv,SSN,MEDIUM,85.0,3,529-11-2233,21,32
+people.csv,BUSINESS,MEDIUM,75.0,2,alice@example.com,7,24
+people.csv,BUSINESS,MEDIUM,75.0,3,bob@example.org,5,20
+people.csv,MASTERCARD,LOW,25.0,3,5425233430109903,33,49
+people.csv,VISA,LOW,25.0,2,4532015112830366,37,53

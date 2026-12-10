@@ -1,6 +1,8 @@
 results:
     - text: 85.07.30-866.97
       line_number: 14
+      start_column: 22
+      end_column: 37
       type: BE_NRN
       confidence: 95
       confidence_level: HIGH
@@ -15,6 +17,8 @@ results:
         validation_path: document
     - text: "9001010566"
       line_number: 17
+      start_column: 9
+      end_column: 19
       type: BG_EGN
       confidence: 95
       confidence_level: HIGH
@@ -29,6 +33,8 @@ results:
         validation_path: document
     - text: 756.2146.6933.15
       line_number: 5
+      start_column: 10
+      end_column: 26
       type: CH_AHV
       confidence: 95
       confidence_level: HIGH
@@ -43,6 +49,8 @@ results:
         validation_path: document
     - text: 69 350 146 821
       line_number: 7
+      start_column: 15
+      end_column: 29
       type: DE_STEUER_ID
       confidence: 95
       confidence_level: HIGH
@@ -57,6 +65,8 @@ results:
         validation_path: document
     - text: "39001013384"
       line_number: 19
+      start_column: 12
+      end_column: 23
       type: EE_ISIKUKOOD
       confidence: 95
       confidence_level: HIGH
@@ -71,6 +81,8 @@ results:
         validation_path: document
     - text: 03986346-D
       line_number: 1
+      start_column: 6
+      end_column: 16
       type: ES_DNI
       confidence: 95
       confidence_level: HIGH
@@ -85,6 +97,8 @@ results:
         validation_path: document
     - text: X2444057P
       line_number: 2
+      start_column: 6
+      end_column: 15
       type: ES_NIE
       confidence: 95
       confidence_level: HIGH
@@ -99,6 +113,8 @@ results:
         validation_path: document
     - text: 131052-988R
       line_number: 4
+      start_column: 17
+      end_column: 28
       type: FI_HETU
       confidence: 95
       confidence_level: HIGH
@@ -113,6 +129,8 @@ results:
         validation_path: document
     - text: 1 90 05 75 734 376 08
       line_number: 8
+      start_column: 33
+      end_column: 54
       type: FR_NIR
       confidence: 95
       confidence_level: HIGH
@@ -127,6 +145,8 @@ results:
         validation_path: document
     - text: "96999686795"
       line_number: 11
+      start_column: 6
+      end_column: 17
       type: HR_OIB
       confidence: 95
       confidence_level: HIGH
@@ -141,6 +161,8 @@ results:
         validation_path: document
     - text: HEPGNW85T10H472K
       line_number: 3
+      start_column: 17
+      end_column: 33
       type: IT_CODICE_FISCALE
       confidence: 95
       confidence_level: HIGH
@@ -155,6 +177,8 @@ results:
         validation_path: document
     - text: 4407.22.573
       line_number: 10
+      start_column: 6
+      end_column: 17
       type: NL_BSN
       confidence: 95
       confidence_level: HIGH
@@ -169,6 +193,8 @@ results:
         validation_path: document
     - text: 010190 45869
       line_number: 15
+      start_column: 17
+      end_column: 29
       type: NO_FNR
       confidence: 95
       confidence_level: HIGH
@@ -183,6 +209,8 @@ results:
         validation_path: document
     - text: "90010110491"
       line_number: 6
+      start_column: 8
+      end_column: 19
       type: PL_PESEL
       confidence: 95
       confidence_level: HIGH
@@ -197,6 +225,8 @@ results:
         validation_path: document
     - text: "1900101224170"
       line_number: 18
+      start_column: 6
+      end_column: 19
       type: RO_CNP
       confidence: 95
       confidence_level: HIGH
@@ -211,6 +241,8 @@ results:
         validation_path: document
     - text: 900101-4639
       line_number: 9
+      start_column: 15
+      end_column: 26
       type: SE_PERSONNUMMER
       confidence: 95
       confidence_level: HIGH
@@ -225,6 +257,8 @@ results:
         validation_path: document
     - text: "15717356364"
       line_number: 16
+      start_column: 17
+      end_column: 28
       type: TR_KIMLIK
       confidence: 95
       confidence_level: HIGH
@@ -239,6 +273,8 @@ results:
         validation_path: document
     - text: 010190-4234
       line_number: 12
+      start_column: 10
+      end_column: 21
       type: DK_CPR
       confidence: 70
       confidence_level: MEDIUM
@@ -253,6 +289,8 @@ results:
         validation_path: document
     - text: AB 14 64 18 A
       line_number: 13
+      start_column: 28
+      end_column: 41
       type: GB_NINO
       confidence: 70
       confidence_level: MEDIUM

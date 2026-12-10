@@ -64,7 +64,7 @@ func (f *Formatter) Format(matches []detector.Match, suppressedMatches []detecto
 	if options.PrecommitMode {
 		headers = []string{"File", "Issue", "Line", "Confidence"}
 	} else {
-		headers = []string{"Filename", "Type", "Confidence Level", "Confidence %", "Line Number", "Text"}
+		headers = []string{"Filename", "Type", "Confidence Level", "Confidence %", "Line Number", "Text", "Start Column", "End Column"}
 		// The redaction disclosure, per FINDING rather than per file.
 		//
 		// CSV's grain is one row per finding, and every unredacted value HAS a row by
@@ -157,6 +157,8 @@ func (f *Formatter) createCSVRow(match detector.Match, options formatters.Format
 			fmt.Sprintf("%.1f", match.Confidence),
 			fmt.Sprintf("%d", match.LineNumber),
 			f.escapeCSVField(displayText),
+			shared.ColumnCell(match.StartColumn),
+			shared.ColumnCell(match.EndColumn),
 		}
 
 		// Whether THIS finding's value was written out redacted. Emitted only when

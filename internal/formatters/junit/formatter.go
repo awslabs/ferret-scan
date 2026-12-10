@@ -346,8 +346,8 @@ func (f *Formatter) createTestCaseForSuppressedFile(filename string, suppressedM
 			out.WriteString("\n")
 		}
 		match := suppressed.Match
-		out.WriteString(fmt.Sprintf("Line %d: %s suppressed by %s (%.1f%%)",
-			match.LineNumber, match.Type, suppressed.SuppressedBy, match.Confidence))
+		out.WriteString(fmt.Sprintf("%s: %s suppressed by %s (%.1f%%)",
+			lineColumnLabel(match), match.Type, suppressed.SuppressedBy, match.Confidence))
 		if suppressed.RuleReason != "" {
 			out.WriteString(fmt.Sprintf(" - %s", suppressed.RuleReason))
 		}
@@ -397,8 +397,8 @@ func (f *Formatter) createFailureFromMatches(matches []detector.Match, options f
 		}
 
 		confidenceLevel := f.getConfidenceLevel(match.Confidence)
-		contentBuilder.WriteString(fmt.Sprintf("Line %d: %s detected with %.1f%% confidence (%s)",
-			match.LineNumber, match.Type, match.Confidence, confidenceLevel))
+		contentBuilder.WriteString(fmt.Sprintf("%s: %s detected with %.1f%% confidence (%s)",
+			lineColumnLabel(match), match.Type, match.Confidence, confidenceLevel))
 
 		if options.ShowMatch {
 			contentBuilder.WriteString(fmt.Sprintf("\nMatch: %s", match.Text))
@@ -447,4 +447,14 @@ func (f *Formatter) getConfidenceLevel(confidence float64) string {
 // Register the formatter during package initialization
 func init() {
 	formatters.Register(NewFormatter())
+}
+
+// lineColumnLabel renders "Line N, column C" for a finding with a recorded column
+// and "Line N" otherwise. A testcase has no attribute slot for a column, so it
+// rides in the message text.
+func lineColumnLabel(match detector.Match) string {
+	if match.StartColumn > 0 {
+		return fmt.Sprintf("Line %d, column %d", match.LineNumber, match.StartColumn)
+	}
+	return fmt.Sprintf("Line %d", match.LineNumber)
 }

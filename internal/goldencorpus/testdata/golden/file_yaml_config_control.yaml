@@ -1,6 +1,8 @@
 results:
     - text: AuthToken
       line_number: 1
+      start_column: 8
+      end_column: 17
       type: API_KEY_OR_SECRET
       confidence: 100
       confidence_level: HIGH
@@ -24,6 +26,8 @@ results:
         validation_path: document
     - text: MixedCaseNoDigits
       line_number: 2
+      start_column: 11
+      end_column: 28
       type: API_KEY_OR_SECRET
       confidence: 100
       confidence_level: HIGH

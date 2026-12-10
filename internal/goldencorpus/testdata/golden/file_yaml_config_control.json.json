@@ -3,6 +3,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 17,
       "filename": "config/settings.yaml",
       "line_number": 1,
       "metadata": {
@@ -23,6 +24,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 8,
       "text": "AuthToken",
       "type": "API_KEY_OR_SECRET",
       "validator": "secrets"
@@ -30,6 +32,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 28,
       "filename": "config/settings.yaml",
       "line_number": 2,
       "metadata": {
@@ -50,6 +53,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 11,
       "text": "MixedCaseNoDigits",
       "type": "API_KEY_OR_SECRET",
       "validator": "secrets"

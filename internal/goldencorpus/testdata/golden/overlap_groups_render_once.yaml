@@ -1,6 +1,8 @@
 results:
     - text: '%B4532015112830366^DOE/JANE^2912101000000000000000?'
       line_number: 4
+      start_column: 10
+      end_column: 61
       type: CARD_TRACK_DATA
       confidence: 100
       confidence_level: HIGH
@@ -25,6 +27,8 @@ results:
         validation_path: document
     - text: 203.12.19.85
       line_number: 6
+      start_column: 8
+      end_column: 20
       type: IP_ADDRESS
       confidence: 100
       confidence_level: HIGH
@@ -51,6 +55,8 @@ results:
         version: IPv4
     - text: "512010001"
       line_number: 3
+      start_column: 18
+      end_column: 27
       type: PASSPORT
       confidence: 100
       confidence_level: HIGH
@@ -74,6 +80,8 @@ results:
         validation_path: document
     - text: Dr. Renée Müller
       line_number: 2
+      start_column: 1
+      end_column: 19
       type: PERSON_NAME
       confidence: 100
       confidence_level: HIGH
@@ -117,6 +125,8 @@ results:
         validation_path: document
     - text: +1 449-87-4100
       line_number: 7
+      start_column: 6
+      end_column: 20
       type: PHONE
       confidence: 100
       confidence_level: HIGH
@@ -145,6 +155,8 @@ results:
         validation_path: document
     - text: 4532-0151-1283-0366
       line_number: 8
+      start_column: 27
+      end_column: 46
       type: VISA
       confidence: 100
       confidence_level: HIGH
@@ -169,6 +181,8 @@ results:
         vendor: Visa
     - text: Jane Ann Doe
       line_number: 1
+      start_column: 13
+      end_column: 25
       type: PERSON_NAME
       confidence: 93
       confidence_level: HIGH
@@ -214,6 +228,8 @@ results:
         validation_path: document
     - text: Renée Müller García
       line_number: 2
+      start_column: 5
+      end_column: 27
       type: PERSON_NAME
       confidence: 93
       confidence_level: HIGH
@@ -259,6 +275,8 @@ results:
         validation_path: document
     - text: Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org
       line_number: 5
+      start_column: 13
+      end_column: 49
       type: API_KEY_OR_SECRET
       confidence: 85
       confidence_level: MEDIUM
@@ -281,6 +299,8 @@ results:
         validation_path: document
     - text: "4532015112830366"
       line_number: 4
+      start_column: 12
+      end_column: 28
       type: VISA
       confidence: 75
       confidence_level: MEDIUM
@@ -306,6 +326,8 @@ results:
         vendor: Visa
     - text: Dr. Jane Ann
       line_number: 1
+      start_column: 9
+      end_column: 21
       type: PERSON_NAME
       confidence: 65
       confidence_level: MEDIUM
@@ -350,6 +372,8 @@ results:
         validation_path: document
     - text: 449-87-4100
       line_number: 7
+      start_column: 9
+      end_column: 20
       type: SSN
       confidence: 60
       confidence_level: MEDIUM
@@ -372,6 +396,8 @@ results:
         validation_path: document
     - text: "512010001"
       line_number: 3
+      start_column: 18
+      end_column: 27
       type: SSN
       confidence: 50
       confidence_level: LOW
@@ -394,6 +420,8 @@ results:
         validation_path: document
     - text: Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org
       line_number: 5
+      start_column: 13
+      end_column: 49
       type: BUSINESS
       confidence: 40
       confidence_level: LOW
@@ -421,6 +449,8 @@ results:
         validation_path: document
     - text: 212-555-0142
       line_number: 8
+      start_column: 6
+      end_column: 18
       type: PHONE
       confidence: 15
       confidence_level: LOW

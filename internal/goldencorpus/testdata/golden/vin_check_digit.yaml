@@ -1,6 +1,8 @@
 results:
     - text: 1HGCM82633A004352
       line_number: 1
+      start_column: 5
+      end_column: 22
       type: VIN
       confidence: 100
       confidence_level: HIGH
@@ -22,6 +24,8 @@ results:
         validation_path: document
     - text: JH4KA7561PC008269
       line_number: 3
+      start_column: 6
+      end_column: 23
       type: VIN
       confidence: 100
       confidence_level: HIGH

@@ -3,6 +3,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 29,
       "filename": "src/models.py",
       "line_number": 31,
       "metadata": {
@@ -23,6 +24,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 9,
       "text": "TripleEnvS3cretVal99",
       "type": "API_KEY_OR_SECRET",
       "validator": "secrets"
@@ -30,6 +32,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 31,
       "filename": "src/models.py",
       "line_number": 32,
       "metadata": {
@@ -50,6 +53,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 13,
       "text": "TripleEnvPassVal42",
       "type": "API_KEY_OR_SECRET",
       "validator": "secrets"

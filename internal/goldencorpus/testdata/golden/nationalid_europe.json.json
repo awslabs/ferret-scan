@@ -3,6 +3,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 37,
       "filename": "<golden:nationalid_europe>",
       "line_number": 14,
       "metadata": {
@@ -13,6 +14,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 22,
       "text": "85.07.30-866.97",
       "type": "BE_NRN",
       "validator": "nationalid"
@@ -20,6 +22,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 19,
       "filename": "<golden:nationalid_europe>",
       "line_number": 17,
       "metadata": {
@@ -30,6 +33,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 9,
       "text": "9001010566",
       "type": "BG_EGN",
       "validator": "nationalid"
@@ -37,6 +41,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 26,
       "filename": "<golden:nationalid_europe>",
       "line_number": 5,
       "metadata": {
@@ -47,6 +52,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 10,
       "text": "756.2146.6933.15",
       "type": "CH_AHV",
       "validator": "nationalid"
@@ -54,6 +60,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 29,
       "filename": "<golden:nationalid_europe>",
       "line_number": 7,
       "metadata": {
@@ -64,6 +71,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 15,
       "text": "69 350 146 821",
       "type": "DE_STEUER_ID",
       "validator": "nationalid"
@@ -71,6 +79,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 23,
       "filename": "<golden:nationalid_europe>",
       "line_number": 19,
       "metadata": {
@@ -81,6 +90,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 12,
       "text": "39001013384",
       "type": "EE_ISIKUKOOD",
       "validator": "nationalid"
@@ -88,6 +98,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 16,
       "filename": "<golden:nationalid_europe>",
       "line_number": 1,
       "metadata": {
@@ -98,6 +109,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 6,
       "text": "03986346-D",
       "type": "ES_DNI",
       "validator": "nationalid"
@@ -105,6 +117,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 15,
       "filename": "<golden:nationalid_europe>",
       "line_number": 2,
       "metadata": {
@@ -115,6 +128,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 6,
       "text": "X2444057P",
       "type": "ES_NIE",
       "validator": "nationalid"
@@ -122,6 +136,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 28,
       "filename": "<golden:nationalid_europe>",
       "line_number": 4,
       "metadata": {
@@ -132,6 +147,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 17,
       "text": "131052-988R",
       "type": "FI_HETU",
       "validator": "nationalid"
@@ -139,6 +155,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 54,
       "filename": "<golden:nationalid_europe>",
       "line_number": 8,
       "metadata": {
@@ -149,6 +166,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 33,
       "text": "1 90 05 75 734 376 08",
       "type": "FR_NIR",
       "validator": "nationalid"
@@ -156,6 +174,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 17,
       "filename": "<golden:nationalid_europe>",
       "line_number": 11,
       "metadata": {
@@ -166,6 +185,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 6,
       "text": "96999686795",
       "type": "HR_OIB",
       "validator": "nationalid"
@@ -173,6 +193,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 33,
       "filename": "<golden:nationalid_europe>",
       "line_number": 3,
       "metadata": {
@@ -183,6 +204,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 17,
       "text": "HEPGNW85T10H472K",
       "type": "IT_CODICE_FISCALE",
       "validator": "nationalid"
@@ -190,6 +212,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 17,
       "filename": "<golden:nationalid_europe>",
       "line_number": 10,
       "metadata": {
@@ -200,6 +223,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 6,
       "text": "4407.22.573",
       "type": "NL_BSN",
       "validator": "nationalid"
@@ -207,6 +231,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 29,
       "filename": "<golden:nationalid_europe>",
       "line_number": 15,
       "metadata": {
@@ -217,6 +242,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 17,
       "text": "010190 45869",
       "type": "NO_FNR",
       "validator": "nationalid"
@@ -224,6 +250,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 19,
       "filename": "<golden:nationalid_europe>",
       "line_number": 6,
       "metadata": {
@@ -234,6 +261,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 8,
       "text": "90010110491",
       "type": "PL_PESEL",
       "validator": "nationalid"
@@ -241,6 +269,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 19,
       "filename": "<golden:nationalid_europe>",
       "line_number": 18,
       "metadata": {
@@ -251,6 +280,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 6,
       "text": "1900101224170",
       "type": "RO_CNP",
       "validator": "nationalid"
@@ -258,6 +288,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 26,
       "filename": "<golden:nationalid_europe>",
       "line_number": 9,
       "metadata": {
@@ -268,6 +299,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 15,
       "text": "900101-4639",
       "type": "SE_PERSONNUMMER",
       "validator": "nationalid"
@@ -275,6 +307,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 28,
       "filename": "<golden:nationalid_europe>",
       "line_number": 16,
       "metadata": {
@@ -285,6 +318,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 17,
       "text": "15717356364",
       "type": "TR_KIMLIK",
       "validator": "nationalid"
@@ -292,6 +326,7 @@
     {
       "confidence": 70,
       "confidence_level": "MEDIUM",
+      "end_column": 21,
       "filename": "<golden:nationalid_europe>",
       "line_number": 12,
       "metadata": {
@@ -302,6 +337,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 10,
       "text": "010190-4234",
       "type": "DK_CPR",
       "validator": "nationalid"
@@ -309,6 +345,7 @@
     {
       "confidence": 70,
       "confidence_level": "MEDIUM",
+      "end_column": 41,
       "filename": "<golden:nationalid_europe>",
       "line_number": 13,
       "metadata": {
@@ -319,6 +356,7 @@
         "source": "preprocessed_content",
         "validation_path": "document"
       },
+      "start_column": 28,
       "text": "AB 14 64 18 A",
       "type": "GB_NINO",
       "validator": "nationalid"

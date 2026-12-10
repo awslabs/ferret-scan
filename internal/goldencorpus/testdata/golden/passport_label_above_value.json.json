@@ -3,6 +3,7 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 17,
       "filename": "<golden:passport_label_above_value>",
       "line_number": 4,
       "metadata": {
@@ -23,6 +24,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 8,
       "text": "512345678",
       "type": "PASSPORT",
       "validator": "passport"
@@ -30,6 +32,7 @@
     {
       "confidence": 95,
       "confidence_level": "HIGH",
+      "end_column": 10,
       "filename": "<golden:passport_label_above_value>",
       "line_number": 2,
       "metadata": {
@@ -50,6 +53,7 @@
         },
         "validation_path": "document"
       },
+      "start_column": 1,
       "text": "987654321",
       "type": "PASSPORT",
       "validator": "passport"

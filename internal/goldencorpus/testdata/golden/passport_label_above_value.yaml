@@ -1,6 +1,8 @@
 results:
     - text: "512345678"
       line_number: 4
+      start_column: 8
+      end_column: 17
       type: PASSPORT
       confidence: 100
       confidence_level: HIGH
@@ -24,6 +26,8 @@ results:
         validation_path: document
     - text: "987654321"
       line_number: 2
+      start_column: 1
+      end_column: 10
       type: PASSPORT
       confidence: 95
       confidence_level: HIGH
