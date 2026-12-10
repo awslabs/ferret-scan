@@ -176,7 +176,8 @@ Two conventions the synthesizer depends on:
   the other half of #363.
 - **Record only what the validator already decided.** The checks are display data: they are not
   inputs to confidence, and they are not inputs to the suppression hash (that reads type,
-  confidence, line, filename, offsets and the hashed text). Computing something new here to
+  the line's text, basename, line number, the text around the value and the match text; not
+  confidence, not offsets). Computing something new here to
   report it would change scoring by the back door.
 
 If your finding type is an acronym, add it to `typeDisplays` in the same file, with the article

@@ -146,13 +146,18 @@ ferret-sast:
 
 **A. Use Suppression Files**
 ```yaml
-# Create .ferret-suppressions.yaml
-suppressions:
-  - id: "test-data-credit-cards"
-    pattern: "test-credit-card-data.txt"
+# Generate disabled rules for the findings, then enable the ones you have reviewed:
+#   ferret-scan --file . --recursive --generate-suppressions --suppression-file .ferret-suppressions.yaml
+# .ferret-suppressions.yaml
+version: "1.0"
+rules:
+  - id: SUP-00000001
+    hash: "a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456" # pragma: allowlist secret
     reason: "Test data file"
     enabled: true
+```
 
+```yaml
 # Update GitLab CI
 ferret-sast:
   script:
