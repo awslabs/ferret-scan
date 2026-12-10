@@ -2259,9 +2259,9 @@ func main() {
 	// match set BEFORE the suppression split so the drafted per-finding
 	// suppression reasons are available both to --generate-suppressions (which
 	// operates on allMatches) and to the formatters (which receive the
-	// unsuppressed subset). Annotate never mutates Confidence, so the
-	// suppression hash — and thus every finding's suppression identity — is
-	// unaffected. Fully offline.
+	// unsuppressed subset). Annotate writes only Match.Metadata and the current suppression hash reads
+	// neither Metadata nor Confidence (identityParts in internal/suppressions; only the legacy formulas
+	// v1 and v4 fold Confidence in), so every finding's suppression identity is unaffected. Offline.
 	if *explainFindings {
 		explain.Annotate(allMatches, explain.NewSignalSynthesizer())
 	}
@@ -2347,7 +2347,7 @@ func main() {
 				fmt.Fprintf(os.Stderr, "Error: Failed to generate suppression rules: %v\n", generationErr)
 			} else {
 				suppressions.WriteGenerationReport(os.Stderr, suppressionManager.LastGeneration())
-				fmt.Fprintf(os.Stderr, "Edit the suppression file to enable specific rules by setting 'enabled: true'\n")
+				fmt.Fprint(os.Stderr, generationEditNote(suppressionManager.GetConfigPath()))
 			}
 		} else {
 			fmt.Fprintf(os.Stderr, "No findings to generate suppression rules for\n")
@@ -4009,4 +4009,12 @@ func runHelpCommand(noColor bool, validators map[string]detector.Validator, args
 		fmt.Println("Use 'ferret-scan --help', 'ferret-scan --help checks', or 'ferret-scan --help <check>'")
 		os.Exit(1)
 	}
+}
+
+// generationEditNote is the line printed after --generate-suppressions wrote a rule file. It names the
+// file (as the manager holds it, so the path the user passed, or the default, shows as it resolved) so
+// the user knows which file changed (#1185). The path is sanitized like the other paths printed to
+// stderr, so a file name cannot carry a terminal control sequence into the line.
+func generationEditNote(rulesPath string) string {
+	return "Edit " + displaytext.SanitizeDisplayText(rulesPath) + " to enable specific rules by setting 'enabled: true'\n"
 }
