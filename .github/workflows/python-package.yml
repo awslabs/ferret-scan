@@ -95,14 +95,20 @@ jobs:
           python -m pytest python-package/tests -v
 
       - name: Test installation and functionality
-        env:
-          # The wheel's own binary, as in the step above. Unset, a development version does not match
-          # the bundled binary's --version and the wrapper downloads the latest release instead, so
-          # the smoke scan would exercise that release, over the network (#1116).
-          FERRET_SCAN_BINARY: ${{ github.workspace }}/python-package/ferret_scan/binaries/ferret-scan-linux-amd64
         run: |
           cd python-package
           pip install dist/*.whl
+
+          # Which binary the wrapper runs (#1116). On a tag the wheel's version is a plain X.Y.Z and
+          # the wrapper must find the wheel's own binary by itself: that is what ships, so nothing
+          # overrides it here, and a wheel that lost its binary fails this step (the wrapper falls
+          # through to a download of a release that does not exist yet). Any other build has a
+          # development version, which never matches a bundled binary (cli.py, _bundled_binary): the
+          # wrapper would download the latest release and this step would test that release, over
+          # the network. Point it at the binary this job built instead.
+          if [[ "$GITHUB_REF" != refs/tags/* ]]; then
+            export FERRET_SCAN_BINARY="$GITHUB_WORKSPACE/python-package/ferret_scan/binaries/ferret-scan-linux-amd64"
+          fi
 
           # Test version
           ferret-scan --version
@@ -221,6 +227,12 @@ jobs:
 
       - name: Test installation and functionality
         run: |
+          # On a tag, drop the override the unit tests above ran with: the installed wheel must find
+          # its own binary for this platform, as it ships. On any other build the version is a
+          # development one and the override stays (see the Linux job).
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            unset FERRET_SCAN_BINARY
+          fi
           cd "$RUNNER_TEMP"
           pip install "$GITHUB_WORKSPACE"/wheel/*.whl
           ferret-scan --version
