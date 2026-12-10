@@ -53,9 +53,10 @@
 //   - Very long input is fine. The mod-97 remainder is carried one character
 //     at a time (rem*10+digit, or rem*100+value for a letter, reduced mod 97
 //     after each step), so no big integer, no digit string and no overflow:
-//     the remainder stays below 97 and the largest intermediate is 9699. The
-//     luhn sum grows by at most 18 per digit and cannot overflow an int on any
-//     input that fits in memory.
+//     the remainder stays below 97 and the largest intermediate is 9635
+//     (96*100 + 35, a Z after a remainder of 96). The luhn sum grows by at
+//     most 9 per digit and cannot overflow an int on any input that fits in
+//     memory.
 //
 // # What each scheme catches, and what it does not
 //
@@ -75,7 +76,7 @@
 // # A checksum alone is not evidence
 //
 // A valid check digit tells you the string is well formed, not that it is the
-// identifier you are looking for. Design note #1120 section 7a measured it:
+// identifier you are looking for. Issue #1120 (section 7a) measured it:
 // on 9.4 MB of public text a bare ten-digit pattern matched 430 times and the
 // Luhn check alone let 42 of them through, while a keyword gate let none
 // through. A random digit string of n digits passes luhn and verhoeff one time
