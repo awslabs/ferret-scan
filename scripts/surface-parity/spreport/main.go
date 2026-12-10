@@ -355,8 +355,10 @@ func normalizeCLI(raw []byte, roots ...string) ([]byte, map[string]any, error) {
 }
 
 // normalizeWeb merges one surface's per-file /scan responses into a single document keyed by the
-// input's relative path. Only clockKeys values are replaced: /scan carries no other clock or version
-// field.
+// input's relative path. Changed, and only these: clockKeys values are replaced (wall clock), and
+// scan_id is dropped. scan_id is the handle /scan returns for /export (#923, #988): 16 random bytes
+// per scan, so two servers never agree on it, and it says nothing about what was found. /scan
+// carries no other clock, random or version field.
 func normalizeWeb(dir string, files [][2]string) ([]byte, map[string]any) {
 	doc := map[string]any{}
 	for _, f := range files {
@@ -372,6 +374,7 @@ func normalizeWeb(dir string, files [][2]string) ([]byte, map[string]any) {
 		}
 		dropClocks(v)
 		if m, ok := v.(map[string]any); ok {
+			delete(m, "scan_id")
 			if res, ok := m["results"].([]any); ok {
 				sortResults(res)
 			}
@@ -385,18 +388,30 @@ var (
 	isoTimestamp = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})?`)
 	junitTime    = regexp.MustCompile(`\btime="[0-9.]+"`)
 	reconStamp   = regexp.MustCompile(`(reconstruction_timestamp[^0-9]*)\d+`)
+	// yamlDuration is the stats.duration_seconds line of a yaml /export body.
+	yamlDuration = regexp.MustCompile(`(?m)^(\s*duration_seconds:\s*)[0-9.eE+-]+\s*$`)
 )
 
 // normalizeExport removes the clock from an /export body: ISO-8601 times (gitlab-sast scan
-// start_time and end_time), JUnit time="…" attributes, and the INTELLECTUAL_PROPERTY
-// reconstruction_timestamp metadata value. JSON bodies are re-encoded with sorted keys.
+// start_time and end_time), JUnit time="…" attributes, the INTELLECTUAL_PROPERTY
+// reconstruction_timestamp metadata value, and stats.duration_seconds, which json and yaml bodies
+// carry since /export gained the scan's stats block (#904, #1055): it is how long that server
+// took, so two servers never agree on it. normalizeCLI drops the same field. JSON bodies are
+// re-encoded with sorted keys.
 func normalizeExport(format string, raw []byte) []byte {
 	s := isoTimestamp.ReplaceAllString(string(raw), "<TIMESTAMP>")
 	s = junitTime.ReplaceAllString(s, `time="<DURATION>"`)
 	s = reconStamp.ReplaceAllString(s, "${1}<TIMESTAMP>")
 	switch format {
+	case "yaml":
+		s = yamlDuration.ReplaceAllString(s, "${1}<DURATION>")
 	case "json", "sarif", "gitlab-sast":
 		if v, err := decode([]byte(s)); err == nil {
+			if doc, ok := v.(map[string]any); ok && format == "json" {
+				if st, ok := doc["stats"].(map[string]any); ok {
+					delete(st, "duration_seconds")
+				}
+			}
 			return canonical(v)
 		}
 	}
