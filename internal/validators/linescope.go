@@ -20,9 +20,10 @@ const validatorsPkg = "github.com/awslabs/ferret-scan/v2/internal/validators/"
 // It is keyed by the validator's Go type, not by its check name, so a different implementation
 // registered under a built-in's name (a test double, an embedder's own) keeps the whole-document re-run:
 // the reach is a fact about this code, read off it. Each reach below is what the validator's line loop
-// reads; the document-level analysis they share is tabular.Analyze, whose header and sampled rows every
-// scoped copy keeps. TestLineScopedPassEqualsWholeDocumentPass in internal/execguard re-runs every entry
-// both ways over the golden corpus and substitution variants of it, and requires the same findings.
+// reads; the document-level analysis they share is tabular.Analyze, and the scoped copy of a table keeps
+// its header and sampled rows. TestLineScopedPassEqualsWholeDocumentPass in internal/execguard re-runs
+// every entry both ways over the golden corpus and substitution variants of it, and requires the same
+// findings.
 //
 // Not listed, so still re-run over the whole document:
 //   - SECRETS: its findings read the whole document: a context analysis of all of it, the shell-script

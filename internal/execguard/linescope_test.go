@@ -76,8 +76,8 @@ func prose(n int) []string {
 }
 
 // The structural guard of #1114 item 4: one en dash on one line of a 10,000-line document hands the
-// validator, in the second pass, that line, one line either side and the 21 lines tabular.Analyze reads,
-// instead of the whole document. Before this change the second call held all 10,000 lines.
+// validator, in the second pass, that line and one line either side instead of the whole document.
+// Before this change the second call held all 10,000 lines.
 func TestLineScopedPassHandsTheValidatorOnlyTheChangedLines(t *testing.T) {
 	lines := prose(10000)
 	lines[5000] = "See ID\u2013123\u2013456 in the appendix"
@@ -88,7 +88,7 @@ func TestLineScopedPassHandsTheValidatorOnlyTheChangedLines(t *testing.T) {
 		reach *LineReach
 		want  int
 	}{
-		{"line-scoped", &LineReach{}, 3 + 21},
+		{"line-scoped", &LineReach{}, 3},
 		{"whole document", nil, 10000},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -106,9 +106,10 @@ func TestLineScopedPassHandsTheValidatorOnlyTheChangedLines(t *testing.T) {
 			if n := nonEmptyLines(p.handed[1]); n != tc.want {
 				t.Errorf("second pass was handed %d non-empty lines, want %d", n, tc.want)
 			}
-			if c := strings.Count(p.handed[1], "\n"); c != 10000 {
-				t.Errorf("second pass content has %d newlines, want 10000: line numbers must be the document's", c)
+			if n := strings.Count(strings.TrimSuffix(p.handed[1], "\n"), "\n") + 1; n != tc.want {
+				t.Errorf("second pass was handed %d lines in all, want %d", n, tc.want)
 			}
+			// The finding is on line 2 of the scoped copy; it must be reported on its document line.
 			if len(got) != 1 || got[0].LineNumber != 5001 || got[0].Text != "ID\u2013123\u2013456" {
 				t.Fatalf("got %+v, want one finding on line 5001 carrying the original bytes", got)
 			}
@@ -200,7 +201,7 @@ func TestScopedCopyReadsAsTheSameTable(t *testing.T) {
 		if !whole.IsTable() {
 			t.Fatalf("row %d: fixture is not a table", changedRow)
 		}
-		if !sameTable(tabular.Analyze(in.text), whole) {
+		if !sameTableAt(tabular.Analyze(in.text), whole, in.docLine) {
 			t.Errorf("row %d: the scoped copy reads as a different table", changedRow)
 		}
 		if n := nonEmptyLines(in.text); n > 3+1+20+1 {
@@ -229,6 +230,28 @@ func TestScopedCopyFallsBackWhenItReadsAsAnotherTable(t *testing.T) {
 	d.tableLines = nil
 	if c := d.buildScoped(LineReach{}); c != nil {
 		t.Error("a scoped copy without the header reads as no table, so it must fall back to the whole document")
+	}
+}
+
+// A document that is not a table keeps no header lines, so its copy must not read as a table either:
+// here the changed line and its neighbours are CSV rows in the middle of prose, and their copy would
+// start with a header line. The pass falls back to the whole document instead of handing the
+// validators a column header the document does not have.
+func TestScopedCopyThatWouldReadAsATableFallsBack(t *testing.T) {
+	lines := prose(300)
+	lines[200] = "name,email,phone,country"
+	lines[201] = "Jane Roe,jane@corp.example,206\u2013555\u20130100,US"
+	lines[202] = "John Roe,john@corp.example,206-555-0101,US"
+	d := NewDocument(strings.Join(lines, "\n"))
+	in, ok := d.secondPassInput(&LineReach{})
+	if !ok {
+		t.Fatal("secondPassInput: nothing changed")
+	}
+	if d.normTable.IsTable() {
+		t.Fatal("fixture: the document must not read as a table")
+	}
+	if in.covered != nil {
+		t.Errorf("the copy starts with a header-like line and reads as a table; it must fall back to the whole document")
 	}
 }
 

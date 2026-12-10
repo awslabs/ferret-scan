@@ -59,9 +59,9 @@ type Document struct {
 	origLines, normLines []string
 	// changed lists, ascending, the 0-based lines whose normalized text differs from the original.
 	changed []int
-	// tableLines are the lines of normalized that tabular.Analyze reads: its header candidate and the
-	// data rows it samples. A scoped copy keeps them, so every validator that consults the column header
-	// of a data row reads the same header in the scoped copy as in the whole normalized document.
+	// tableLines are, when normalized reads as a table, the lines tabular.Analyze reads: its header and
+	// the data rows it samples. A scoped copy keeps them, so every validator that consults the column
+	// header of a data row reads the same header in the scoped copy as in the whole normalized document.
 	tableLines []int
 	// normTable is tabular.Analyze(normalized), the table every scoped copy must reproduce.
 	normTable *tabular.Table
@@ -76,13 +76,27 @@ type Document struct {
 
 // scopedCopy is what one LineReach hands a validator in the second pass.
 type scopedCopy struct {
-	// text is the normalized document with every line outside the scope emptied. Lines keep their
-	// numbers because every newline is kept, so a finding's LineNumber is the document line.
+	// text holds, in document order, only the lines of the normalized document inside the scope.
 	text string
-	// covered[i] reports whether line i's whole reach lies inside the scope, so the validator read on it
-	// exactly what it reads in the whole normalized document. nil means every line is covered: text is
-	// the whole normalized document.
+	// docLine[k] is the 0-based document line of line k of text, so a finding's LineNumber is mapped
+	// back to the document line. nil means text is the whole normalized document.
+	docLine []int
+	// covered[i] reports whether document line i's whole reach lies inside the scope. Such a reach is a
+	// run of consecutive lines of text, so on that line the validator read exactly what it reads in the
+	// whole normalized document. nil means every line is covered.
 	covered []bool
+}
+
+// documentLine maps a 1-based line number of the copy to the 1-based document line, or returns false
+// for a line the copy does not hold.
+func (c *scopedCopy) documentLine(n int) (int, bool) {
+	if c.docLine == nil {
+		return n, true
+	}
+	if n < 1 || n > len(c.docLine) {
+		return 0, false
+	}
+	return c.docLine[n-1] + 1, true
 }
 
 // NewDocument wraps content for ValidateDocument. It computes nothing until a validator needs it.
@@ -122,9 +136,13 @@ func (d *Document) prepare() {
 				d.changed = append(d.changed, i)
 			}
 		}
-		d.tableLines = tableReadLines(d.normLines)
 		d.normTable = tabular.Analyze(d.normalized)
 		d.sameTable = sameTable(tabular.Analyze(d.content), d.normTable)
+		if d.normTable.IsTable() {
+			// Only a table needs its header and sampled rows kept. A copy of a document that is not
+			// one must read as none either, which buildScoped checks.
+			d.tableLines = tableReadLines(d.normLines)
+		}
 	})
 }
 
@@ -170,33 +188,40 @@ func (d *Document) buildScoped(r LineReach) *scopedCopy {
 		in[i] = true
 	}
 
-	kept, size := 0, n
+	kept, size := 0, 0
 	for i, keep := range in {
 		if keep {
 			kept++
-			size += len(d.normLines[i])
+			size += len(d.normLines[i]) + 1
 		}
 	}
 	if kept == n {
 		return nil
 	}
 
+	// Only the lines in scope, not the others emptied: a validator walks every line it is handed, and
+	// measured on 1 MiB of documentation with one changed line, walking the other 22,864 as empty lines
+	// cost the sixteen line-scoped validators 0.4 s of CPU, 5% of the whole scan.
 	var b strings.Builder
 	b.Grow(size)
+	docLine := make([]int, 0, kept)
 	for i, line := range d.normLines {
-		if i > 0 {
+		if !in[i] {
+			continue
+		}
+		if len(docLine) > 0 {
 			b.WriteByte('\n')
 		}
-		if in[i] {
-			b.WriteString(line)
-		}
+		b.WriteString(line)
+		docLine = append(docLine, i)
 	}
 	text := b.String()
 
-	// The copy keeps the lines tabular.Analyze reads, so it reads as the same table. Checked rather than
-	// assumed: if tabular ever samples more rows than tableReadLines keeps, the copy falls back to the
-	// whole document instead of handing a validator a different column header.
-	if !sameTable(tabular.Analyze(text), d.normTable) {
+	// The copy of a table keeps the lines tabular.Analyze reads, so it reads as the same table, and the
+	// copy of any other document must read as no table. Checked rather than assumed: if the first lines
+	// of a copy look like a header, or if tabular ever samples more rows than tableReadLines keeps, the
+	// copy falls back to the whole document instead of handing a validator a different column header.
+	if !sameTableAt(tabular.Analyze(text), d.normTable, docLine) {
 		return nil
 	}
 
@@ -213,7 +238,7 @@ func (d *Document) buildScoped(r LineReach) *scopedCopy {
 			}
 		}
 	}
-	return &scopedCopy{text: text, covered: covered}
+	return &scopedCopy{text: text, docLine: docLine, covered: covered}
 }
 
 // tableReadLines returns the lines tabular.Analyze reads: the first line that is neither blank nor a
@@ -242,13 +267,27 @@ func tableReadLines(lines []string) []int {
 	return out
 }
 
-// sameTable reports whether two analyses describe the same table, or both no table.
+// sameTable reports whether two analyses of documents with the same lines describe the same table, or
+// both no table.
 func sameTable(a, b *tabular.Table) bool {
+	return sameTableAt(a, b, nil)
+}
+
+// sameTableAt is sameTable for a, the analysis of a scoped copy whose line k is document line docLine[k]
+// (nil: the same lines), and b, the analysis of the whole document.
+func sameTableAt(a, b *tabular.Table, docLine []int) bool {
 	if a.IsTable() != b.IsTable() {
 		return false
 	}
 	if !a.IsTable() {
 		return true
 	}
-	return a.Delimiter() == b.Delimiter() && a.HeaderLine() == b.HeaderLine() && slices.Equal(a.Headers(), b.Headers())
+	header := a.HeaderLine()
+	if docLine != nil {
+		if header < 0 || header >= len(docLine) {
+			return false
+		}
+		header = docLine[header]
+	}
+	return a.Delimiter() == b.Delimiter() && header == b.HeaderLine() && slices.Equal(a.Headers(), b.Headers())
 }

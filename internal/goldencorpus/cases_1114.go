@@ -28,8 +28,8 @@ func init() {
 	trigger := "See pages " + seq1114(1, 1) + "0" + enDash + seq1114(1, 2) + " of the appendix.\n"
 	filler := "The review continued with the usual items.\n"
 
-	// Thirty lines of preamble, so the values sit past the 21 lines the pass keeps for the table analysis
-	// (the first line that is not blank and the 20 after it) and only the line scope can reach them.
+	// Thirty lines of preamble, so the values sit past the 21 lines a table keeps for its analysis (the
+	// header and the 20 rows after it) and nothing but the line scope can reach them.
 	var preamble strings.Builder
 	for i := 1; i <= 30; i++ {
 		fmt.Fprintf(&preamble, "Item %d of the minutes was noted without discussion.\n", i)

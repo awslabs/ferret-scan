@@ -84,10 +84,10 @@ func TestLineScopedPassEqualsWholeDocumentPass(t *testing.T) {
 }
 
 // The dual-path bridge hands each built-in validator its reach. With one en dash between digits in a
-// 5,000-line document, the second pass of line-scoped validators re-runs three lines and the 21 the table
-// analysis reads, so the scan allocates about what the document without the en dash allocates; before
-// #1114 it re-ran the whole document and allocated about twice as much. Counted in allocations, not time,
-// so the guard does not depend on the machine.
+// 5,000-line document, the second pass of line-scoped validators re-runs three lines, so the scan
+// allocates about what the document without the en dash allocates; before #1114 it re-ran the whole
+// document and allocated about twice as much. Counted in allocations, not time, so the guard does not
+// depend on the machine.
 func TestBridgeScopesTheSecondPassOfLineScopedValidators(t *testing.T) {
 	isolateConfigDirs(t)
 	d := validators.NewDetector(nil)
@@ -197,6 +197,8 @@ func craftedSweepInputs() []sweepInput {
 		{"otp-recovery-codes", "codes.txt", "Recovery codes: 4F7K" + en + "9Q2M 8X3P" + en + "6R1T\n"},
 		{"otp-csv-row-beyond-sample", "codes.csv", otpCSV(25)},
 		{"ip-patent", "ip.txt", "Patent No. US" + nb + "10,123,456 B2\n" + triggerLine + "\n"},
+		{"ip-address", "hosts.txt", "Server address: 52.94." + fullwidthDigits("236") + ".248\n"},
+		{"ip-address-column", "trail.csv", ipCSV(30)},
 		// A security code paired with a card three lines away (Before/After: 3).
 		{"card-code-three-lines", "card.txt", "Card number: 4111" + nb + "1111" + nb + "1111" + nb + "1111\nExpiry 12/29\nName Jane Roe\ncvv: 123\n"},
 		{"card-code-label-changed", "card.txt", "Card number: 4111 1111 1111 1111\nline two\nline three\nsecurity" + nb + "code: 123\n" + triggerLine + "\n"},
@@ -222,6 +224,21 @@ func otpCSV(changed int) string {
 		row := fmt.Sprintf("jane%d,4F7K-9Q%02d,ok\n", i, i)
 		if i == changed {
 			row = strings.ReplaceAll(row, "-", "\u2013")
+		}
+		b.WriteString(row)
+	}
+	return b.String()
+}
+
+// ipCSV is a CloudTrail-style export whose "Source IP address" column header is the addresses' only
+// label, with data row changed (1-based) written in fullwidth digits.
+func ipCSV(changed int) string {
+	var b strings.Builder
+	b.WriteString("eventTime,eventName,Source IP address,userAgent\n")
+	for i := 1; i <= 40; i++ {
+		row := fmt.Sprintf("2026-01-%02dT10:00:00Z,GetObject,52.94.%d.%d,aws-cli\n", i%28+1, i, 200+i)
+		if i == changed {
+			row = fullwidthDigits(row)
 		}
 		b.WriteString(row)
 	}

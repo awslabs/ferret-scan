@@ -170,9 +170,9 @@ func ValidateContent(ctx context.Context, name string, v detector.Validator, con
 // ValidateDocument is ValidateContent over doc's content, with the normalized second pass scoped by
 // reach. A nil reach re-runs the validator over the whole normalized document, exactly as
 // ValidateContent does. A non-nil reach re-runs it over a copy of the normalized document holding only
-// the lines the normalization changed, each widened by the reach, and the lines tabular.Analyze reads;
-// see LineReach for what a validator must satisfy to be given one, and normalizedPassMatches for what
-// is kept.
+// the lines the normalization changed, each widened by the reach, and, in a table, the header and the
+// rows tabular.Analyze samples; see LineReach for what a validator must satisfy to be given one, and
+// normalizedPassMatches for what is kept.
 func ValidateDocument(ctx context.Context, name string, v detector.Validator, doc *Document, originalPath string, reach *LineReach) ([]detector.Match, error) {
 	content := doc.content
 	b := budgetFor(ctx, name)
@@ -256,12 +256,13 @@ func ValidateDocument(ctx context.Context, name string, v detector.Validator, do
 //
 // # The line scope
 //
-// With a reach, the validator is handed the scoped copy instead of the whole normalized document: every
-// line outside the scope is emptied, newlines kept, so a finding's LineNumber is still the document line.
-// Only matches on covered lines are kept, those whose whole reach lies inside the scope, because there
-// the validator read exactly what it reads in the whole normalized document. Every finding the whole
-// document pass can add lies on a covered line (see LineReach.width), so the scoped pass reports the same
-// findings; a match on an uncovered line read an emptied neighbour and would not be one.
+// With a reach, the validator is handed the scoped copy instead of the whole normalized document: only
+// the lines inside the scope, in document order, and each match's LineNumber is mapped back to the
+// document line before anything else reads it. Only matches on covered lines are kept, those whose whole
+// reach lies inside the scope, because there the validator read exactly what it reads in the whole
+// normalized document. Every finding the whole-document pass can add lies on a covered line (see
+// LineReach.width), so the scoped pass reports the same findings; a match on an uncovered line read a
+// neighbour from across a gap in the copy and would not be one.
 func normalizedPassMatches(
 	ctx context.Context,
 	name string,
@@ -300,6 +301,11 @@ func normalizedPassMatches(
 
 	var out []detector.Match
 	for _, m := range found {
+		line, held := input.documentLine(m.LineNumber)
+		if !held {
+			continue
+		}
+		m.LineNumber = line
 		key := matchKey(m.Type, m.LineNumber, textnorm.Fold(m.Text))
 		if _, dup := seen[key]; dup {
 			continue

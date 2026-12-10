@@ -15,6 +15,7 @@ This guide explains how to create custom validators for the Ferret Scan tool. Va
   - [Implementing the Validator Interface](#implementing-the-validator-interface)
     - [Basic Validator Structure](#basic-validator-structure)
     - [The ValidateContent Method](#the-validatecontent-method)
+    - [The normalized second pass and the line reach](#the-normalized-second-pass-and-the-line-reach)
     - [The CalculateConfidence Method](#the-calculateconfidence-method)
   - [Adding Contextual Analysis](#adding-contextual-analysis)
   - [Creating Documentation](#creating-documentation)
@@ -218,6 +219,30 @@ func (v *YourValidator) ValidateContentCtx(ctx stdctx.Context, content string, o
     return matches, nil
 }
 ```
+
+### The normalized second pass and the line reach
+
+The dispatch chokepoint (`internal/execguard`) runs every document validator a second time over a
+normalized copy of the content when the content holds a character ordinary software substitutes (an
+en dash, a no-break space, a fullwidth digit) next to an ASCII digit. That pass is additive: a match
+from the copy is reported only when the first pass did not report it, and only with the original
+bytes mapped back from the copy.
+
+By default the second run covers the whole normalized document. A validator listed in
+`internal/validators/linescope.go` re-runs only the lines the normalization changed, each widened by
+the validator's line reach (`execguard.LineReach`: how many lines above and below its decision about
+a line reads), plus, in a table, the header and the rows `tabular.Analyze` samples. Only those lines
+are handed over, and each finding's line number is mapped back to its document line (#1114).
+
+A validator can be listed when its decision about a finding on a line reads only that line, the lines
+of its reach and the column header that `tabular.Analyze` finds in the content. A whole-document
+analysis, state carried across any number of lines (a YAML key above its list items) or a cap counted
+over the whole document keeps it on the whole-document re-run. When you add a row, name the code that
+sets its reach. `TestLineScopedPassEqualsWholeDocumentPass` in `internal/execguard` runs every listed
+validator both ways over the golden corpus, over variants of it with one line rewritten at a time and
+over crafted documents, and fails on any difference. It also fails when the second pass adds nothing
+for a listed validator anywhere in that sweep: add a crafted document the validator reports only
+through the normalized copy.
 
 ### The CalculateConfidence Method
 
