@@ -443,7 +443,7 @@ func TestCheckAndUpdate(t *testing.T) {
 	const gone = "pkg example.com/oracle, func Gone()"
 	withGone := FormatSnapshot(append(strings.Split(strings.TrimSpace(string(recorded)), "\n"), gone))
 	write(snapshotPath, string(withGone))
-	if out := check(false); failuresContaining(out, gone) != 1 || failuresContaining(out, "no longer provides 1 lines") != 1 {
+	if out := check(false); failuresContaining(out, gone) != 1 || failuresContaining(out, "no longer provides 1 line of") != 1 {
 		t.Fatalf("a removed line: %q", out.Failures)
 	}
 	if out := check(true); failuresContaining(out, "left "+snapshotPath+" unchanged") != 1 || !bytes.Equal(read(), withGone) {

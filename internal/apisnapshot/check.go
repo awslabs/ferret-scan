@@ -134,7 +134,7 @@ func Check(p Package, update bool) (Outcome, error) {
 			if err := os.WriteFile(snapshotPath, formatted, 0o644); err != nil {
 				return out, err
 			}
-			out.Notes = append(out.Notes, fmt.Sprintf("recorded %d new lines in %s", len(c.Added), snapshotPath))
+			out.Notes = append(out.Notes, fmt.Sprintf("recorded %s in %s", countLines(len(c.Added), "new line"), snapshotPath))
 		}
 		return out, nil
 	}
@@ -148,14 +148,22 @@ func Check(p Package, update bool) (Outcome, error) {
 			snapshotPath, problem, rerun))
 	}
 	if len(c.Removed) > 0 {
-		out.Failures = append(out.Failures, fmt.Sprintf("the package no longer provides %d lines of %s. Each is a removed or changed feature, which breaks a caller (docs/development/API_COMPATIBILITY.md):\n\t%s\n%s",
-			len(c.Removed), snapshotPath, strings.Join(c.Removed, "\n\t"), howToExcept(exceptionsPath)))
+		out.Failures = append(out.Failures, fmt.Sprintf("the package no longer provides %s of %s. Each is a removed or changed feature, which breaks a caller (docs/development/API_COMPATIBILITY.md):\n\t%s\n%s",
+			countLines(len(c.Removed), "line"), snapshotPath, strings.Join(c.Removed, "\n\t"), howToExcept(exceptionsPath)))
 	}
 	if len(c.Added) > 0 {
-		out.Failures = append(out.Failures, fmt.Sprintf("the package provides %d lines %s does not record yet:\n\t%s\nrecord them with: %s",
-			len(c.Added), snapshotPath, strings.Join(c.Added, "\n\t"), rerun))
+		out.Failures = append(out.Failures, fmt.Sprintf("the package provides %s %s does not record yet:\n\t%s\nrecord them with: %s",
+			countLines(len(c.Added), "line"), snapshotPath, strings.Join(c.Added, "\n\t"), rerun))
 	}
 	return out, nil
+}
+
+// countLines writes "1 line" or "3 lines".
+func countLines(n int, noun string) string {
+	if n == 1 {
+		return "1 " + noun
+	}
+	return fmt.Sprintf("%d %ss", n, noun)
 }
 
 func howToExcept(exceptionsPath string) string {
