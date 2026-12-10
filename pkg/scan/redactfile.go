@@ -120,6 +120,13 @@ var ErrStrategyNotSupported = redactors.ErrStrategyNotSupported
 // output on success.
 //
 // RedactFile runs with context.Background(); RedactFileContext takes a ctx.
+//
+// Paths: a path that, once cleaned, still climbs above the working directory
+// ("../in.docx") is resolved to an absolute path before the scan, as ScanFile does
+// (#1198). Any other path is used as given. The redacted copy is written under
+// OutputDir at the position the path it was read by gives it: the resolved
+// absolute path, for a path that climbed. The paths named in a coverage record and in
+// the ErrIncomplete message stay the string the caller passed.
 func RedactFile(path string, opts RedactFileOptions) (*RedactFileResult, error) {
 	return RedactFileContext(context.Background(), path, opts)
 }
@@ -160,8 +167,13 @@ func RedactFileContext(ctx context.Context, path string, opts RedactFileOptions)
 		return nil, err
 	}
 
+	alias, err := resolveFilePath(path)
+	if err != nil {
+		return nil, fmt.Errorf("scan: cannot resolve %s: %w", path, err)
+	}
+
 	result, err := core.RedactFileCtx(ctx, core.RedactConfig{
-		FilePath:  path,
+		FilePath:  alias.resolved,
 		OutputDir: opts.OutputDir,
 		Strategy:  opts.Strategy.String(),
 		Checks:    checks,
@@ -183,9 +195,14 @@ func RedactFileContext(ctx context.Context, path string, opts RedactFileOptions)
 	if !result.Incomplete {
 		return res, nil
 	}
+	// Name the file as the caller did. result is core's own value, owned by this call.
+	for i := range result.NotExamined {
+		result.NotExamined[i].Path = alias.restore(result.NotExamined[i].Path)
+		result.NotExamined[i].Detail = strings.ReplaceAll(result.NotExamined[i].Detail, alias.resolved, alias.given)
+	}
 	res.Coverage = &RedactCoverage{
 		Incomplete:       true,
-		IncompleteReason: result.IncompleteReason,
+		IncompleteReason: strings.ReplaceAll(result.IncompleteReason, alias.resolved, alias.given),
 		NotExamined:      mapNotExamined(result.NotExamined),
 	}
 	// The same message core builds, under this package's sentinel: the path, the taxonomy cause
