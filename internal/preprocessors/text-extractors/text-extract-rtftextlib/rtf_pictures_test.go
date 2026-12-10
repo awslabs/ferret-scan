@@ -92,6 +92,12 @@ func TestPictReadsHexAndBinPictures(t *testing.T) {
 			rtf("{\\*\\shppict{\\pict{\\*\\picprop{\\sp{\\sn wzName}{\\sv Picture 1}}}\\jpegblip\\bliptag-1 {\\*\\blipuid 0123456789abcdef0123456789abcdef}" +
 				hex.EncodeToString(jpeg) + "}}{\\nonshppict{\\pict\\wmetafile8\\picw8\\pich8 0100090000035d00}}"),
 			[]Picture{{"pict1.jpg", jpeg}}},
+		{"a picture id and shape properties written without \\* are not picture data",
+			rtf("{\\pict\\jpegblip{\\blipuid 0123456789abcdef0123456789abcdef}{\\picprop{\\sp{\\sn a}{\\sv 0011}}}" + hex.EncodeToString(jpeg) + "}"),
+			[]Picture{{"pict1.jpg", jpeg}}},
+		{"an ignorable destination's content is not picture data",
+			rtf("{\\pict\\jpegblip{\\*\\unknowndest 0123456789abcdef}" + hex.EncodeToString(jpeg) + "}"),
+			[]Picture{{"pict1.jpg", jpeg}}},
 		{"the ordinal counts every \\pict", rtf("{\\pict\\emfblip 0100}{\\pict\\jpegblip " + hex.EncodeToString(jpeg) + "}"),
 			[]Picture{{"pict2.jpg", jpeg}}},
 		{"an odd trailing nibble is dropped", rtf("{\\pict\\jpegblip " + hex.EncodeToString(jpeg) + "f}"),
@@ -125,6 +131,8 @@ func TestPictSkipsMetafilesAndPicturesThatAreNotJPEGOrPNG(t *testing.T) {
 		"no picture type":                  "{\\pict " + jpegHex + "}",
 		"\\jpegblip holding no JPEG":       "{\\pict\\jpegblip 0011223344556677}",
 		"a picture id is not picture data": "{\\pict\\jpegblip{\\*\\blipuid " + jpegHex + "}}",
+		// A group that declares a metafile type is skipped wherever the word sits.
+		"a metafile type after the data": "{\\pict\\jpegblip " + jpegHex + "\\emfblip}",
 	} {
 		t.Run(name, func(t *testing.T) {
 			if got := pictures(t, rtf(doc)); len(got.Found) != 0 || got.Total != 0 {
@@ -157,9 +165,15 @@ func TestPictLimits(t *testing.T) {
 		}
 	})
 	t.Run("bytes", func(t *testing.T) {
-		got := extractPictures([]byte(doc(1, jpeg)), pictureLimits{count: 5, bytes: 40, beyond: beyondPrefixBytes})
-		if len(got.Found) != 1 || len(got.Found[0].Data) != 41 || !bytes.Equal(got.Found[0].Data, jpeg[:41]) {
-			t.Fatalf("found %+v; want one picture cut at 41 bytes, one over the limit", got)
+		lim := pictureLimits{count: 5, bytes: 40, beyond: beyondPrefixBytes}
+		for name, d := range map[string]string{
+			"hexadecimal": doc(1, jpeg),
+			"\\bin":       rtf(fmt.Sprintf("{\\pict\\jpegblip\\bin%d %s}", len(jpeg), jpeg)),
+		} {
+			got := extractPictures([]byte(d), lim)
+			if len(got.Found) != 1 || len(got.Found[0].Data) != 41 || !bytes.Equal(got.Found[0].Data, jpeg[:41]) {
+				t.Errorf("%s: found %+v; want one picture cut at 41 bytes, one over the limit", name, got)
+			}
 		}
 	})
 	t.Run("the default limits are the Office reader's", func(t *testing.T) {

@@ -14,8 +14,12 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/pdfcpu/pdfcpu/pkg/api"
+	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
 
 	"github.com/awslabs/ferret-scan/v2/internal/embedded"
 	meta_extract_officelib "github.com/awslabs/ferret-scan/v2/internal/preprocessors/meta-extractors/meta-extract-officelib"
@@ -99,13 +103,16 @@ func TestPicturesThisReaderDoesNotTakeAreNotRead(t *testing.T) {
 	jpx := d.add(imageObject("/JPXDecode", []byte("\x00\x00\x00\x0cjP  \r\n\x87\nExif\x00\x00")))
 	raster := d.add(imageObject("/FlateDecode", deflate(make([]byte, 64))))
 	notJPEG := d.add(imageObject("/DCTDecode", []byte("not a jpeg at all")))
+	// The chain says the bytes are to be inflated first, so they are not the picture file even when
+	// they start like one.
+	mislabelled := d.add(imageObject("[/FlateDecode /DCTDecode]", photo()))
 	inline := "q 8 0 0 8 0 0 cm BI /W 8 /H 8 /CS /G /BPC 8 /F /DCT ID " + string(photo()) + " EI Q\n"
 	pdf := d.build(pdfPage{
-		xobjects: map[string]int{"Ia": second, "Ib": jpx, "Ic": raster, "Id": notJPEG},
+		xobjects: map[string]int{"Ia": second, "Ib": jpx, "Ic": raster, "Id": notJPEG, "Ie": mislabelled},
 		content:  inline,
 	})
 	got := strings.Join(walk(t, pdf), ", ")
-	want := "page1-Ia.jpg other, page1-Ib.jpg other, page1-Ic.jpg other, page1-Id.jpg other"
+	want := "page1-Ia.jpg other, page1-Ib.jpg other, page1-Ic.jpg other, page1-Id.jpg other, page1-Ie.jpg other"
 	if got != want {
 		t.Fatalf("walk = %s, want %s", got, want)
 	}
@@ -318,6 +325,37 @@ func TestACancelledWalkReadsNothing(t *testing.T) {
 	cancel()
 	if found, err := findPictures(ctx, inPDF()); err == nil || len(found) != 0 {
 		t.Errorf("found %d pictures, err %v; a cancelled walk must stop", len(found), err)
+	}
+}
+
+// countdownCtx reports itself cancelled once Err has been asked more than after times (after 0:
+// never), and counts the questions.
+type countdownCtx struct {
+	context.Context
+	calls, after int64
+}
+
+func (c *countdownCtx) Err() error {
+	if n := atomic.AddInt64(&c.calls, 1); c.after > 0 && n > c.after {
+		return context.Canceled
+	}
+	return nil
+}
+
+// TestAWalkCancelledAfterTheParseStopsWithAnError: a deadline that passes once the parser has read the
+// file but before the pages are walked must end the walk with an error, which the caller turns into
+// the "could not be read" note. Without the check between pages, every page's lookup fails on the
+// context, the loop moves on, and the walk returns no picture and no error: a silent miss.
+func TestAWalkCancelledAfterTheParseStopsWithAnError(t *testing.T) {
+	data := inPDF()
+	parse := &countdownCtx{Context: context.Background()}
+	if _, err := api.ReadContext(parse, bytes.NewReader(data), model.NewStatelessConfiguration()); err != nil {
+		t.Fatal(err)
+	}
+	ctx := &countdownCtx{Context: context.Background(), after: parse.calls}
+	found, err := findPictures(ctx, data)
+	if !errors.Is(err, context.Canceled) || len(found) != 0 {
+		t.Errorf("found %d pictures, err %v; want the cancellation", len(found), err)
 	}
 }
 

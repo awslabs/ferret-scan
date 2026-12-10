@@ -67,6 +67,7 @@ func TestPictureHoldsMetadata(t *testing.T) {
 		{"JPEG with an ICC profile only", jpegOf(jfif, icc), false},
 		{"JPEG with no segment", jpegOf(), false},
 		{"JPEG whose Exif follows the scan", append(jpegOf(jfif)[:len(jpegOf(jfif))-2], append(exif, 0xFF, 0xD9)...), false},
+		{"JPEG with an Exif segment right after a scan marker", append([]byte{0xFF, 0xD8, 0xFF, 0xDA}, exif...), false},
 		{"JPEG whose length runs past the bytes", jpegOf(jfif, exif)[:len(jfif)+8], false},
 		{"JPEG with a length below 2", append([]byte{0xFF, 0xD8, 0xFF, 0xE1, 0x00, 0x01}, "Exif\x00\x00"...), false},
 		{"JPEG with a stray byte between segments", append(append([]byte{0xFF, 0xD8}, jfif...), append([]byte{0x00}, exif...)...), false},
