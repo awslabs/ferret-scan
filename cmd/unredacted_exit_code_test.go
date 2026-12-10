@@ -58,16 +58,7 @@ func hermeticEnv() []string {
 
 func buildForRedactionTest(t *testing.T) string {
 	t.Helper()
-	name := "ferret-scan-unredacted-test"
-	if runtime.GOOS == "windows" {
-		name += ".exe"
-	}
-	bin := filepath.Join(t.TempDir(), name)
-	out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput()
-	if err != nil {
-		t.Fatalf("build: %v\n%s", err, out)
-	}
-	return bin
+	return sharedCLIBinary(t)
 }
 
 type redactRun struct {
