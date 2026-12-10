@@ -19,10 +19,13 @@ import (
 // manager or a server with an empty path therefore reads, and on a save writes, that file. So
 // FERRET_CONFIG_DIR points at a fresh temporary directory for the whole run, and the run fails when
 // anything has been written there: a test that needs a file names it under t.TempDir(), and a test
-// of the default path sets its own FERRET_CONFIG_DIR.
+// of the default path sets its own FERRET_CONFIG_DIR to a directory under t.TempDir(). A test that
+// clears the variable instead falls back to the developer's real directories, named next, where
+// this guard cannot see it.
 //
-// HOME, XDG_CONFIG_HOME, APPDATA and USERPROFILE are left alone on purpose: tests in these
-// packages start the go toolchain, which keeps its caches under them.
+// HOME, XDG_CONFIG_HOME, APPDATA and USERPROFILE are left alone on purpose: FERRET_CONFIG_DIR is
+// read before all of them, so redirecting it is enough, and internal/web, which carries the same
+// guard, could not redirect them (its tests start the go toolchain, which keeps its caches there).
 func TestMain(m *testing.M) {
 	os.Exit(runIsolated(m))
 }

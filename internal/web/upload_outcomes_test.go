@@ -287,9 +287,9 @@ func TestJSONEndpointsBoundTheRequestBody(t *testing.T) {
 			// A legitimate small body must still decode — otherwise the cap is indistinguishable
 			// from the endpoint being broken.
 			smallBody := post(small)
-			if body := smallBody; strings.Contains(body, "Invalid JSON in request body") {
+			if strings.Contains(smallBody, "Invalid JSON in request body") {
 				t.Errorf("a %d-byte body was refused, so the cap is rejecting legitimate requests; "+
-					"response=%s", len(small), truncate(body, 160))
+					"response=%s", len(small), truncate(smallBody, 160))
 			}
 			// The create call must have succeeded, and into the test's own file.
 			if ep == "/suppressions/create" {

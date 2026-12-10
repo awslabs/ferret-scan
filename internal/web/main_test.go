@@ -19,17 +19,12 @@ import (
 // manager or a server with an empty path therefore reads, and on a save writes, that file. So
 // FERRET_CONFIG_DIR points at a fresh temporary directory for the whole run, and the run fails when
 // anything has been written there: a test that needs a file names it under t.TempDir(), and a test
-// of the default path sets its own FERRET_CONFIG_DIR.
+// of the default path sets its own FERRET_CONFIG_DIR to a directory under t.TempDir(). A test that
+// clears the variable instead falls back to the developer's real directories, named next, where
+// this guard cannot see it.
 //
-// HOME, XDG_CONFIG_HOME, APPDATA and USERPROFILE are left alone on purpose: tests in these
-// packages start the go toolchain, which keeps its caches under them.
-// rulesFileInTempDir names a suppression file that does not exist yet, under the test's own
-// temporary directory, for a manager that would otherwise load the default file.
-func rulesFileInTempDir(t *testing.T) string {
-	t.Helper()
-	return filepath.Join(t.TempDir(), "suppressions.yaml")
-}
-
+// HOME, XDG_CONFIG_HOME, APPDATA and USERPROFILE are left alone on purpose: tests in this package
+// start the go toolchain, which keeps its caches under them.
 func TestMain(m *testing.M) {
 	os.Exit(runIsolated(m))
 }
@@ -71,4 +66,11 @@ func runIsolated(m *testing.M) int {
 		}
 	}
 	return code
+}
+
+// rulesFileInTempDir names a suppression file that does not exist yet, under the test's own
+// temporary directory, for a manager that would otherwise load the default file.
+func rulesFileInTempDir(t *testing.T) string {
+	t.Helper()
+	return filepath.Join(t.TempDir(), "suppressions.yaml")
 }
