@@ -333,11 +333,14 @@ func TestQuotedValueKeepsALaterAssignmentToTheSameKey(t *testing.T) {
 func TestQuotedValueTruncationDoesNotComeBack(t *testing.T) {
 	v := NewValidator()
 	a, b := uriPW(111241, 10), uriPW(111242, 11)
+	c := uriPW(111244, 14)
 	cases := []struct{ name, line, whole, truncated string }{
 		{"escaped quote, JSON", `{"password": "` + a + `\"` + b + `"}`, a + `\"` + b, a + `\`},
 		{"apostrophe inside double quotes", `password: "` + a + "'" + b + `"`, a + "'" + b, a},
 		{"double quote inside single quotes", `secret = '` + a + `"` + b + `'`, a + `"` + b, a},
 		{"escaped quote, header key", `{"headers": {"x-api-key": "` + a + `\"` + b + `"}}`, a + `\"` + b, a + `\`},
+		// The value before #1112 here is a second assignment inside the long value, ending where it ends.
+		{"assignment inside the value, at its end", `token = "x\"` + b + ` token = '` + c + `"`, `x\"` + b + ` token = '` + c, c},
 	}
 	for _, tc := range cases {
 		for _, k := range v.keywordCandidates(tc.line) {
