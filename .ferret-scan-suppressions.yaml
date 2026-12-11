@@ -5696,13 +5696,13 @@ rules:
         finding_type: PERSON_NAME
         line_number: "3143"
     - id: SUP-00000709
-      hash: a728d4a67a7de68223a5fd218b43f6062cca77f0d2e789779e249b54a003185a # pragma: allowlist secret
+      hash: 9348a4bd39577f55cddf172134180ad84baa340e983f44582baa8b97486a231c # pragma: allowlist secret
       reason: "public: the README's attribution of the project logo's artwork, published since the initial commit (cd551d8d) and restored after 099a4a46 dropped it"
       enabled: true
       created_at: 2026-12-11T12:48:45.903674-05:00
-      last_seen_at: 2026-12-11T12:48:54.369597-05:00
+      last_seen_at: 2026-12-11T18:21:19.818184498Z
       metadata:
         confidence: "92.00"
         filename: README.md
         finding_type: PERSON_NAME
-        line_number: "370"
+        line_number: "383"
