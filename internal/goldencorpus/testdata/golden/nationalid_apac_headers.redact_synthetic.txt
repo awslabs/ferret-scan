@@ -1,0 +1,15 @@
+=== REDACTED ===
+employee,nric,tfn,my_number,aadhaar_no,MyKad
+E-0001,00081186X,000 942 693,0004 8955 5528,0003 7979 1313,000088-66-8179
+E-0002,00097797K,000882695,000008758881,0003 7228 8973,000064-64-3764
+=== FINDINGS (sorted) ===
+type=AU_TFN line=2 conf=100.00 match=200 974 709
+type=AU_TFN line=3 conf=100.00 match=768973123
+type=IN_AADHAAR line=2 conf=100.00 match=2901 4548 6438
+type=IN_AADHAAR line=3 conf=100.00 match=3143 4354 1997
+type=JP_MY_NUMBER line=2 conf=100.00 match=2443 6107 0441
+type=JP_MY_NUMBER line=3 conf=100.00 match=534533044004
+type=MY_MYKAD line=2 conf=70.00 match=900101-01-6849
+type=MY_MYKAD line=3 conf=70.00 match=850615-14-1038
+type=SG_NRIC_FIN line=2 conf=100.00 match=S1828266F
+type=SG_NRIC_FIN line=3 conf=100.00 match=T5099303A

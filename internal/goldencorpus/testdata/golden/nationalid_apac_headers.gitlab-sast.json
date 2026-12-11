@@ -1,0 +1,290 @@
+{
+  "remediations": [],
+  "scan": {
+    "analyzer": {
+      "id": "ferret-scan",
+      "name": "Ferret Scan",
+      "url": "https://github.com/awslabs/ferret-scan",
+      "vendor": {
+        "name": "Amazon Web Services"
+      },
+      "version": "0.0.0-development"
+    },
+    "end_time": "<TIMESTAMP>",
+    "scanner": {
+      "id": "ferret-scan",
+      "name": "Ferret Scan",
+      "url": "https://github.com/awslabs/ferret-scan",
+      "vendor": {
+        "name": "Amazon Web Services"
+      },
+      "version": "0.0.0-development"
+    },
+    "start_time": "<TIMESTAMP>",
+    "status": "success",
+    "type": "sast"
+  },
+  "version": "15.0.4",
+  "vulnerabilities": [
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected national identification number in this file.\n\n**Location:** <golden:nationalid_apac_headers> (line 2)\n**Confidence:** HIGH (100.0%)\n**Detected by:** nationalid validator\n\n**Context:**\n```\nE-0001,S1828266F,200 974 709,2443 6107 0441,2901 4548 6438,900101-01-6849\n```\n\n**Additional Information:**\n- source: preprocessed_content\n\n**Remediation:**\nRemove national identification numbers (CPF, RUT, CUIL, SIN, CURP, RFC) from code and documentation, or replace them with synthetic values that fail the check digit.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "AU_TFN"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "nationalid"
+        }
+      ],
+      "location": {
+        "end_line": 2,
+        "file": "<golden:nationalid_apac_headers>",
+        "start_line": 2
+      },
+      "message": "National identification number detected: [HIDDEN] (confidence: HIGH)",
+      "name": "National Identification Number Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected national identification number in this file.\n\n**Location:** <golden:nationalid_apac_headers> (line 3)\n**Confidence:** HIGH (100.0%)\n**Detected by:** nationalid validator\n\n**Context:**\n```\nE-0002,T5099303A,768973123,534533044004,3143 4354 1997,850615-14-1038\n```\n\n**Additional Information:**\n- source: preprocessed_content\n\n**Remediation:**\nRemove national identification numbers (CPF, RUT, CUIL, SIN, CURP, RFC) from code and documentation, or replace them with synthetic values that fail the check digit.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "AU_TFN"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "nationalid"
+        }
+      ],
+      "location": {
+        "end_line": 3,
+        "file": "<golden:nationalid_apac_headers>",
+        "start_line": 3
+      },
+      "message": "National identification number detected: [HIDDEN] (confidence: HIGH)",
+      "name": "National Identification Number Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected national identification number in this file.\n\n**Location:** <golden:nationalid_apac_headers> (line 2)\n**Confidence:** HIGH (100.0%)\n**Detected by:** nationalid validator\n\n**Context:**\n```\nE-0001,S1828266F,200 974 709,2443 6107 0441,2901 4548 6438,900101-01-6849\n```\n\n**Additional Information:**\n- source: preprocessed_content\n\n**Remediation:**\nRemove national identification numbers (CPF, RUT, CUIL, SIN, CURP, RFC) from code and documentation, or replace them with synthetic values that fail the check digit.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "IN_AADHAAR"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "nationalid"
+        }
+      ],
+      "location": {
+        "end_line": 2,
+        "file": "<golden:nationalid_apac_headers>",
+        "start_line": 2
+      },
+      "message": "National identification number detected: [HIDDEN] (confidence: HIGH)",
+      "name": "National Identification Number Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected national identification number in this file.\n\n**Location:** <golden:nationalid_apac_headers> (line 3)\n**Confidence:** HIGH (100.0%)\n**Detected by:** nationalid validator\n\n**Context:**\n```\nE-0002,T5099303A,768973123,534533044004,3143 4354 1997,850615-14-1038\n```\n\n**Additional Information:**\n- source: preprocessed_content\n\n**Remediation:**\nRemove national identification numbers (CPF, RUT, CUIL, SIN, CURP, RFC) from code and documentation, or replace them with synthetic values that fail the check digit.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "IN_AADHAAR"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "nationalid"
+        }
+      ],
+      "location": {
+        "end_line": 3,
+        "file": "<golden:nationalid_apac_headers>",
+        "start_line": 3
+      },
+      "message": "National identification number detected: [HIDDEN] (confidence: HIGH)",
+      "name": "National Identification Number Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected national identification number in this file.\n\n**Location:** <golden:nationalid_apac_headers> (line 2)\n**Confidence:** HIGH (100.0%)\n**Detected by:** nationalid validator\n\n**Context:**\n```\nE-0001,S1828266F,200 974 709,2443 6107 0441,2901 4548 6438,900101-01-6849\n```\n\n**Additional Information:**\n- source: preprocessed_content\n\n**Remediation:**\nRemove national identification numbers (CPF, RUT, CUIL, SIN, CURP, RFC) from code and documentation, or replace them with synthetic values that fail the check digit.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "JP_MY_NUMBER"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "nationalid"
+        }
+      ],
+      "location": {
+        "end_line": 2,
+        "file": "<golden:nationalid_apac_headers>",
+        "start_line": 2
+      },
+      "message": "National identification number detected: [HIDDEN] (confidence: HIGH)",
+      "name": "National Identification Number Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected national identification number in this file.\n\n**Location:** <golden:nationalid_apac_headers> (line 3)\n**Confidence:** HIGH (100.0%)\n**Detected by:** nationalid validator\n\n**Context:**\n```\nE-0002,T5099303A,768973123,534533044004,3143 4354 1997,850615-14-1038\n```\n\n**Additional Information:**\n- source: preprocessed_content\n\n**Remediation:**\nRemove national identification numbers (CPF, RUT, CUIL, SIN, CURP, RFC) from code and documentation, or replace them with synthetic values that fail the check digit.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "JP_MY_NUMBER"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "nationalid"
+        }
+      ],
+      "location": {
+        "end_line": 3,
+        "file": "<golden:nationalid_apac_headers>",
+        "start_line": 3
+      },
+      "message": "National identification number detected: [HIDDEN] (confidence: HIGH)",
+      "name": "National Identification Number Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected national identification number in this file.\n\n**Location:** <golden:nationalid_apac_headers> (line 2)\n**Confidence:** HIGH (100.0%)\n**Detected by:** nationalid validator\n\n**Context:**\n```\nE-0001,S1828266F,200 974 709,2443 6107 0441,2901 4548 6438,900101-01-6849\n```\n\n**Additional Information:**\n- source: preprocessed_content\n\n**Remediation:**\nRemove national identification numbers (CPF, RUT, CUIL, SIN, CURP, RFC) from code and documentation, or replace them with synthetic values that fail the check digit.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "SG_NRIC_FIN"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "nationalid"
+        }
+      ],
+      "location": {
+        "end_line": 2,
+        "file": "<golden:nationalid_apac_headers>",
+        "start_line": 2
+      },
+      "message": "National identification number detected: [HIDDEN] (confidence: HIGH)",
+      "name": "National Identification Number Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected national identification number in this file.\n\n**Location:** <golden:nationalid_apac_headers> (line 3)\n**Confidence:** HIGH (100.0%)\n**Detected by:** nationalid validator\n\n**Context:**\n```\nE-0002,T5099303A,768973123,534533044004,3143 4354 1997,850615-14-1038\n```\n\n**Additional Information:**\n- source: preprocessed_content\n\n**Remediation:**\nRemove national identification numbers (CPF, RUT, CUIL, SIN, CURP, RFC) from code and documentation, or replace them with synthetic values that fail the check digit.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "SG_NRIC_FIN"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "nationalid"
+        }
+      ],
+      "location": {
+        "end_line": 3,
+        "file": "<golden:nationalid_apac_headers>",
+        "start_line": 3
+      },
+      "message": "National identification number detected: [HIDDEN] (confidence: HIGH)",
+      "name": "National Identification Number Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "Medium",
+      "description": "Ferret Scan detected national identification number in this file.\n\n**Location:** <golden:nationalid_apac_headers> (line 2)\n**Confidence:** MEDIUM (70.0%)\n**Detected by:** nationalid validator\n\n**Context:**\n```\nE-0001,S1828266F,200 974 709,2443 6107 0441,2901 4548 6438,900101-01-6849\n```\n\n**Additional Information:**\n- source: preprocessed_content\n\n**Remediation:**\nRemove national identification numbers (CPF, RUT, CUIL, SIN, CURP, RFC) from code and documentation, or replace them with synthetic values that fail the check digit.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "MY_MYKAD"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "nationalid"
+        }
+      ],
+      "location": {
+        "end_line": 2,
+        "file": "<golden:nationalid_apac_headers>",
+        "start_line": 2
+      },
+      "message": "National identification number detected: [HIDDEN] (confidence: MEDIUM)",
+      "name": "National Identification Number Detected",
+      "severity": "High"
+    },
+    {
+      "category": "sast",
+      "confidence": "Medium",
+      "description": "Ferret Scan detected national identification number in this file.\n\n**Location:** <golden:nationalid_apac_headers> (line 3)\n**Confidence:** MEDIUM (70.0%)\n**Detected by:** nationalid validator\n\n**Context:**\n```\nE-0002,T5099303A,768973123,534533044004,3143 4354 1997,850615-14-1038\n```\n\n**Additional Information:**\n- source: preprocessed_content\n\n**Remediation:**\nRemove national identification numbers (CPF, RUT, CUIL, SIN, CURP, RFC) from code and documentation, or replace them with synthetic values that fail the check digit.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "MY_MYKAD"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "nationalid"
+        }
+      ],
+      "location": {
+        "end_line": 3,
+        "file": "<golden:nationalid_apac_headers>",
+        "start_line": 3
+      },
+      "message": "National identification number detected: [HIDDEN] (confidence: MEDIUM)",
+      "name": "National Identification Number Detected",
+      "severity": "High"
+    }
+  ]
+}

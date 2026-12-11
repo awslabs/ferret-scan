@@ -1,0 +1,15 @@
+=== REDACTED ===
+record,pesel,steuer_id,codiceFiscale,BSN Nr,cpr
+1,***********,***********,****************,*********,******-****
+2,***********,***********,****************,*********,******-****
+=== FINDINGS (sorted) ===
+type=DE_STEUER_ID line=2 conf=high match=61720940382
+type=DE_STEUER_ID line=3 conf=high match=59034276289
+type=DK_CPR line=2 conf=medium match=010190-8802
+type=DK_CPR line=3 conf=medium match=150385-8946
+type=IT_CODICE_FISCALE line=2 conf=high match=KWQRRD85T10M915P
+type=IT_CODICE_FISCALE line=3 conf=high match=BPYPNA90A01M413V
+type=NL_BSN line=2 conf=high match=220320895
+type=NL_BSN line=3 conf=high match=121230107
+type=PL_PESEL line=2 conf=high match=90010114068
+type=PL_PESEL line=3 conf=high match=85061528506

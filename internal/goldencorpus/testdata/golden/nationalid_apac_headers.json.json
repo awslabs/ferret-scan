@@ -1,0 +1,194 @@
+{
+  "results": [
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 29,
+      "filename": "<golden:nationalid_apac_headers>",
+      "line_number": 2,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 20,
+        "country": "AU",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 18,
+      "text": "200 974 709",
+      "type": "AU_TFN",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 27,
+      "filename": "<golden:nationalid_apac_headers>",
+      "line_number": 3,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 20,
+        "country": "AU",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 18,
+      "text": "768973123",
+      "type": "AU_TFN",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 59,
+      "filename": "<golden:nationalid_apac_headers>",
+      "line_number": 2,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 20,
+        "country": "IN",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 45,
+      "text": "2901 4548 6438",
+      "type": "IN_AADHAAR",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 55,
+      "filename": "<golden:nationalid_apac_headers>",
+      "line_number": 3,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 20,
+        "country": "IN",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 41,
+      "text": "3143 4354 1997",
+      "type": "IN_AADHAAR",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 44,
+      "filename": "<golden:nationalid_apac_headers>",
+      "line_number": 2,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 20,
+        "country": "JP",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 30,
+      "text": "2443 6107 0441",
+      "type": "JP_MY_NUMBER",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 40,
+      "filename": "<golden:nationalid_apac_headers>",
+      "line_number": 3,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 20,
+        "country": "JP",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 28,
+      "text": "534533044004",
+      "type": "JP_MY_NUMBER",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 17,
+      "filename": "<golden:nationalid_apac_headers>",
+      "line_number": 2,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 20,
+        "country": "SG",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 8,
+      "text": "S1828266F",
+      "type": "SG_NRIC_FIN",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 17,
+      "filename": "<golden:nationalid_apac_headers>",
+      "line_number": 3,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 20,
+        "country": "SG",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 8,
+      "text": "T5099303A",
+      "type": "SG_NRIC_FIN",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 70,
+      "confidence_level": "MEDIUM",
+      "end_column": 74,
+      "filename": "<golden:nationalid_apac_headers>",
+      "line_number": 2,
+      "metadata": {
+        "confidence_adjustment": 20,
+        "confidence_ceiling": 70,
+        "country": "MY",
+        "original_confidence": 70,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 60,
+      "text": "900101-01-6849",
+      "type": "MY_MYKAD",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 70,
+      "confidence_level": "MEDIUM",
+      "end_column": 70,
+      "filename": "<golden:nationalid_apac_headers>",
+      "line_number": 3,
+      "metadata": {
+        "confidence_adjustment": 20,
+        "confidence_ceiling": 70,
+        "country": "MY",
+        "original_confidence": 70,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 56,
+      "text": "850615-14-1038",
+      "type": "MY_MYKAD",
+      "validator": "nationalid"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH            FILE
+------------------------------------------------------------------------------------------
+[HIGH  ] nationalid   DE_STEUER_ID          100.00% line     2:15 61720940382      <golden:nationalid_europe_headers>
+[HIGH  ] nationalid   DE_STEUER_ID          100.00% line     3:15 59034276289      <golden:nationalid_europe_headers>
+[HIGH  ] nationalid   IT_CODICE_FISCALE     100.00% line     2:27 KWQRRD85T10M915P <golden:nationalid_europe_headers>
+[HIGH  ] nationalid   IT_CODICE_FISCALE     100.00% line     3:27 BPYPNA90A01M413V <golden:nationalid_europe_headers>
+[HIGH  ] nationalid   NL_BSN                100.00% line     2:44 220320895        <golden:nationalid_europe_headers>
+[HIGH  ] nationalid   NL_BSN                100.00% line     3:44 121230107        <golden:nationalid_europe_headers>
+[HIGH  ] nationalid   PL_PESEL              100.00% line      2:3 90010114068      <golden:nationalid_europe_headers>
+[HIGH  ] nationalid   PL_PESEL              100.00% line      3:3 85061528506      <golden:nationalid_europe_headers>
+[MEDIUM] nationalid   DK_CPR                 70.00% line     2:54 010190-8802      <golden:nationalid_europe_headers>
+[MEDIUM] nationalid   DK_CPR                 70.00% line     3:54 150385-8946      <golden:nationalid_europe_headers>

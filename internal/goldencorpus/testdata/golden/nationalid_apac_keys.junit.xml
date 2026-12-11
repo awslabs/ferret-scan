@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ferret-scan" tests="1" failures="1" errors="0" time="0.000">
+  <testsuite name="security-scan" tests="1" failures="1" errors="0" time="0.000">
+    <testcase name="&lt;golden:nationalid_apac_keys&gt;" classname="security-scan" time="0.001">
+      <failure message="10 security findings detected" type="SECURITY_FINDINGS">Line 1, column 20: AU_TFN detected with 95.0% confidence (HIGH)&#xA;Match: 768973123&#xA;Validator: nationalid&#xA;Line 2, column 18: AU_TFN detected with 95.0% confidence (HIGH)&#xA;Match: 200 974 709&#xA;Validator: nationalid&#xA;Line 5, column 13: CN_RESIDENT_ID detected with 95.0% confidence (HIGH)&#xA;Match: 110101199001015895&#xA;Validator: nationalid&#xA;Line 8, column 9: HK_HKID detected with 95.0% confidence (HIGH)&#xA;Match: A5813983&#xA;Validator: nationalid&#xA;Line 10, column 16: IN_AADHAAR detected with 95.0% confidence (HIGH)&#xA;Match: 2901 4548 6438&#xA;Validator: nationalid&#xA;Line 4, column 14: JP_MY_NUMBER detected with 95.0% confidence (HIGH)&#xA;Match: 534533044004&#xA;Validator: nationalid&#xA;Line 3, column 13: SG_NRIC_FIN detected with 95.0% confidence (HIGH)&#xA;Match: S1828266F&#xA;Validator: nationalid&#xA;Line 9, column 17: TH_NATIONAL_ID detected with 95.0% confidence (HIGH)&#xA;Match: 1854295577791&#xA;Validator: nationalid&#xA;Line 6, column 14: TW_NATIONAL_ID detected with 95.0% confidence (HIGH)&#xA;Match: A157036844&#xA;Validator: nationalid&#xA;Line 7, column 11: IN_EPIC detected with 70.0% confidence (MEDIUM)&#xA;Match: JLR3220291&#xA;Validator: nationalid</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

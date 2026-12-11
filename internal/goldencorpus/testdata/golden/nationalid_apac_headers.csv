@@ -1,0 +1,11 @@
+Filename,Type,Confidence Level,Confidence %,Line Number,Text,Start Column,End Column
+<golden:nationalid_apac_headers>,AU_TFN,HIGH,100.0,2,200 974 709,18,29
+<golden:nationalid_apac_headers>,AU_TFN,HIGH,100.0,3,768973123,18,27
+<golden:nationalid_apac_headers>,IN_AADHAAR,HIGH,100.0,2,2901 4548 6438,45,59
+<golden:nationalid_apac_headers>,IN_AADHAAR,HIGH,100.0,3,3143 4354 1997,41,55
+<golden:nationalid_apac_headers>,JP_MY_NUMBER,HIGH,100.0,2,2443 6107 0441,30,44
+<golden:nationalid_apac_headers>,JP_MY_NUMBER,HIGH,100.0,3,534533044004,28,40
+<golden:nationalid_apac_headers>,SG_NRIC_FIN,HIGH,100.0,2,S1828266F,8,17
+<golden:nationalid_apac_headers>,SG_NRIC_FIN,HIGH,100.0,3,T5099303A,8,17
+<golden:nationalid_apac_headers>,MY_MYKAD,MEDIUM,70.0,2,900101-01-6849,60,74
+<golden:nationalid_apac_headers>,MY_MYKAD,MEDIUM,70.0,3,850615-14-1038,56,70

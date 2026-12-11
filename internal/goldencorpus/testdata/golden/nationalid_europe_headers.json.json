@@ -1,0 +1,194 @@
+{
+  "results": [
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 26,
+      "filename": "<golden:nationalid_europe_headers>",
+      "line_number": 2,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 20,
+        "country": "DE",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 15,
+      "text": "61720940382",
+      "type": "DE_STEUER_ID",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 26,
+      "filename": "<golden:nationalid_europe_headers>",
+      "line_number": 3,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 20,
+        "country": "DE",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 15,
+      "text": "59034276289",
+      "type": "DE_STEUER_ID",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 43,
+      "filename": "<golden:nationalid_europe_headers>",
+      "line_number": 2,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 20,
+        "country": "IT",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 27,
+      "text": "KWQRRD85T10M915P",
+      "type": "IT_CODICE_FISCALE",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 43,
+      "filename": "<golden:nationalid_europe_headers>",
+      "line_number": 3,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 20,
+        "country": "IT",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 27,
+      "text": "BPYPNA90A01M413V",
+      "type": "IT_CODICE_FISCALE",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 53,
+      "filename": "<golden:nationalid_europe_headers>",
+      "line_number": 2,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 20,
+        "country": "NL",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 44,
+      "text": "220320895",
+      "type": "NL_BSN",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 53,
+      "filename": "<golden:nationalid_europe_headers>",
+      "line_number": 3,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 20,
+        "country": "NL",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 44,
+      "text": "121230107",
+      "type": "NL_BSN",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 14,
+      "filename": "<golden:nationalid_europe_headers>",
+      "line_number": 2,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 20,
+        "country": "PL",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 3,
+      "text": "90010114068",
+      "type": "PL_PESEL",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 14,
+      "filename": "<golden:nationalid_europe_headers>",
+      "line_number": 3,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 20,
+        "country": "PL",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 3,
+      "text": "85061528506",
+      "type": "PL_PESEL",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 70,
+      "confidence_level": "MEDIUM",
+      "end_column": 65,
+      "filename": "<golden:nationalid_europe_headers>",
+      "line_number": 2,
+      "metadata": {
+        "confidence_adjustment": 20,
+        "confidence_ceiling": 70,
+        "country": "DK",
+        "original_confidence": 70,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 54,
+      "text": "010190-8802",
+      "type": "DK_CPR",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 70,
+      "confidence_level": "MEDIUM",
+      "end_column": 65,
+      "filename": "<golden:nationalid_europe_headers>",
+      "line_number": 3,
+      "metadata": {
+        "confidence_adjustment": 20,
+        "confidence_ceiling": 70,
+        "country": "DK",
+        "original_confidence": 70,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 54,
+      "text": "150385-8946",
+      "type": "DK_CPR",
+      "validator": "nationalid"
+    }
+  ]
+}

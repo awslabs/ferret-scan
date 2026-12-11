@@ -9,13 +9,15 @@ import (
 )
 
 // Labels: every row of this validator is tier B (#884 Part B, B2). A value is reported only when a
-// label for ITS type sits immediately before it on the same line, separated by filler alone. A shape
-// with a valid check digit and no label is not reported: the checks pass roughly 1 random value in
-// 10 (the RUT, CUIL and SIN) to 1 in 100 (the CPF), which is no evidence on its own.
+// label for ITS type sits immediately before it on the same line, separated by filler alone, or
+// heads its column (header.go). A shape with a valid check digit and no label is not reported: the
+// checks pass roughly 1 random value in 10 (the RUT, CUIL and SIN) to 1 in 100 (the CPF), which is no
+// evidence on its own. A label spelled as a key (taxFileNumber, codice_fiscale) is read by
+// keylabels.go.
 //
-// shortcut: the label must be on the value's line, before it. A label heading the value's column or
-// standing on the line above is not read; add it (as vin/labels.go does) when a tabular layout is
-// measured.
+// shortcut: a label standing on the line above the value is not read. Every decision of this
+// validator reads the value's own line and its column header, nothing else; a label line above
+// would be the first read of a neighbouring line, so it waits for its own change (#1115, #1118).
 
 // label is one spelling that names an identifier.
 type label struct {
@@ -189,6 +191,7 @@ func init() {
 			anyLabelText = append(anyLabelText, l.text)
 		}
 	}
+	buildKeyLabels()
 }
 
 // anyLabelText is every label's folded text, for the per-line prefilter.
@@ -299,18 +302,23 @@ func isWordByte(c byte) bool {
 	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c >= 0x80
 }
 
-// labelBefore reports which of the type's labels sits immediately before line[start:], with only
-// filler between, and returns it with that filler. ok is false when none does.
-func labelBefore(line string, start int, dataType string) (l label, gap string, ok bool) {
+// labelWindowStart returns where the label window of the value at line[start:] begins: maxLabelWindow
+// bytes before it, moved forward to a rune start so a multi-byte character is never split.
+func labelWindowStart(line string, start int) int {
 	from := start - maxLabelWindow
 	if from < 0 {
 		from = 0
 	}
-	// Align to a rune start so a multi-byte character is never split.
 	for from > 0 && from < start && line[from]&0xC0 == 0x80 {
 		from++
 	}
-	prefix := line[from:start]
+	return from
+}
+
+// labelBefore reports which of the type's labels sits immediately before line[start:], with only
+// filler between, and returns it with that filler. ok is false when none does.
+func labelBefore(line string, start int, dataType string) (l label, gap string, ok bool) {
+	prefix := line[labelWindowStart(line, start):start]
 
 	// Try the label as written, then with one filler word stripped, then two: "Social Insurance
 	// Number: 123" ends in a filler word of its own, so the label is tried before each strip.

@@ -153,6 +153,7 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 	}
 	var matches []detector.Match
 	lines := strings.Split(content, "\n")
+	hdr := newHeaderState(content, lines) // column headers that name a type (header.go)
 	for lineNum, line := range lines {
 		if execguard.LineLoopCancelled(ctx, lineNum) {
 			if finishTiming != nil {
@@ -164,12 +165,15 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 			continue
 		}
 		folded := fold(line)
-		if !lineMayHaveLabel(folded) {
+		squeezed := squeezeKeySeps(folded) // for the labels spelled as keys (keylabels.go)
+		row := hdr.dataRow(lineNum)
+		if !row && !lineMayHaveLabel(folded) && !lineMayHaveKeyLabel(squeezed) {
 			continue
 		}
 		for _, sh := range shapes {
-			if !typeMayHaveLabel(folded, sh.dataType) {
-				continue // none of this type's labels occurs in the line: skip its regex
+			if !typeMayHaveLabel(folded, sh.dataType) && !typeMayHaveKeyLabel(squeezed, sh.dataType) &&
+				!(row && hdr.types[sh.dataType]) {
+				continue // none of this type's labels occurs in the line or heads a column: skip its regex
 			}
 			for _, loc := range sh.re.FindAllStringIndex(line, -1) {
 				start, end := loc[0], loc[1]
@@ -182,6 +186,12 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 					continue
 				}
 				l, gap, ok := labelBefore(line, start, sh.dataType)
+				if !ok {
+					l, gap, ok = keyLabelBefore(line, start, sh.dataType)
+				}
+				if !ok && row {
+					l, gap, ok = hdr.label(line, lineNum, start, sh.dataType)
+				}
 				if !ok {
 					continue
 				}

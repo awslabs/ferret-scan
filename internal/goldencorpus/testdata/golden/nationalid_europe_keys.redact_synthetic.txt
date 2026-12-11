@@ -1,0 +1,22 @@
+=== REDACTED ===
+{"steuerIdNr": "00015236237"}
+steuer_id=00092499394
+peselNumber: 00006047745
+"employeePesel": "00008407582",
+codice_fiscale: 000GNJ00Z27B046W
+{"codiceFiscale": "000RBD74Z01P950E"}
+cprNummer: 000054-5385
+nationalInsuranceNumber: QQ054683B
+tcKimlikNo: 00031886733
+numeroAvs: 0001570908164
+=== FINDINGS (sorted) ===
+type=CH_AHV line=10 conf=95.00 match=7564522733790
+type=DE_STEUER_ID line=1 conf=95.00 match=61720940382
+type=DE_STEUER_ID line=2 conf=95.00 match=59034276289
+type=DK_CPR line=7 conf=70.00 match=010190-8802
+type=GB_NINO line=8 conf=70.00 match=AB764409A
+type=IT_CODICE_FISCALE line=5 conf=95.00 match=KWQRRD85T10M915P
+type=IT_CODICE_FISCALE line=6 conf=95.00 match=BPYPNA90A01M413V
+type=PL_PESEL line=3 conf=95.00 match=90010114068
+type=PL_PESEL line=4 conf=95.00 match=85061528506
+type=TR_KIMLIK line=9 conf=95.00 match=10890207366

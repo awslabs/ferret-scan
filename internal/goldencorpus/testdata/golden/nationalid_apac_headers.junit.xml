@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ferret-scan" tests="1" failures="1" errors="0" time="0.000">
+  <testsuite name="security-scan" tests="1" failures="1" errors="0" time="0.000">
+    <testcase name="&lt;golden:nationalid_apac_headers&gt;" classname="security-scan" time="0.001">
+      <failure message="10 security findings detected" type="SECURITY_FINDINGS">Line 2, column 18: AU_TFN detected with 100.0% confidence (HIGH)&#xA;Match: 200 974 709&#xA;Validator: nationalid&#xA;Line 3, column 18: AU_TFN detected with 100.0% confidence (HIGH)&#xA;Match: 768973123&#xA;Validator: nationalid&#xA;Line 2, column 45: IN_AADHAAR detected with 100.0% confidence (HIGH)&#xA;Match: 2901 4548 6438&#xA;Validator: nationalid&#xA;Line 3, column 41: IN_AADHAAR detected with 100.0% confidence (HIGH)&#xA;Match: 3143 4354 1997&#xA;Validator: nationalid&#xA;Line 2, column 30: JP_MY_NUMBER detected with 100.0% confidence (HIGH)&#xA;Match: 2443 6107 0441&#xA;Validator: nationalid&#xA;Line 3, column 28: JP_MY_NUMBER detected with 100.0% confidence (HIGH)&#xA;Match: 534533044004&#xA;Validator: nationalid&#xA;Line 2, column 8: SG_NRIC_FIN detected with 100.0% confidence (HIGH)&#xA;Match: S1828266F&#xA;Validator: nationalid&#xA;Line 3, column 8: SG_NRIC_FIN detected with 100.0% confidence (HIGH)&#xA;Match: T5099303A&#xA;Validator: nationalid&#xA;Line 2, column 60: MY_MYKAD detected with 70.0% confidence (MEDIUM)&#xA;Match: 900101-01-6849&#xA;Validator: nationalid&#xA;Line 3, column 56: MY_MYKAD detected with 70.0% confidence (MEDIUM)&#xA;Match: 850615-14-1038&#xA;Validator: nationalid</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

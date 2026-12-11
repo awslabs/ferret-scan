@@ -1,0 +1,22 @@
+=== REDACTED ===
+{"taxFileNumber": "000882695"}
+tax_file_number: 000 942 693
+{"nricNo": "00081186X"}
+"myNumber": "000008758881"
+residentId: 000386129597546979
+national_id: 0008726905
+voter_id: 0003070788
+hkIdNo: 00023643
+thaiNationalId: 0001766415042
+aadhaarNumber: 0003 7979 1313
+=== FINDINGS (sorted) ===
+type=AU_TFN line=1 conf=95.00 match=768973123
+type=AU_TFN line=2 conf=95.00 match=200 974 709
+type=CN_RESIDENT_ID line=5 conf=95.00 match=110101199001015895
+type=HK_HKID line=8 conf=95.00 match=A5813983
+type=IN_AADHAAR line=10 conf=95.00 match=2901 4548 6438
+type=IN_EPIC line=7 conf=70.00 match=JLR3220291
+type=JP_MY_NUMBER line=4 conf=95.00 match=534533044004
+type=SG_NRIC_FIN line=3 conf=95.00 match=S1828266F
+type=TH_NATIONAL_ID line=9 conf=95.00 match=1854295577791
+type=TW_NATIONAL_ID line=6 conf=95.00 match=A157036844
