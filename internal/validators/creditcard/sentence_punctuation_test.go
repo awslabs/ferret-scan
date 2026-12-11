@@ -64,6 +64,7 @@ var e1Accepted = []e1Shape{
 	{"question mark at the end of the line", "Is the card %s?", "Is the card %s"},
 	{"dot after 'my card is'", "My card is %s.", "My card is %s"},
 	{"question mark then a word", "Is the card %s? yes", "Is the card %s yes"},
+	{"question mark after key=value, not a Track 2 tail", "Was it card=%s? yes", "Was it card=%s yes"},
 	{"bang then a capitalised word", "Card: %s! Thanks", "Card: %s Thanks"},
 	{"dot then an ASCII quote", "Card %s. \"Charged\" was the reply.", "Card %s \"Charged\" was the reply."},
 	{"dot then a single quote", "Card %s. 'Charged' was the reply.", "Card %s 'Charged' was the reply."},
@@ -182,6 +183,11 @@ func TestTrack2TailBeforeItsEndSentinelIsNotAPAN(t *testing.T) {
 		if len(texts) != 2 || !strings.HasPrefix(texts[0], "VISA "+pan) || !strings.HasPrefix(texts[1], trackDataType+" ") {
 			t.Errorf("%q: got %q, want the PAN and the frame", line, texts)
 		}
+	}
+	// Only "<PAN>=" starts a tail: a card after another card and a space is a card.
+	two := "Paid with card 4532015112830366 then " + pan + "? yes"
+	if got := e1Scan(t, v, two); len(got) != 2 || got[1].Text != pan {
+		t.Errorf("%q: got %+v, want both cards", two, got)
 	}
 }
 

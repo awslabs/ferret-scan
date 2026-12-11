@@ -135,13 +135,7 @@ The validator uses an optimized multi-step process:
    - Dash-separated patterns: `\d{4}[\s\-]\d{4}[\s\-]\d{4}[\s\-]\d{4}`
    - Space-only patterns: `\d{4}\s\d{4}\s\d{4}\s\d{4}`
    - No-separator patterns: `\d{16}`, `\d{15}`, `\d{14}`
-   - Boundaries: before the number, the start of the line, white space or one of `, ; | " ' ( ) { } [ ] < > = : #`;
-     after it, the end of the line, white space, one of `, ; | " ' ( ) { } [ ] < > = : &`, or a `.`, `!` or `?`
-     that ends a sentence: the line ends after it, or white space and then a letter or a quotation mark follow it
-     (#1113). `-`, `.`, `/` and `_` before the number and `/` after it are refused: that is how a number sits in
-     code and paths (a negative or decimal literal, a path segment, a rational literal), so
-     `/cards/<number>/charge` is not reported. A bare run between `=` and `?` is the tail of a Track 2 frame, not
-     a card number.
+   - Boundaries (#1113): before the number, the start of the line, white space or one of `, ; | " ' ( ) { } [ ] < > = : #`; after it, the end of the line, white space, one of `, ; | " ' ( ) { } [ ] < > = : &`, or a `.`, `!` or `?` that ends a sentence (the line ends after it, or white space and then a letter or a quotation mark follow). `-`, `.`, `/` and `_` before the number and `/` after it are refused, so code and paths (`-<number>`, `0.<number>`, `/cards/<number>/charge`) are not reported.
 
 2. **Luhn Algorithm Validation**: Filters out mathematically invalid numbers to reduce false positives
 
