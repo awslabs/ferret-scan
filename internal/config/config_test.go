@@ -19,6 +19,11 @@ func TestLoadConfigOrDefault_NoFile(t *testing.T) {
 	if cfg.Defaults.Format == "" {
 		t.Error("expected default format to be set")
 	}
+	// Nothing to find: TestMain points the home and config directories at empty ones
+	// (developer_files_main_test.go) and the package directory holds no config file.
+	if cfg.SourcePath != "" {
+		t.Errorf("loaded %s, want the built-in defaults", cfg.SourcePath)
+	}
 }
 
 func TestLoadConfigOrDefault_NonexistentFile(t *testing.T) {

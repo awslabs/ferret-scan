@@ -11,6 +11,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/awslabs/ferret-scan/v2/internal/testisolation"
 )
 
 // The executable layer: the same corpus driven through the REAL built binary.
@@ -34,7 +36,9 @@ import (
 //   - The output needs .exe on Windows or the produced file is not executable.
 //   - The package argument stays a forward-slash relative path: that is Go tooling
 //     syntax, not a filesystem path, and it is correct on every platform.
-//   - GOFLAGS/GOPROXY are inherited so the offline module cache is used.
+//   - The build takes the environment the run started with (testisolation.HostEnv):
+//     the toolchain needs the real home directory, and GOFLAGS/GOPROXY come with it so
+//     the offline module cache is used. The CLI itself runs with the isolated one.
 func buildCLI(t *testing.T) string {
 	t.Helper()
 
@@ -45,7 +49,7 @@ func buildCLI(t *testing.T) string {
 
 	bin := filepath.Join(t.TempDir(), name)
 	cmd := exec.Command("go", "build", "-o", bin, "../../cmd")
-	cmd.Env = os.Environ()
+	cmd.Env = testisolation.HostEnv()
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("build CLI: %v\n%s", err, out)
 	}
