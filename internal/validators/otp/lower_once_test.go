@@ -60,3 +60,25 @@ func TestKeywordListsAreLowercase(t *testing.T) {
 		}
 	}
 }
+
+// The keyword scans read otpLineContext.lower; the JWT test of a "session" line must still read
+// the line as written, because the token's pattern is case-sensitive and a lowered JWT is not one.
+// Built from parts so the repository self-scan does not read a token in this file.
+func TestSessionLineWithAJWTKeepsItsNegativeContext(t *testing.T) {
+	jwt := strings.Join([]string{"eyJhbGciOiJIUzI1NiJ9", "eyJzdWIiOiIxMjM0NTY3ODkwIn0", "c2lnbmF0dXJl"}, ".")
+	line := "Session " + jwt + " TOTP secret K5CUWY3ZNRXW4Z3T"
+	if !NewValidator().buildOTPLineContext(line).hasNeg {
+		t.Fatalf("%q: a session token beside an OTP secret is negative context", line)
+	}
+}
+
+// A column header vouches for its column in any case: TOTP_Secret does what totp_secret does in
+// column_header_test.go. The header is lowercased before its keyword scan.
+func TestMixedCaseColumnHeaderVouchesForItsColumn(t *testing.T) {
+	got := hdrDetect(t, "name,TOTP_Secret,notes\nMarcus Whitfield,K5CUWY3ZNRXW4Z3T,ok\nElena Papadopoulos,MFYGC4TLLBQXA5DP,ok\n")
+	for _, s := range []string{"K5CUWY3ZNRXW4Z3T", "MFYGC4TLLBQXA5DP"} {
+		if _, ok := got[s]; !ok {
+			t.Errorf("%q in a TOTP_Secret column was not reported; got %v", s, got)
+		}
+	}
+}

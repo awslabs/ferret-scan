@@ -6,6 +6,8 @@ package address
 import (
 	"strings"
 	"testing"
+
+	"github.com/awslabs/ferret-scan/v2/internal/detector"
 )
 
 // mixedCaseAllocsPerLine is what ValidateContent allocates for a mixed-case line with no candidate
@@ -56,6 +58,54 @@ func TestKeywordListsAreLowercase(t *testing.T) {
 			if kw != strings.ToLower(kw) {
 				t.Errorf("keyword %q is not lowercase", kw)
 			}
+		}
+	}
+}
+
+// A positive keyword raises a street address's confidence in any case, on its own line (+15) and
+// on an adjacent line (+8): both texts are lowercased before the keyword scan.
+func TestAddressKeywordsCountInAnyCase(t *testing.T) {
+	v := NewValidator()
+	street := func(content string) float64 {
+		t.Helper()
+		ms, err := v.ValidateContent(content, "t.txt")
+		if err != nil {
+			t.Fatalf("ValidateContent(%q): %v", content, err)
+		}
+		for _, m := range ms {
+			if m.Type == "US_STREET_ADDRESS" && strings.Contains(m.Text, "742 Evergreen Terrace") {
+				return m.Confidence
+			}
+		}
+		t.Fatalf("%q: no US_STREET_ADDRESS for 742 Evergreen Terrace in %v", content, ms)
+		return 0
+	}
+	base := street("742 Evergreen Terrace")
+	for _, pair := range [][2]string{
+		{"shipping address: 742 Evergreen Terrace", "SHIPPING ADDRESS: 742 Evergreen Terrace"},
+		{"billing\n742 Evergreen Terrace", "BILLING\n742 Evergreen Terrace"},
+	} {
+		lower, upper := street(pair[0]), street(pair[1])
+		if lower <= base {
+			t.Errorf("%q scores %.0f, not above the %.0f of the bare address: the keyword does not count", pair[0], lower, base)
+		}
+		if upper != lower {
+			t.Errorf("%q scores %.0f, %q scores %.0f: a keyword must count in any case", pair[1], upper, pair[0], lower)
+		}
+	}
+}
+
+// AnalyzeContext, which the bridge's adapter calls, finds its keywords in any case.
+func TestAnalyzeContextFindsKeywordsInAnyCase(t *testing.T) {
+	v := NewValidator()
+	for _, pair := range [][2]string{
+		{"shipping address on file", "Shipping Address On File"},
+		{"see the sample", "See The SAMPLE"},
+	} {
+		lower := v.AnalyzeContext("", detector.ContextInfo{FullLine: pair[0]})
+		upper := v.AnalyzeContext("", detector.ContextInfo{FullLine: pair[1]})
+		if lower == 0 || upper != lower {
+			t.Errorf("AnalyzeContext: %q gives %.0f, %q gives %.0f; want the same non-zero impact", pair[0], lower, pair[1], upper)
 		}
 	}
 }

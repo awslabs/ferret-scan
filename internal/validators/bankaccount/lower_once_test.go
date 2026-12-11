@@ -62,3 +62,29 @@ func TestKeywordListsAreLowercase(t *testing.T) {
 		}
 	}
 }
+
+// The version word before a number suppresses it in any case: looksLikeVersion lowercases the
+// window it reads. The control line shows the number is reported without the word.
+func TestVersionWordInAnyCaseSuppressesTheNumber(t *testing.T) {
+	v := NewValidator()
+	accounts := func(line string) int {
+		t.Helper()
+		ms, err := v.ValidateContent(line, "t.txt")
+		if err != nil {
+			t.Fatalf("ValidateContent(%q): %v", line, err)
+		}
+		return len(filterByType(ms, "US_BANK_ACCOUNT"))
+	}
+	if accounts("Bank Account 123456789012") == 0 {
+		t.Fatal("control: the account number is not reported without a version word")
+	}
+	for _, line := range []string{
+		"bank account version 123456789012",
+		"Bank Account Version 123456789012",
+		"BANK ACCOUNT VERSION 123456789012",
+	} {
+		if n := accounts(line); n != 0 {
+			t.Errorf("%q: %d US_BANK_ACCOUNT finding(s) after a version word, want 0", line, n)
+		}
+	}
+}
