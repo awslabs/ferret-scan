@@ -173,9 +173,11 @@ func TestStdinRedactionNotesASuppressedValue(t *testing.T) {
 	})
 }
 
-// TestStdinRedactionNoteCountsTheSuppressedFindings is the issue's second box: with one SSN suppressed and
-// one not, the note says 1. A findings document on stderr is still whole: the note comes after it, so the
-// first value a reader decodes from stderr is the document, and what follows it is the note alone.
+// noteMixedInput holds one SSN the rules suppress and one they do not.
+const noteMixedInput = "Customer SSN: " + noteSuppressedSSN + "\nEmployee SSN: " + noteReportedSSN + "\n"
+
+// TestStdinRedactionNoteCountsTheSuppressedFindings is the issue's second box in the text format: with one
+// SSN suppressed and one reported, the note follows the text report and says 1.
 func TestStdinRedactionNoteCountsTheSuppressedFindings(t *testing.T) {
 	bin := buildScanner(t)
 	dir := t.TempDir()
@@ -186,32 +188,26 @@ func TestStdinRedactionNoteCountsTheSuppressedFindings(t *testing.T) {
 		input      string
 		extra      []string
 		suppressed int
-		reported   int
+		reported   bool
 	}{
-		{
-			name:       "two SSNs, one suppressed",
-			input:      "Customer SSN: " + noteSuppressedSSN + "\nEmployee SSN: " + noteReportedSSN + "\n",
-			suppressed: 1,
-			reported:   1,
-		},
+		{name: "two SSNs, one suppressed", input: noteMixedInput, suppressed: 1, reported: true},
 		{
 			// Two suppressed and one reported, so a count of the reported findings cannot pass for it.
 			name: "the suppressed value twice, one SSN reported",
 			input: "Customer SSN: " + noteSuppressedSSN + "\nSpouse SSN: " + noteSuppressedSSN +
 				"\nEmployee SSN: " + noteReportedSSN + "\n",
 			suppressed: 2,
-			reported:   1,
+			reported:   true,
 		},
 		{
 			name:       "every finding suppressed, --show-suppressed",
 			input:      "Customer SSN: " + noteSuppressedSSN + "\n",
 			extra:      []string{"--show-suppressed"},
 			suppressed: 1,
-			reported:   0,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			r := runForSuppressedNote(t, bin, dir, tc.input, stdinRedactionArgs(rules, append([]string{"--format", "json"}, tc.extra...)...)...)
+			r := runForSuppressedNote(t, bin, dir, tc.input, stdinRedactionArgs(rules, append([]string{"--format", "text"}, tc.extra...)...)...)
 			if r.rc != 0 {
 				t.Errorf("exit code %d, want 0\nstderr: %s", r.rc, r.stderr)
 			}
@@ -221,26 +217,99 @@ func TestStdinRedactionNoteCountsTheSuppressedFindings(t *testing.T) {
 			if strings.Contains(r.stdout, noteReportedSSN) {
 				t.Errorf("the unsuppressed value was not redacted:\n%s", r.stdout)
 			}
-
-			dec := json.NewDecoder(strings.NewReader(r.stderr))
-			var doc struct {
-				Results []json.RawMessage `json:"results"`
-				Stats   struct {
-					Suppressed int `json:"suppressed"`
-				} `json:"stats"`
+			if tc.reported && !strings.Contains(r.stderr, "SSN") {
+				t.Errorf("no text report on stderr, so the note was not measured beside one:\n%s", r.stderr)
 			}
-			if err := dec.Decode(&doc); err != nil {
-				t.Fatalf("stderr does not start with the findings document: %v\nstderr: %s", err, r.stderr)
-			}
-			if doc.Stats.Suppressed != tc.suppressed || len(doc.Results) != tc.reported {
-				t.Errorf("document: stats.suppressed %d and %d result(s), want %d and %d", doc.Stats.Suppressed,
-					len(doc.Results), tc.suppressed, tc.reported)
-			}
-			after := strings.TrimSpace(r.stderr[dec.InputOffset():])
-			if want := expectedSuppressedNote(tc.suppressed); after != want {
-				t.Errorf("after the document stderr holds %q, want exactly the note %q", after, want)
+			want := expectedSuppressedNote(tc.suppressed)
+			if got := suppressedNoteLines(r.stderr); len(got) != 1 || got[0] != want {
+				t.Errorf("note lines %q, want exactly %q\nstderr: %s", got, want, r.stderr)
 			}
 		})
+	}
+}
+
+// TestStdinRedactionKeepsAFindingsDocumentWhole: with --enable-redaction and no --output, stderr is the
+// findings document, and docs/user-guides/README-Stdin.md says `2> findings.json` parses cleanly. So when a
+// machine-readable document is written there, the note is left out and the document states the count
+// itself. Every format but text is held to that, and each one's place for the count is named; csv has none.
+func TestStdinRedactionKeepsAFindingsDocumentWhole(t *testing.T) {
+	bin := buildScanner(t)
+	dir := t.TempDir()
+	rules := valueRulesFor(t, dir, "value-rules.yaml", noteSuppressedSSN)
+	badConfig := writeNoteFile(t, dir, "bad.yaml", lookbehindConfig)
+
+	// Where each format's document states that one finding was suppressed.
+	countIn := map[string]string{
+		"json":        `"suppressed": 1`,
+		"yaml":        "suppressed: 1",
+		"sarif":       `"ferretScanSuppressed": 1`,
+		"junit":       `name="ferret-scan.suppressed" value="1"`,
+		"gitlab-sast": "ferret-scan: 1 finding(s) were suppressed by suppression rules",
+		"csv":         "",
+	}
+	for _, format := range formatters.List() {
+		if format == "text" {
+			continue
+		}
+		want, known := countIn[format]
+		if !known {
+			t.Errorf("format %q: say where its document states the suppressed count, or that it has no place for it", format)
+			continue
+		}
+		t.Run(format, func(t *testing.T) {
+			r := runForSuppressedNote(t, bin, dir, noteMixedInput, stdinRedactionArgs(rules, "--format", format)...)
+			if r.rc != 0 || strings.Count(r.stdout, noteSuppressedSSN) != 1 || strings.Contains(r.stdout, noteReportedSSN) {
+				t.Fatalf("rc %d stdout %q: want 0, the suppressed SSN in clear and the other redacted", r.rc, r.stdout)
+			}
+			if got := suppressedNoteLines(r.stderr); len(got) != 0 {
+				t.Errorf("a prose line was written into the %s document on stderr: %q", format, got)
+			}
+			if !strings.Contains(r.stderr, want) {
+				t.Errorf("the %s document does not state the suppressed count (%q):\n%s", format, want, r.stderr)
+			}
+		})
+	}
+
+	// The json document parses as one value: the gateway's `2> findings.json`, with the reported finding,
+	// with --show-suppressed listing the suppressed one, and with the empty-result document a dropped
+	// config pattern writes (#903).
+	for _, tc := range []struct {
+		name  string
+		input string
+		args  []string
+	}{
+		{"one reported", noteMixedInput, stdinRedactionArgs(rules, "--format", "json")},
+		{"--show-suppressed", "Customer SSN: " + noteSuppressedSSN + "\n",
+			stdinRedactionArgs(rules, "--format", "json", "--show-suppressed")},
+		{"config warning, nothing reported", "Customer SSN: " + noteSuppressedSSN + "\n",
+			[]string{"--stdin", "--enable-redaction", "--config", badConfig, "--checks", "SSN,CLOUD_RESOURCES",
+				"--suppression-file", rules, "--format", "json"}},
+	} {
+		t.Run("json parses/"+tc.name, func(t *testing.T) {
+			r := runForSuppressedNote(t, bin, dir, tc.input, tc.args...)
+			var doc struct {
+				Stats struct {
+					Suppressed     int      `json:"suppressed"`
+					ConfigWarnings []string `json:"config_warnings"`
+				} `json:"stats"`
+			}
+			if err := json.Unmarshal([]byte(strings.TrimSpace(r.stderr)), &doc); err != nil {
+				t.Fatalf("stderr is not one JSON document: %v\nstderr: %s", err, r.stderr)
+			}
+			if doc.Stats.Suppressed != 1 {
+				t.Errorf("stats.suppressed = %d, want 1", doc.Stats.Suppressed)
+			}
+			if strings.HasPrefix(tc.name, "config") && len(doc.Stats.ConfigWarnings) == 0 {
+				t.Errorf("no config warning in the document, so the empty-result document was not measured")
+			}
+		})
+	}
+
+	// The same dropped pattern in text: the warning is prose, no document is written, and the note is.
+	r := runForSuppressedNote(t, bin, dir, "Customer SSN: "+noteSuppressedSSN+"\n", "--stdin", "--enable-redaction",
+		"--config", badConfig, "--checks", "SSN,CLOUD_RESOURCES", "--suppression-file", rules, "--format", "text")
+	if len(configWarningLines(r.stderr)) != 1 || len(suppressedNoteLines(r.stderr)) != 1 {
+		t.Errorf("text, config warning, every finding suppressed: want one warning and one note\nstderr: %s", r.stderr)
 	}
 }
 

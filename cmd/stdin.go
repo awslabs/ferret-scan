@@ -606,6 +606,7 @@ func runStdinRedaction(
 
 	hasAnyFindings := len(matches)+len(suppressedMatches) > 0
 	stdoutIsTTY := isTerminal(os.Stdout)
+	documentOnStderr := false // the findings report went to stderr; see the suppressed-value note below
 
 	switch {
 	case in.outputFile != "":
@@ -621,6 +622,7 @@ func runStdinRedaction(
 		// corrupt a document here because none is being written.
 		if !stdoutIsTTY && statsCarryConfigWarnings(finalCfg.format) {
 			fmt.Fprintln(os.Stderr, formatted)
+			documentOnStderr = true
 		} else {
 			writeConfigValueWarnings(os.Stderr, report.configWarnings)
 		}
@@ -630,6 +632,7 @@ func runStdinRedaction(
 		// with `2>/dev/null`) while still consuming redacted content
 		// from stdout.
 		fmt.Fprintln(os.Stderr, formatted)
+		documentOnStderr = true
 	case hasAnyFindings && stdoutIsTTY:
 		// Interactive use. Print a hint instead of dumping findings into
 		// the user's terminal alongside the redacted content. The hint
@@ -642,12 +645,18 @@ func runStdinRedaction(
 
 	// The note the file path prints when a suppression kept a value out of redaction (#1211). The
 	// suppressed value is in the stream written below in cleartext, so this is a statement about
-	// stdout and it is made whatever stderr carries: in every format, under --quiet and in pre-commit
-	// mode, as the file path makes it. This path printed nothing, so with every finding suppressed
-	// stderr was empty and the input streamed back unchanged. It comes after the findings document,
-	// so a document on stderr still starts at its first byte; --output keeps the document apart.
-	// Not printed on the refusals above, which write nothing to stdout.
-	if report != nil {
+	// stdout, made in every format, under --quiet and in pre-commit mode, as the file path makes it.
+	// This path printed nothing, so with every finding suppressed stderr was empty and the input
+	// streamed back unchanged.
+	//
+	// The one exception is a machine-readable findings document on stderr (any format but text, with
+	// no --output and stdout piped): a line after it breaks `2> findings.json`, which
+	// docs/user-guides/README-Stdin.md says parses cleanly and the integration test
+	// TestStdin_RedactionStderrSuppressesPropoOnShowSuppressed pins. That document states the count
+	// itself: stats.suppressed in json and yaml, ferretScanSuppressed in sarif, the ferret-scan.suppressed
+	// property in junit and a scan message in gitlab-sast; csv has no place for it. Nor is the note
+	// printed on the refusals above, which write nothing to stdout.
+	if report != nil && !(documentOnStderr && finalCfg.format != "text") {
 		writeSuppressedLeftInRedactionNote(os.Stderr, report.suppressedCount)
 	}
 

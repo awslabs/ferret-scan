@@ -2317,8 +2317,8 @@ func main() {
 	// schema for every consumer. --show-suppressed already lists the individual findings.
 	//
 	// The wording is writeSuppressedLeftInRedactionNote, which the --stdin redaction path calls too:
-	// before #1211 that path printed nothing, so a suppressed value streamed to stdout in cleartext
-	// with 0 bytes on stderr.
+	// before #1211 that path printed no note, so a suppressed value streamed to stdout in cleartext
+	// and, with every finding suppressed, stderr was empty.
 	if finalConfig.enableRedaction {
 		writeSuppressedLeftInRedactionNote(os.Stderr, suppressedCount)
 	}
@@ -3616,9 +3616,11 @@ func withholdsTM13Notes(format string) bool {
 // stream (#1211).
 //
 // A suppressed finding is excluded from redaction as well as from the report, so its value stays in the
-// redacted copy, or the redacted stream, in cleartext. Both callers write the note to stderr whatever
+// redacted copy, or the redacted stream, in cleartext. The --file run writes the note to stderr whatever
 // the format, --quiet or pre-commit mode, because it is a statement about the redacted output and not
-// progress output. It changes no exit code: the rule that kept the value was written on purpose.
+// progress output. The --stdin run does too, except beside a machine-readable findings document on
+// stderr, which states the count itself (see runStdinRedaction). It changes no exit code: the rule that
+// kept the value was written on purpose.
 func writeSuppressedLeftInRedactionNote(w io.Writer, suppressedCount int) {
 	if suppressedCount <= 0 {
 		return
