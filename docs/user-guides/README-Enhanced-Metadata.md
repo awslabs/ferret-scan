@@ -257,22 +257,42 @@ The enhanced metadata validator provides detailed information about each detecti
 
 ```json
 {
-  "type": "GPS_COORDINATES",
-  "text": "GPSLatitude: 40.7128",
-  "confidence": 95.5,
-  "file": "photo.jpg",
-  "line": 1,
-  "column": 1,
+  "text": "40.712800, -74.006000",
+  "line_number": 1,
+  "start_column": 18,
+  "end_column": 39,
+  "type": "GPS",
+  "confidence": 100,
+  "confidence_level": "HIGH",
+  "filename": "photo.jpg",
+  "validator": "metadata",
   "metadata": {
-    "source": "image_metadata",
-    "preprocessor": "Image Metadata Extractor",
-    "field_type": "gps",
-    "confidence_boost": 60.0,
-    "base_confidence": 60.0,
-    "final_confidence": 95.5
+    "confidence_adjustment": 0,
+    "context_impact": 0,
+    "full_field": "GPS_Coordinates: 40.712800, -74.006000",
+    "metadata_type": "GPS",
+    "original_confidence": 100,
+    "original_file": "photo.jpg",
+    "preprocessor_adjustment": 0,
+    "preprocessor_name": "Image Metadata Extractor",
+    "preprocessor_type": "image_metadata",
+    "source": "preprocessed_content",
+    "source_file": "photo.jpg",
+    "source_preprocessor": "image_metadata",
+    "total_adjustment": 0,
+    "validation_checks": {
+      "contains_enhanced_gps": true
+    },
+    "validation_path": "metadata"
   }
 }
 ```
+
+That is one entry of `results` from `ferret-scan --file photo.jpg --checks METADATA --format json --show-match`
+on a JPEG whose EXIF GPS tags hold 40° 42' 46.08" N, 74° 0' 21.6" W; without `--show-match`, `text` is
+`[HIDDEN]`. A metadata finding's line is the extracted field, `metadata.full_field`, so `start_column` and
+`end_column` locate the value in that line: `40.712800, -74.006000` takes bytes 18 to 38 of
+`GPS_Coordinates: 40.712800, -74.006000`, and `end_column` is the column after its last byte.
 
 ### Confidence Scoring
 
