@@ -25,9 +25,10 @@ package secrets
 // 1 and 2 end at or after the quote 3 ends at, and they end later only by reading the value past a
 // quote character. So a finding moves only where its value holds a quote: it is now reported whole,
 // with a new Text and suppression hash, or, where fewer than 8 bytes came before the inner quote, it
-// is a new finding. A quoted assignment later on the same line that such a value runs into (its
-// opening quote is now the value's closing one) is no longer reported on its own; it needs a value
-// that held a mixed or escaped quote first. Every other finding keeps its span, Text and hash.
+// is a new finding. A later quoted assignment to the same key on the same line that such a value
+// runs into (its opening quote is now the value's closing one) is no longer reported on its own;
+// that needs an earlier value with a mixed or escaped quote and no closing quote of its own. Every
+// other finding keeps its span, Text and hash.
 const quotedSecretValue = `(?:"((?:[^"\\\n]|\\.){8,})"|'([^'\n]{8,})'|["']([^"']{8,})["'])`
 
 // firstGroup returns the span of the first capture group that took part in m, one row of

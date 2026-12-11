@@ -141,17 +141,6 @@ begins; a Stripe prefix glued to a word on its left with no digit in the body
   letter: certbot's `privkey = /etc/letsencrypt/live/<host>/privkey.pem`) does not take this lift,
   and reports exactly as before; `.` is in no base64 or hex alphabet, so no such value is a base64
   or hex secret.
-- **Quoted values keep their inner quotes** (#1112): a double-quoted value ends at the first
-  unescaped `"`, so `\"`, every other backslash pair and a `'` are part of it; a single-quoted
-  value ends at the next `'`, so a `"` is part of it. Text is the raw bytes between the quotes,
-  escapes not decoded, so redaction covers the whole literal. What neither grammar closes (mixed
-  quotes, a value shorter than 8 once each escape counts as one, a value that ends in an odd run of
-  backslashes with no unescaped `"` after it) is matched as before, up to the first quote of either
-  kind. Before #1112 every quoted value stopped there: a JSON password holding `\"` was reported up
-  to the backslash and redaction left the rest in cleartext, and one with fewer than 8 bytes before
-  the inner quote was not reported. A value that holds a quote now reports whole, with a new Text
-  and suppression hash, and a quoted assignment later on its line that it runs into is no longer
-  reported on its own; every other finding keeps its Text and hash (see `quoted_value.go`).
 - **Masked values are not secrets**: an unquoted value that is only `*` (this tool's own
   redaction, #522), or a provider prefix from the grammar table followed by at least 8 `*` and
   nothing else (`gho_` and 36 `*`, the way several tools print a token in a log, #807), is no
@@ -751,3 +740,19 @@ reference or `<redacted>`.
 These sources run once per line (or once per file, for the containers) and are anchored by
 `TestValidatorComplexityIsSubQuadratic` in `internal/goldencorpus/` (#1023), one row each for Basic and
 Bearer headers, PuTTY `Private-Lines`, a long `$6$` line, and a JWK with many members.
+
+## Quoted values that hold a quote (#1112)
+
+The two quoted keyword patterns (`keyword = "value"`, `"keyword": "value"`) read the value with
+`quotedSecretValue` (`quoted_value.go`). A double-quoted value ends at the first unescaped `"`, so
+`\"`, every other backslash pair and a `'` are part of it; a single-quoted value ends at the next
+`'`, so a `"` is part of it. Text is the raw bytes between the quotes, escapes not decoded, so
+redaction covers the whole literal. What neither reading closes (mixed quotes, a value shorter than
+8 once each escape counts as one, a value that ends in an odd run of backslashes with no unescaped
+`"` after it) is matched as before, up to the first quote of either kind.
+
+Before #1112 every quoted value stopped at that first quote: a JSON password holding `\"` was
+reported up to the backslash and redaction left the rest in cleartext, and one with fewer than 8
+bytes before the inner quote was not reported. A value that holds a quote now reports whole, with a
+new Text and suppression hash, and a later quoted assignment to the same key on its line that it
+runs into is no longer reported on its own. Every other finding keeps its Text and hash.
