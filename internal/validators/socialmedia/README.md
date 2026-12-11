@@ -214,7 +214,6 @@ The validator includes comprehensive test coverage:
 ## Security Considerations
 
 - No logging of actual social media handles in production
-- Memory scrubbing for sensitive matches
 - Secure handling of configuration data
 - Pattern validation to prevent ReDoS attacks
 

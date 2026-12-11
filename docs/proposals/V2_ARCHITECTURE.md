@@ -571,9 +571,6 @@ know what was vetted):
   unreachable.
 - *Custom IP regex inherits per-match rescan exposure* — REFUTED as architectural. The dominant O(n²) cost
   is already hoisted; the residual is a one-line match cap.
-- *SecureString memory protection is vestigial* — REFUTED as architectural. Real doc/code contradiction
-  (README advertises `Match.SecureText` storage that is never populated), but fixable with a local edit.
-  Not a leak.
 - *Disabled GenAI extractors remain as commented-out source* — REFUTED as architectural. At the time of
   the audit, ~63 `GENAI_DISABLED` markers were dead weight, but removal was mechanical; the registry
   already was the seam. The since-removed GenAI integration (and all of those markers) has subsequently

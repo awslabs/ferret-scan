@@ -210,18 +210,14 @@ sequenceDiagram
 
     Formatter-->>CLI: Formatted results
 
-    Note over CLI: 12. Memory security and cleanup
-    CLI->>CLI: Clear sensitive data from memory
-    CLI->>CLI: Force garbage collection
-
-    Note over CLI: 13. Output results
+    Note over CLI: 12. Output results
     alt Output to file
         CLI->>CLI: WriteFile(outputFile, results) with secure permissions
     else Output to stdout
         CLI->>User: Print results to console
     end
 
-    Note over CLI: 14. Export redaction audit log (if enabled)
+    Note over CLI: 13. Export redaction audit log (if enabled)
     alt Redaction enabled and audit log specified
         CLI->>RedactionMgr: ExportAuditLog(auditLogPath)
         RedactionMgr-->>CLI: Audit log exported
@@ -326,9 +322,8 @@ sequenceDiagram
 ### Phase 5: Output and Cleanup
 19. **Format Selection**: Choose appropriate formatter (text, JSON, CSV, YAML, JUnit, GitLab SAST)
 20. **Result Formatting**: Format results according to selected output format
-21. **Memory Security**: Clear sensitive data from memory and force garbage collection
-22. **Output Generation**: Write results to file or display on console
-23. **Audit Trail**: Export redaction audit log if enabled
+21. **Output Generation**: Write results to file or display on console
+22. **Audit Trail**: Export redaction audit log if enabled
 
 ## Key Architectural Features (2025):
 
@@ -351,7 +346,6 @@ sequenceDiagram
 - **Parallel Redaction**: Concurrent redaction of multiple files
 
 ### Security and Performance
-- **Memory Scrubbing**: Secure handling and clearing of sensitive data
 - **Path Traversal Protection**: Security validation for all file operations
 - **Observability Integration**: Comprehensive monitoring and metrics collection
 - **Resource Optimization**: Efficient memory usage and garbage collection

@@ -1263,38 +1263,38 @@ rules:
         finding_type: SSN
         line_number: "150"
     - id: SUP-00000191
-      hash: 367fd9c8354f21cabc638bdd983e764d68369d46a10cce4493b3b76b947fe989 # pragma: allowlist secret
+      hash: 9c1584c6e77de8843167faed0fa2d29a5779a461ecc04983026ffe0b89d1c1da # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-09T19:55:24.922465003Z
+      last_seen_at: 2026-12-11T14:13:47.149755627Z
       metadata:
         confidence: "97.50"
         filename: overlap.go
         finding_type: PASSPORT
-        line_number: "168"
+        line_number: "167"
     - id: SUP-00000192
-      hash: 9e13ec1bbfb8dffda2c6654a650eec07492ee5070a2f7759e2c342349e6ea85d # pragma: allowlist secret
+      hash: 19a0e8de8e91998dbc050010ff6dce7a5df7a8d7f77eb0af558021788c3f55d9 # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-09T19:55:24.922465003Z
+      last_seen_at: 2026-12-11T14:13:47.149755627Z
       metadata:
         confidence: "97.50"
         filename: overlap.go
         finding_type: PASSPORT
-        line_number: "168"
+        line_number: "167"
     - id: SUP-00000195
-      hash: c686823370658c49d6f2eed6f7491634d600a71b9f433ad6bc0edc06ccd24141 # pragma: allowlist secret
+      hash: 4f2f7d2f7c043db2ecee73526800fa17d2248222209151bc58e530e027f05026 # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-09T19:55:24.922465003Z
+      last_seen_at: 2026-12-11T14:13:47.149755627Z
       metadata:
         confidence: "95.00"
         filename: overlap.go
         finding_type: US_STREET_ADDRESS
-        line_number: "134"
+        line_number: "133"
     - id: SUP-00000198
       hash: 9b4e3b4201ee553454462e68d2847f70e17c2e792a82bd098b31cf351897f62c # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
@@ -3925,115 +3925,115 @@ rules:
         finding_type: API_KEY_OR_SECRET
         line_number: "367"
     - id: SUP-00000506
-      hash: acb229cc7097b89195bdec234035601c1f6d50490eed3d8d466aa3656c999c2e # pragma: allowlist secret
+      hash: 046e0ea4244b3749edb1c06a400c80f7427bc640a2790e758a34bcaeb2b4112a # pragma: allowlist secret
       reason: "fixture: validator README example of what this check reports"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-19T01:23:07.510372174Z
+      last_seen_at: 2026-12-11T14:13:47.149755627Z
       metadata:
         confidence: "100.00"
         filename: README.md
         finding_type: GOOGLE_CLOUD_API_KEY
-        line_number: "608"
+        line_number: "602"
     - id: SUP-00000507
-      hash: c89ad7de00d2c980b1cc385510d1512de5c4b8aa5d0d92b1a43713a968f05588 # pragma: allowlist secret
+      hash: a61c1a7544cbb7784ab5a7435b7e5c30628b2ffbe05139a82bd9e06b18a5481c # pragma: allowlist secret
       reason: "fixture: validator README example of what this check reports"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-19T01:23:07.510372174Z
+      last_seen_at: 2026-12-11T14:13:47.149755627Z
       metadata:
         confidence: "100.00"
         filename: README.md
         finding_type: STRIPE_API_KEY
-        line_number: "609"
+        line_number: "603"
     - id: SUP-00000508
-      hash: a176dfaeb39f28734b32283a6451cec8744bf6857678a12fe7bd8d20e2ac352d # pragma: allowlist secret
+      hash: a9e252728f3ddb6b07a12635935c9091603fc0ec5de58332d18cc5b2ab6df1ae # pragma: allowlist secret
       reason: "fixture: validator README example of what this check reports"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-19T01:23:07.510372174Z
+      last_seen_at: 2026-12-11T14:13:47.149755627Z
       metadata:
         confidence: "100.00"
         filename: README.md
         finding_type: GITHUB_TOKEN
-        line_number: "612"
+        line_number: "606"
     - id: SUP-00000509
-      hash: 1cfd09753f26376d5d3bada9f74130f13cb97a5e8d5b7d67bce2d9182b6777db # pragma: allowlist secret
+      hash: 62907bb29fafe560568d74533bff923e87c88936cfd3c759ccfa87c364de6828 # pragma: allowlist secret
       reason: "fixture: validator README example of what this check reports"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-19T01:23:07.510372174Z
+      last_seen_at: 2026-12-11T14:13:47.149755627Z
       metadata:
         confidence: "97.00"
         filename: README.md
         finding_type: API_KEY_OR_SECRET
-        line_number: "612"
+        line_number: "606"
     - id: SUP-00000511
-      hash: 1612b0bee8edf171e1156f005fca3b68397dc6141353171a01b4beddb3393ce4 # pragma: allowlist secret
+      hash: da634431fcd71d5e0a41e46152e3d21bb073f54a3e74b2f597b7069c97a2b582 # pragma: allowlist secret
       reason: "fixture: validator README example of what this check reports"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-19T01:23:07.510372174Z
+      last_seen_at: 2026-12-11T14:13:47.149755627Z
       metadata:
         confidence: "100.00"
         filename: README.md
         finding_type: SLACK_TOKEN
-        line_number: "614"
+        line_number: "608"
     - id: SUP-00000512
-      hash: cc36ab19008cfb5764ceac60371d097d9804096ffc2ced734335da688fe6e2bb # pragma: allowlist secret
+      hash: ce00c2898ba800416e8861cbdb9b43fc276dd47a1eb95bbb8363023c38b47798 # pragma: allowlist secret
       reason: "fixture: validator README example of what this check reports"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-19T01:23:07.510372174Z
+      last_seen_at: 2026-12-11T14:13:47.149755627Z
       metadata:
         confidence: "100.00"
         filename: README.md
         finding_type: DOCKER_TOKEN
-        line_number: "615"
+        line_number: "609"
     - id: SUP-00000513
-      hash: a9cae8e3b7cdbcb345d88cab5fcc392b135ce13f49cb84309dbe492e324ae444 # pragma: allowlist secret
+      hash: c9debc5db392fb66dffbadb547a575d12289a444fd0f340cb77b28b6339125a6 # pragma: allowlist secret
       reason: "fixture: validator README example of what this check reports"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-19T01:23:07.510372174Z
+      last_seen_at: 2026-12-11T14:13:47.149755627Z
       metadata:
         confidence: "97.00"
         filename: README.md
         finding_type: API_KEY_OR_SECRET
-        line_number: "615"
+        line_number: "609"
     - id: SUP-00000514
-      hash: fcbb5c0cfb86a74b539e7e38ad8a32774091776830778abe56830f149ff457f9 # pragma: allowlist secret
+      hash: 3cc902eaed469de31021dd6362e708d9a0cb31b810c62cb84951db3c7ac92a54 # pragma: allowlist secret
       reason: "detector FP: #930"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-19T01:23:07.510372174Z
+      last_seen_at: 2026-12-11T14:13:47.149755627Z
       metadata:
         confidence: "100.00"
         filename: README.md
         finding_type: JWT_TOKEN
-        line_number: "618"
+        line_number: "612"
     - id: SUP-00000515
-      hash: 2e539e8889d8ccfaf69a407aecde102e3db20f8a7053f71ab7e9098e0e5013cb # pragma: allowlist secret
+      hash: 4e6c0c53b1785e4156f7dcf346be0b6ac902b54c67e9d0c8240e92cb2b26ef7d # pragma: allowlist secret
       reason: "fixture: validator README example of what this check reports"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-19T01:23:07.510372174Z
+      last_seen_at: 2026-12-11T14:13:47.149755627Z
       metadata:
         confidence: "100.00"
         filename: README.md
         finding_type: STRIPE_API_KEY
-        line_number: "627"
+        line_number: "621"
     - id: SUP-00000516
-      hash: b5423b592025e2f5340fc743870f1680caf7431ae426ca060aeba5a42f766871 # pragma: allowlist secret
+      hash: 7d78502a72eddb89e740fc7415d6f9842a366b32f74497cfd24b2a78afaf1e2a # pragma: allowlist secret
       reason: "fixture: validator README example of what this check reports"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-19T01:23:07.510372174Z
+      last_seen_at: 2026-12-11T14:13:47.149755627Z
       metadata:
         confidence: "97.00"
         filename: README.md
         finding_type: API_KEY_OR_SECRET
-        line_number: "628"
+        line_number: "622"
     - id: SUP-00000517
       hash: 2afb6c2ac530e941ad588c34aac4f0d95f8b10519b2bcd85fbefe54e8a2b728c # pragma: allowlist secret
       reason: "detector FP: #936"
@@ -4651,16 +4651,16 @@ rules:
         finding_type: INTELLECTUAL_PROPERTY
         line_number: "104"
     - id: SUP-00000580
-      hash: 2b99629bdfa66586948ea8c8ddbffd7e8ab6dbd8e83446e526c11d3df1ce42a1 # pragma: allowlist secret
+      hash: 42659538e056d7948b1aa3265bd66dce758a2ac256ef66351fa1f45c41191d6d # pragma: allowlist secret
       reason: "fixture: example value in a pattern comment or keyword table of the validator"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-02T22:32:33.649753893Z
+      last_seen_at: 2026-12-11T14:13:47.149755627Z
       metadata:
         confidence: "100.00"
         filename: validator.go
         finding_type: BUSINESS
-        line_number: "5172"
+        line_number: "5169"
     - id: SUP-00000585
       hash: 6c2245b3fc63b297e38498129c3c876237b7f315e06ec9e7779d9e18d1c37ac0 # pragma: allowlist secret
       reason: "fixture: test input the test asserts is detected or redacted"

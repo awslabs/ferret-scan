@@ -547,12 +547,6 @@ Full policy: [docs/proposals/CONFIDENCE_CONTRACT.md](../../../docs/proposals/CON
 
 ## Implementation Details
 
-### Memory Security
-
-- Uses `SecureString` for sensitive data storage
-- Multiple memory overwrite passes during cleanup
-- Automatic memory clearing after processing
-
 ### Pattern Compilation
 
 - Pre-compiled regex patterns for performance
@@ -669,13 +663,6 @@ secret = "password"
   unreported and unredacted. The entropy pass, the AWS secret-key path, YAML
   sequence items, credentials in URIs and the multi-line pass are not behind the
   pre-check and run on every line.
-
-## Security Features
-
-- **Memory Scrubbing**: Sensitive data cleared from memory after processing
-- **Secure Storage**: Uses controlled byte slices instead of strings
-- **Minimal Exposure**: Reduces time sensitive data remains in memory
-- **Multiple Overwrites**: Paranoid memory clearing with multiple passes
 
 ## Integration
 
