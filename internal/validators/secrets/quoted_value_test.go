@@ -353,6 +353,18 @@ func TestQuotedValueTruncationDoesNotComeBack(t *testing.T) {
 			t.Errorf("%s: %q: got [%s], want one finding, the whole value %q", tc.name, tc.line, strings.Join(describeAll(ms), "; "), tc.whole)
 		}
 	}
+	// Containment is judged against the furthest end among the findings starting at or before the
+	// fallback, not the last of them: here the AWS key starts after the long value and before the
+	// nested assignment, and ends before it.
+	key := buildTestToken("AK", "IA", "Q7R2T9X4", "B6N3M8K5")
+	line := `token = "x\"` + b + ` ` + key + ` token = '` + c + `' rest"`
+	got := map[string]string{}
+	for _, m := range secretsOn(t, v, line, "config.txt") {
+		got[m.Text] = m.Type
+	}
+	if whole := `x\"` + b + ` ` + key + ` token = '` + c + `' rest`; len(got) != 2 || got[key] != "AWS_ACCESS_KEY" || got[whole] == "" {
+		t.Errorf("%q: got %v, want the whole value %q and the AWS_ACCESS_KEY %q, and not %q", line, got, whole, key, c)
+	}
 }
 
 // TestQuotedValueFallbackReportsWhenTheLongValueDoesNot is the other half of the rule: the long

@@ -5,6 +5,7 @@ package secrets
 
 import (
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 )
@@ -79,12 +80,34 @@ func appendLegacyQuoted(matches []candidate, line string, pattern *regexp.Regexp
 	if twin == nil {
 		return matches
 	}
+	// found and the twin's matches are both in order of position, so one pass over each finds the
+	// value of found at a twin match's span: the whole line costs O(len(found) + matches).
+	j := 0
 	for _, m := range twin.FindAllStringSubmatchIndex(line, -1) {
-		if s, e := m[2], m[3]; s >= 0 && e-s >= 8 && !valueAt(found, s, e) {
-			matches = append(matches, candidate{text: line[s:e], start: s, end: e, fallback: true})
+		s, e := m[2], m[3]
+		if s < 0 || e-s < 8 {
+			continue
 		}
+		for j < len(found) && valueStart(found[j]) < s {
+			j++
+		}
+		if j < len(found) && valueStart(found[j]) == s && valueEnd(found[j]) == e {
+			continue // the value found there is this one
+		}
+		matches = append(matches, candidate{text: line[s:e], start: s, end: e, fallback: true})
 	}
 	return matches
+}
+
+// valueStart and valueEnd are the bounds of the value of m, one row of FindAllStringSubmatchIndex.
+func valueStart(m []int) int {
+	s, _ := firstGroup(m)
+	return s
+}
+
+func valueEnd(m []int) int {
+	_, e := firstGroup(m)
+	return e
 }
 
 // readPastInnerQuote reports whether a match in found, the matches of one keyword pattern on line,
@@ -104,22 +127,16 @@ func readPastInnerQuote(line string, found [][]int) bool {
 	return false
 }
 
-// valueAt reports whether the value span of a match in found is exactly [start, end).
-func valueAt(found [][]int, start, end int) bool {
-	for _, m := range found {
-		if s, e := firstGroup(m); s == start && e == end {
-			return true
-		}
-	}
-	return false
-}
-
 // dropContainedFallbacks removes from one line's results the finding of each fallback candidate
 // (appendLegacyQuoted) whose span the span of another finding of the line contains: that finding
 // already reports those bytes, as the long value a truncation of the grammar before #1112 is part
 // of. A span that a candidate other than a fallback claims as well is that candidate's and is kept.
-// cands is the line's candidate list before dedupeScopedBySpan. A line with no fallback candidate
-// returns results as they are, after one pass over cands.
+// cands is the line's candidate list before dedupeScopedBySpan, so every result's span is in it.
+//
+// A line with no fallback candidate returns results as they are, after one pass over cands. Any
+// other line costs O((len(cands) + len(results)) log len(results)): the other findings are sorted by
+// start, and a fallback's finding is contained when the furthest end among those starting at or
+// before it reaches its end.
 func dropContainedFallbacks(results []spannedMatch, cands []scopedCandidate) []spannedMatch {
 	fallbacks := false
 	for i := range cands {
@@ -128,37 +145,41 @@ func dropContainedFallbacks(results []spannedMatch, cands []scopedCandidate) []s
 	if !fallbacks || len(results) < 2 {
 		return results
 	}
-	// isFallback reports whether only fallback candidates claim [start, end).
-	isFallback := func(start, end int) bool {
-		claimed := false
-		for i := range cands {
-			if cands[i].start == start && cands[i].end == end {
-				if !cands[i].fallback {
-					return false
-				}
-				claimed = true
-			}
+	type span struct{ start, end int }
+	claims := make(map[span]uint8, len(cands)) // 1: a fallback claims it; 2: another candidate does
+	for i := range cands {
+		bit := uint8(2)
+		if cands[i].fallback {
+			bit = 1
 		}
-		return claimed
+		claims[span{cands[i].start, cands[i].end}] |= bit
+	}
+	fallbackOnly := func(s span) bool { return claims[s] == 1 }
+	var others []span
+	for _, r := range results {
+		if s := (span{r.start, r.end}); !fallbackOnly(s) {
+			others = append(others, s)
+		}
+	}
+	sort.Slice(others, func(i, j int) bool { return others[i].start < others[j].start })
+	reach := make([]int, len(others)) // reach[i]: the furthest end among others[:i+1]
+	for i, o := range others {
+		reach[i] = o.end
+		if i > 0 && reach[i-1] > o.end {
+			reach[i] = reach[i-1]
+		}
 	}
 	out := make([]spannedMatch, 0, len(results))
 	for _, r := range results {
-		if isFallback(r.start, r.end) && containsSpan(results, r, isFallback) {
-			continue
+		if fallbackOnly(span{r.start, r.end}) {
+			k := sort.Search(len(others), func(i int) bool { return others[i].start > r.start }) - 1
+			if k >= 0 && reach[k] >= r.end {
+				continue
+			}
 		}
 		out = append(out, r)
 	}
 	return out
-}
-
-// containsSpan reports whether a result other than r, and not a fallback's, contains r's span.
-func containsSpan(results []spannedMatch, r spannedMatch, isFallback func(start, end int) bool) bool {
-	for _, o := range results {
-		if (o.start != r.start || o.end != r.end) && o.start <= r.start && r.end <= o.end && !isFallback(o.start, o.end) {
-			return true
-		}
-	}
-	return false
 }
 
 // legacyQuotedTwins maps the source of every keyword pattern that ends in quotedSecretValue to the
