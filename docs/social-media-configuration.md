@@ -177,11 +177,12 @@ validators:
         - "open source"
 
     # False positive prevention. A match overlapping any of these is NOT reported.
+    # Name the whole handle: a bare word such as "(?i)demo" also drops other people's profiles.
     allowlist_patterns:
       - "(?i)example\\.com"
       - "(?i)test\\.com"
-      - "(?i)placeholder"
-      - "(?i)demo"
+      - "(?i)(?:twitter|x)\\.com/companybrand\\b"
+      - "(?i)linkedin\\.com/company/companybrand(?:[^A-Za-z0-9_-]|$)"
 ```
 
 ### allowlist_patterns
@@ -201,6 +202,33 @@ directions:
 
 Overlap covers both, and covers nothing else: a second profile elsewhere on the same line
 does not overlap the allowlisted span and is still reported.
+
+Because the pattern is matched against the line, a bare word removes every profile whose URL
+contains it, however unrelated. Measured with the first linkedin and twitter patterns of the
+example above:
+
+| Line | No allowlist | `allowlist_patterns: ["(?i)demo"]` |
+|---|---|---|
+| `Speaker profile: https://www.linkedin.com/in/ademola-synthetic-0000` | LINKEDIN 100 | not reported |
+| `Follow the band: https://twitter.com/demolitionfan0000` | TWITTER 37 | not reported |
+
+Nothing says so: `stats.suppressed` stays 0, stderr is empty, and `--enable-redaction` leaves both
+URLs in cleartext in the redacted copy while it masks the other profiles. `(?i)sample` does the same
+to `https://twitter.com/samplerbeats0000`.
+
+So name the whole handle, and end the pattern where the handle ends:
+
+- The twitter pattern's handle is letters, digits and `_`, so `\b` ends it.
+  `(?i)(?:twitter|x)\.com/companybrand\b` removes `https://twitter.com/companybrand` and
+  `https://x.com/companybrand` and still reports `https://twitter.com/companybrand2` and
+  `https://twitter.com/companybrand_fans`. Without the `x` alternative,
+  `https://x.com/companybrand` stays reported.
+- The linkedin pattern's name can contain `-`, which `\b` treats as the end of a word, so
+  `(?i)linkedin\.com/in/jane-synthetic-0000\b` also removes
+  `https://www.linkedin.com/in/jane-synthetic-0000-ops`. End the pattern with
+  `(?:[^A-Za-z0-9_-]|$)` instead: `(?i)linkedin\.com/in/jane-synthetic-0000(?:[^A-Za-z0-9_-]|$)`
+  removes `.../jane-synthetic-0000` at the end of a line or before a `/`, and still reports
+  `.../jane-synthetic-0000-ops`.
 
 `whitelist_patterns` is accepted as a deprecated alias so existing configuration keeps
 working. If both keys are present, `allowlist_patterns` wins and the older key is ignored

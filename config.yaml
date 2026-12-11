@@ -644,13 +644,13 @@ validators:
         - "fediverse"
         - "federated"
 
-    # Patterns to whitelist (reduce false positives)
-    whitelist_patterns:
+    # A match overlapping one of these is NOT reported. Name the whole handle: a bare word such
+    # as "(?i)demo" also drops unrelated profiles ("ademola", "demolitionfan") without a word on
+    # stderr, and redaction leaves them in cleartext. See docs/social-media-configuration.md.
+    allowlist_patterns:
       - "(?i)example\\.com"
       - "(?i)test\\.com"
-      - "(?i)placeholder"
-      - "(?i)demo"
-      - "(?i)sample"
+      - "(?i)(?:twitter|x)\\.com/companybrand\\b"
 
 # Suppression configuration
 suppressions:
