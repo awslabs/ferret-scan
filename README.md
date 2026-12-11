@@ -367,6 +367,8 @@ For the full model — trust boundaries, threats, and mitigations — see **[THR
 | Threat model | [THREAT_MODEL.md](THREAT_MODEL.md) |
 | Writing your own validator | [docs/development/creating_validators.md](docs/development/creating_validators.md) |
 
+- **Artwork**: Original logo artwork by Olivia Myers McMullin
+
 ---
 
 ## License
