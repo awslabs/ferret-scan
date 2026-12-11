@@ -42,12 +42,11 @@ func (c sourceCall) of(pkg, dir string) bool {
 	return filepath.ToSlash(filepath.Dir(c.file)) == dir
 }
 
-// productionCalls returns every call of a function whose name is in names, written pkg.Name(...) or
-// Name(...), in every non-test .go file of the module.
-func productionCalls(t *testing.T, names map[string]bool) []sourceCall {
+// walkProductionFiles parses every non-test .go file of the module and calls fn with its
+// module-relative, slash-separated path.
+func walkProductionFiles(t *testing.T, fn func(rel string, fset *token.FileSet, file *ast.File)) {
 	t.Helper()
 	root := moduleRoot(t)
-	var out []sourceCall
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -67,7 +66,20 @@ func productionCalls(t *testing.T, names map[string]bool) []sourceCall {
 			return perr
 		}
 		rel, _ := filepath.Rel(root, path)
-		rel = filepath.ToSlash(rel)
+		fn(filepath.ToSlash(rel), fset, file)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// productionCalls returns every call of a function whose name is in names, written pkg.Name(...) or
+// Name(...), in every non-test .go file of the module.
+func productionCalls(t *testing.T, names map[string]bool) []sourceCall {
+	t.Helper()
+	var out []sourceCall
+	walkProductionFiles(t, func(rel string, fset *token.FileSet, file *ast.File) {
 		ast.Inspect(file, func(n ast.Node) bool {
 			call, ok := n.(*ast.CallExpr)
 			if !ok {
@@ -90,11 +102,7 @@ func productionCalls(t *testing.T, names map[string]bool) []sourceCall {
 			}
 			return true
 		})
-		return nil
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
 	return out
 }
 
@@ -158,6 +166,95 @@ func productionFileWalked(t *testing.T, rel string) bool {
 	t.Helper()
 	for _, c := range productionCalls(t, map[string]bool{"NewPlainTextRedactor": true}) {
 		if c.file == rel {
+			return true
+		}
+	}
+	return false
+}
+
+// TestOnlyCmdBuildsAKeyedSyntheticScope is the twin of TestNoProductionCodeSeedsTheSyntheticScope for
+// the operator-keyed scope (#1111). A keyed scope makes every synthetic value a function of the key it
+// is given, so the key has to come from the operator, and the CLI is the only code that takes one from
+// the operator. Any reference to NewKeyedSyntheticScope in a non-test file outside cmd/ fails: a call, a
+// function value, a call through a renamed import. So no library entry point (pkg/scan, pkg/redact,
+// internal/core) and no default in this package can start building one without this test failing.
+func TestOnlyCmdBuildsAKeyedSyntheticScope(t *testing.T) {
+	const name = "NewKeyedSyntheticScope"
+
+	// The finder sees every spelling of a reference: here a function value and a call, both through
+	// a renamed import.
+	fset := token.NewFileSet()
+	probe, err := parser.ParseFile(fset, "probe.go", `package probe
+
+import r "github.com/awslabs/ferret-scan/v2/internal/redactors"
+
+var build = r.NewKeyedSyntheticScope
+
+func f(k []byte) { _, _ = r.NewKeyedSyntheticScope(k) }
+`, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := identReferences(fset, probe, name); len(got) != 2 {
+		t.Fatalf("the finder saw %d of the probe's 2 references: the guard would miss a caller", len(got))
+	}
+
+	declared, cmdUsesRedactors := false, false
+	walkProductionFiles(t, func(rel string, fset *token.FileSet, file *ast.File) {
+		if rel == "internal/redactors/synthetic_scope.go" {
+			declared = declaresFunc(file, name)
+		}
+		if strings.HasPrefix(rel, "cmd/") {
+			cmdUsesRedactors = cmdUsesRedactors || importsPath(file, "github.com/awslabs/ferret-scan/v2/internal/redactors")
+			return
+		}
+		for _, pos := range identReferences(fset, file, name) {
+			t.Errorf("%s: %s outside cmd/; a keyed scope's key must come from the operator, and only the "+
+				"CLI takes one (#1111)", pos, name)
+		}
+	})
+	if !declared {
+		t.Fatalf("internal/redactors/synthetic_scope.go does not declare %s: the guard looks for a name nothing has", name)
+	}
+	if !cmdUsesRedactors {
+		t.Fatal("the walk reached no file under cmd/ that imports internal/redactors: the guard is not looking at the CLI")
+	}
+}
+
+// identReferences returns the position of every identifier named name in file, except the name of a
+// function the file declares: a call, a function value and a selector through any import name all
+// count.
+func identReferences(fset *token.FileSet, file *ast.File, name string) []token.Position {
+	declaration := map[*ast.Ident]bool{}
+	for _, d := range file.Decls {
+		if fd, ok := d.(*ast.FuncDecl); ok && fd.Recv == nil && fd.Name.Name == name {
+			declaration[fd.Name] = true
+		}
+	}
+	var out []token.Position
+	ast.Inspect(file, func(n ast.Node) bool {
+		if id, ok := n.(*ast.Ident); ok && id.Name == name && !declaration[id] {
+			out = append(out, fset.Position(id.Pos()))
+		}
+		return true
+	})
+	return out
+}
+
+// declaresFunc reports whether file declares a function (not a method) named name.
+func declaresFunc(file *ast.File, name string) bool {
+	for _, d := range file.Decls {
+		if fd, ok := d.(*ast.FuncDecl); ok && fd.Recv == nil && fd.Name.Name == name {
+			return true
+		}
+	}
+	return false
+}
+
+// importsPath reports whether file imports the package at path, under any name.
+func importsPath(file *ast.File, path string) bool {
+	for _, spec := range file.Imports {
+		if strings.Trim(spec.Path.Value, "`\"") == path {
 			return true
 		}
 	}

@@ -30,6 +30,9 @@ import (
 // RedactionManager (a CLI run, a core.RedactFile call), one per in-memory call (--stdin, a pkg/scan
 // call, a pkg/redact Request) -- and never longer: a scope shared by an Engine's callers would link
 // one tenant's values to another's.
+//
+// The operator-keyed scope (NewKeyedSyntheticScope, at the end of this file) is the one exception to
+// one-to-one: it gives up the re-draw so that its output is reproducible, and counts the merges.
 
 // MaxSyntheticDraws bounds the draws for one value. A draw that lands on a replacement another value
 // of the family already holds is discarded and drawn again; after this many, the value cannot be
@@ -69,6 +72,9 @@ type SyntheticDraw func(rnd io.Reader, attempt int) (string, error)
 // (an INTELLECTUAL_PROPERTY copyright line or confidentiality label), where two notices sharing one
 // replacement merges nothing a reader could join on.
 //
+// A keyed scope (NewKeyedSyntheticScope) keeps every value's first draw, so two values of a family
+// can share one replacement there; it reports how many through SyntheticMergeCounter.
+//
 // Implementations are safe for concurrent use: the worker pool redacts files in parallel.
 type SyntheticScope interface {
 	Resolve(family, canonical string, distinct bool, draw SyntheticDraw) (string, error)
@@ -102,7 +108,8 @@ func NewSeededSyntheticScope(seed []byte) SyntheticScope {
 type syntheticScope struct {
 	// key keys the HMAC that names an entry, so the map holds no second cleartext copy of a value.
 	key []byte
-	// seed, when non-nil, makes every draw deterministic (NewSeededSyntheticScope).
+	// seed, when non-nil, makes every draw deterministic (NewSeededSyntheticScope, and the scope seed
+	// of NewKeyedSyntheticScope).
 	seed []byte
 
 	mu sync.Mutex
@@ -187,7 +194,8 @@ func (s *syntheticScope) source(family, canonical string, attempt int) io.Reader
 }
 
 // counterStream is SHA-256 in counter mode: block i is SHA-256(key || i). Deterministic and
-// unbounded, which is all a seeded test draw needs; it is never used for a real redaction.
+// unbounded, which is all a seeded test draw needs. The one real redaction that reads it is a keyed
+// scope's (NewKeyedSyntheticScope), where key is an HMAC under the operator's key.
 type counterStream struct {
 	key []byte
 	ctr uint64
@@ -210,4 +218,133 @@ func (c *counterStream) Read(p []byte) (int, error) {
 		n += k
 	}
 	return n, nil
+}
+
+// The operator-keyed scope (#1111; the decisions and their reasons are
+// docs/proposals/SYNTHETIC_KEYED_SCOPE.md, sections 5 and 6).
+//
+// The synthetic strategy draws a fresh fake for each value in each run, so two exports redacted in
+// two runs cannot be joined on their fakes. A keyed scope makes the fake a function of an operator's
+// key and the value alone:
+//
+//	scopeSeed       = HMAC-SHA256(key, "ferret-scan/synthetic-keyed/v1")
+//	stream(v, att)  = counterStream(HMAC-SHA256(scopeSeed, family || 0x00 || canonical || 0x00 || att))
+//
+// stream is the seeded scope's per-value stream (source above); only the seed and the label are new.
+// The label separates the keyed streams from NewSeededSyntheticScope's: the same bytes as a key and
+// as a test seed give different fakes. The label and the generators are part of the contract: a new
+// label changes every fake and a changed generator changes its family's fakes, so either change
+// ships as v2 under a new strategy name, beside v1 while v1 is documented.
+//
+// The draw is attempt 0 and is never re-drawn. The random scope re-draws a fake that another value of
+// the family already holds, and which value keeps it then depends on which Resolve ran first: the
+// worker pool's schedule. Kept as the first draw, a value's fake depends on the key and the value
+// only, so the output is the same for any file order and any worker count; the cost is that two
+// values can share one fake, merging their rows in a join on the output. The scope counts those
+// merges per family (SyntheticMergeCounter), so that they can be disclosed as a number.
+
+// keyedScopeLabel is the v1 label of the scope seed's derivation.
+const keyedScopeLabel = "ferret-scan/synthetic-keyed/v1"
+
+// MinSyntheticKeyBytes and MaxSyntheticKeyBytes bound the key NewKeyedSyntheticScope accepts: 32
+// bytes, the SHA-256 output size and the usual floor for an HMAC key, to 512, the 1,024 hexadecimal
+// digits the design note allows in a key file.
+const (
+	MinSyntheticKeyBytes = 32
+	MaxSyntheticKeyBytes = 512
+)
+
+// ErrSyntheticKeyLength is wrapped by the error NewKeyedSyntheticScope returns for a key shorter than
+// MinSyntheticKeyBytes or longer than MaxSyntheticKeyBytes. The message gives the key's length and
+// never a byte of it.
+var ErrSyntheticKeyLength = errors.New("synthetic redaction key has the wrong length")
+
+// SyntheticMergeCounter is implemented by a scope that keeps a value's first draw even when another
+// value of the family already holds that replacement (NewKeyedSyntheticScope).
+type SyntheticMergeCounter interface {
+	// SyntheticMerges returns, per family, the distinct values minus the distinct replacements the
+	// scope has handed out, over the values whose replacement stands for an identity (Resolve's
+	// distinct). The count depends on the set of values resolved, not on their order. A family with
+	// no merge is absent. The map is a copy, and it holds family names and counts, never a value.
+	SyntheticMerges() map[string]int
+}
+
+// NewKeyedSyntheticScope returns a scope whose replacement for a value is a function of key and
+// the value alone (see the derivation above): the same key gives the same fakes in every process,
+// for any file order and any worker count, and another key gives other fakes. key must hold
+// MinSyntheticKeyBytes to MaxSyntheticKeyBytes bytes. It is not kept, and no error the scope returns
+// and no formatting of the scope shows the key, its scope seed or a replacement the scope holds.
+//
+// Only the CLI builds one, from a key the operator supplies: TestOnlyCmdBuildsAKeyedSyntheticScope
+// refuses a reference from any non-test file outside cmd/.
+//
+// kept (#1111): no production caller until the CLI half of #1111 builds the scope in cmd/.
+func NewKeyedSyntheticScope(key []byte) (SyntheticScope, error) {
+	switch n := len(key); {
+	case n < MinSyntheticKeyBytes:
+		return nil, fmt.Errorf("%w: %d bytes is too short, the minimum is %d", ErrSyntheticKeyLength, n, MinSyntheticKeyBytes)
+	case n > MaxSyntheticKeyBytes:
+		return nil, fmt.Errorf("%w: %d bytes is too long, the maximum is %d", ErrSyntheticKeyLength, n, MaxSyntheticKeyBytes)
+	}
+	mac := hmac.New(sha256.New, key)
+	mac.Write([]byte(keyedScopeLabel))
+	return &keyedSyntheticScope{scope: newSyntheticScope(mac.Sum(nil)), merges: make(map[string]int)}, nil
+}
+
+// keyedSyntheticScope is the scope NewKeyedSyntheticScope returns.
+type keyedSyntheticScope struct {
+	// scope holds the entries, and its seed is the scope seed, so scope.source(family, canonical, 0)
+	// is a value's stream. Its taken set records the replacements handed out, per family.
+	scope *syntheticScope
+	// merges counts, per family, the values whose first draw another value of the family already
+	// held. Guarded by scope.mu.
+	merges map[string]int
+}
+
+// Resolve returns the replacement held for (family, canonical), drawing it on first use from the
+// value's stream at attempt 0. It never re-draws: a draw another value already holds is kept, and
+// counted as a merge when distinct is true.
+func (k *keyedSyntheticScope) Resolve(family, canonical string, distinct bool, draw SyntheticDraw) (string, error) {
+	if draw == nil {
+		return "", fmt.Errorf("synthetic scope: no generator for a %s value", family)
+	}
+	s := k.scope
+	id := s.entryID(family, canonical)
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if v, ok := s.held[id]; ok {
+		return v, nil
+	}
+	v, err := draw(s.source(family, canonical, 0), 0)
+	if err != nil {
+		return "", err
+	}
+	if distinct {
+		taken := family + "\x00" + v
+		if _, dup := s.taken[taken]; dup {
+			k.merges[family]++
+		} else {
+			s.taken[taken] = struct{}{}
+		}
+	}
+	s.held[id] = v
+	return v, nil
+}
+
+// SyntheticMerges implements SyntheticMergeCounter.
+func (k *keyedSyntheticScope) SyntheticMerges() map[string]int {
+	k.scope.mu.Lock()
+	defer k.scope.mu.Unlock()
+	out := make(map[string]int, len(k.merges))
+	for family, n := range k.merges {
+		out[family] = n
+	}
+	return out
+}
+
+// Format writes the same text for every verb, so a scope printed into a log or an error by mistake
+// shows neither its scope seed (an HMAC of the key) nor the fakes it holds.
+func (k *keyedSyntheticScope) Format(f fmt.State, _ rune) {
+	_, _ = io.WriteString(f, "redactors.keyedSyntheticScope{key withheld}")
 }
