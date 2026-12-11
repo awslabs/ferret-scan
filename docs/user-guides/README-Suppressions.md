@@ -498,3 +498,56 @@ disable its rule: there is no way to suppress a finding from the report while st
 deliberately so — a report and an output file that disagree about the same document is the condition
 this change removed.
 
+## Suppressed findings in SARIF output
+
+A SARIF report lists suppressed findings only when asked to: with `--show-suppressed`, with
+`show_suppressed: true` under `suppressions:` or `defaults:` in the config file, or with
+`show_suppressed: true` in the profile the run uses.
+
+Without that, `results` holds the active findings only, no result has a `suppressions` key, and the
+run's `properties.ferretScanSuppressed` still counts the findings the rules suppressed.
+
+With it, each suppressed finding is a result of its own, after the active ones. A file with two
+findings, where an enabled rule with a `reason` suppresses the one on line 1:
+
+```bash
+ferret-scan --file input.txt --format sarif --confidence all --checks EMAIL \
+  --suppression-file .ferret-scan-suppressions.yaml --show-suppressed \
+  | jq -c '.runs[0].results[] | {ruleId, level, suppressions, suppressedBy: .properties.suppressedBy}'
+```
+
+```
+{"ruleId":"BUSINESS","level":"error","suppressions":[],"suppressedBy":null}
+{"ruleId":"BUSINESS","level":"none","suppressions":[{"kind":"external","status":"accepted","justification":"Synthetic fixture address, reviewed"}],"suppressedBy":"SUP-00000001"}
+```
+
+A suppressed result has `level: "none"` and one suppression object:
+
+- `"kind": "external"`. SARIF 2.1.0 (§3.35.2) uses `inSource` for a result suppressed by a construct
+  of the programming language, such as an attribute in the code, and `external` for one suppressed in
+  a separate, persistent store. A ferret-scan rule always lives in the rules file: nothing written in
+  the scanned file suppresses a finding.
+- `"status": "accepted"` (§3.35.3). Only an enabled rule that has not expired suppresses a finding. A
+  finding whose rule has expired is an active result, and the run prints the warning shown in
+  [An expired rule is now reported](#an-expired-rule-is-now-reported).
+- `justification`: the rule's `reason`, left out when the reason is empty. It is text a person wrote,
+  so handle it with the caution §3.35.6 asks of a consumer that displays or publishes it.
+
+The rule's id is in the result's `properties.suppressedBy`, and the rule's `expires_at`, when it has
+one, in `properties.expiresAt`.
+
+**In one run, either every result has a `suppressions` array or none has.** SARIF 2.1.0 §3.27.23
+requires it, and reads an empty array as "not suppressed". So when a run holds a suppressed result,
+every active result carries `"suppressions": []`; when it holds none (no rule matched, or suppressed
+findings were not asked for), no result has the key.
+
+The suppression object has no `location` and no `guid`. A `location` would have to point at the rules
+file. The default one is `suppressions.yaml` in the config directory, usually outside the scanned tree,
+so it has no address relative to `%SRCROOT%`, the form the report gives scanned files; an absolute
+path would put the host's directory layout in the report. A `guid` has to be a GUID (§3.35.5), and a
+rule id such as `SUP-00000001` is not one.
+
+Asking for suppressed findings changes the report only. The run does not write the rules file, and
+each result's `partialFingerprints["ferretFindingIdentity/v1"]` is the same whether its finding is
+suppressed or not. `--stdin` writes the same results.
+
