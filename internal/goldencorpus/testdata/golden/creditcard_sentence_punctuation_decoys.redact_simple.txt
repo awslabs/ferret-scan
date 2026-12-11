@@ -1,0 +1,16 @@
+=== REDACTED ===
+x := -4000123456789017
+ratio = 0.4000123456789017
+GET /cards/4000123456789017/charge
+const f = 4000123456789017. / (1 << 30)
+r.SetString("4000123456789017/3")
+https://catalog.example.org/isbn/9780306400001/details
+https://web.archive.org/web/20061231235902/https://example.com/
+id_4000123456789017 ok
+uploaded 4000123456789017.pdf ok
+value 4000123456789017.5 units
+Total: 4000123456789017. 2 more
+card=4000123456789017?x=1
+GET /pay?4000123456789017
+a&4000123456789017 b
+=== FINDINGS (sorted) ===

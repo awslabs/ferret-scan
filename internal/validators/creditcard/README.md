@@ -135,7 +135,7 @@ The validator uses an optimized multi-step process:
    - Dash-separated patterns: `\d{4}[\s\-]\d{4}[\s\-]\d{4}[\s\-]\d{4}`
    - Space-only patterns: `\d{4}\s\d{4}\s\d{4}\s\d{4}`
    - No-separator patterns: `\d{16}`, `\d{15}`, `\d{14}`
-   - XML/HTML boundary support: `(?:^|[\s\t,;|"'(){}[\]<>])`
+   - Boundaries (#1113): before the number, the start of the line, white space or one of `, ; | " ' ( ) { } [ ] < > = : #`; after it, the end of the line, white space, one of `, ; | " ' ( ) { } [ ] < > = : &`, or a `.`, `!` or `?` that ends a sentence (the line ends after it, or white space and then a letter or a quotation mark follow). `-`, `.`, `/` and `_` before the number and `/` after it are refused, so code and paths (`-<number>`, `0.<number>`, `/cards/<number>/charge`) are not reported.
 
 2. **Luhn Algorithm Validation**: Filters out mathematically invalid numbers to reduce false positives
 

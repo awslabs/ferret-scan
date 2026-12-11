@@ -21,8 +21,8 @@
       "extra_same_span": 0
     },
     "CREDIT_CARD": {
-      "tp": 3,
-      "tp_high_medium": 3,
+      "tp": 12,
+      "tp_high_medium": 12,
       "fn_missed": 0,
       "fn_band": 0,
       "fp_high_medium": 0,
@@ -159,18 +159,18 @@
   "sink": {
     "format_preserving": {
       "whole_leak": 0,
-      "residue4": 883
+      "residue4": 925
     },
     "simple": {
       "whole_leak": 0,
       "residue4": 0
     }
   },
-  "sink_labels": 258,
+  "sink_labels": 267,
   "suppression": {
-    "cases": 72,
-    "targeted": 72,
-    "silenced": 72,
+    "cases": 73,
+    "targeted": 73,
+    "silenced": 73,
     "collateral": 0,
     "ineffective": 0
   },
@@ -179,8 +179,8 @@
     "findings": 0
   },
   "global": {
-    "cases": 175,
-    "labels": 258,
-    "negatives": 38
+    "cases": 177,
+    "labels": 267,
+    "negatives": 39
   }
 }

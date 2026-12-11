@@ -1,0 +1,12 @@
+Filename,Type,Confidence Level,Confidence %,Line Number,Text,Start Column,End Column
+<golden:creditcard_sentence_punctuation>,VISA,HIGH,100.0,1,4000 1234 5678 9017,12,31
+<golden:creditcard_sentence_punctuation>,VISA,HIGH,100.0,2,4000 1234 5678 9017,13,32
+<golden:creditcard_sentence_punctuation>,VISA,HIGH,100.0,3,4000 1234 5678 9017,7,26
+<golden:creditcard_sentence_punctuation>,VISA,HIGH,100.0,4,4000123456789017,16,32
+<golden:creditcard_sentence_punctuation>,VISA,HIGH,100.0,5,4000-1234-5678-9017,14,33
+<golden:creditcard_sentence_punctuation>,VISA,HIGH,100.0,6,4000 1234 5678 9017,13,32
+<golden:creditcard_sentence_punctuation>,VISA,HIGH,100.0,7,4000 1234 5678 9017,6,25
+<golden:creditcard_sentence_punctuation>,VISA,HIGH,100.0,8,4000 1234 5678 9017,14,33
+<golden:creditcard_sentence_punctuation>,VISA,HIGH,100.0,10,4000123456789017,15,31
+<golden:creditcard_sentence_punctuation>,VISA,HIGH,100.0,11,4000 1234 5678 9017,13,32
+<golden:creditcard_sentence_punctuation>,VISA,MEDIUM,75.0,9,4000123456789017,6,22

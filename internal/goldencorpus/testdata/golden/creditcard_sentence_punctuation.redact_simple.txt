@@ -1,0 +1,24 @@
+=== REDACTED ===
+My card is [CREDIT-CARD-REDACTED].
+Is the card [CREDIT-CARD-REDACTED]?
+Card: [CREDIT-CARD-REDACTED]! Thanks
+Paid with card [CREDIT-CARD-REDACTED]!
+Card ending: [CREDIT-CARD-REDACTED].
+Is the card [CREDIT-CARD-REDACTED]? yes
+Card [CREDIT-CARD-REDACTED]. "Charged" was the reply.
+Paid with CC#[CREDIT-CARD-REDACTED] yesterday
+see #[CREDIT-CARD-REDACTED] above
+GET /pay?card=[CREDIT-CARD-REDACTED]&lang=en
+Card number [CREDIT-CARD-REDACTED] is on file
+=== FINDINGS (sorted) ===
+type=VISA line=1 conf=high match=4000 1234 5678 9017
+type=VISA line=2 conf=high match=4000 1234 5678 9017
+type=VISA line=3 conf=high match=4000 1234 5678 9017
+type=VISA line=4 conf=high match=4000123456789017
+type=VISA line=5 conf=high match=4000-1234-5678-9017
+type=VISA line=6 conf=high match=4000 1234 5678 9017
+type=VISA line=7 conf=high match=4000 1234 5678 9017
+type=VISA line=8 conf=high match=4000 1234 5678 9017
+type=VISA line=9 conf=medium match=4000123456789017
+type=VISA line=10 conf=high match=4000123456789017
+type=VISA line=11 conf=high match=4000 1234 5678 9017

@@ -162,7 +162,7 @@ func NewValidator() *Validator {
 		//    key=value / key:value logs (the dominant leak format) are matched.
 		// 9. Added bare \d{13} (legacy Visa) and \d{19} (ISO/IEC 7812 extended)
 		//    lengths; \d{19} precedes \d{16} so a 19-digit PAN is not truncated.
-		pattern: `(?:^|[\s\t,;|"'(){}[\]<>=:])(\d{4}[\s\-]\d{4}[\s\-]\d{4}[\s\-]\d{4}|\d{4}[\s\-]\d{6}[\s\-]\d{5}|\d{4}[\s\-]\d{4}[\s\-]\d{4}[\s\-]\d{3}|\d{4}[\s\-]\d{4}[\s\-]\d{4}[\s\-]\d{2}|\d{4}\s\d{4}\s\d{4}\s\d{4}|\d{4}\s\d{6}\s\d{5}|\d{4}\s\d{4}\s\d{4}\s\d{3}|\d{4}\s\d{4}\s\d{4}\s\d{2}|\d{19}|\d{16}|\d{15}|\d{14}|\d{13})(?:[\s\t,;|"'(){}[\]<>=:]|$)`,
+		pattern: `(?:^|[\s\t,;|"'(){}[\]<>=:#])(\d{4}[\s\-]\d{4}[\s\-]\d{4}[\s\-]\d{4}|\d{4}[\s\-]\d{6}[\s\-]\d{5}|\d{4}[\s\-]\d{4}[\s\-]\d{4}[\s\-]\d{3}|\d{4}[\s\-]\d{4}[\s\-]\d{4}[\s\-]\d{2}|\d{4}\s\d{4}\s\d{4}\s\d{4}|\d{4}\s\d{6}\s\d{5}|\d{4}\s\d{4}\s\d{4}\s\d{3}|\d{4}\s\d{4}\s\d{4}\s\d{2}|\d{19}|\d{16}|\d{15}|\d{14}|\d{13})(?:[\s\t,;|"'(){}[\]<>=:&]|` + panSentenceEnd + `|$)`,
 
 		binRanges: initBINRanges(),
 
@@ -380,8 +380,8 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 
 			cleanMatch := v.cleanCreditCardNumber(match)
 
-			// OPTIMIZATION 1: Early rejection for obvious non-credit cards
-			if !v.isValidLength(cleanMatch) {
+			// OPTIMIZATION 1: Early rejection for obvious non-credit cards, a Track 2 tail included
+			if !v.isValidLength(cleanMatch) || isTrack2Tail(line, matchStart, matchEnd) {
 				continue
 			}
 
