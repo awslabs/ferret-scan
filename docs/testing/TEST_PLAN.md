@@ -44,6 +44,14 @@ Each dimension names what it protects, the minimum bar, and how to run it.
 - New behavior gets a new test **that fails on the pre-change code** — a test that
   passes both before and after proves nothing. State in the PR which tests are
   non-vacuous (fail on the parent commit).
+- `make coverage-report` prints the statement coverage of the whole module and the functions
+  at 0%. It also counts what the CLI binary executes when the `cmd` tests run it as a child
+  process, which `go test -cover` alone never sees: under coverage,
+  `cmd/shared_cli_build_test.go` builds that binary with `-cover` and every run of it writes its
+  counters beside the test binary's own (#1092). The CLI other packages' tests build for
+  themselves is still not counted. Without coverage the `cmd` tests build and run the binary as
+  before. The data, the merged profile and the list go to `COVERAGE_DIR` (default
+  `coverage.report/`, which git ignores).
 
 ### 3. Golden corpus
 
