@@ -4,6 +4,7 @@
 package shared
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -22,11 +23,73 @@ func TestAShortLineIsReturnedUnchanged(t *testing.T) {
 		"exactly at the cap": strings.Repeat("a", ContextSnippetCap),
 	} {
 		t.Run(name, func(t *testing.T) {
-			if got := BoundedContextSnippet(line, "449-87-4100"); got != line {
-				t.Errorf("a line of %d bytes was altered (got %d bytes); only lines OVER the %d-byte "+
-					"cap may change", len(line), len(got), ContextSnippetCap)
+			// Whatever the recorded column: none, the value's own, or one past the line.
+			for _, column := range []int{0, 14, len(line) + 10} {
+				if got := BoundedContextSnippet(line, "449-87-4100", column); got != line {
+					t.Errorf("a line of %d bytes was altered (got %d bytes) with column %d; only lines "+
+						"OVER the %d-byte cap may change", len(line), len(got), column, ContextSnippetCap)
+				}
 			}
 		})
+	}
+}
+
+// TestTheWindowFollowsTheRecordedColumn is the fix for #1230's leftover 3.
+//
+// A value that appears twice on a long line is two findings with two columns. The window used to be
+// placed by strings.Index, which finds the FIRST occurrence, so the second finding's snippet showed the
+// first occurrence and did not hold its own region. Measured with the CLI on a 2,488-byte one-line JSON
+// file holding one address at bytes 107 and 2,302: both snippets were bytes 1 to 1,024.
+func TestTheWindowFollowsTheRecordedColumn(t *testing.T) {
+	// Filler of numbered words, so every window is found at one place in the line.
+	filler := func(tag string, n int) string {
+		var b strings.Builder
+		for i := 0; b.Len() < n; i++ {
+			b.WriteString(tag + strconv.Itoa(i) + " ")
+		}
+		return b.String()
+	}
+	match := "449-87-4100"
+	line := filler("a", 3000) + "first " + match + " " + filler("b", 3000) +
+		"second " + match + " " + filler("c", 3000)
+	first, second := strings.Index(line, match), strings.LastIndex(line, match)
+	middle := first + 1500 // inside the b words, where the bytes are not the match
+
+	for _, tc := range []struct {
+		name           string
+		column, wantAt int
+	}{
+		{"the first occurrence's column", first + 1, first},
+		{"the second occurrence's column", second + 1, second},
+		// The decoys: no column keeps the search, and so does a column whose span runs past the line.
+		{"no column", 0, first},
+		{"a column past the line", len(line) + 1, first},
+		{"a span that runs past the line", len(line) - 3, first},
+		// The region is drawn from the column, so the window holds the column's span even where the
+		// line does not hold the text there.
+		{"a column that does not hold the text", middle + 1, middle},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := BoundedContextSnippet(line, match, tc.column)
+			if len(got) > ContextSnippetCap+2*len(snippetEllipsis) {
+				t.Fatalf("snippet is %d bytes, above the %d-byte cap plus its markers", len(got), ContextSnippetCap)
+			}
+			core := strings.TrimSuffix(strings.TrimPrefix(got, snippetEllipsis), snippetEllipsis)
+			from := strings.Index(line, core)
+			if from < 0 {
+				t.Fatal("the snippet is not a part of the line")
+			}
+			if tc.wantAt < from || tc.wantAt+len(match) > from+len(core) {
+				t.Errorf("the window is bytes %d-%d of the line; it does not hold bytes %d-%d",
+					from+1, from+len(core), tc.wantAt+1, tc.wantAt+len(match))
+			}
+		})
+	}
+
+	// The first occurrence's column gives the window the search gave, byte for byte: a finding whose
+	// value is the first on its line sees no change.
+	if BoundedContextSnippet(line, match, first+1) != BoundedContextSnippet(line, match, 0) {
+		t.Error("the first occurrence's window changed")
 	}
 }
 
@@ -39,7 +102,7 @@ func TestALongLineIsBoundedAndTheTrimIsVisible(t *testing.T) {
 	match := "449-87-4100"
 	line := strings.Repeat("x", 200000) + " ssn " + match + " " + strings.Repeat("y", 200000)
 
-	got := BoundedContextSnippet(line, match)
+	got := BoundedContextSnippet(line, match, 0)
 
 	if len(got) > ContextSnippetCap+2*len(snippetEllipsis) {
 		t.Errorf("snippet is %d bytes, above the %d-byte cap plus its markers", len(got), ContextSnippetCap)
@@ -62,7 +125,7 @@ func TestTheWindowIsCentredOnTheMatch(t *testing.T) {
 	// The match sits far past the cap, so a head-of-line window would miss it entirely.
 	line := strings.Repeat("z", 50000) + " ssn " + match + " tail" + strings.Repeat("w", 50000)
 
-	got := BoundedContextSnippet(line, match)
+	got := BoundedContextSnippet(line, match, 0)
 	if !strings.Contains(got, match) {
 		t.Fatal("the match past the cap was not included; the window is not centred on it")
 	}
@@ -92,7 +155,7 @@ func TestAMatchAtEitherEndStillGetsAFullWidthSnippet(t *testing.T) {
 		"at the end":   filler + " " + match,
 	} {
 		t.Run(name, func(t *testing.T) {
-			got := BoundedContextSnippet(line, match)
+			got := BoundedContextSnippet(line, match, 0)
 			if !strings.Contains(got, match) {
 				t.Fatal("the match was cut out of its own snippet")
 			}
@@ -113,7 +176,7 @@ func TestAMatchLongerThanTheCapKeepsItsHead(t *testing.T) {
 	match := strings.Repeat("M", ContextSnippetCap*2)
 	line := "prefix " + match + " suffix"
 
-	got := BoundedContextSnippet(line, match)
+	got := BoundedContextSnippet(line, match, 0)
 	if len(got) > ContextSnippetCap+len(snippetEllipsis) {
 		t.Errorf("snippet is %d bytes, above the cap", len(got))
 	}
@@ -136,7 +199,7 @@ func TestAMatchNotPresentInTheLineFallsBackToTheHead(t *testing.T) {
 		"empty":  "",
 	} {
 		t.Run(name, func(t *testing.T) {
-			got := BoundedContextSnippet(line, match)
+			got := BoundedContextSnippet(line, match, 0)
 			if len(got) > ContextSnippetCap+len(snippetEllipsis) {
 				t.Errorf("snippet is %d bytes, above the cap", len(got))
 			}
@@ -161,7 +224,7 @@ func TestTheSnippetIsAlwaysValidUTF8(t *testing.T) {
 
 	for shift := 0; shift < 6; shift++ {
 		padded := strings.Repeat("a", shift) + line
-		got := BoundedContextSnippet(padded, "match")
+		got := BoundedContextSnippet(padded, "match", 0)
 		if !utf8.ValidString(got) {
 			t.Errorf("shift %d produced invalid UTF-8", shift)
 		}
@@ -170,7 +233,7 @@ func TestTheSnippetIsAlwaysValidUTF8(t *testing.T) {
 	// And the same for a line with no match found, which takes the head path.
 	for shift := 0; shift < 6; shift++ {
 		padded := strings.Repeat("a", shift) + strings.Repeat("→", ContextSnippetCap*2)
-		if got := BoundedContextSnippet(padded, "absent"); !utf8.ValidString(got) {
+		if got := BoundedContextSnippet(padded, "absent", 0); !utf8.ValidString(got) {
 			t.Errorf("head-path shift %d produced invalid UTF-8", shift)
 		}
 	}
@@ -184,7 +247,7 @@ func TestBoundingIsLinearNotQuadratic(t *testing.T) {
 	var prev int
 	for _, n := range []int{10000, 100000, 1000000} {
 		line := strings.Repeat("x", n) + " " + match + " " + strings.Repeat("y", n)
-		got := len(BoundedContextSnippet(line, match))
+		got := len(BoundedContextSnippet(line, match, 0))
 		if got > ContextSnippetCap+2*len(snippetEllipsis) {
 			t.Fatalf("line of %d bytes produced a %d-byte snippet", len(line), got)
 		}

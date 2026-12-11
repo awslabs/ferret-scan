@@ -21,6 +21,9 @@ import (
 // VulnerabilityMapper converts ferret-scan detector matches to SARIF results
 type VulnerabilityMapper struct {
 	ruleManager *RuleManager
+
+	// columns converts byte columns to the run's columnKind. Per mapper, so per report.
+	columns columnConverter
 }
 
 // NewVulnerabilityMapper creates a new VulnerabilityMapper instance
@@ -246,25 +249,29 @@ func (m *VulnerabilityMapper) buildRegion(match detector.Match, options formatte
 	// BOUNDED: the line is embedded once per finding, so a document whose content sits on
 	// one long line made this report quadratic in findings x line length — 4.8MB to 1.54GB
 	// on a real 892KB export. A line within the cap is passed through unchanged, which is
-	// 91.4% of real findings. See shared.ContextSnippetCap and #521.
+	// 91.4% of real findings. See shared.ContextSnippetCap and #521. On a longer line the
+	// window is centred on the finding's own column, so it holds this region (#1230).
 	if options.ShowMatch && match.Context.FullLine != "" {
 		region.Snippet = &SARIFSnippet{
-			Text: shared.BoundedContextSnippet(match.Context.FullLine, match.Text),
+			Text: shared.BoundedContextSnippet(match.Context.FullLine, match.Text, match.StartColumn),
 		}
 	}
 
+	// The finding's byte span, 1-based with an exclusive end, in the decoded line.
+	//
 	// Prefer the column recorded on the match. It resolves each finding to its OWN
 	// occurrence, whereas the strings.Index fallback below always returns the FIRST:
 	// two findings for the same value on one line were both given the first
 	// occurrence's region, so those characters were annotated twice and the second
 	// occurrence's characters never at all.
+	var startByte, endByte int
 	switch {
 	case match.StartColumn > 0:
-		region.StartColumn = match.StartColumn
+		startByte = match.StartColumn
 		if match.EndColumn > match.StartColumn {
-			region.EndColumn = match.EndColumn
+			endByte = match.EndColumn
 		} else {
-			region.EndColumn = match.StartColumn + len(match.Text)
+			endByte = match.StartColumn + len(match.Text)
 		}
 
 	case match.Context.FullLine != "" && match.Text != "":
@@ -274,9 +281,17 @@ func (m *VulnerabilityMapper) buildRegion(match detector.Match, options formatte
 		// first occurrence, which is what this did unconditionally before.
 		index := strings.Index(match.Context.FullLine, match.Text)
 		if index >= 0 {
-			// SARIF columns are 1-based
-			region.StartColumn = index + 1
-			region.EndColumn = index + len(match.Text) + 1
+			startByte = index + 1
+			endByte = index + len(match.Text) + 1
+		}
+	}
+
+	// SARIF counts columns in the run's columnKind, not in bytes: see columnKind. A span that
+	// cannot be converted leaves both columns out, so the region is the whole line.
+	if startByte > 0 {
+		if start, end, ok := m.columns.span(match.Filename, match.LineNumber, match.Context.FullLine, startByte, endByte); ok {
+			region.StartColumn = start
+			region.EndColumn = end
 		}
 	}
 
@@ -299,7 +314,7 @@ func (m *VulnerabilityMapper) buildContextRegion(match detector.Match) *SARIFReg
 	if match.Context.FullLine != "" {
 		// Bounded for the same reason as the region snippet above: this text is also
 		// emitted per finding. See shared.ContextSnippetCap.
-		contextText.WriteString(shared.BoundedContextSnippet(match.Context.FullLine, match.Text))
+		contextText.WriteString(shared.BoundedContextSnippet(match.Context.FullLine, match.Text, match.StartColumn))
 	}
 	if match.Context.AfterText != "" {
 		contextText.WriteString("\n")
