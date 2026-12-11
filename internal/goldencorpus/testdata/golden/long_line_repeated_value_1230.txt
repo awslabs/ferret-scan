@@ -1,0 +1,4 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH                 FILE
+-----------------------------------------------------------------------------------------------
+[MEDIUM] email        BUSINESS               83.00% line    1:107 shared002@example.com <golden:long_line_repeated_value_1230>
+[MEDIUM] email        BUSINESS               83.00% line   1:2302 shared002@example.com <golden:long_line_repeated_value_1230>

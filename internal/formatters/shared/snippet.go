@@ -66,22 +66,43 @@ const snippetEllipsis = "..."
 // BoundedContextSnippet returns the part of line worth showing for a finding whose
 // matched text is match, capped at ContextSnippetCap bytes.
 //
+// startColumn is the finding's recorded column (detector.Match.StartColumn: 1-based bytes
+// into line, 0 when the finding has none).
+//
 // A line already within the cap is returned UNCHANGED, which is the common case: 61.2% of
 // real findings are unaffected, including the median line.
 //
 // When trimming is needed the window is centred on the match, because a snippet whose
 // purpose is to show the match in context is useless if it shows a different part of the
 // line. Both edges are marked when they are cut.
-func BoundedContextSnippet(line, match string) string {
+func BoundedContextSnippet(line, match string, startColumn int) string {
 	if len(line) <= ContextSnippetCap {
 		return line
 	}
 
-	// Where the match sits decides which part of the line to keep. A match that is not
-	// findable in the line (a consolidated or bounded display text, or line drift) falls
-	// back to the head of the line, which is the same choice the callers' own fallbacks
-	// make elsewhere.
-	at := strings.Index(line, match)
+	// Where the match sits decides which part of the line to keep.
+	//
+	// The recorded column first. A value that appears more than once on the line has one
+	// column per finding, and strings.Index finds only the FIRST occurrence: every later
+	// finding got the first one's window, which does not hold its own region. Measured on a
+	// one-line 2,488-byte file holding one address at bytes 107 and 2,302: both SARIF results
+	// and both gitlab-sast vulnerabilities showed bytes 1 to 1,024 (#1230).
+	//
+	// A column whose span would run past the line is not this line's (a match built by hand),
+	// so it is ignored rather than trusted. A column inside the line wins over the search
+	// even if the bytes there differ from match: SARIF draws the region from the column, and
+	// the snippet has to hold the region.
+	//
+	// A finding with no column (a synthesised text, or a match built by hand) keeps the
+	// search, and a match that is not findable in the line (a consolidated or bounded
+	// display text, or line drift) falls back to the head of the line, which is the same
+	// choice the callers' own fallbacks make elsewhere.
+	var at int
+	if startColumn > 0 && startColumn-1+len(match) <= len(line) {
+		at = startColumn - 1
+	} else {
+		at = strings.Index(line, match)
+	}
 	if match == "" || at < 0 {
 		return trimAt(line, 0, ContextSnippetCap) + snippetEllipsis
 	}

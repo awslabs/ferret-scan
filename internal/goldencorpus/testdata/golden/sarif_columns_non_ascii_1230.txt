@@ -1,0 +1,10 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH               FILE
+---------------------------------------------------------------------------------------------
+[LOW   ] email        BUSINESS               48.00% line     6:10 user007@example.com <golden:sarif_columns_non_ascii_1230>
+[LOW   ] email        BUSINESS               48.00% line      7:9 user007@example.com <golden:sarif_columns_non_ascii_1230>
+[LOW   ] email        BUSINESS               40.00% line     1:10 user007@example.com <golden:sarif_columns_non_ascii_1230>
+[LOW   ] email        BUSINESS               40.00% line     2:13 user007@example.com <golden:sarif_columns_non_ascii_1230>
+[LOW   ] email        BUSINESS               40.00% line     3:12 user007@example.com <golden:sarif_columns_non_ascii_1230>
+[LOW   ] email        BUSINESS               40.00% line     4:19 user007@example.com <golden:sarif_columns_non_ascii_1230>
+[LOW   ] email        BUSINESS               40.00% line     4:51 user008@example.com <golden:sarif_columns_non_ascii_1230>
+[LOW   ] email        BUSINESS               40.00% line     5:56 user007@example.com <golden:sarif_columns_non_ascii_1230>

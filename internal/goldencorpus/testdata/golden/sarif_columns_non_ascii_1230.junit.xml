@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ferret-scan" tests="1" failures="1" errors="0" time="0.000">
+  <testsuite name="security-scan" tests="1" failures="1" errors="0" time="0.000">
+    <testcase name="&lt;golden:sarif_columns_non_ascii_1230&gt;" classname="security-scan" time="0.001">
+      <failure message="8 security findings detected" type="SECURITY_FINDINGS">Line 6, column 10: BUSINESS detected with 48.0% confidence (LOW)&#xA;Match: user007@example.com&#xA;Validator: email&#xA;Line 7, column 9: BUSINESS detected with 48.0% confidence (LOW)&#xA;Match: user007@example.com&#xA;Validator: email&#xA;Line 1, column 10: BUSINESS detected with 40.0% confidence (LOW)&#xA;Match: user007@example.com&#xA;Validator: email&#xA;Line 2, column 13: BUSINESS detected with 40.0% confidence (LOW)&#xA;Match: user007@example.com&#xA;Validator: email&#xA;Line 3, column 12: BUSINESS detected with 40.0% confidence (LOW)&#xA;Match: user007@example.com&#xA;Validator: email&#xA;Line 4, column 19: BUSINESS detected with 40.0% confidence (LOW)&#xA;Match: user007@example.com&#xA;Validator: email&#xA;Line 4, column 51: BUSINESS detected with 40.0% confidence (LOW)&#xA;Match: user008@example.com&#xA;Validator: email&#xA;Line 5, column 56: BUSINESS detected with 40.0% confidence (LOW)&#xA;Match: user007@example.com&#xA;Validator: email</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

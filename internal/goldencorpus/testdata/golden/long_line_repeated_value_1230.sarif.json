@@ -1,0 +1,168 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/refs/heads/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "columnKind": "utf16CodeUnits",
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:long_line_repeated_value_1230>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "1,\"note\":\"xxxxxxxxxxxxxxxxxxxx\",\"actor\":{\"email\":\"\n{\"events\":[{\"id\":0,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":1,\"note\":\"xxxxxxxxxxxxxxxxxxxx\",\"actor\":{\"email\":\"shared002@example.com\"}},{\"id\":2,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":3,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":4,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":5,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":6,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":7,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":8,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":9,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":10,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":11,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":12,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":13,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":14,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":15,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":16,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":17,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":18,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":19,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":20,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":21,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":22,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":23,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":24,\"note\":\"xxxx...\n\"}},{\"id\":2,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":3"
+                  },
+                  "startLine": 1
+                },
+                "region": {
+                  "endColumn": 128,
+                  "snippet": {
+                    "text": "{\"events\":[{\"id\":0,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":1,\"note\":\"xxxxxxxxxxxxxxxxxxxx\",\"actor\":{\"email\":\"shared002@example.com\"}},{\"id\":2,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":3,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":4,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":5,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":6,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":7,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":8,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":9,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":10,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":11,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":12,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":13,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":14,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":15,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":16,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":17,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":18,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":19,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":20,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":21,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":22,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":23,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":24,\"note\":\"xxxx..."
+                  },
+                  "startColumn": 107,
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Email Address Detected in <golden:long_line_repeated_value_1230> at line 1 (confidence: 83.0% - MEDIUM). Matched text: 'shared002@example.com'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "14b9455fa8d326c828ef896332b7375835314b2ce17235f8abc5c4541c5e134f"
+          },
+          "properties": {
+            "confidence": 83,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 20,
+              "context_impact": 3,
+              "domain": "example.com",
+              "email_provider": "BUSINESS",
+              "original_confidence": 63,
+              "original_file": "<golden:long_line_repeated_value_1230>",
+              "source": "preprocessed_content",
+              "tld": "com",
+              "username": "shared002",
+              "validation_checks": {
+                "business_pattern": false,
+                "no_consecutive_dots": true,
+                "not_test_email": false,
+                "reasonable_length": true,
+                "valid_domain": true,
+                "valid_format": true,
+                "valid_tld": true,
+                "valid_username": true
+              },
+              "validation_path": "document"
+            },
+            "negativeKeywords": [
+              "example"
+            ],
+            "positiveKeywords": [
+              "email"
+            ],
+            "validator": "email"
+          },
+          "rank": 66.5,
+          "ruleId": "BUSINESS"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:long_line_repeated_value_1230>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": ",\"note\":\"xxxxxxxxxxxxxxxxxxxx\",\"target\":{\"email\":\"\n...xxxxxxxxxxxxxxxxx\"},{\"id\":36,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":37,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":38,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":39,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":40,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":41,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":42,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":43,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":44,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":45,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":46,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":47,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":48,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":49,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":50,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":51,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":52,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":53,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":54,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":55,\"note\":\"xxxxxxxxxxxxxxxxxxxx\",\"target\":{\"email\":\"shared002@example.com\"}},{\"id\":56,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":57,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":58,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":59,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"}]}\n\"}},{\"id\":56,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":"
+                  },
+                  "startLine": 1
+                },
+                "region": {
+                  "endColumn": 2323,
+                  "snippet": {
+                    "text": "...xxxxxxxxxxxxxxxxx\"},{\"id\":36,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":37,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":38,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":39,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":40,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":41,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":42,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":43,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":44,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":45,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":46,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":47,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":48,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":49,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":50,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":51,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":52,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":53,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":54,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":55,\"note\":\"xxxxxxxxxxxxxxxxxxxx\",\"target\":{\"email\":\"shared002@example.com\"}},{\"id\":56,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":57,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":58,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":59,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"}]}"
+                  },
+                  "startColumn": 2302,
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Email Address Detected in <golden:long_line_repeated_value_1230> at line 1 (confidence: 83.0% - MEDIUM). Matched text: 'shared002@example.com'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "d6906d88b449d73fd5ccc4e30797a1454c3ff163625281e606604d6aea7087d7"
+          },
+          "properties": {
+            "confidence": 83,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 20,
+              "context_impact": 3,
+              "domain": "example.com",
+              "email_provider": "BUSINESS",
+              "original_confidence": 63,
+              "original_file": "<golden:long_line_repeated_value_1230>",
+              "source": "preprocessed_content",
+              "tld": "com",
+              "username": "shared002",
+              "validation_checks": {
+                "business_pattern": false,
+                "no_consecutive_dots": true,
+                "not_test_email": false,
+                "reasonable_length": true,
+                "valid_domain": true,
+                "valid_format": true,
+                "valid_tld": true,
+                "valid_username": true
+              },
+              "validation_path": "document"
+            },
+            "negativeKeywords": [
+              "example"
+            ],
+            "positiveKeywords": [
+              "email"
+            ],
+            "validator": "email"
+          },
+          "rank": 66.5,
+          "ruleId": "BUSINESS"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "informationUri": "https://github.com/awslabs/ferret-scan",
+          "name": "Ferret Scan",
+          "rules": [
+            {
+              "fullDescription": {
+                "text": "An email address was detected in the scanned content. Email addresses can be considered personally identifiable information (PII) and may need to be protected depending on your compliance requirements."
+              },
+              "help": {
+                "text": "Email addresses can be considered PII in many regulatory frameworks (GDPR, CCPA, etc.). Consider whether this email address should be present in the code or if it should be stored in a secure configuration system. If this is a test email or example, consider using example.com domain or clearly marking it as test data."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#business",
+              "id": "BUSINESS",
+              "shortDescription": {
+                "text": "Email Address Detected"
+              }
+            }
+          ],
+          "semanticVersion": "0.0.0-development",
+          "version": "0.0.0-development"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}
