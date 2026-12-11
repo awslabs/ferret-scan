@@ -1,0 +1,369 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/refs/heads/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:ssn_camelcase_label_decoys>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "fakeSocialSecurityNumber: \nfakeSocialSecurityNumber: 234-56-7801"
+                  },
+                  "startLine": 1
+                },
+                "region": {
+                  "endColumn": 38,
+                  "snippet": {
+                    "text": "fakeSocialSecurityNumber: 234-56-7801"
+                  },
+                  "startColumn": 27,
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:ssn_camelcase_label_decoys> at line 1 (confidence: 60.0% - MEDIUM). Matched text: '234-56-7801'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "91ccbb499806225e6c3d4b8161c07a279e250fafee7449ccc2789664b8791249"
+          },
+          "properties": {
+            "confidence": 60,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 0,
+              "original_confidence": 60,
+              "original_file": "<golden:ssn_camelcase_label_decoys>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "ssn"
+          },
+          "rank": 80,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:ssn_camelcase_label_decoys>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "socialSecurityNumberTest: \nsocialSecurityNumberTest: 130-07-5728"
+                  },
+                  "startLine": 2
+                },
+                "region": {
+                  "endColumn": 38,
+                  "snippet": {
+                    "text": "socialSecurityNumberTest: 130-07-5728"
+                  },
+                  "startColumn": 27,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:ssn_camelcase_label_decoys> at line 2 (confidence: 60.0% - MEDIUM). Matched text: '130-07-5728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "a0457723d3c2c54cb3ff690325ae13cabb490ef8744ebbd19f9452ed66456ca2"
+          },
+          "properties": {
+            "confidence": 60,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 0,
+              "original_confidence": 60,
+              "original_file": "<golden:ssn_camelcase_label_decoys>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "ssn"
+          },
+          "rank": 80,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:ssn_camelcase_label_decoys>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "testSSN := \"\ntestSSN := \"449-87-4100\"\n\""
+                  },
+                  "startLine": 3
+                },
+                "region": {
+                  "endColumn": 24,
+                  "snippet": {
+                    "text": "testSSN := \"449-87-4100\""
+                  },
+                  "startColumn": 13,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:ssn_camelcase_label_decoys> at line 3 (confidence: 60.0% - MEDIUM). Matched text: '449-87-4100'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "f429ec3552de10fdc8110587458af9e3211d99e4fcf8446a78b3169f7587fdf6"
+          },
+          "properties": {
+            "confidence": 60,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 0,
+              "original_confidence": 60,
+              "original_file": "<golden:ssn_camelcase_label_decoys>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "ssn"
+          },
+          "rank": 80,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:ssn_camelcase_label_decoys>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "partNumber: \npartNumber: 234-56-7801"
+                  },
+                  "startLine": 6
+                },
+                "region": {
+                  "endColumn": 24,
+                  "snippet": {
+                    "text": "partNumber: 234-56-7801"
+                  },
+                  "startColumn": 13,
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:ssn_camelcase_label_decoys> at line 6 (confidence: 60.0% - MEDIUM). Matched text: '234-56-7801'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "7e19dd5a35ad0bcca9965c9d3654139b10803d49320e8634e0d0fb4ce7fb5865"
+          },
+          "properties": {
+            "confidence": 60,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 0,
+              "original_confidence": 60,
+              "original_file": "<golden:ssn_camelcase_label_decoys>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "ssn"
+          },
+          "rank": 80,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:ssn_camelcase_label_decoys>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "className: \nclassName: 234567801"
+                  },
+                  "startLine": 4
+                },
+                "region": {
+                  "endColumn": 21,
+                  "snippet": {
+                    "text": "className: 234567801"
+                  },
+                  "startColumn": 12,
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:ssn_camelcase_label_decoys> at line 4 (confidence: 50.0% - LOW). Matched text: '234567801'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "1bc47dffeced084713374d88565dcac6ec6cd2877f69293573e74c8a76678092"
+          },
+          "properties": {
+            "confidence": 50,
+            "confidenceLevel": "LOW",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 0,
+              "original_confidence": 50,
+              "original_file": "<golden:ssn_camelcase_label_decoys>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "ssn"
+          },
+          "rank": 75,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:ssn_camelcase_label_decoys>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "assnId: \nassnId: 130075728"
+                  },
+                  "startLine": 5
+                },
+                "region": {
+                  "endColumn": 18,
+                  "snippet": {
+                    "text": "assnId: 130075728"
+                  },
+                  "startColumn": 9,
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:ssn_camelcase_label_decoys> at line 5 (confidence: 50.0% - LOW). Matched text: '130075728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "b591c592ad56a8febfd8099ae43bb69c85072eae3e6de5b74171b55f5e00ae10"
+          },
+          "properties": {
+            "confidence": 50,
+            "confidenceLevel": "LOW",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 0,
+              "original_confidence": 50,
+              "original_file": "<golden:ssn_camelcase_label_decoys>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "ssn"
+          },
+          "rank": 75,
+          "ruleId": "SSN"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "informationUri": "https://github.com/awslabs/ferret-scan",
+          "name": "Ferret Scan",
+          "rules": [
+            {
+              "fullDescription": {
+                "text": "A Social Security Number (SSN) pattern was detected in the scanned content. SSNs are highly sensitive personally identifiable information (PII) that must be protected under various regulations."
+              },
+              "help": {
+                "text": "Social Security Numbers are protected under numerous regulations including GDPR, HIPAA, and various state privacy laws. SSNs should never be stored in source code, configuration files, or logs. Remove this SSN immediately and ensure it is stored in a secure, encrypted system with appropriate access controls. Consider implementing tokenization or other data protection mechanisms."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#ssn",
+              "id": "SSN",
+              "shortDescription": {
+                "text": "Social Security Number Detected"
+              }
+            }
+          ],
+          "semanticVersion": "0.0.0-development",
+          "version": "0.0.0-development"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

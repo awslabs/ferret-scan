@@ -426,7 +426,7 @@ type lineContext struct {
 	isTabular     bool            // v.isTabularData(line, ...) — match arg is unused
 	isEnhancedTab bool            // v.isEnhancedTabularData(line, ...) — value arg is unused
 	isEncoded     bool            // v.isEncodedData(line, ...) — match arg is unused
-	keywordOnLine map[string]bool // containsKeyword(line, kw) for every keyword we test
+	keywordOnLine map[string]bool // per keyword: whole-word, or as a label for a positive list (labels.go)
 
 	// columnHeader is the header cell naming THIS match's column, lowercased, or
 	// "" when the document is not a delimited table.
@@ -471,18 +471,18 @@ func (v *Validator) newLineContext(line string) *lineContext {
 			}
 		}
 	}
-	cache(v.positiveKeywords)
-	cache(v.negativeKeywords)
-	cache(v.hrKeywords)
-	cache(v.taxKeywords)
-	cache(v.healthcareKeywords)
-	cache(v.globalTestPatterns)
-	// Read by labelsTheIdentifier. Every entry is a positive keyword today, so this adds
-	// no scan; it is here so a label added to that list alone is still cached.
-	cache(urlVetoLabels)
-	// Read by the ITIN form gate and by an ITIN candidate's context score. itinLabels is a
-	// subset of itinKeywords, so this caches both.
-	cache(itinKeywords)
+	// The lists that lower a finding, and the ITIN keywords, keep that whole-word match.
+	// They are cached FIRST, and cacheLabels leaves a keyword already cached as it is, so
+	// a keyword that is ever in a positive list too keeps the whole-word match there as
+	// well (wholeWordLists, labels.go).
+	for _, list := range v.wholeWordLists() {
+		cache(list)
+	}
+	// The positive lists are matched as labels, so a camelCase or concatenated key counts
+	// as its spaced spelling does (#1113 part F, labels.go). urlVetoLabels is one of them:
+	// labelsTheIdentifier reads it, and every entry is a positive keyword today, so it adds
+	// no scan; it is listed so a label added to that list alone is still cached.
+	v.cacheLabels(lc)
 
 	return lc
 }

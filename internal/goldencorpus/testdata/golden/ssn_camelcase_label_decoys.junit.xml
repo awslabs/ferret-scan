@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ferret-scan" tests="1" failures="1" errors="0" time="0.000">
+  <testsuite name="security-scan" tests="1" failures="1" errors="0" time="0.000">
+    <testcase name="&lt;golden:ssn_camelcase_label_decoys&gt;" classname="security-scan" time="0.001">
+      <failure message="6 security findings detected" type="SECURITY_FINDINGS">Line 1, column 27: SSN detected with 60.0% confidence (MEDIUM)&#xA;Match: 234-56-7801&#xA;Validator: ssn&#xA;Line 2, column 27: SSN detected with 60.0% confidence (MEDIUM)&#xA;Match: 130-07-5728&#xA;Validator: ssn&#xA;Line 3, column 13: SSN detected with 60.0% confidence (MEDIUM)&#xA;Match: 449-87-4100&#xA;Validator: ssn&#xA;Line 6, column 13: SSN detected with 60.0% confidence (MEDIUM)&#xA;Match: 234-56-7801&#xA;Validator: ssn&#xA;Line 4, column 12: SSN detected with 50.0% confidence (LOW)&#xA;Match: 234567801&#xA;Validator: ssn&#xA;Line 5, column 9: SSN detected with 50.0% confidence (LOW)&#xA;Match: 130075728&#xA;Validator: ssn</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

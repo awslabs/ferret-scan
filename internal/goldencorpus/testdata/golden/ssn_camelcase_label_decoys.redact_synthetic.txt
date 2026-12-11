@@ -1,0 +1,17 @@
+=== REDACTED ===
+fakeSocialSecurityNumber: 000-78-7288
+socialSecurityNumberTest: 666-32-6395
+testSSN := "666-60-6424"
+className: 000787288
+assnId: 666326395
+partNumber: 000-78-7288
+x449874100
+666-32-6395card
+IMG_526338210.jpg
+=== FINDINGS (sorted) ===
+type=SSN line=1 conf=60.00 match=234-56-7801
+type=SSN line=2 conf=60.00 match=130-07-5728
+type=SSN line=3 conf=60.00 match=449-87-4100
+type=SSN line=4 conf=50.00 match=234567801
+type=SSN line=5 conf=50.00 match=130075728
+type=SSN line=6 conf=60.00 match=234-56-7801

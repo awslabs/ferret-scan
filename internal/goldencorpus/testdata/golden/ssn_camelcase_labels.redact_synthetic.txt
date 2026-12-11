@@ -1,0 +1,18 @@
+=== REDACTED ===
+socialSecurityNumber: 000-78-7288
+{"socialSecurityNumber": "666326395"}
+{"SocialSecurityNumber": "666606424"}
+SOCIALSECURITYNUMBER=922329898
+employeeId 000787288
+taxId 666326395
+taxpayerId: 666-60-6424
+{"social_security_number": "922329898"}
+=== FINDINGS (sorted) ===
+type=SSN line=1 conf=100.00 match=234-56-7801
+type=SSN line=2 conf=100.00 match=130075728
+type=SSN line=3 conf=100.00 match=449874100
+type=SSN line=4 conf=100.00 match=526338210
+type=SSN line=5 conf=100.00 match=234567801
+type=SSN line=6 conf=100.00 match=130075728
+type=SSN line=7 conf=100.00 match=449-87-4100
+type=SSN line=8 conf=100.00 match=526338210
