@@ -662,7 +662,7 @@ func TestQuotedInvariantOverTheReviewLines(t *testing.T) {
 		{"a.txt", `password = "` + t1 + `', password = "` + t2 + `"`},
 		{"a.txt", `token = "` + t1 + `\", token = "` + t2 + `", token = "` + t3 + `"`},
 		{"a.env", `PASSWORD="` + t1 + `\"`},
-		{"a.txt", `secret = "C:\keys\prod\", secret = "` + t2 + `"`},
+		{"a.txt", `secret = "` + buildTestToken(`C:\keys`, `\prod\`) + `", secret = "` + t2 + `"`},
 		{"a.txt", `password = 'it''s ` + t1 + `', password = '` + t2 + `'`},
 		{"a.bat", `set PASSWORD="` + t1 + `\" & echo "done"`},
 		{"a.sql", `INSERT INTO t (password, note) VALUES ("` + t1 + `\", "first login");`},
