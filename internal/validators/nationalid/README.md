@@ -82,7 +82,41 @@ Code: `apac.go` (the same table shape as `europe.go`, with two more fields, `sof
 
 Native-script labels (`身份证号`, `身分證字號`, `マイナンバー`, `주민등록번호`, `आधार`, `เลขบัตรประชาชน`) are matched as substrings, so `员工身份证号：` reads, and a fullwidth colon, an ideographic space or an ideographic comma between label and value is filler. A synthetic replacement fails the shape (a leading 0, a month 00) or, for `AU_TFN`, `AU_ACN` and `JP_MY_NUMBER`, starts with 000, which a LOW report skips (`isSyntheticShape`).
 
-Not covered (#1118): `AU_MEDICARE` (`MEDICAL_ID`, another validator), the Singapore `M` FIN, the Aadhaar VID, the 15-digit Chinese ID, the Japanese Corporate Number, unlabelled values, masked forms, a label that heads a column or stands on the line above, and the generic-label tier (`national_id:`).
+Not covered (#1118): `AU_MEDICARE` (`MEDICAL_ID`, another validator), the Singapore `M` FIN, the Aadhaar VID, the 15-digit Chinese ID, the Japanese Corporate Number, unlabelled values, masked forms, a label that stands on the line above, and the generic-label tier (`national_id:` over a value of a scheme that does not own that label, a `tax_id` column).
+
+## Labels in column headers and keys (#1115, #1118)
+
+Every row's label is also read in the two places a table or a structured file puts it.
+
+- **The column header** (`header.go`). In a CSV, TSV or Markdown table (`tabular.Analyze`: the first
+  line is a header row with a consistent delimiter), a header cell is read as the key of every value in
+  its column: a value in a `pesel`, `NRIC No.`, `steuerIdNr` or `employeeTaxFileNumber` column scores
+  what it scores after `pesel:`, `NRIC No.:` and so on, a failing check digit included (LOW 40,
+  `checksum_valid=false`). The label must end the cell, after at most two filler words, so `pesel_hash`
+  and `japan` name nothing. A strict acronym (`NAS`, `FIN`, `EPIC`) needs a separator written in the
+  text, so a `nas` or `fin` column names nothing. A generic header (`tax_id`, `national_id` over a value
+  of a scheme that does not own that label) names nothing either. The table is analysed only when its
+  header row holds a label of some row.
+- **A label spelled as a key** (`keylabels.go`), when the label as prose prints it is not there: the
+  words joined by `_`, `-` or nothing in any case (`tax_file_number`, `taxFileNumber`, `codice_fiscale`,
+  `national_id` for Taiwan, `steuerIdNr`), a label ending a camelCase key as it already counted at the end
+  of a snake_case one (`employeePesel`, `customerNRIC`), and a filler word joined in camelCase
+  (`peselNumber`, `nricNo`). The acronym rule still holds: `"employeePesel": ...` has its colon,
+  `employeePesel` followed by a space and the value does not count, `employeePESEL` followed by the
+  value does (90, as a bare capitalised acronym scores).
+
+A value the inline label already reads keeps that label and its score: these paths run only when it
+finds nothing.
+
+Chile's `RUN` is the exception: `run` is an everyday word in keys and column names, so neither path
+reads it (`lastRun`, `dryRun`, `testRun`, a `run` or `test run` column name nothing; `label.word` in
+`labels.go`). Beside the value it is read as before (`RUN` or `run:` right before it). The other two
+acronyms that are also words keep both paths, by measurement: in Go 1.27.5's `src`, CPython 3.12's
+standard library, ferret's module dependencies and the public corpus's text files (16,944 files,
+228.6 MB), a `Run` hump ends 1,072 identifiers, 72 of them before `:`, `=` or `#`; a `Sin` hump ends
+23 (math names such as `TestSin` and `archSin`; the two before `=` are boolean constants), and a `Rut`
+hump none. None of the three stood before a value of its type's shape, and main, this check before
+the exception and after it all report nothing on those files.
 
 ## Americas rows
 
@@ -106,6 +140,6 @@ or RFC month of 00, a leading 0 in a RUT or SIN), or, for a CPF, to start with 0
 skips (`isSyntheticShape`), so a redacted copy never re-detects.
 
 Not covered (see #884): entity numbers (CNPJ, CUIT 30/33/34, EIN), numbers with no check digit (DNI,
-cédula, RG), a label that heads a column or stands on the line above, an RFC whose letters include Ñ,
+cédula, RG), a label that stands on the line above, an RFC whose letters include Ñ,
 and a value with no label. The no-label shapes were measured on 225 MB of Portuguese and Spanish
 Wikipedia text and are not promoted: see the pull request that added this paragraph.

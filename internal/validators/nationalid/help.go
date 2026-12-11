@@ -30,8 +30,11 @@ public registers and stay LOW (30); a Korean RRN is HIGH with its legacy check a
 MEDIUM (70) without it. A value is reported only when its own
 label sits before it on the same line ("CPF nº", "RUT:", "Employee SIN:",
 "CURP:", "Our Social Insurance Number is" or the long form, with at most two
-filler words such as "is", "number" or "nº" between), and only when its
-structural rules pass. A check digit passes about one random value in ten, so a
+filler words such as "is", "number" or "nº" between), or is spelled as the
+key before it (tax_file_number, taxFileNumber, steuerIdNr, peselNumber), or
+heads its column in a CSV, TSV or Markdown table (Chile's RUN is read only
+beside the value, since run is an everyday word in keys and column names),
+and only when its structural rules pass. A check digit passes about one random value in ten, so a
 valid value with no label is not reported. A labelled value whose check digit
 fails is reported at LOW (40) with checksum_valid=false, since a mistyped number
 is still someone's number; the SAT's two generic RFCs (XAXX010101000,

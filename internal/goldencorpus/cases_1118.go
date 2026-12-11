@@ -93,3 +93,67 @@ func init() {
 		},
 	)
 }
+
+// The Asia-Pacific labels as a column header and as a key (#1118 and #1115, the piece both call piece 2).
+// Values are drawn as above, from their own seed, so none is written in this file.
+func init() {
+	rng := rand.New(rand.NewSource(11182))
+	v := func(typ, tmpl string, print func(string) string) string {
+		return europeValue(europeRow{typ: typ, tmpl: tmpl, print: print}, rng)
+	}
+	sg1, sg2 := v(nationalid.TypeSGNRIC, "S#######@", nil), v(nationalid.TypeSGNRIC, "T#######@", nil)
+	tfn1, tfn2 := v(nationalid.TypeAUTFN, "#########", space(3, 3)), v(nationalid.TypeAUTFN, "#########", nil)
+	jp1, jp2 := v(nationalid.TypeJPMyNumber, "############", space(4, 4)), v(nationalid.TypeJPMyNumber, "############", nil)
+	in1, in2 := v(nationalid.TypeINAadhaar, "2###########", space(4, 4)), v(nationalid.TypeINAadhaar, "3###########", space(4, 4))
+	my1, my2 := v(nationalid.TypeMYMyKad, "90010101####", dash(6, 2)), v(nationalid.TypeMYMyKad, "85061514####", dash(6, 2))
+	cn := v(nationalid.TypeCNResidentID, "11010119900101###?", nil)
+	tw := v(nationalid.TypeTWNationalID, "A1########", nil)
+	epic := v(nationalid.TypeINEPIC, "@@@#######", nil)
+	hk := v(nationalid.TypeHKHKID, "A######?", nil)
+	th := v(nationalid.TypeTHNationalID, "1############", nil)
+	pan := v(nationalid.TypeINPAN, "@@@P@####@", nil)
+	fin := v(nationalid.TypeSGNRIC, "F#######@", nil)
+	Cases = append(Cases,
+		Case{
+			Name: "nationalid_apac_headers",
+			Description: "#1118 / #1115 piece 2: the issue's HR-export layout with the labels in the header " +
+				"row only (nric, tfn, my_number, aadhaar_no, MyKad) and none on the data rows. Each value is " +
+				"reported under the type its own column names, as it is after the header and a colon: HIGH " +
+				"for a checked row, MY_MYKAD at MEDIUM 70 with its ceiling.",
+			Checks: []string{"NATIONAL_ID"},
+			Input: "employee,nric,tfn,my_number,aadhaar_no,MyKad\n" +
+				"E-0001," + sg1 + "," + tfn1 + "," + jp1 + "," + in1 + "," + my1 + "\n" +
+				"E-0002," + sg2 + "," + tfn2 + "," + jp2 + "," + in2 + "," + my2 + "\n",
+		},
+		Case{
+			Name: "nationalid_apac_keys",
+			Description: "#1118 / #1115 piece 2: Asia-Pacific labels spelled as JSON, YAML or code keys, " +
+				"which the label search for prose missed: the words joined by '_' or by nothing " +
+				"(taxFileNumber, tax_file_number, myNumber, residentId, national_id for Taiwan, voter_id, " +
+				"thaiNationalId) and a filler word joined in camelCase (nricNo, hkIdNo, aadhaarNumber). Each " +
+				"is reported as the label written as prose is; IN_EPIC has no check digit (MEDIUM 70).",
+			Checks: []string{"NATIONAL_ID"},
+			Input: `{"taxFileNumber": "` + tfn2 + `"}` + "\n" +
+				"tax_file_number: " + tfn1 + "\n" +
+				`{"nricNo": "` + sg1 + `"}` + "\n" +
+				`"myNumber": "` + jp2 + `"` + "\n" +
+				"residentId: " + cn + "\n" +
+				"national_id: " + tw + "\n" +
+				"voter_id: " + epic + "\n" +
+				"hkIdNo: " + hk + "\n" +
+				"thaiNationalId: " + th + "\n" +
+				"aadhaarNumber: " + in1 + "\n",
+		},
+		Case{
+			Name: "nationalid_apac_header_decoys",
+			Description: "#1118 / #1115 piece 2 decoys that must stay EMPTY: valid values in a table whose " +
+				"headers name no row: a header that ends in a label's letters (japan over a PAN), strict " +
+				"acronyms that need a written separator (fin over a FIN, epic over a voter ID), and generic " +
+				"labels (tax_id over a TFN, national_id over an NRIC, which is Taiwan's label, not Singapore's).",
+			Checks: []string{"NATIONAL_ID"},
+			Input: "employee,japan,fin,epic,tax_id,national_id\n" +
+				"E-0001," + pan + "," + fin + "," + epic + "," + tfn2 + "," + sg1 + "\n" +
+				"E-0002," + pan + "," + fin + "," + epic + "," + tfn2 + "," + sg2 + "\n",
+		},
+	)
+}

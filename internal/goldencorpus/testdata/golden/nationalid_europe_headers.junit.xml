@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ferret-scan" tests="1" failures="1" errors="0" time="0.000">
+  <testsuite name="security-scan" tests="1" failures="1" errors="0" time="0.000">
+    <testcase name="&lt;golden:nationalid_europe_headers&gt;" classname="security-scan" time="0.001">
+      <failure message="10 security findings detected" type="SECURITY_FINDINGS">Line 2, column 15: DE_STEUER_ID detected with 100.0% confidence (HIGH)&#xA;Match: 61720940382&#xA;Validator: nationalid&#xA;Line 3, column 15: DE_STEUER_ID detected with 100.0% confidence (HIGH)&#xA;Match: 59034276289&#xA;Validator: nationalid&#xA;Line 2, column 27: IT_CODICE_FISCALE detected with 100.0% confidence (HIGH)&#xA;Match: KWQRRD85T10M915P&#xA;Validator: nationalid&#xA;Line 3, column 27: IT_CODICE_FISCALE detected with 100.0% confidence (HIGH)&#xA;Match: BPYPNA90A01M413V&#xA;Validator: nationalid&#xA;Line 2, column 44: NL_BSN detected with 100.0% confidence (HIGH)&#xA;Match: 220320895&#xA;Validator: nationalid&#xA;Line 3, column 44: NL_BSN detected with 100.0% confidence (HIGH)&#xA;Match: 121230107&#xA;Validator: nationalid&#xA;Line 2, column 3: PL_PESEL detected with 100.0% confidence (HIGH)&#xA;Match: 90010114068&#xA;Validator: nationalid&#xA;Line 3, column 3: PL_PESEL detected with 100.0% confidence (HIGH)&#xA;Match: 85061528506&#xA;Validator: nationalid&#xA;Line 2, column 54: DK_CPR detected with 70.0% confidence (MEDIUM)&#xA;Match: 010190-8802&#xA;Validator: nationalid&#xA;Line 3, column 54: DK_CPR detected with 70.0% confidence (MEDIUM)&#xA;Match: 150385-8946&#xA;Validator: nationalid</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

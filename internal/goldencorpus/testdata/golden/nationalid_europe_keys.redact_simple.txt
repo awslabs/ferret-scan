@@ -1,0 +1,22 @@
+=== REDACTED ===
+{"steuerIdNr": "[DE_STEUER_ID-REDACTED]"}
+steuer_id=[DE_STEUER_ID-REDACTED]
+peselNumber: [PL_PESEL-REDACTED]
+"employeePesel": "[PL_PESEL-REDACTED]",
+codice_fiscale: [IT_CODICE_FISCALE-REDACTED]
+{"codiceFiscale": "[IT_CODICE_FISCALE-REDACTED]"}
+cprNummer: [DK_CPR-REDACTED]
+nationalInsuranceNumber: [GB_NINO-REDACTED]
+tcKimlikNo: [TR_KIMLIK-REDACTED]
+numeroAvs: [CH_AHV-REDACTED]
+=== FINDINGS (sorted) ===
+type=CH_AHV line=10 conf=high match=7564522733790
+type=DE_STEUER_ID line=1 conf=high match=61720940382
+type=DE_STEUER_ID line=2 conf=high match=59034276289
+type=DK_CPR line=7 conf=medium match=010190-8802
+type=GB_NINO line=8 conf=medium match=AB764409A
+type=IT_CODICE_FISCALE line=5 conf=high match=KWQRRD85T10M915P
+type=IT_CODICE_FISCALE line=6 conf=high match=BPYPNA90A01M413V
+type=PL_PESEL line=3 conf=high match=90010114068
+type=PL_PESEL line=4 conf=high match=85061528506
+type=TR_KIMLIK line=9 conf=high match=10890207366

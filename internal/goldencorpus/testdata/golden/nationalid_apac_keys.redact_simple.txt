@@ -1,0 +1,22 @@
+=== REDACTED ===
+{"taxFileNumber": "[AU_TFN-REDACTED]"}
+tax_file_number: [AU_TFN-REDACTED]
+{"nricNo": "[SG_NRIC_FIN-REDACTED]"}
+"myNumber": "[JP_MY_NUMBER-REDACTED]"
+residentId: [CN_RESIDENT_ID-REDACTED]
+national_id: [TW_NATIONAL_ID-REDACTED]
+voter_id: [IN_EPIC-REDACTED]
+hkIdNo: [HK_HKID-REDACTED]
+thaiNationalId: [TH_NATIONAL_ID-REDACTED]
+aadhaarNumber: [IN_AADHAAR-REDACTED]
+=== FINDINGS (sorted) ===
+type=AU_TFN line=1 conf=high match=768973123
+type=AU_TFN line=2 conf=high match=200 974 709
+type=CN_RESIDENT_ID line=5 conf=high match=110101199001015895
+type=HK_HKID line=8 conf=high match=A5813983
+type=IN_AADHAAR line=10 conf=high match=2901 4548 6438
+type=IN_EPIC line=7 conf=medium match=JLR3220291
+type=JP_MY_NUMBER line=4 conf=high match=534533044004
+type=SG_NRIC_FIN line=3 conf=high match=S1828266F
+type=TH_NATIONAL_ID line=9 conf=high match=1854295577791
+type=TW_NATIONAL_ID line=6 conf=high match=A157036844

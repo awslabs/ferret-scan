@@ -116,3 +116,98 @@ func init() {
 		},
 	)
 }
+
+// The European labels as a column header and as a key (#1115 and #1118, the piece both call piece 2).
+// Values are drawn as above, from their own seed, so none is written in this file.
+func init() {
+	rng := rand.New(rand.NewSource(11152))
+	v := func(typ, tmpl string) string { return europeValue(europeRow{typ: typ, tmpl: tmpl}, rng) }
+	pl1, pl2 := v(nationalid.TypePLPESEL, "900101#####"), v(nationalid.TypePLPESEL, "850615#####")
+	de1, de2 := v(nationalid.TypeDESteuerID, "6##########"), v(nationalid.TypeDESteuerID, "5##########")
+	cf1, cf2 := v(nationalid.TypeITCF, "@@@@@@85T10@###@"), v(nationalid.TypeITCF, "@@@@@@90A01@###@")
+	bsn1, bsn2 := v(nationalid.TypeNLBSN, "#########"), v(nationalid.TypeNLBSN, "#########")
+	cpr1, cpr2 := v(nationalid.TypeDKCPR, "010190-####"), v(nationalid.TypeDKCPR, "150385-####")
+	nino := v(nationalid.TypeGBNINO, "AB######A")
+	tr := v(nationalid.TypeTRKimlik, "1##########")
+	ahv := v(nationalid.TypeCHAHV, "756##########")
+	Cases = append(Cases,
+		Case{
+			Name: "nationalid_europe_headers",
+			Description: "#1115 / #1118 piece 2: a CSV whose header row carries the labels (pesel, steuer_id, " +
+				"codiceFiscale, BSN Nr, cpr) and whose data rows carry none. Each value is reported under the " +
+				"type its own column names, as it is after the header and a colon: HIGH for a checked row, " +
+				"DK_CPR at MEDIUM 70 with its ceiling. A value that also fits another row's shape is not that " +
+				"row's type, because its column does not name it.",
+			Checks: []string{"NATIONAL_ID"},
+			Input: "record,pesel,steuer_id,codiceFiscale,BSN Nr,cpr\n" +
+				"1," + pl1 + "," + de1 + "," + cf1 + "," + bsn1 + "," + cpr1 + "\n" +
+				"2," + pl2 + "," + de2 + "," + cf2 + "," + bsn2 + "," + cpr2 + "\n",
+		},
+		Case{
+			Name: "nationalid_europe_keys",
+			Description: "#1115 / #1118 piece 2: European labels spelled as JSON, YAML or code keys, which " +
+				"the label search for prose missed: the words joined by '_' or by nothing (codice_fiscale, " +
+				"codiceFiscale, steuer_id, steuerIdNr, nationalInsuranceNumber), a label ending a camelCase " +
+				"key (employeePesel, numeroAvs) and a filler word joined in camelCase (peselNumber, cprNummer, " +
+				"tcKimlikNo). Each is reported as the label written as prose is.",
+			Checks: []string{"NATIONAL_ID"},
+			Input: `{"steuerIdNr": "` + de1 + `"}` + "\n" +
+				"steuer_id=" + de2 + "\n" +
+				"peselNumber: " + pl1 + "\n" +
+				`"employeePesel": "` + pl2 + `",` + "\n" +
+				"codice_fiscale: " + cf1 + "\n" +
+				`{"codiceFiscale": "` + cf2 + `"}` + "\n" +
+				"cprNummer: " + cpr1 + "\n" +
+				"nationalInsuranceNumber: " + nino + "\n" +
+				"tcKimlikNo: " + tr + "\n" +
+				"numeroAvs: " + ahv + "\n",
+		},
+		Case{
+			Name: "nationalid_europe_header_decoys",
+			Description: "#1115 / #1118 piece 2 decoys that must stay EMPTY: valid values in a table whose " +
+				"headers name no European row: a plural (pesels), an unrelated column (order_no), generic " +
+				"labels (national_id over a PESEL, tax_id over a Steuer-ID) and a label followed by a word " +
+				"that is not filler (pesel_hash).",
+			Checks: []string{"NATIONAL_ID"},
+			Input: "record,pesels,order_no,national_id,tax_id,pesel_hash\n" +
+				"1," + pl1 + "," + pl2 + "," + pl1 + "," + de1 + "," + pl2 + "\n" +
+				"2," + pl2 + "," + pl1 + "," + pl2 + "," + de2 + "," + pl1 + "\n",
+		},
+	)
+}
+
+// Chile's RUN in keys and column names, where "run" is an everyday word (#1217 review): neither new path
+// reads it. Every value passes the RUT check digit, drawn as above from its own seed, and the rut
+// controls beside them are reported, so these goldens show the label refused, not the value.
+func init() {
+	rng := rand.New(rand.NewSource(11153))
+	v := func() string { return europeValue(europeRow{typ: nationalid.TypeCLRUT, tmpl: "1########"}, rng) }
+	r1, r2, r3, r4, r5, r6 := v(), v(), v(), v(), v(), v()
+	Cases = append(Cases,
+		Case{
+			Name: "nationalid_word_label_keys",
+			Description: "#1115 / #1118 piece 2: keys that end in the everyday word run (lastRun, dryRun, " +
+				"testRun, lastRunNumber, employeeRUN) over values that pass the RUT check digit report " +
+				"nothing: a key spelling does not read a label that is an everyday word. The controls, the " +
+				"key clienteRut and an inline RUT label, report CL_RUT HIGH.",
+			Checks: []string{"NATIONAL_ID"},
+			Input: `{"job": "nightly", "lastRun": ` + r1 + `, "ok": true}` + "\n" +
+				"dryRun: " + r2 + "\n" +
+				"testRun=" + r3 + "\n" +
+				`"lastRunNumber": "` + r4 + `"` + "\n" +
+				"employeeRUN " + r5 + "\n" +
+				`{"clienteRut": "` + r6 + `"}` + "\n" +
+				"RUT: " + r1 + "\n",
+		},
+		Case{
+			Name: "nationalid_word_label_headers",
+			Description: "#1115 / #1118 piece 2: a table whose run, test run and lastRun columns hold values " +
+				"that pass the RUT check digit reports nothing in them, since a column named by an everyday " +
+				"word names no type; its rut column reports CL_RUT HIGH.",
+			Checks: []string{"NATIONAL_ID"},
+			Input: "id,run,test run,lastRun,rut\n" +
+				"1," + r1 + "," + r2 + "," + r3 + "," + r4 + "\n" +
+				"2," + r5 + "," + r6 + "," + r1 + "," + r2 + "\n",
+		},
+	)
+}

@@ -1,0 +1,12 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH            FILE
+------------------------------------------------------------------------------------------
+[HIGH  ] nationalid   CH_AHV                 95.00% line    10:12 7564522733790    <golden:nationalid_europe_keys>
+[HIGH  ] nationalid   DE_STEUER_ID           95.00% line     1:17 61720940382      <golden:nationalid_europe_keys>
+[HIGH  ] nationalid   DE_STEUER_ID           95.00% line     2:11 59034276289      <golden:nationalid_europe_keys>
+[HIGH  ] nationalid   IT_CODICE_FISCALE      95.00% line     5:17 KWQRRD85T10M915P <golden:nationalid_europe_keys>
+[HIGH  ] nationalid   IT_CODICE_FISCALE      95.00% line     6:20 BPYPNA90A01M413V <golden:nationalid_europe_keys>
+[HIGH  ] nationalid   PL_PESEL               95.00% line     3:14 90010114068      <golden:nationalid_europe_keys>
+[HIGH  ] nationalid   PL_PESEL               95.00% line     4:19 85061528506      <golden:nationalid_europe_keys>
+[HIGH  ] nationalid   TR_KIMLIK              95.00% line     9:13 10890207366      <golden:nationalid_europe_keys>
+[MEDIUM] nationalid   DK_CPR                 70.00% line     7:12 010190-8802      <golden:nationalid_europe_keys>
+[MEDIUM] nationalid   GB_NINO                70.00% line     8:26 AB764409A        <golden:nationalid_europe_keys>

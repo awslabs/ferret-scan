@@ -1,0 +1,42 @@
+{
+  "results": [
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "end_column": 26,
+      "filename": "<golden:nationalid_word_label_keys>",
+      "line_number": 6,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "CL",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 17,
+      "text": "156524298",
+      "type": "CL_RUT",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "end_column": 15,
+      "filename": "<golden:nationalid_word_label_keys>",
+      "line_number": 7,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "CL",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 6,
+      "text": "129439351",
+      "type": "CL_RUT",
+      "validator": "nationalid"
+    }
+  ]
+}

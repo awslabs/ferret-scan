@@ -1,0 +1,525 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/refs/heads/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:nationalid_apac_headers>"
+                },
+                "region": {
+                  "endColumn": 29,
+                  "snippet": {
+                    "text": "E-0001,S1828266F,200 974 709,2443 6107 0441,2901 4548 6438,900101-01-6849"
+                  },
+                  "startColumn": 18,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "National Identification Number Detected in <golden:nationalid_apac_headers> at line 2 (confidence: 100.0% - HIGH). Matched text: '200 974 709'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "3108f6de2ca56a75535f08168c7b4de6a36460074dbfc14e3d3ad244ce5bf3fe"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "check_digit_valid": true,
+              "confidence_adjustment": 20,
+              "country": "AU",
+              "original_confidence": 95,
+              "source": "preprocessed_content",
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "tfn"
+            ],
+            "validator": "nationalid"
+          },
+          "rank": 100,
+          "ruleId": "AU_TFN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:nationalid_apac_headers>"
+                },
+                "region": {
+                  "endColumn": 27,
+                  "snippet": {
+                    "text": "E-0002,T5099303A,768973123,534533044004,3143 4354 1997,850615-14-1038"
+                  },
+                  "startColumn": 18,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "National Identification Number Detected in <golden:nationalid_apac_headers> at line 3 (confidence: 100.0% - HIGH). Matched text: '768973123'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "ea939f5a4b38bcac707b567acd2a9ed705bdfd86c4691e20c04a1aefc6eb3cc4"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "check_digit_valid": true,
+              "confidence_adjustment": 20,
+              "country": "AU",
+              "original_confidence": 95,
+              "source": "preprocessed_content",
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "tfn"
+            ],
+            "validator": "nationalid"
+          },
+          "rank": 100,
+          "ruleId": "AU_TFN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:nationalid_apac_headers>"
+                },
+                "region": {
+                  "endColumn": 59,
+                  "snippet": {
+                    "text": "E-0001,S1828266F,200 974 709,2443 6107 0441,2901 4548 6438,900101-01-6849"
+                  },
+                  "startColumn": 45,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "National Identification Number Detected in <golden:nationalid_apac_headers> at line 2 (confidence: 100.0% - HIGH). Matched text: '2901 4548 6438'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "502444c205f5c19a6d5c57e85de646920c1b78d22fad1513e0c01cd46999db54"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "check_digit_valid": true,
+              "confidence_adjustment": 20,
+              "country": "IN",
+              "original_confidence": 95,
+              "source": "preprocessed_content",
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "aadhaar"
+            ],
+            "validator": "nationalid"
+          },
+          "rank": 100,
+          "ruleId": "IN_AADHAAR"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:nationalid_apac_headers>"
+                },
+                "region": {
+                  "endColumn": 55,
+                  "snippet": {
+                    "text": "E-0002,T5099303A,768973123,534533044004,3143 4354 1997,850615-14-1038"
+                  },
+                  "startColumn": 41,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "National Identification Number Detected in <golden:nationalid_apac_headers> at line 3 (confidence: 100.0% - HIGH). Matched text: '3143 4354 1997'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "ef72f817914327b31ced24a3cbfd649c98a8e2879292ccd358884f699778d1c5"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "check_digit_valid": true,
+              "confidence_adjustment": 20,
+              "country": "IN",
+              "original_confidence": 95,
+              "source": "preprocessed_content",
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "aadhaar"
+            ],
+            "validator": "nationalid"
+          },
+          "rank": 100,
+          "ruleId": "IN_AADHAAR"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:nationalid_apac_headers>"
+                },
+                "region": {
+                  "endColumn": 44,
+                  "snippet": {
+                    "text": "E-0001,S1828266F,200 974 709,2443 6107 0441,2901 4548 6438,900101-01-6849"
+                  },
+                  "startColumn": 30,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "National Identification Number Detected in <golden:nationalid_apac_headers> at line 2 (confidence: 100.0% - HIGH). Matched text: '2443 6107 0441'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "2c1d574fc2ddbe5aebb72f4310f2ff27d6162bdd939e29d0cf6b6f9fa62b4651"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "check_digit_valid": true,
+              "confidence_adjustment": 20,
+              "country": "JP",
+              "original_confidence": 95,
+              "source": "preprocessed_content",
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "my number"
+            ],
+            "validator": "nationalid"
+          },
+          "rank": 100,
+          "ruleId": "JP_MY_NUMBER"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:nationalid_apac_headers>"
+                },
+                "region": {
+                  "endColumn": 40,
+                  "snippet": {
+                    "text": "E-0002,T5099303A,768973123,534533044004,3143 4354 1997,850615-14-1038"
+                  },
+                  "startColumn": 28,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "National Identification Number Detected in <golden:nationalid_apac_headers> at line 3 (confidence: 100.0% - HIGH). Matched text: '534533044004'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "57618773c1d3f9d1615ed4e18d2f4050998653a9dce06965f51a2857d3f54b6a"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "check_digit_valid": true,
+              "confidence_adjustment": 20,
+              "country": "JP",
+              "original_confidence": 95,
+              "source": "preprocessed_content",
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "my number"
+            ],
+            "validator": "nationalid"
+          },
+          "rank": 100,
+          "ruleId": "JP_MY_NUMBER"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:nationalid_apac_headers>"
+                },
+                "region": {
+                  "endColumn": 17,
+                  "snippet": {
+                    "text": "E-0001,S1828266F,200 974 709,2443 6107 0441,2901 4548 6438,900101-01-6849"
+                  },
+                  "startColumn": 8,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "National Identification Number Detected in <golden:nationalid_apac_headers> at line 2 (confidence: 100.0% - HIGH). Matched text: 'S1828266F'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "14b7471ff7622584ae136b192d408af33160fe2cb6c3682745d5f80c8e44838d"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "check_digit_valid": true,
+              "confidence_adjustment": 20,
+              "country": "SG",
+              "original_confidence": 95,
+              "source": "preprocessed_content",
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "nric"
+            ],
+            "validator": "nationalid"
+          },
+          "rank": 100,
+          "ruleId": "SG_NRIC_FIN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:nationalid_apac_headers>"
+                },
+                "region": {
+                  "endColumn": 17,
+                  "snippet": {
+                    "text": "E-0002,T5099303A,768973123,534533044004,3143 4354 1997,850615-14-1038"
+                  },
+                  "startColumn": 8,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "National Identification Number Detected in <golden:nationalid_apac_headers> at line 3 (confidence: 100.0% - HIGH). Matched text: 'T5099303A'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "ad6d46cc0a80a32a5f5b2e4b3b6c286308ffee3c77a6a9b96c1196a25fe402f6"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "check_digit_valid": true,
+              "confidence_adjustment": 20,
+              "country": "SG",
+              "original_confidence": 95,
+              "source": "preprocessed_content",
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "nric"
+            ],
+            "validator": "nationalid"
+          },
+          "rank": 100,
+          "ruleId": "SG_NRIC_FIN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:nationalid_apac_headers>"
+                },
+                "region": {
+                  "endColumn": 74,
+                  "snippet": {
+                    "text": "E-0001,S1828266F,200 974 709,2443 6107 0441,2901 4548 6438,900101-01-6849"
+                  },
+                  "startColumn": 60,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "National Identification Number Detected in <golden:nationalid_apac_headers> at line 2 (confidence: 70.0% - MEDIUM). Matched text: '900101-01-6849'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "f74a7602b01acd781ec3eed43197e96f11787567af4e154efc57f7c09113e903"
+          },
+          "properties": {
+            "confidence": 70,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 20,
+              "confidence_ceiling": 70,
+              "country": "MY",
+              "original_confidence": 70,
+              "source": "preprocessed_content",
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "mykad"
+            ],
+            "validator": "nationalid"
+          },
+          "rank": 85,
+          "ruleId": "MY_MYKAD"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:nationalid_apac_headers>"
+                },
+                "region": {
+                  "endColumn": 70,
+                  "snippet": {
+                    "text": "E-0002,T5099303A,768973123,534533044004,3143 4354 1997,850615-14-1038"
+                  },
+                  "startColumn": 56,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "National Identification Number Detected in <golden:nationalid_apac_headers> at line 3 (confidence: 70.0% - MEDIUM). Matched text: '850615-14-1038'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "71bc3185ecc1f3bab36570cd1126cbe15e02bf0c1ed83e9415dd28c532aa7f06"
+          },
+          "properties": {
+            "confidence": 70,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 20,
+              "confidence_ceiling": 70,
+              "country": "MY",
+              "original_confidence": 70,
+              "source": "preprocessed_content",
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "mykad"
+            ],
+            "validator": "nationalid"
+          },
+          "rank": 85,
+          "ruleId": "MY_MYKAD"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "informationUri": "https://github.com/awslabs/ferret-scan",
+          "name": "Ferret Scan",
+          "rules": [
+            {
+              "fullDescription": {
+                "text": "A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label."
+              },
+              "help": {
+                "text": "Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#au_tfn",
+              "id": "AU_TFN",
+              "shortDescription": {
+                "text": "National Identification Number Detected"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label."
+              },
+              "help": {
+                "text": "Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#in_aadhaar",
+              "id": "IN_AADHAAR",
+              "shortDescription": {
+                "text": "National Identification Number Detected"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label."
+              },
+              "help": {
+                "text": "Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#jp_my_number",
+              "id": "JP_MY_NUMBER",
+              "shortDescription": {
+                "text": "National Identification Number Detected"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label."
+              },
+              "help": {
+                "text": "Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#my_mykad",
+              "id": "MY_MYKAD",
+              "shortDescription": {
+                "text": "National Identification Number Detected"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label."
+              },
+              "help": {
+                "text": "Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#sg_nric_fin",
+              "id": "SG_NRIC_FIN",
+              "shortDescription": {
+                "text": "National Identification Number Detected"
+              }
+            }
+          ],
+          "semanticVersion": "0.0.0-development",
+          "version": "0.0.0-development"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

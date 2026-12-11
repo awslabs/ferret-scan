@@ -1,0 +1,161 @@
+results:
+    - text: 200 974 709
+      line_number: 2
+      start_column: 18
+      end_column: 29
+      type: AU_TFN
+      confidence: 100
+      confidence_level: HIGH
+      filename: <golden:nationalid_apac_headers>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 20
+        country: AU
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: "768973123"
+      line_number: 3
+      start_column: 18
+      end_column: 27
+      type: AU_TFN
+      confidence: 100
+      confidence_level: HIGH
+      filename: <golden:nationalid_apac_headers>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 20
+        country: AU
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: 2901 4548 6438
+      line_number: 2
+      start_column: 45
+      end_column: 59
+      type: IN_AADHAAR
+      confidence: 100
+      confidence_level: HIGH
+      filename: <golden:nationalid_apac_headers>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 20
+        country: IN
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: 3143 4354 1997
+      line_number: 3
+      start_column: 41
+      end_column: 55
+      type: IN_AADHAAR
+      confidence: 100
+      confidence_level: HIGH
+      filename: <golden:nationalid_apac_headers>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 20
+        country: IN
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: 2443 6107 0441
+      line_number: 2
+      start_column: 30
+      end_column: 44
+      type: JP_MY_NUMBER
+      confidence: 100
+      confidence_level: HIGH
+      filename: <golden:nationalid_apac_headers>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 20
+        country: JP
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: "534533044004"
+      line_number: 3
+      start_column: 28
+      end_column: 40
+      type: JP_MY_NUMBER
+      confidence: 100
+      confidence_level: HIGH
+      filename: <golden:nationalid_apac_headers>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 20
+        country: JP
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: S1828266F
+      line_number: 2
+      start_column: 8
+      end_column: 17
+      type: SG_NRIC_FIN
+      confidence: 100
+      confidence_level: HIGH
+      filename: <golden:nationalid_apac_headers>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 20
+        country: SG
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: T5099303A
+      line_number: 3
+      start_column: 8
+      end_column: 17
+      type: SG_NRIC_FIN
+      confidence: 100
+      confidence_level: HIGH
+      filename: <golden:nationalid_apac_headers>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 20
+        country: SG
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: 900101-01-6849
+      line_number: 2
+      start_column: 60
+      end_column: 74
+      type: MY_MYKAD
+      confidence: 70
+      confidence_level: MEDIUM
+      filename: <golden:nationalid_apac_headers>
+      validator: nationalid
+      metadata:
+        confidence_adjustment: 20
+        confidence_ceiling: 70
+        country: MY
+        original_confidence: 70
+        source: preprocessed_content
+        validation_path: document
+    - text: 850615-14-1038
+      line_number: 3
+      start_column: 56
+      end_column: 70
+      type: MY_MYKAD
+      confidence: 70
+      confidence_level: MEDIUM
+      filename: <golden:nationalid_apac_headers>
+      validator: nationalid
+      metadata:
+        confidence_adjustment: 20
+        confidence_ceiling: 70
+        country: MY
+        original_confidence: 70
+        source: preprocessed_content
+        validation_path: document

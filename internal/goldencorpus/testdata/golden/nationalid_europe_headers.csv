@@ -1,0 +1,11 @@
+Filename,Type,Confidence Level,Confidence %,Line Number,Text,Start Column,End Column
+<golden:nationalid_europe_headers>,DE_STEUER_ID,HIGH,100.0,2,61720940382,15,26
+<golden:nationalid_europe_headers>,DE_STEUER_ID,HIGH,100.0,3,59034276289,15,26
+<golden:nationalid_europe_headers>,IT_CODICE_FISCALE,HIGH,100.0,2,KWQRRD85T10M915P,27,43
+<golden:nationalid_europe_headers>,IT_CODICE_FISCALE,HIGH,100.0,3,BPYPNA90A01M413V,27,43
+<golden:nationalid_europe_headers>,NL_BSN,HIGH,100.0,2,220320895,44,53
+<golden:nationalid_europe_headers>,NL_BSN,HIGH,100.0,3,121230107,44,53
+<golden:nationalid_europe_headers>,PL_PESEL,HIGH,100.0,2,90010114068,3,14
+<golden:nationalid_europe_headers>,PL_PESEL,HIGH,100.0,3,85061528506,3,14
+<golden:nationalid_europe_headers>,DK_CPR,MEDIUM,70.0,2,010190-8802,54,65
+<golden:nationalid_europe_headers>,DK_CPR,MEDIUM,70.0,3,150385-8946,54,65

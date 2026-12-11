@@ -1,0 +1,15 @@
+=== REDACTED ===
+employee,nric,tfn,my_number,aadhaar_no,MyKad
+E-0001,[SG_NRIC_FIN-REDACTED],[AU_TFN-REDACTED],[JP_MY_NUMBER-REDACTED],[IN_AADHAAR-REDACTED],[MY_MYKAD-REDACTED]
+E-0002,[SG_NRIC_FIN-REDACTED],[AU_TFN-REDACTED],[JP_MY_NUMBER-REDACTED],[IN_AADHAAR-REDACTED],[MY_MYKAD-REDACTED]
+=== FINDINGS (sorted) ===
+type=AU_TFN line=2 conf=high match=200 974 709
+type=AU_TFN line=3 conf=high match=768973123
+type=IN_AADHAAR line=2 conf=high match=2901 4548 6438
+type=IN_AADHAAR line=3 conf=high match=3143 4354 1997
+type=JP_MY_NUMBER line=2 conf=high match=2443 6107 0441
+type=JP_MY_NUMBER line=3 conf=high match=534533044004
+type=MY_MYKAD line=2 conf=medium match=900101-01-6849
+type=MY_MYKAD line=3 conf=medium match=850615-14-1038
+type=SG_NRIC_FIN line=2 conf=high match=S1828266F
+type=SG_NRIC_FIN line=3 conf=high match=T5099303A

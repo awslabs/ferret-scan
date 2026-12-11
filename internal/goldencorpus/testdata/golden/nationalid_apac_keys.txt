@@ -1,0 +1,12 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH              FILE
+--------------------------------------------------------------------------------------------
+[HIGH  ] nationalid   AU_TFN                 95.00% line     1:20 768973123          <golden:nationalid_apac_keys>
+[HIGH  ] nationalid   AU_TFN                 95.00% line     2:18 200 974 709        <golden:nationalid_apac_keys>
+[HIGH  ] nationalid   CN_RESIDENT_ID         95.00% line     5:13 110101199001015895 <golden:nationalid_apac_keys>
+[HIGH  ] nationalid   HK_HKID                95.00% line      8:9 A5813983           <golden:nationalid_apac_keys>
+[HIGH  ] nationalid   IN_AADHAAR             95.00% line    10:16 2901 4548 6438     <golden:nationalid_apac_keys>
+[HIGH  ] nationalid   JP_MY_NUMBER           95.00% line     4:14 534533044004       <golden:nationalid_apac_keys>
+[HIGH  ] nationalid   SG_NRIC_FIN            95.00% line     3:13 S1828266F          <golden:nationalid_apac_keys>
+[HIGH  ] nationalid   TH_NATIONAL_ID         95.00% line     9:17 1854295577791      <golden:nationalid_apac_keys>
+[HIGH  ] nationalid   TW_NATIONAL_ID         95.00% line     6:14 A157036844         <golden:nationalid_apac_keys>
+[MEDIUM] nationalid   IN_EPIC                70.00% line     7:11 JLR3220291         <golden:nationalid_apac_keys>

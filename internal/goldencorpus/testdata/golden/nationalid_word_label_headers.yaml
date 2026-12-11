@@ -1,0 +1,33 @@
+results:
+    - text: "172921728"
+      line_number: 2
+      start_column: 33
+      end_column: 42
+      type: CL_RUT
+      confidence: 100
+      confidence_level: HIGH
+      filename: <golden:nationalid_word_label_headers>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 20
+        country: CL
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: "167769411"
+      line_number: 3
+      start_column: 33
+      end_column: 42
+      type: CL_RUT
+      confidence: 100
+      confidence_level: HIGH
+      filename: <golden:nationalid_word_label_headers>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 20
+        country: CL
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
