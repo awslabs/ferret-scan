@@ -79,12 +79,13 @@ var e1Accepted = []e1Shape{
 	{"ampersand of an XML-escaped newline", "card=%s&#xA;", "card=%s "},
 }
 
-// e1Refused stay refused. The first six rebuild the issue's measured decoys (table rows 5, 6, 7, 10
+// e1Refused stay refused. The first seven rebuild the issue's measured decoys (table rows 5, 6, 7, 10
 // and 11): what the issue found each widening would admit in source code and documentation.
 var e1Refused = []e1Shape{
 	{"row 5: a negative integer literal", "x := -%s", "x :=  %s"},
 	{"row 6: a decimal fraction", "ratio = 0.%s", "ratio = 0 %s"},
 	{"row 6: a path segment", "GET /cards/%s/charge", "GET /cards %s charge"},
+	{"row 6: a path that ends in the number", "open /var/spool/%s", "open /var/spool %s"},
 	{"row 7: a float literal divided by an expression", "const f = %s. / (1 << 30)", "const f = %s  / (1 << 30)"},
 	{"row 10: a Go rational literal", "r.SetString(\"%s/3\")", "r.SetString(\"%s 3\")"},
 	{"row 11: a path segment of a catalogue URL", "https://catalog.example.org/isbn/%s/details", "https://catalog.example.org/isbn %s details"},
