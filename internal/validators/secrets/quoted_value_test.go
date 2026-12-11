@@ -742,6 +742,10 @@ func TestDropContainedFallbacksRules(t *testing.T) {
 			[]scopedCandidate{cand(0, 45, false), cand(12, 30, false), cand(15, 25, true)}, nil, "0-45 12-30"},
 		{"only the nearer one contains, scored lower: kept", []spannedMatch{res(0, 14, 100), res(12, 30, 70), res(15, 25, 90)},
 			[]scopedCandidate{cand(0, 14, false), cand(12, 30, false), cand(15, 25, true)}, nil, "0-14 12-30 15-25"},
+		{"only the nearer one contains, scored higher: dropped", []spannedMatch{res(0, 14, 100), res(12, 30, 95), res(15, 25, 90)},
+			[]scopedCandidate{cand(0, 14, false), cand(12, 30, false), cand(15, 25, true)}, nil, "0-14 12-30"},
+		{"ends where the fallback ends: dropped", []spannedMatch{res(5, 20, 100), short},
+			[]scopedCandidate{cand(5, 20, false), cand(10, 20, true)}, nil, "5-20"},
 	} {
 		if got := texts(dropContainedFallbacks(tc.results, tc.cands, tc.aws)); got != tc.want {
 			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
