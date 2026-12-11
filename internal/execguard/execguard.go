@@ -327,10 +327,10 @@ func normalizedPassMatches(
 		m.Text = origText
 		m.Context.FullLine = origLine
 		// Columns are assigned at the scan convergence from the ORIGINAL line; a column computed
-		// against the normalized copy would address the wrong bytes.
+		// against the normalized copy would address the wrong bytes. Zero means "no position",
+		// so AssignLineColumns fills both in.
 		m.StartColumn = 0
 		m.EndColumn = 0
-		m.SecureText = nil // rebuilt downstream from Text; a stale copy would carry normalized bytes
 
 		seen[key] = struct{}{}
 		out = append(out, m)

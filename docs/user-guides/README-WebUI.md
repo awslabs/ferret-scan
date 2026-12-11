@@ -88,7 +88,6 @@ The web UI supports the same file types as the CLI version:
 
 - **Local Processing**: Files are processed locally on your machine - no data is sent to external servers
 - **Temporary Storage**: Files are temporarily stored during scanning and automatically deleted
-- **Memory Scrubbing**: Secure memory handling for sensitive data
 - **Upload Limits**: Maximum file upload size is 100 MB per file (decompression-bomb guard).
   A file over the limit is **refused and reported**, not truncated: the response carries
   `incomplete: true` with `file too large to scan` as the reason, so a partial scan is never

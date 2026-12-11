@@ -254,7 +254,6 @@ func SanitizeSuppressedMatches(suppressed []detector.SuppressedMatch, showMatch 
 		m := s.Match   // copy the finding so we don't mutate the caller's slice
 		m.Metadata = SanitizeMetadata(m.Metadata, s.Match.Text, false, sourceRoot)
 		m.Text = redactionPlaceholder
-		m.SecureText = nil
 		// Context holds the raw surrounding line and before/after text.
 		m.Context.FullLine = ""
 		m.Context.BeforeText = ""

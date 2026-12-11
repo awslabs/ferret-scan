@@ -84,9 +84,9 @@ func (c ContextInfo) LogValue() slog.Value {
 // Format prints a payload-free summary for every verb fmt passes to a
 // Formatter (all but %T and %p, see Limits above).
 func (m Match) Format(f fmt.State, _ rune) {
-	fmt.Fprintf(f, "detector.Match{Type:%q Line:%d Confidence:%g Validator:%q Filename:%q SourceKind:%q Columns:%d-%d Text:[%d bytes] SecureText:%t Context:%s Metadata:[%s]}",
+	fmt.Fprintf(f, "detector.Match{Type:%q Line:%d Confidence:%g Validator:%q Filename:%q SourceKind:%q Columns:%d-%d Text:[%d bytes] Context:%s Metadata:[%s]}",
 		m.Type, m.LineNumber, m.Confidence, m.Validator, m.Filename, string(m.SourceKind),
-		m.StartColumn, m.EndColumn, len(m.Text), m.SecureText != nil,
+		m.StartColumn, m.EndColumn, len(m.Text),
 		fmt.Sprint(m.Context), strings.Join(metadataKeys(m.Metadata), ","))
 }
 

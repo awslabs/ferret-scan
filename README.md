@@ -350,7 +350,6 @@ document should be.
 
 - **Values hidden by default.** Findings never include matched text unless you pass `--show-match` (CLI) or opt into `Result.FindingsWithMatchText()` (library).
 - **Payload-free audit records.** The library's `AuditRecord` reports counts, sizes, and timing — never the sensitive bytes.
-- **Memory scrubbing.** Sensitive buffers use a `SecureString` with multi-pass zeroing (a MEDIUM security posture, bounded by what the Go runtime allows).
 - **Suppression system.** Rule-based false-positive management, with bulk operations in the web UI, so you tune signal without editing source.
 - **Hardened web server.** `127.0.0.1` binding by default, CSRF/Origin checks, and CSP headers.
 

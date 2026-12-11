@@ -169,11 +169,6 @@
 
 ### Core System Improvements
 
-#### Memory Security
-- **Memory Scrubbing**: Secure handling of sensitive data in memory
-- **Automatic Cleanup**: Sensitive data cleared after processing
-- **Multiple Overwrites**: Enhanced security through multiple memory passes
-
 #### Performance Optimizations
 - **Efficient Pagination**: Memory-efficient handling of large result sets
 - **Progress Tracking**: Real-time progress updates for long-running scans

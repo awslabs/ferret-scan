@@ -107,7 +107,6 @@ func (g OverlapGroup) Unit(matches []detector.Match) detector.Match {
 	m := matches[g.Representative]
 	if g.IsGroup() {
 		m.Text = g.Text
-		m.SecureText = nil
 	}
 	return m
 }

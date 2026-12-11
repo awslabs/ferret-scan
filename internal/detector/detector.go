@@ -5,8 +5,6 @@ package detector
 
 import (
 	"time"
-
-	"github.com/awslabs/ferret-scan/v2/internal/security"
 )
 
 // ContextInfo stores contextual information about a match
@@ -63,7 +61,6 @@ const (
 // Match represents a detected sensitive data match
 type Match struct {
 	Text       string
-	SecureText *security.SecureString // Secure version of Text
 	LineNumber int
 	Type       string
 	Confidence float64
@@ -119,14 +116,11 @@ type SuppressedMatch struct {
 	Expired      bool       `json:"expired"`
 }
 
-// Clear securely wipes sensitive data from memory
+// Clear empties the match's text, context and explanation, and those of the
+// cluster members it carries.
 func (m *Match) Clear() {
 	// Clear sensitive text
 	m.Text = ""
-	if m.SecureText != nil {
-		m.SecureText.Clear()
-		m.SecureText = nil
-	}
 
 	// Clear context
 	m.Context.BeforeText = ""

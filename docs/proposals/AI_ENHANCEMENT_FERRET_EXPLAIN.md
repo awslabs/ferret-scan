@@ -189,7 +189,7 @@ Existing pieces the prompt builder reuses (no new masking rule is invented where
 - `detector.LineContextWindow` = 50 bytes per side ([`internal/detector/line_context.go:11`](../../internal/detector/line_context.go#L11)) and `TrimLeadingRuneFragment`/`TrimTrailingRuneFragment` ([`line_context.go:52`](../../internal/detector/line_context.go#L52), [`:64`](../../internal/detector/line_context.go#L64)) for rune-safe cuts;
 - the default-deny metadata allowlist that withholds values without `--show-match` ([`shared.SanitizeMetadata`, `structures.go:166`](../../internal/formatters/shared/structures.go#L166)): the prompt's metadata is built from that allowlist, never from the raw map.
 
-`SecureString` ([`internal/security/memory.go:13`](../../internal/security/memory.go#L13)) is not a masking tool here: it zeroes memory on `Clear()`, nothing in production builds one (#1089), and `String()` returns a plain copy. The masking is a new step, specified as follows.
+The masking is a new step, specified as follows.
 
 **`PromptInput` contents.** The finding's type, validator, confidence and band; the signals Tier 1 reads (`validation_checks`, `context_impact`, the test-pattern booleans); the boolean "path looks like a test path" instead of the path (a filename is attacker-chosen, TM-12); and **one** masked window:
 1. take the source line;

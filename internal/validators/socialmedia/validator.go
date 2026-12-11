@@ -4719,10 +4719,9 @@ func (v *Validator) reconstructSocialMediaCluster(matches []detector.Match) (det
 		// intellectualproperty validator writes "match_text_truncated" as a literal. It
 		// must stay in sync with that constant.
 		//
-		// Held as lean copies with SecureText dropped: these carry the matched value, so
-		// they are withheld from output by the formatters' deny-by-default metadata
-		// allowlist unless --show-match is set, and a SecureString has no business being
-		// serialized.
+		// Held as lean copies: these carry the matched value, so they are withheld from
+		// output by the formatters' deny-by-default metadata allowlist unless
+		// --show-match is set.
 		"cluster_members": leanClusterMembers(matches),
 
 		// Reconstruction metadata
@@ -4751,10 +4750,8 @@ func (v *Validator) reconstructSocialMediaCluster(matches []detector.Match) (det
 // leanClusterMembers copies the constituent matches, keeping only what redaction needs
 // to locate and mask each real span.
 //
-// SecureText is dropped: it is a pointer to a SecureString whose whole purpose is to
-// keep the value out of ordinary memory, and carrying it into a metadata map that may be
-// serialized would defeat that. Metadata is also dropped — a member's own metadata is
-// not needed to redact it, and nesting it would balloon the cluster's map.
+// Metadata is dropped — a member's own metadata is not needed to redact it, and
+// nesting it would balloon the cluster's map.
 //
 // What is kept is exactly the redaction contract: Text to locate the span, LineNumber
 // plus Context to position it (redactors.ResolveOverlaps needs FullLine to tell two
