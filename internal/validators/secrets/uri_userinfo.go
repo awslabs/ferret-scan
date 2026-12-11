@@ -484,17 +484,30 @@ func (v *Validator) appendURIUserinfoResults(lineResults []spannedMatch, uris []
 // stays linear-ish rather than paying R x U comparisons. A finding another path already reported on
 // the same or a wider span keeps that finding, exactly as on main: this source is additive, so it
 // never adds a second, nested finding to a span that is already reported (#766, Resolution 6).
+//
+// A reported quoted value that read past an inner quote (pastQuote, #1112) holds a candidate only
+// when it also dominates it, as in spanInsideAnyReported. Those values are swept apart, so a line
+// with none of them runs exactly the sweep above and allocates nothing more.
 func spansInsideReported(cands []spannedMatch, reported []spannedMatch) []bool {
 	inside := make([]bool, len(cands))
 	if len(reported) == 0 || len(cands) == 0 {
 		return inside
 	}
 	type span struct{ start, end int }
-	rs := make([]span, len(reported))
-	for i, r := range reported {
-		rs[i] = span{r.start, r.end}
+	rs := make([]span, 0, len(reported))
+	var long []spannedMatch
+	for _, r := range reported {
+		if r.pastQuote {
+			long = append(long, r)
+			continue
+		}
+		rs = append(rs, span{r.start, r.end})
 	}
 	sort.Slice(rs, func(i, j int) bool { return rs[i].start < rs[j].start })
+	var cover *dominatingCover
+	if len(long) > 0 {
+		cover = newDominatingCover(long)
+	}
 	j, maxEnd := 0, -1
 	for i, c := range cands {
 		for j < len(rs) && rs[j].start <= c.start {
@@ -503,7 +516,7 @@ func spansInsideReported(cands []spannedMatch, reported []spannedMatch) []bool {
 			}
 			j++
 		}
-		inside[i] = maxEnd >= c.end
+		inside[i] = maxEnd >= c.end || (cover != nil && cover.covered(c))
 	}
 	return inside
 }

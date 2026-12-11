@@ -42,12 +42,11 @@ var (
 	}
 )
 
-// candidate is a secret-shaped substring of a single line together with the
-// byte span it occupies in that line. The span is what makes duplicate claims
-// distinguishable from genuine repetition: several detection patterns hitting
-// the same bytes is one secret, whereas the same value appearing twice on a
-// line (`a = "AKIA…" and b = "AKIA…"`) is two, and detector.Match carries no
-// offset to tell those apart after the fact.
+// candidate is a secret-shaped substring of a single line together with the byte span it occupies
+// in that line. The span is what makes duplicate claims distinguishable from genuine repetition:
+// several detection patterns hitting the same bytes is one secret, whereas the same value appearing
+// twice on a line (`a = "AKIA…" and b = "AKIA…"`) is two, and detector.Match carries no offset to
+// tell those apart after the fact.
 type candidate struct {
 	text  string
 	start int
@@ -57,7 +56,8 @@ type candidate struct {
 	// are subject to the lexical gate in expression-language files (#753, source_syntax.go). A
 	// quoted pattern, a provider literal or an entropy hit is never gateable: quotes are the
 	// author's statement that the bytes are a literal.
-	gateable bool
+	gateable            bool
+	fallback, pastQuote bool // the grammar before #1112; read past an inner quote. See quoted_value.go
 }
 
 // scopedCandidate is a candidate tagged with the detection path that produced
@@ -85,9 +85,9 @@ type scopedCandidate struct {
 // paths can be arbitrated before the span information is discarded (detector.
 // Match has no offset field).
 type spannedMatch struct {
-	match detector.Match
-	start int
-	end   int
+	match      detector.Match
+	start, end int
+	pastQuote  bool // its candidate's pastQuote (#1112); see quoted_value.go
 }
 
 // genericSecretType is the label getSecretType falls back to when a value is
@@ -704,7 +704,7 @@ func compileKeywordPatterns() []*regexp.Regexp {
 	for _, keyword := range keywords {
 		// Pattern for assignment: keyword = "value"
 		pattern := regexp.MustCompile(
-			`(?i)` + keyword + `\s*[=:]\s*["']([^"']{8,})["']`,
+			`(?i)` + keyword + `\s*[=:]\s*` + quotedSecretValue,
 		)
 		patterns = append(patterns, pattern)
 
@@ -717,7 +717,7 @@ func compileKeywordPatterns() []*regexp.Regexp {
 		// either spelling. Optional and outside the capture, so every key this matched
 		// before it matches at the same span with the same value.
 		pattern = regexp.MustCompile(
-			`(?i)["'](?:x[_-])?` + keyword + `["']\s*:\s*["']([^"']{8,})["']`,
+			`(?i)["'](?:x[_-])?` + keyword + `["']\s*:\s*` + quotedSecretValue,
 		)
 		patterns = append(patterns, pattern)
 
@@ -909,10 +909,9 @@ func (v *Validator) validateContentCtx(ctx stdctx.Context, content string, origi
 		}
 		lineResults := v.processScopedCandidates(dedupeScopedBySpan(cands), line, lineNum, originalPath, content, contextInsights, lineHasShellVars, envType, isShellScript, govKeyLine)
 
-		// The AWS path can claim bytes the entropy path already claimed (a
-		// quoted 40-char secret is both), so merge rather than concatenate: the
-		// specific, higher-confidence AWS_SECRET_ACCESS_KEY row replaces the
-		// generic API_KEY_OR_SECRET row for that span instead of joining it.
+		// The AWS path can claim bytes the entropy path already claimed (a quoted 40-char secret is
+		// both), so merge rather than concatenate: the specific, higher-confidence AWS_SECRET_ACCESS_KEY
+		// row replaces the generic API_KEY_OR_SECRET row for that span instead of joining it.
 		lineResults = mergeBySpanKeepStrongest(lineResults, awsResults)
 
 		// #902 Part A: HTTP authentication credential carriers (Basic/Proxy/Bearer headers, the
@@ -942,6 +941,7 @@ func (v *Validator) validateContentCtx(ctx stdctx.Context, content string, origi
 		if uris := findURIUserinfo(line); len(uris) > 0 {
 			lineResults = v.appendURIUserinfoResults(lineResults, uris, line, lineNum, originalPath, content, contextInsights, lineHasShellVars, envType, isShellScript, govKeyLine)
 		}
+		lineResults = dropContainedFallbacks(lineResults, cands, awsResults) // #1112: see quoted_value.go
 
 		// A temporary access key ID (#881) is scored after every path has reported, so the one
 		// rule covers every path that can type an ASIA window AWS_ACCESS_KEY. The pairing scan
@@ -1792,15 +1792,15 @@ func (v *Validator) keywordCandidates(line string) []candidate {
 	for _, pattern := range v.keywordPatterns {
 		found := pattern.FindAllStringSubmatchIndex(line, -1)
 		for _, m := range found {
-			// Capture group match (keyword patterns) when the pattern has one
-			// that participated in this match; otherwise the full match (SSH
-			// keys, JWT tokens, provider literals).
-			if len(m) > 3 && m[2] >= 0 && m[3]-m[2] >= 8 {
-				matches = append(matches, candidate{text: line[m[2]:m[3]], start: m[2], end: m[3]})
+			// The capture group that took part in this match (keyword patterns have one per quote
+			// grammar, quotedSecretValue); otherwise the full match (SSH keys, JWT tokens, providers).
+			if s, e := firstGroup(m); s >= 0 && e-s >= 8 {
+				matches = append(matches, candidate{text: line[s:e], start: s, end: e, pastQuote: valueReadsPastQuote(line, m)})
 			} else if m[1]-m[0] >= 8 {
 				matches = append(matches, candidate{text: line[m[0]:m[1]], start: m[0], end: m[1]})
 			}
 		}
+		matches = appendLegacyQuoted(matches, line, pattern, found) // #1112: keep what the old grammar found
 	}
 
 	// Unquoted assignments, filtered. Separate loop because these candidates must pass
@@ -2786,8 +2786,8 @@ func (v *Validator) processScopedCandidates(matches []scopedCandidate, line stri
 				}
 			}
 			results = append(results, spannedMatch{
-				start: cand.start,
-				end:   cand.end,
+				start: cand.start, end: cand.end,
+				pastQuote: cand.pastQuote,
 				match: detector.Match{
 					Text:       match,
 					LineNumber: lineNum + 1,
