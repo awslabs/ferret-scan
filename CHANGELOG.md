@@ -18,6 +18,280 @@ Entries for the next release live as one file per pull request in [`changelog.d/
 and become a dated section below this heading when the release tag is pushed;
 `make changelog-preview` shows that section now. Nothing else goes under this heading.
 
+## [v2.9.0] - 2026-12-11
+
+### 🔒 Security
+
+- **pkg/scan, detector (fmt, slog):** `pkg/scan` and the internal detector no longer print matched
+  values through `fmt` or `log/slog` ([#1124](https://github.com/awslabs/ferret-scan/issues/1124),
+  finishing what #1137 started for `pkg/redact`). `scan.Finding`, `scan.Result`,
+  `scan.RedactFileResult`, `scan.RedactCoverage`, `scan.RedactConfigWarnings`, `detector.Match`,
+  `detector.ContextInfo` and `detector.SuppressedMatch` now implement `fmt.Formatter` and
+  `slog.LogValuer`, so `%v %+v %#v %s %q %x`, `fmt.Errorf`, `log.Printf` and both slog handlers show
+  counts, byte lengths, type, line, confidence, a quoted filename and metadata key names, never
+  `Text`, `ClusterMembers`, `Rationale`, the `json:"-"` context fields or a metadata value.
+  `json.Marshal` output and the CLI's reports are unchanged. Read `Finding.Text` or `Match.Text`
+  directly when you need the value. A bare `[]scan.Finding` or `[]Match` handed to slog's JSON handler
+  still marshals `Text`, as `json.Marshal` does: log the `scan.Result` or `len(findings)`. `%p` is
+  outside `fmt.Formatter`: given a value instead of a pointer, fmt prints the raw fields in its
+  bad-verb diagnostic. That holds for `redact.Result` and `redact.Request` too, and the three
+  packages' comments now say so.
+- **build (go 1.27.5):** move every Go pin to **1.27.5**, which carries the fixes for six
+  standard-library advisories open against Go 1.27.4
+  ([#1179](https://github.com/awslabs/ferret-scan/issues/1179)): CVE-2026-97044 (`net/http`, CPU
+  use in IDNA processing), CVE-2026-97047 (`net/http/httputil`, `ReverseProxy` trailers),
+  CVE-2026-97048 (`net/http` and `mime/multipart`, allocations in media type parsing),
+  CVE-2026-97049 (`mime/multipart`, Content-Disposition headers kept in memory), CVE-2026-97050
+  (`encoding/json`, memory use from unused decoding errors) and CVE-2026-97053 (`net/http`, HTTPS
+  proxy HTTP/2 connection pooling). The web server parses uploads with `ParseMultipartForm` and
+  decodes JSON bodies, so `--web` and the container's web UI are in the class of the multipart,
+  media-type and JSON advisories. ferret-scan imports no `ReverseProxy` and makes no HTTP request,
+  so those two do not apply. The six open code-scanning alerts on `main`, 3847 to 3852 (Trivy), are
+  readings of the image whose embedded `stdlib` is go1.27.4. `.go-version` is the single source: the
+  GitHub workflows install it, and `scripts/go-version.sh all` propagated it to `.gitlab-ci.yml` and
+  the Dockerfile builder, whose `golang:1.27.5-alpine` digest `sha256:373193bc…` was resolved from
+  and checked against the registry. Binaries, wheels and images published before this change keep
+  the 1.27.4 standard library.
+
+### 🚀 Features
+
+- **national ID (column headers and keys):** a `NATIONAL_ID` value is now reported, and redacted
+  under `--enable-redaction`, when its label heads its column in a CSV, TSV or Markdown table, or is
+  spelled as an identifier key ([#1115](https://github.com/awslabs/ferret-scan/issues/1115),
+  [#1118](https://github.com/awslabs/ferret-scan/issues/1118)). The label search read only a label
+  printed as prose before the value on its own line, so a PESEL under a `pesel` column, an NRIC under
+  an `nric` column and the keys `{"steuerIdNr": ...}`, `tax_file_number: ...`, `"employeePesel": ...`
+  and `peselNumber: ...` reported nothing and stayed in cleartext in a redacted copy. A header cell is
+  now read as the key of every value in its column, from the table the other label-gated checks read,
+  and a key may join a label's words with `_`, `-` or nothing, end a camelCase key, or carry a camelCase
+  filler word (`No`, `Nr`, `Number`). A value the prose label already reads keeps its label and its
+  score, so its suppression hash does not change. Under a header, as beside an inline label, a value
+  whose check digit fails is LOW (`checksum_valid=false`). A strict acronym (`NAS`, `FIN`, `EPIC`) as a
+  header names nothing, and neither does Chile's `RUN` as a key or a header, since `run` is an everyday
+  word there (`lastRun`, `dryRun`, a `test run` column); beside the value it is read as before. A
+  generic header (`tax_id`) names nothing either: that is the generic-label tier, still open. On the
+  public corpus (639 files, 542.6 MB) no finding is new, lost or changed. ⚠
+  A table or a structured file holding national IDs can newly report `NATIONAL_ID` findings, and a
+  finding never reported before can trip a gate on findings.
+- A config file can now declare a `custom_types:` list. This release loads and validates it only: nothing scans for the declared types yet. A declaration that breaks a rule of the design note (a bad name, pattern, keyword mode, checksum, confidence or example, an unknown key, or a pattern with fewer than two literal letters per match under `keyword_mode: boost`) stops the run with exit 1 and a message that names the type and the field, for an explicit `--config` and for a discovered config alike, with or without `--pre-commit-mode`. A config without `custom_types:` loads exactly as before. (#1150)
+- **pdf (pictures):** a JPEG picture a PDF stores as an image XObject (`/Filter /DCTDecode` alone) is
+  now read as an embedded part, under the Office reader's limits (50 MB per picture, 4,096
+  pictures, the 200 MB budgets), and its findings are attributed `file.pdf -> page1-Im1.jpg`, the
+  page it is first drawn on and its resource name
+  ([#1197](https://github.com/awslabs/ferret-scan/issues/1197)). Nothing read the pictures: the same
+  geotagged JPEG reported `GPS 100` on its own and inside a `.docx`, and nothing inside a `.pdf`,
+  with no note. A picture a limit keeps out is disclosed only when it holds an Exif, XMP or IPTC
+  block. A JPEG behind a second filter, a JPEG 2000 stream and an inline image are not read. There is
+  no PDF redactor, so a finding in a picture is left in cleartext as every PDF finding is; it is not
+  counted under `VALUES LEFT IN CLEARTEXT`, which counts the findings attributed to the file itself.
+  ⚠ A PDF that holds pictures can newly report image metadata findings (the public corpus: 1 more
+  finding, in 1 of its 61 PDFs), and a finding that was never reported before can now trip a gate on
+  findings.
+- **rtf (pictures):** the bytes of a picture stored with `\bin` no longer reach the prose. Inside the
+  skipped `\pict` they were read one by one, so a `}` among them closed the group and the rest of the
+  picture was scanned as text: an SSN shape in a picture's bytes was reported as an SSN of the
+  document. A `\bin` length past the end of the file is disclosed as `coverage cut short`; a length
+  near the integer limit overflowed and the file read as `cannot parse`, its body unreported. The
+  pictures themselves are not read yet: an RTF picture has no path to the image reader.
+
+### 🐛 Bug Fixes
+
+- **secrets (quoted values):** a quoted value that holds a quote is now reported whole, as its raw
+  bytes, instead of stopping at that quote (part of
+  [#1112](https://github.com/awslabs/ferret-scan/issues/1112), Resolution 4). A double-quoted value
+  ends at the first unescaped `"`, so an escaped `\"` and a `'` are part of it; a single-quoted value
+  ends at the next `'`, so a `"` is part of it; what neither closes, such as mixed quotes, is matched
+  as before. A JSON password of 10 characters, an escaped quote and 11 more was reported as its first
+  10 characters and the backslash, and `--enable-redaction` left the other 11 in cleartext and wrote
+  a copy that did not parse, under `simple`, `format_preserving` and `synthetic` alike; now the whole
+  value is redacted and the copy parses. A value with fewer than 8 bytes before an escaped quote was
+  not reported at all and now is. The new reading only adds: every finding the old reading reports
+  on a line is either reported with the same Text and Confidence, or contained in a reported finding
+  whose Confidence is at least as high. So where the inner quote really closed the value (a
+  backslash before a quote in PowerShell, batch or INI, a mixed quote) and the long reading scores
+  lower, runs into a later assignment to the same key or over a URI user info, curl `-u` or
+  `Authorization` credential, those findings are reported as before, next to the long reading, and
+  keep their band: the pre-commit hook blocks where it blocked. **Suppression hashes:** only a
+  finding whose value holds a quote, and that is reported whole, gets a new Text and hash, so a rule
+  written for its old, truncated Text stops matching and the run lists it in the `matched no
+  finding` note; every other finding keeps its hash. Measured: no existing golden case and no
+  finding of the 639-file public corpus changes (15,790 findings before and after).
+- **creditcard (sentence punctuation):** a card number that ends a sentence is now reported. A `.`,
+  `!` or `?` right after the number ends it when the line ends there or white space and then a
+  letter or a quotation mark follow, so `My card is <card>.` and `Is the card <card>? yes` report the
+  card at the confidence of the same line with a space in place of the mark; before, they reported
+  nothing, and `--enable-redaction` left the number in the copy unless the same text was reported
+  on another line. `#` before the number (`CC#<card>`) and `&` after it (`?card=<card>&lang=en`)
+  are boundaries too. `-`, `.`, `/` and `_` before the number and `/` after it stay refused, so
+  negative and decimal literals, path segments and rational literals are still not reported, and
+  the digits between a Track 2's `=` and its `?` end sentinel are not taken for a card
+  ([#1113](https://github.com/awslabs/ferret-scan/issues/1113), part E1). Findings are only added:
+  over the Go 1.27.5 source tree (12,042 files) and the 639-file public test corpus no finding was
+  added, lost or rescored, and a suppression rule written by the previous build still matches.
+- **ssn (camelCase labels):** an SSN label written as a camelCase, PascalCase or concatenated key now
+  counts as its spaced spelling does: a dashed SSN after `socialSecurityNumber:` reports 100 instead
+  of 60, and nine bare digits after `"socialSecurityNumber":`, `employeeId`, `taxId` or `TAXID=`
+  report 100 instead of 50 (part F of
+  [#1113](https://github.com/awslabs/ferret-scan/issues/1113)). The keywords that raise a finding are
+  matched with the label matcher other validators already use for this (`kwmatch.ContainsLabel`), and
+  such a key also counts the shorter keywords its spaced spelling contains. Keywords that lower a
+  finding are unchanged, so `partNumber` lowers nothing, as before, and the key must be the whole
+  label: `fakeSocialSecurityNumber`, `testSSN` and `employeeSsn` score as before. A value in a URL
+  path under such a key is now reported, as it already was under the spaced label. Only `Confidence`
+  changes: suppression rules written by `--generate-suppressions` keep matching, a legacy v1 rule
+  (whose hash includes the confidence) stops matching and its finding is shown again, and a finding
+  can move to HIGH under `--confidence` and `--fail-on`.
+- **output:** the `json`, `yaml`, `csv`, `text` and `junit` formats now report the within-line
+  column that #331 computes, so two findings for the same value on one line are no longer
+  identical (#321, #1126). `json` and `yaml` gain `start_column` and `end_column` (1-based byte
+  columns into the decoded line, end exclusive, omitted when a finding has no literal span).
+  `csv` adds `Start Column` and `End Column` after `Text`, `text` prints `line 1:62`, and `junit`
+  prints `Line 1, column 62:`. Columns are position and length only, so they appear without
+  `--show-match`. Finding counts, suppression hashes and `gitlab-sast` ids are unchanged, and
+  `sarif` and `gitlab-sast` output is untouched.
+- **suppressions (--generate-suppressions):** the second stderr line now names the rule file that was
+  written, `Edit <path> to enable specific rules by setting 'enabled: true'`, in `--file` and
+  `--stdin` modes, whether the path came from `--suppression-file`, from `suppressions.file` or from
+  the default in the config directory; the first line (`Updated suppression rules: ...`) is
+  unchanged ([#1185](https://github.com/awslabs/ferret-scan/issues/1185))
+- **odf (pictures):** a picture stored in an OpenDocument file (`.odt`, `.ods`, `.odp` and the
+  template forms) is now read, and redacted under `--enable-redaction`
+  ([#1195](https://github.com/awslabs/ferret-scan/issues/1195)). The part test knew the OOXML folders
+  only (`/media/`, `/embeddings/`), and an OpenDocument package keeps its pictures under `Pictures/`,
+  so every picture was skipped without a note and the file read as fully examined. A JPEG with a GPS
+  position and an Artist reported `GPS 100` on its own and inside a `.docx`, and nothing inside an
+  `.odt`. The package type now decides, read from the `mimetype` entry: a `Pictures/` entry is
+  admitted only in an OpenDocument package, and `embedded.Kind` and the router still decide what is
+  read. The redactor admits the same parts, so a reported value is rewritten in the copy. The
+  per-part size limit and the part-count limit apply to these parts and are disclosed as not
+  examined, as in OOXML. ⚠ An OpenDocument file that holds pictures can newly report image metadata
+  findings (the public corpus: 4 LOW findings in 3 of its 40 OpenDocument files, `IMAGE_SOFTWARE` 3
+  and `AUTHOR_INFO` 1, each attributed to its part as `file.odt -> part.png`), and a finding that
+  was never reported before can now trip a gate on findings.
+- **pkg/scan (`ScanFile`, `RedactFile`, `RedactFileContext`):** an Office or OpenDocument file named by a
+  path that climbs above the working directory (`../in.docx`) is now scanned by its absolute path. Before,
+  the Office reader refused the path on its own, the document properties and every embedded part were
+  dropped, and the result said the file was fully examined (`Incomplete` false, `NotExamined` empty): a
+  `.docx` holding a geotagged picture gave 0 findings by `../in.docx` and 3 by its absolute path. The
+  names in the result stay the string passed. Any other path is used as given
+  ([#1198](https://github.com/awslabs/ferret-scan/issues/1198))
+- **scan (Office metadata reader):** when the Office metadata reader refuses a file's path while the text
+  reader succeeds, the file is now reported as not fully examined (cause `coverage cut short`, naming
+  `office_metadata`) instead of as complete. A file the reader merely fails to parse is reported as before
+  ([#1198](https://github.com/awslabs/ferret-scan/issues/1198))
+- **redaction (--stdin):** `--stdin --enable-redaction` now prints the note the `--file` run prints
+  when a suppression rule kept a value out of redaction, `Note: N suppressed finding(s) were left in
+  the redacted output ...`, on stderr. The suppressed value was already written to stdout in
+  cleartext, as it stays in the `--file` run's redacted copy, but nothing said so: with every finding
+  suppressed stderr was empty in every format. The note is printed in every format, under `--quiet`
+  and in pre-commit mode; the one exception is a machine-readable findings document on stderr (no
+  `--output`), which keeps parsing and states the count itself, for example `stats.suppressed` in
+  json. stdout and the exit code are unchanged
+  ([#1211](https://github.com/awslabs/ferret-scan/issues/1211))
+
+### ⚡ Performance
+
+- **normalized second pass (line scope):** one en dash, no-break space or fullwidth digit next to a
+  digit no longer re-runs sixteen of the nineteen document validators over the whole file. They re-run
+  only the lines the normalization changed, one line either side (four for PHYSICAL_ADDRESS, six for
+  CREDIT_CARD) and, in a table, its header and sampled rows. Measured CPU on 1 MiB of this repository's
+  documentation with one `See pages 10–12 for details.` line appended: 16.37 s to 10.42 s, against 8.0 s
+  without that line (2.05x to 1.30x); 1,000 files of 1 KB with that line: 17.38 s to 12.19 s, against
+  8.2 s without it (2.12x to 1.50x). SECRETS, CLOUD_RESOURCES and SOCIAL_MEDIA still re-run the whole
+  document, and SECRETS is most of the cost left. No finding, confidence or suppression hash changes
+  (part of [#1114](https://github.com/awslabs/ferret-scan/issues/1114)).
+- **otp, bankaccount, address (lowercase once):** OTP, BANK_ACCOUNT and PHYSICAL_ADDRESS lowercase a
+  line once for all of their keyword tests instead of once per keyword. Measured CPU of a scan with
+  only that check, on 1 MiB of mixed-case text with no candidate: 0.71 s to 0.36 s, 0.60 s to 0.36 s
+  and 0.77 s to 0.58 s; with every check, 7.08 s to 6.25 s on that text and 9.26 s to 8.23 s on 1 MiB
+  of this repository's documentation. A mixed-case line now costs 2, 4 and 1 allocations more than
+  the same line in lowercase, down from 99, 86 and 61. No finding, confidence or suppression hash
+  changes (part of [#1114](https://github.com/awslabs/ferret-scan/issues/1114)).
+- **phone (line gate):** PHONE no longer runs its patterns on a line that holds no ASCII digit.
+  Measured CPU of its pass: 1 MiB of this repository's documentation (86% of its lines hold no digit)
+  1.16 s to 0.35 s, a tree of 3,000 source files of 1 KB 2.85 s to 1.40 s, a file with a number on
+  every line unchanged. The gate is derived from the compiled patterns (a `regexp/syntax` walk in the
+  new `internal/validators/patterngate`), once per pattern set: every pattern must be shown to need a
+  digit, and a pattern added later that can match a digit-free line switches the gate off by itself.
+  No finding, confidence or suppression hash changes (part of
+  [#1114](https://github.com/awslabs/ferret-scan/issues/1114)).
+
+### 📚 Documentation
+
+- **social media (help):** the allowlist example under `ferret-scan --help SOCIAL_MEDIA` is now one
+  named handle, `(?i)(?:twitter|x)\.com/companybrand\b`, instead of `(?i)test.*social`. An
+  allowlist pattern is matched against the whole line, so the old example also dropped unrelated
+  profiles without a word: of 8 synthetic profile lines it dropped 4, two handles that contain both
+  words and two that only sit between them on the line, and `--enable-redaction` left all 4 in
+  cleartext. The new example drops only `twitter.com/companybrand` and `x.com/companybrand`
+  ([#1117](https://github.com/awslabs/ferret-scan/issues/1117)).
+- **threat model (library embedders):** `THREAT_MODEL.md` gains TM-14, a Go program that imports
+  `pkg/scan` or `pkg/redact` and logs a value the library returned. It records the `fmt.Formatter`
+  and `slog.LogValuer` methods that keep matched values out of such a log (measured: 0 of 3 planted
+  values under `%v %+v %#v %s %q %x %X %d`, `fmt.Errorf`, `log.Printf` and both slog handlers) and
+  the four routes that still print them: `%p` of a value, a struct that holds one in an unexported
+  field, slog's JSON handler given one inside a container (a bare `[]scan.Finding`, for one), and
+  a logger or test helper that reflects over fields (`zap.Any`, logrus's JSON formatter, testify's
+  `assert.Equal`). The `ScanConfig.LogWriter` comment now names the CLI gate,
+  `cmd/no_payload_in_output_test.go`, and `internal/payloadguard`
+  ([#1124](https://github.com/awslabs/ferret-scan/issues/1124)).
+- **output (columns):** the README's Output formats section now says where each format puts a
+  finding's column (`start_column` / `end_column` in `json` and `yaml`, `Start Column` /
+  `End Column` in `csv`, `line N:C` in `text`, `Line N, column C` in `junit`, the region in
+  `sarif`; none in `gitlab-sast` or in the `--pre-commit-mode` `csv` and `text` layouts), that a
+  column counts UTF-8 bytes from 1 with an exclusive end, and that a finding with no literal span
+  has none. The README example output shows `line:column`, and the metadata guide's result example
+  uses the keys a result has instead of `file`, `line` and `column` (#1126).
+- **README (pip):** the exit-code table lists `4`, which only the pip package's launcher returns
+  (no binary, a failed download or checksum check, or a binary it could not start), and the install
+  table names the Python API (#1116).
+- **pkg/scan, pkg/redact (API compatibility):** `scan.Finding`'s doc now says that it is not
+  comparable, and has not been since v2.4.5 ([#1127](https://github.com/awslabs/ferret-scan/issues/1127)):
+  that patch added `Finding.ClusterMembers []Finding` (#650), which its release note called
+  additive, and so `==` on a `scan.Finding`, a `scan.Finding` map key and a `comparable` type
+  argument stopped compiling. Deduplicate on a struct of `Filename`, `LineNumber`, `Type` and
+  `Text`. The exported API of both packages is now recorded in `pkg/scan/api.txt` (128 lines) and
+  `pkg/redact/api.txt` (91 lines), check names included, and `TestExportedAPISnapshot` fails a
+  change that removes or alters a recorded line; `docs/development/API_COMPATIBILITY.md` says what
+  the v2 promise covers (signatures, fields, method sets, constant values, comparability, check
+  names) and what it does not (behaviour, struct tags, field order).
+- **explain proposal:** `docs/proposals/AI_ENHANCEMENT_FERRET_EXPLAIN.md` specifies the Phase 3
+  call and prompt bounds, value masking, the sinks model output may and must never reach, and a
+  prompt-injection risk, and corrects stale statements. It now says that the HIGH clamp is enforced
+  in `Annotate`, and twelve line cites point at the current code
+  ([#1130](https://github.com/awslabs/ferret-scan/issues/1130)).
+
+### 📦 Code Refactoring
+
+- **output:** reports no longer write a `SecureText` key. It was always null, and appeared in a
+  suppressed finding (`--show-suppressed`: JSON and YAML) and in a cluster's members
+  (`--show-match`: JSON, YAML and SARIF, and CSV with `--verbose`). The field behind it had no
+  writer since the initial commit and is deleted
+  ([#1124](https://github.com/awslabs/ferret-scan/issues/1124)).
+
+### 🔨 Internal
+
+- **redaction (keyed synthetic scope):** `internal/redactors` gains `NewKeyedSyntheticScope`, the
+  library half of the `synthetic_keyed` strategy that `docs/proposals/SYNTHETIC_KEYED_SCOPE.md`
+  decides ([#1111](https://github.com/awslabs/ferret-scan/issues/1111)). A value's fake is drawn once,
+  at attempt 0, from a stream derived from `HMAC-SHA256(key, "ferret-scan/synthetic-keyed/v1")` and
+  the value, and never re-drawn, so one key gives the same bytes in two processes, with 1 or 8
+  workers and in any file order; two values that draw one fake keep it, and the scope counts them per
+  family. Nothing reaches it yet: there is no flag, config key or strategy name, a guard test allows
+  the constructor in `cmd/` only, and every existing strategy writes what it wrote before.
+- **explain (HIGH clamp):** `explain.Annotate` now enforces at the seam that a finding with
+  confidence 90 or more never carries a verdict other than `likely_real`, whatever the explainer
+  returned; the default `SignalSynthesizer` already answers that, so its output is byte-identical
+  and no golden or `make score` figure moves. The comments above `Annotate` and in
+  `internal/core/scanner.go` no longer say the suppression hash depends on Confidence
+  ([#1130](https://github.com/awslabs/ferret-scan/issues/1130)).
+- **ci (Go Tests):** the complexity guards run once per runner instead of twice
+  ([#1155](https://github.com/awslabs/ferret-scan/issues/1155)). The gate step now passes `-v`, so
+  it prints every ratio and margin line itself; the report step that repeated the same command to
+  add `-v` (60-91 s on each of the three runners) keeps only the detector guards' reading under
+  `-race`. A newer push to a pull request cancels the test matrix of the head it replaced; a run
+  on `main` is never cancelled.
+
 ## [v2.8.0] - 2026-12-09
 
 ### 🚀 Features
