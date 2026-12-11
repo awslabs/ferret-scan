@@ -3,7 +3,10 @@
 
 package bankaccount
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // swiftShapedWords are English words that pass isValidSWIFT: 8 or 11 letters whose
 // 5th and 6th letters spell a country code. The first three are the words from the
@@ -60,7 +63,7 @@ func TestAllLetterWordOnBankingLineIsNotSWIFT(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ValidateContent(%q): %v", line, err)
 			}
-			if !v.hasBankingKeywords(line) {
+			if !v.hasBankingKeywords(strings.ToLower(line)) {
 				t.Fatalf("%q carries no banking keyword, so it does not test the waiver", line)
 			}
 			for _, m := range filterByType(matches, "SWIFT_BIC") {

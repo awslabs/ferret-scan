@@ -3,7 +3,10 @@
 
 package otp
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // Recovery codes come in sets, and the validator requires two or more grouped
 // codes before it reports anything. Fixtures below always carry two — a
@@ -182,7 +185,7 @@ func TestKeywordIndex(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		if got := keywordIndex(c.text, c.kw); got != c.want {
+		if got := keywordIndex(strings.ToLower(c.text), c.kw); got != c.want {
 			t.Errorf("keywordIndex(%q, %q) = %d, want %d", c.text, c.kw, got, c.want)
 		}
 	}
@@ -205,8 +208,8 @@ func TestKeywordIndexAgreesWithContainsKeyword(t *testing.T) {
 
 	for _, text := range texts {
 		for _, kw := range keywords {
-			has := containsKeyword(text, kw)
-			idx := keywordIndex(text, kw)
+			has := containsKeyword(strings.ToLower(text), kw)
+			idx := keywordIndex(strings.ToLower(text), kw)
 			if has != (idx >= 0) {
 				t.Errorf("disagreement on (%q, %q): containsKeyword=%v keywordIndex=%d",
 					text, kw, has, idx)

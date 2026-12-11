@@ -179,15 +179,15 @@ var (
 	}
 )
 
-// containsKeyword reports whether text contains keyword as a whole word/phrase,
-// case-insensitively, using word-boundary detection.
+// containsKeyword reports whether lower contains keyword as a whole word/phrase. The caller
+// lowercases its text ONCE with strings.ToLower; kwmatch.Contains did it per keyword (#1114).
 //
 // ModeAlnum treats '_' as a word boundary, so a keyword is found inside a
 // snake_case identifier ("customer_ssn", "TEST_VALUE") exactly as it is
 // between spaces. Code and config — where those identifiers dominate — are
 // primary scan targets for this tool.
-func containsKeyword(text, keyword string) bool {
-	return kwmatch.Contains(text, keyword)
+func containsKeyword(lower, keyword string) bool {
+	return kwmatch.ContainsLower(lower, keyword)
 }
 
 // Validator implements the detector.Validator interface for detecting
@@ -248,21 +248,21 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 			continue
 		}
 
-		// Per-line invariants, hoisted out of the per-match loops. The confidence
-		// functions and hasNegativeKeywords scan only the line (and adjacent
-		// lines) and ignore the match, so their results are identical for every
-		// match on this line. Computing them once per line instead of once per
-		// match keeps scanning O(line length) rather than O(matches × line
-		// length) — the latter is a single-long-line CPU-exhaustion DoS (a 48KB
-		// line otherwise took ~63s). See the timing regression test.
-		lineHasNegative := v.hasNegativeKeywords(line)
+		// Per-line invariants, hoisted out of the per-match loops. The confidence functions and
+		// hasNegativeKeywords scan only the line (and adjacent lines) and ignore the match, so
+		// their results are identical for every match on this line. Computing them once per line
+		// keeps scanning O(line length) rather than O(matches × line length), a single-long-line
+		// CPU-exhaustion DoS (a 48KB line otherwise took ~63s; see the timing regression test).
+		// The keyword scans read the line lowercased once, not once per keyword (#1114).
+		lower := strings.ToLower(line)
+		lineHasNegative := v.hasNegativeKeywords(lower)
 		var negativePenalty float64
 		if lineHasNegative {
 			negativePenalty = 25
 		}
 		// Keyword sets for ContextInfo, computed once per line (see buildContextInfo).
-		linePositiveKeywords := v.keywordsPresent(line, v.positiveKeywords)
-		lineNegativeKeywords := v.keywordsPresent(line, v.negativeKeywords)
+		linePositiveKeywords := v.keywordsPresent(lower, v.positiveKeywords)
+		lineNegativeKeywords := v.keywordsPresent(lower, v.negativeKeywords)
 
 		// Detect PO Box addresses
 		poMatches := rePOBox.FindAllStringIndex(line, -1)
@@ -669,7 +669,7 @@ func (v *Validator) calculateStreetConfidence(match, line string, lines []string
 	}
 
 	// Positive keyword boost
-	keywordBoost := v.calculateKeywordBoost(line, lines, lineNum)
+	keywordBoost := v.calculateKeywordBoost(strings.ToLower(line), lines, lineNum)
 	confidence += keywordBoost
 
 	return confidence
@@ -694,7 +694,7 @@ func (v *Validator) calculatePOBoxConfidence(line string, lines []string, lineNu
 	}
 
 	// Positive keyword boost
-	keywordBoost := v.calculateKeywordBoost(line, lines, lineNum)
+	keywordBoost := v.calculateKeywordBoost(strings.ToLower(line), lines, lineNum)
 	confidence += keywordBoost
 
 	return confidence
@@ -720,7 +720,7 @@ func (v *Validator) calculateRuralRouteConfidence(line string, lines []string, l
 	}
 
 	// Positive keyword boost
-	keywordBoost := v.calculateKeywordBoost(line, lines, lineNum)
+	keywordBoost := v.calculateKeywordBoost(strings.ToLower(line), lines, lineNum)
 	confidence += keywordBoost
 
 	return confidence
@@ -747,7 +747,7 @@ func (v *Validator) calculateRuralRouteShortConfidence(line string, lines []stri
 	}
 
 	// Positive keyword boost
-	keywordBoost := v.calculateKeywordBoost(line, lines, lineNum)
+	keywordBoost := v.calculateKeywordBoost(strings.ToLower(line), lines, lineNum)
 	confidence += keywordBoost
 
 	return confidence
@@ -760,26 +760,26 @@ func (v *Validator) calculateAPOConfidence(line string, lines []string, lineNum 
 	confidence := 80.0
 
 	// Positive keyword boost (minor — pattern is already decisive)
-	keywordBoost := v.calculateKeywordBoost(line, lines, lineNum)
+	keywordBoost := v.calculateKeywordBoost(strings.ToLower(line), lines, lineNum)
 	confidence += keywordBoost
 
 	return confidence
 }
 
-// calculateKeywordBoost returns positive keyword confidence boost.
-func (v *Validator) calculateKeywordBoost(line string, lines []string, lineNum int) float64 {
+// calculateKeywordBoost returns positive keyword confidence boost. lower is the line lowercased.
+func (v *Validator) calculateKeywordBoost(lower string, lines []string, lineNum int) float64 {
 	boost := 0.0
 
 	for _, kw := range v.positiveKeywords {
-		if containsKeyword(line, kw) {
+		if containsKeyword(lower, kw) {
 			boost += 15
 			break // Only count once for same-line keywords
 		}
 	}
 
-	// Check adjacent lines for keywords (weaker boost)
-	adjacentContext := v.getAdjacentLines(lines, lineNum, 2)
+	// Check adjacent lines for keywords (weaker boost), lowercased once for every keyword
 	if boost == 0 {
+		adjacentContext := strings.ToLower(v.getAdjacentLines(lines, lineNum, 2))
 		for _, kw := range v.positiveKeywords {
 			if containsKeyword(adjacentContext, kw) {
 				boost += 8
@@ -791,10 +791,10 @@ func (v *Validator) calculateKeywordBoost(line string, lines []string, lineNum i
 	return boost
 }
 
-// hasNegativeKeywords checks if the line contains negative keywords.
-func (v *Validator) hasNegativeKeywords(line string) bool {
+// hasNegativeKeywords checks if lower, the line lowercased, contains negative keywords.
+func (v *Validator) hasNegativeKeywords(lower string) bool {
 	for _, kw := range v.negativeKeywords {
-		if containsKeyword(line, kw) {
+		if containsKeyword(lower, kw) {
 			return true
 		}
 	}
@@ -1116,12 +1116,12 @@ func (v *Validator) buildContextInfo(line string, matchStart, matchLen int, posK
 	return contextInfo
 }
 
-// keywordsPresent returns the subset of keywords present in line, computed once
-// per line (see buildContextInfo).
-func (v *Validator) keywordsPresent(line string, keywords []string) []string {
+// keywordsPresent returns the subset of keywords present in lower, the line lowercased,
+// computed once per line (see buildContextInfo).
+func (v *Validator) keywordsPresent(lower string, keywords []string) []string {
 	var found []string
 	for _, kw := range keywords {
-		if containsKeyword(line, kw) {
+		if containsKeyword(lower, kw) {
 			found = append(found, kw)
 		}
 	}
@@ -1170,7 +1170,7 @@ func (v *Validator) CalculateConfidence(match string) (float64, map[string]bool)
 func (v *Validator) AnalyzeContext(match string, context detector.ContextInfo) float64 {
 	var impact float64
 
-	fullContext := context.BeforeText + " " + context.FullLine + " " + context.AfterText
+	fullContext := strings.ToLower(context.BeforeText + " " + context.FullLine + " " + context.AfterText)
 
 	// Positive keywords boost
 	for _, kw := range v.positiveKeywords {
