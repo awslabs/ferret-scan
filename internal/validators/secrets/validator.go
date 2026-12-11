@@ -704,7 +704,7 @@ func compileKeywordPatterns() []*regexp.Regexp {
 	for _, keyword := range keywords {
 		// Pattern for assignment: keyword = "value"
 		pattern := regexp.MustCompile(
-			`(?i)` + keyword + `\s*[=:]\s*["']([^"']{8,})["']`,
+			`(?i)` + keyword + `\s*[=:]\s*` + quotedSecretValue,
 		)
 		patterns = append(patterns, pattern)
 
@@ -717,7 +717,7 @@ func compileKeywordPatterns() []*regexp.Regexp {
 		// either spelling. Optional and outside the capture, so every key this matched
 		// before it matches at the same span with the same value.
 		pattern = regexp.MustCompile(
-			`(?i)["'](?:x[_-])?` + keyword + `["']\s*:\s*["']([^"']{8,})["']`,
+			`(?i)["'](?:x[_-])?` + keyword + `["']\s*:\s*` + quotedSecretValue,
 		)
 		patterns = append(patterns, pattern)
 
@@ -1792,11 +1792,11 @@ func (v *Validator) keywordCandidates(line string) []candidate {
 	for _, pattern := range v.keywordPatterns {
 		found := pattern.FindAllStringSubmatchIndex(line, -1)
 		for _, m := range found {
-			// Capture group match (keyword patterns) when the pattern has one
-			// that participated in this match; otherwise the full match (SSH
-			// keys, JWT tokens, provider literals).
-			if len(m) > 3 && m[2] >= 0 && m[3]-m[2] >= 8 {
-				matches = append(matches, candidate{text: line[m[2]:m[3]], start: m[2], end: m[3]})
+			// The capture group that participated in this match (keyword patterns
+			// have one per quote grammar, quotedSecretValue); otherwise the full
+			// match (SSH keys, JWT tokens, provider literals).
+			if s, e := firstGroup(m); s >= 0 && e-s >= 8 {
+				matches = append(matches, candidate{text: line[s:e], start: s, end: e})
 			} else if m[1]-m[0] >= 8 {
 				matches = append(matches, candidate{text: line[m[0]:m[1]], start: m[0], end: m[1]})
 			}
