@@ -42,12 +42,11 @@ var (
 	}
 )
 
-// candidate is a secret-shaped substring of a single line together with the
-// byte span it occupies in that line. The span is what makes duplicate claims
-// distinguishable from genuine repetition: several detection patterns hitting
-// the same bytes is one secret, whereas the same value appearing twice on a
-// line (`a = "AKIA…" and b = "AKIA…"`) is two, and detector.Match carries no
-// offset to tell those apart after the fact.
+// candidate is a secret-shaped substring of a single line together with the byte span it occupies
+// in that line. The span is what makes duplicate claims distinguishable from genuine repetition:
+// several detection patterns hitting the same bytes is one secret, whereas the same value appearing
+// twice on a line (`a = "AKIA…" and b = "AKIA…"`) is two, and detector.Match carries no offset to
+// tell those apart after the fact.
 type candidate struct {
 	text  string
 	start int
@@ -58,6 +57,7 @@ type candidate struct {
 	// quoted pattern, a provider literal or an entropy hit is never gateable: quotes are the
 	// author's statement that the bytes are a literal.
 	gateable bool
+	fallback bool // a value of the quoted grammar before #1112; see appendLegacyQuoted (quoted_value.go)
 }
 
 // scopedCandidate is a candidate tagged with the detection path that produced
@@ -907,7 +907,7 @@ func (v *Validator) validateContentCtx(ctx stdctx.Context, content string, origi
 		if indent, opens := lineOpensSecretStemSequence(line); opens {
 			inSecretSequence, seqIndent, seqKeyLine = true, indent, line
 		}
-		lineResults := v.processScopedCandidates(dedupeScopedBySpan(cands), line, lineNum, originalPath, content, contextInsights, lineHasShellVars, envType, isShellScript, govKeyLine)
+		lineResults := dropContainedFallbacks(v.processScopedCandidates(dedupeScopedBySpan(cands), line, lineNum, originalPath, content, contextInsights, lineHasShellVars, envType, isShellScript, govKeyLine), cands)
 
 		// The AWS path can claim bytes the entropy path already claimed (a
 		// quoted 40-char secret is both), so merge rather than concatenate: the
@@ -1792,15 +1792,15 @@ func (v *Validator) keywordCandidates(line string) []candidate {
 	for _, pattern := range v.keywordPatterns {
 		found := pattern.FindAllStringSubmatchIndex(line, -1)
 		for _, m := range found {
-			// The capture group that participated in this match (keyword patterns
-			// have one per quote grammar, quotedSecretValue); otherwise the full
-			// match (SSH keys, JWT tokens, provider literals).
+			// The capture group that took part in this match (keyword patterns have one per quote
+			// grammar, quotedSecretValue); otherwise the full match (SSH keys, JWT tokens, providers).
 			if s, e := firstGroup(m); s >= 0 && e-s >= 8 {
 				matches = append(matches, candidate{text: line[s:e], start: s, end: e})
 			} else if m[1]-m[0] >= 8 {
 				matches = append(matches, candidate{text: line[m[0]:m[1]], start: m[0], end: m[1]})
 			}
 		}
+		matches = appendLegacyQuoted(matches, line, pattern, found) // #1112: keep what the old grammar found
 	}
 
 	// Unquoted assignments, filtered. Separate loop because these candidates must pass

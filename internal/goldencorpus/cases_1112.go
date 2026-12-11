@@ -49,6 +49,14 @@ func init() {
 		fmt.Sprintf(`secret = "%s\"`, part(12)),
 		fmt.Sprintf(`password = "%s", token = "%s"`, part(12), part(13)),
 	}, "\n") + "\n"
+	// Drawn after the two cases above, so their values do not move.
+	twice := strings.Join([]string{
+		fmt.Sprintf(`token = "%s\", token = "%s"`, part(10), part(14)),
+		fmt.Sprintf(`$cred1 = @{ password = "%s\" }; $cred2 = @{ password = "%s" }`, part(10), part(14)),
+		fmt.Sprintf(`{"token": "%s\", "token": "%s"}`, part(10), part(14)),
+		fmt.Sprintf(`password = "%s', password = "%s"`, part(10), part(14)),
+		fmt.Sprintf(`secret = '%s", secret = '%s'`, part(10), part(14)),
+	}, "\n") + "\n"
 	Cases = append(Cases,
 		Case{
 			Name: "secrets_quoted_value_holds_quote",
@@ -69,6 +77,17 @@ func init() {
 				"its own finding.",
 			Checks: []string{"SECRETS"},
 			Input:  kept,
+		},
+		Case{
+			Name: "secrets_quoted_value_same_key_twice",
+			Description: "#1112: a first value whose inner quote really closed it (a backslash before the " +
+				"quote, as PowerShell and a single-quoted string write it, or a mixed quote), then a second " +
+				"assignment to the same key on the line. The long reading runs into the second value's " +
+				"opening quote; the value the grammar before #1112 finds after it is still reported, and " +
+				"redaction covers it. In the JSON-style line the long reading scores under the threshold, " +
+				"so the first value is reported as before #1112, up to its backslash.",
+			Checks: []string{"SECRETS"},
+			Input:  twice,
 		},
 	)
 }

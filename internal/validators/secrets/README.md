@@ -754,5 +754,15 @@ redaction covers the whole literal. What neither reading closes (mixed quotes, a
 Before #1112 every quoted value stopped at that first quote: a JSON password holding `\"` was
 reported up to the backslash and redaction left the rest in cleartext, and one with fewer than 8
 bytes before the inner quote was not reported. A value that holds a quote now reports whole, with a
-new Text and suppression hash, and a later quoted assignment to the same key on its line that it
-runs into is no longer reported on its own. Every other finding keeps its Text and hash.
+new Text and suppression hash. Every other finding keeps its Text and hash.
+
+The new reading is additive. Where the inner quote really closed the value (a backslash is a
+literal in PowerShell, in a single-quoted YAML or shell string and in a Windows path; a mixed quote
+closes a value for the old reading), the long value runs on to the next quote of its kind, which
+can open a later assignment to the same key on the line. So on a line where a value read past an
+inner quote, the same pattern with the old value grammar runs as well (`appendLegacyQuoted`), and
+every value it finds is still reported, unless a value reported on the line contains it: the later
+assignment is reported as before #1112, next to the long value; the old reading of the first value,
+up to its inner quote, is not a second finding when the long value is reported, and is reported as
+before #1112 when the long value scores under the threshold. A line where no quoted value holds a
+quote runs no extra pattern.
