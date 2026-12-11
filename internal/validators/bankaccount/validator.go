@@ -58,15 +58,15 @@ var (
 	// from the SWIFT IBAN Registry (#862).
 )
 
-// containsKeyword reports whether text contains keyword as a whole word/phrase,
-// case-insensitively.
+// containsKeyword reports whether lower contains keyword as a whole word/phrase. The caller
+// lowercases its text ONCE with strings.ToLower; kwmatch.Contains did it per keyword (#1114).
 //
 // ModeAlnum treats '_' as a word boundary, so a keyword is found inside a
 // snake_case identifier ("customer_ssn", "TEST_VALUE") exactly as it is
 // between spaces. Code and config — where those identifiers dominate — are
 // primary scan targets for this tool.
-func containsKeyword(text, keyword string) bool {
-	return kwmatch.Contains(text, keyword)
+func containsKeyword(lower, keyword string) bool {
+	return kwmatch.ContainsLower(lower, keyword)
 }
 
 // containsLabel is containsKeyword for a keyword that LABELS the value it sits beside,
@@ -77,8 +77,8 @@ func containsKeyword(text, keyword string) bool {
 // real values, and "call us" -> "callus" is a live example in this package: the phone
 // suppressor gates looksLikePhone, so an ordinary clinical line mentioning a callus would
 // drop a real account number beside it. See kwmatch.ContainsLabel.
-func containsLabel(text, keyword string) bool {
-	return kwmatch.ContainsLabel(text, keyword)
+func containsLabel(lower, keyword string) bool {
+	return kwmatch.ContainsLabelLower(lower, keyword)
 }
 
 // Validator implements the detector.Validator interface for detecting
@@ -132,17 +132,17 @@ func (v *Validator) ValidateContent(content string, originalPath string) ([]dete
 type lineContext struct {
 	lower          string  // bytefold.Lower(line), for near-match keyword probes
 	keywordImpact  float64 // AnalyzeContext result (positive/negative keyword scan)
-	strongNegative bool    // hasStrongNegativeContext(line)
-	bankingKeyword bool    // hasBankingKeywords(line)
+	strongNegative bool    // hasStrongNegativeContext of the lowercased line
+	bankingKeyword bool    // hasBankingKeywords of the lowercased line
 	phoneKeyword   bool    // any phone-context keyword on the line (looksLikePhone)
 }
 
-// buildLineContext computes the per-line invariants once. AnalyzeContext is
-// invoked with an empty before/after window and the full line: because the
-// function only tests keyword PRESENCE in BeforeText+FullLine+AfterText and
-// FullLine already spans the whole line, this yields the identical keyword set
-// (and therefore identical impact) as the original per-match calls.
+// buildLineContext computes the per-line invariants once. AnalyzeContext gets an empty
+// before/after window and the full line; it only tests keyword PRESENCE, so the impact is
+// what the per-match calls produced. The keyword scans read words, strings.ToLower(line):
+// not lower, because an İ or a KELVIN SIGN lowers to ASCII there and not in bytefold (#1114).
 func (v *Validator) buildLineContext(line string) lineContext {
+	words := strings.ToLower(line)
 	return lineContext{
 		// bytefold.Lower, not strings.ToLower. keywordNearMatch indexes this copy
 		// with offsets taken from `line`, and Unicode case mapping is not
@@ -153,16 +153,16 @@ func (v *Validator) buildLineContext(line string) lineContext {
 		// for is ASCII -- and makes the position invariant true by construction.
 		lower:          bytefold.Lower(line),
 		keywordImpact:  v.AnalyzeContext("", detector.ContextInfo{FullLine: line}),
-		strongNegative: v.hasStrongNegativeContext(line),
-		bankingKeyword: v.hasBankingKeywords(line),
+		strongNegative: v.hasStrongNegativeContext(words),
+		bankingKeyword: v.hasBankingKeywords(words),
 		// Phone-context keywords are line-global (looksLikePhone asked the
 		// same six whole-line questions for EVERY 10-digit match). Hoisting
 		// them here turns the US-account scan from O(matches × line length)
 		// back to O(line length) — this was the bankaccount O(n^2) the
 		// expanded complexity guard caught.
-		phoneKeyword: containsKeyword(line, "phone") || containsKeyword(line, "telephone") ||
-			containsKeyword(line, "fax") || containsKeyword(line, "call us") ||
-			containsKeyword(line, "mobile") || containsKeyword(line, "cell"),
+		phoneKeyword: containsKeyword(words, "phone") || containsKeyword(words, "telephone") ||
+			containsKeyword(words, "fax") || containsKeyword(words, "call us") ||
+			containsKeyword(words, "mobile") || containsKeyword(words, "cell"),
 	}
 }
 
@@ -625,8 +625,9 @@ func (v *Validator) namesBankingValue(s string) bool {
 	if s == "" {
 		return false
 	}
+	lower := strings.ToLower(s)
 	for _, kw := range v.positiveKeywords {
-		if containsLabel(s, kw) {
+		if containsLabel(lower, kw) {
 			return true
 		}
 	}
@@ -1050,7 +1051,7 @@ func (v *Validator) CalculateConfidence(match string) (float64, map[string]bool)
 
 // AnalyzeContext analyzes the context around a match and returns a confidence adjustment.
 func (v *Validator) AnalyzeContext(match string, context detector.ContextInfo) float64 {
-	fullContext := context.BeforeText + " " + context.FullLine + " " + context.AfterText
+	fullContext := strings.ToLower(context.BeforeText + " " + context.FullLine + " " + context.AfterText)
 	var impact float64
 
 	for _, keyword := range v.positiveKeywords {
@@ -1279,10 +1280,11 @@ func (v *Validator) buildContextInfo(line string, matchStart, matchLen int) dete
 	return ci
 }
 
-// hasBankingKeywords checks if the line contains any banking-related keywords.
-func (v *Validator) hasBankingKeywords(line string) bool {
+// hasBankingKeywords checks if lower, a line the caller lowercased with strings.ToLower,
+// contains any banking-related keywords.
+func (v *Validator) hasBankingKeywords(lower string) bool {
 	for _, kw := range v.positiveKeywords {
-		if containsLabel(line, kw) {
+		if containsLabel(lower, kw) {
 			return true
 		}
 	}
@@ -1298,8 +1300,9 @@ var bicLabels = []string{"swift", "bic", "iban"}
 // hasBICLabel reports whether the line names a SWIFT/BIC code. scanSWIFT requires
 // it before reporting an all-letter candidate (see isCommonWord, #801).
 func hasBICLabel(line string) bool {
+	lower := strings.ToLower(line)
 	for _, kw := range bicLabels {
-		if containsLabel(line, kw) {
+		if containsLabel(lower, kw) {
 			return true
 		}
 	}
@@ -1309,12 +1312,12 @@ func hasBICLabel(line string) bool {
 // hasStrongNegativeContext checks for negative keywords that strongly indicate
 // this is not a bank account number. Returns true when negative evidence
 // overwhelmingly outweighs positive evidence (e.g. "test example sample" with
-// only one banking keyword nearby).
-func (v *Validator) hasStrongNegativeContext(line string) bool {
+// only one banking keyword nearby). lower is the line lowercased by the caller.
+func (v *Validator) hasStrongNegativeContext(lower string) bool {
 	negCount := 0
 	hasPostalNeg := false
 	for _, kw := range v.negativeKeywords {
-		if containsKeyword(line, kw) {
+		if containsKeyword(lower, kw) {
 			negCount++
 			if kw == "zip" || kw == "postal" {
 				hasPostalNeg = true
@@ -1328,7 +1331,7 @@ func (v *Validator) hasStrongNegativeContext(line string) bool {
 	posCount := 0
 	hasOnlyRoutingPos := true
 	for _, kw := range v.positiveKeywords {
-		if containsKeyword(line, kw) {
+		if containsKeyword(lower, kw) {
 			posCount++
 			if kw != "routing" && kw != "routing number" && kw != "transit" {
 				hasOnlyRoutingPos = false
@@ -1432,7 +1435,7 @@ func (v *Validator) looksLikeVersion(line string, start int) bool {
 	}
 	window := line[windowStart:start]
 	return reVersionLike.MatchString(window) ||
-		containsKeyword(window, "version") ||
+		containsKeyword(strings.ToLower(window), "version") ||
 		reVersionPrefix.MatchString(window)
 }
 
@@ -1466,8 +1469,9 @@ var cloudAccountPhrases = []string{
 
 // hasCloudAccountPhrase reports whether the line names a cloud account identifier.
 func hasCloudAccountPhrase(line string) bool {
+	lower := strings.ToLower(line)
 	for _, kw := range cloudAccountPhrases {
-		if containsKeyword(line, kw) {
+		if containsKeyword(lower, kw) {
 			return true
 		}
 	}

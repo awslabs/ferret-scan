@@ -176,15 +176,20 @@ const (
 	maxPublishedSecretLen = 48
 )
 
-// containsKeyword reports whether text contains keyword as a whole word/phrase,
-// case-insensitively.
+// containsKeyword reports whether lower contains keyword as a whole word/phrase.
+//
+// lower is text the caller has already lowercased with strings.ToLower, ONCE per line or
+// window, and every keyword here is lowercase (TestKeywordListsAreLowercase), so this finds
+// exactly what kwmatch.Contains finds. kwmatch.Contains lowercases both arguments on every
+// call, and called once per keyword that cost 74.7 allocations per line on mixed-case text
+// with no candidate (#1114).
 //
 // ModeAlnum treats '_' as a word boundary, so a keyword is found inside a
 // snake_case identifier ("customer_ssn", "TEST_VALUE") exactly as it is
 // between spaces. Code and config — where those identifiers dominate — are
 // primary scan targets for this tool.
-func containsKeyword(text, keyword string) bool {
-	return kwmatch.Contains(text, keyword)
+func containsKeyword(lower, keyword string) bool {
+	return kwmatch.ContainsLower(lower, keyword)
 }
 
 // Validator implements the detector.Validator interface for detecting
@@ -260,6 +265,9 @@ type otpLineContext struct {
 	// ADMISSION only; per-column standing is decided by columnHasPositiveContext.
 	headerPos bool
 
+	// lower is strings.ToLower(line), the one lowered copy every keyword scan of the line
+	// reads (#1114).
+	lower   string
 	impact  float64
 	posKW   []string
 	negKW   []string
@@ -269,12 +277,14 @@ type otpLineContext struct {
 }
 
 func (v *Validator) buildOTPLineContext(line string) otpLineContext {
+	lower := strings.ToLower(line)
 	return otpLineContext{
+		lower:  lower,
 		impact: v.AnalyzeContext("", detector.ContextInfo{FullLine: line}),
-		posKW:  v.findKeywords(line, v.positiveKeywords),
-		negKW:  v.findKeywords(line, v.negativeKeywords),
-		hasPos: v.hasPositiveContext(line),
-		hasNeg: v.hasNegativeContext(line),
+		posKW:  v.findKeywords(lower, v.positiveKeywords),
+		negKW:  v.findKeywords(lower, v.negativeKeywords),
+		hasPos: v.hasPositiveContext(lower),
+		hasNeg: v.hasNegativeContext(line, lower),
 	}
 }
 
@@ -311,7 +321,7 @@ func (v *Validator) columnHasPositiveContext(lc otpLineContext, off int) bool {
 	if h == "" {
 		return false
 	}
-	return v.hasPositiveContext(h)
+	return v.hasPositiveContext(strings.ToLower(h))
 }
 
 // insideAnySpan reports whether [start,end) falls inside any span in locs
@@ -498,7 +508,7 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 
 		// Check for recovery/backup code blocks
 		recoveryLocs := reRecoveryCodeBlock.FindAllStringIndex(line, -1)
-		if len(recoveryLocs) >= 2 && v.hasRecoveryContext(line) {
+		if len(recoveryLocs) >= 2 && v.hasRecoveryContext(lc.lower) {
 			// Offset of the explicit recovery-code label, resolved at the first
 			// prose-shaped block so a line of code-shaped blocks never pays for it.
 			labelAt, labelResolved := -1, false
@@ -548,7 +558,7 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 				}
 				if isProseShapedCode(shape) {
 					if !labelResolved {
-						labelAt, labelResolved = recoveryLabelAt(line), true
+						labelAt, labelResolved = recoveryLabelAt(lc.lower), true
 					}
 					if labelAt < 0 || labelAt >= loc[0] || !v.hasUniformBlockLength(strings.Split(shape, "-")) {
 						continue
@@ -654,21 +664,22 @@ func (v *Validator) AnalyzeContext(match string, context detector.ContextInfo) f
 	return impact
 }
 
-// findKeywords returns keywords found in the text.
-func (v *Validator) findKeywords(text string, keywords []string) []string {
+// findKeywords returns keywords found in lower, text already lowercased by the caller.
+func (v *Validator) findKeywords(lower string, keywords []string) []string {
 	var found []string
 	for _, kw := range keywords {
-		if containsKeyword(text, kw) {
+		if containsKeyword(lower, kw) {
 			found = append(found, kw)
 		}
 	}
 	return found
 }
 
-// hasPositiveContext checks if the line contains any positive OTP keywords.
-func (v *Validator) hasPositiveContext(line string) bool {
+// hasPositiveContext checks if lower, a line or header cell already lowercased by the
+// caller, contains any positive OTP keywords.
+func (v *Validator) hasPositiveContext(lower string) bool {
 	for _, kw := range v.positiveKeywords {
-		if containsKeyword(line, kw) {
+		if containsKeyword(lower, kw) {
 			return true
 		}
 	}
@@ -698,9 +709,12 @@ func negativeKeywordActive(keyword string, isJWTContext bool) bool {
 // keyword whose activeness depends on it, so we defer the JWT scan until we
 // actually match "session" — on the common line (no session token) reJWT never
 // runs. Every other negative keyword short-circuits the moment it matches.
-func (v *Validator) hasNegativeContext(line string) bool {
+//
+// lower is strings.ToLower(line); the keywords are matched in it, and the JWT, whose
+// pattern is case-sensitive, in line.
+func (v *Validator) hasNegativeContext(line, lower string) bool {
 	for _, kw := range v.negativeKeywords {
-		if !containsKeyword(line, kw) {
+		if !containsKeyword(lower, kw) {
 			continue
 		}
 		if kw == "session" {
@@ -718,14 +732,15 @@ func (v *Validator) hasNegativeContext(line string) bool {
 
 // hasRecoveryContext checks if the line has keywords specific to recovery/backup codes
 // AND does not have stronger non-recovery-code context that would suppress detection.
-func (v *Validator) hasRecoveryContext(line string) bool {
+// lower is the line already lowercased by the caller (otpLineContext.lower).
+func (v *Validator) hasRecoveryContext(lower string) bool {
 	recoveryKeywords := []string{
 		"recovery code", "backup code", "recovery codes", "backup codes",
 		"recovery", "backup", "2fa", "mfa", "two-factor", "emergency",
 	}
 	hasPositive := false
 	for _, kw := range recoveryKeywords {
-		if containsKeyword(line, kw) {
+		if containsKeyword(lower, kw) {
 			hasPositive = true
 			break
 		}
@@ -747,7 +762,7 @@ func (v *Validator) hasRecoveryContext(line string) bool {
 	//
 	// "recovery codes" / "backup codes" names the value itself, so only that
 	// earns the positional treatment below.
-	strongLabelAt := recoveryLabelAt(line)
+	strongLabelAt := recoveryLabelAt(lower)
 
 	// Suppress if the line has strong non-recovery-code indicators — but only
 	// when such a word PRECEDES the recovery-code label.
@@ -791,7 +806,7 @@ func (v *Validator) hasRecoveryContext(line string) bool {
 		"disk", "contains key", "replacement",
 	}
 	for _, kw := range suppressionKeywords {
-		i := keywordIndex(line, kw)
+		i := keywordIndex(lower, kw)
 		if i < 0 {
 			continue
 		}
@@ -815,12 +830,15 @@ func (v *Validator) hasRecoveryContext(line string) bool {
 // One definition serves both callers: hasRecoveryContext, which uses it to decide
 // whether a non-recovery word leads the label, and the recovery-code loop, which
 // uses it to decide whether a label vouches for a prose-shaped block (#798).
-func recoveryLabelAt(line string) int {
+//
+// lower is the line already lowercased by the caller (otpLineContext.lower), and the
+// offset is into it, as it always was: keywordIndex used to lowercase the line itself.
+func recoveryLabelAt(lower string) int {
 	at := -1
 	for _, kw := range []string{
 		"recovery code", "recovery codes", "backup code", "backup codes",
 	} {
-		if i := keywordIndex(line, kw); i >= 0 && (at < 0 || i < at) {
+		if i := keywordIndex(lower, kw); i >= 0 && (at < 0 || i < at) {
 			at = i
 		}
 	}
@@ -852,7 +870,7 @@ func isProseShapedCode(code string) bool {
 }
 
 // keywordIndex returns the byte offset of the first whole-word occurrence of
-// keyword in text, or -1.
+// keyword in lower, text already lowercased by the caller, or -1.
 //
 // It delegates to kwmatch.ContainsFunc rather than reimplementing the boundary
 // rule, so it finds EXACTLY what containsKeyword finds. That equivalence is what
@@ -864,9 +882,9 @@ func isProseShapedCode(code string) bool {
 // (so "my_license_key" contains "license") while a hand-rolled word-character
 // rule treats it as part of the word and misses it -- caught by
 // TestKeywordIndexAgreesWithContainsKeyword, which compares the two directly.
-func keywordIndex(text, keyword string) int {
+func keywordIndex(lower, keyword string) int {
 	found := -1
-	kwmatch.ContainsFunc(strings.ToLower(text), strings.ToLower(keyword),
+	kwmatch.ContainsFunc(lower, keyword,
 		func(start, _ int) bool {
 			found = start
 			return true // accept the first match and stop

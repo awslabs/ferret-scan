@@ -29,7 +29,7 @@ func TestHasBICLabel(t *testing.T) {
 			t.Errorf("hasBICLabel(%q) = %v, want %v", tt.line, got, tt.want)
 		}
 		// Every label is also a positive keyword, so a labelled line scores as before.
-		if tt.want && !v.hasBankingKeywords(tt.line) {
+		if tt.want && !v.hasBankingKeywords(strings.ToLower(tt.line)) {
 			t.Errorf("%q has a BIC label but no banking keyword", tt.line)
 		}
 	}
