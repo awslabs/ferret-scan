@@ -76,7 +76,7 @@ Pick whichever fits your workflow — all are first-class.
 | Method | Command |
 |---|---|
 | **Homebrew** (macOS/Linux) | `brew tap awslabs/ferret-scan https://github.com/awslabs/ferret-scan && brew install awslabs/ferret-scan/ferret-scan` |
-| **pip** (CLI + pre-commit) | `pip install ferret-scan` |
+| **pip** (CLI, pre-commit, [Python API](python-package/README.md#python-api)) | `pip install ferret-scan` |
 | **Docker** | `docker pull public.ecr.aws/awslabs/ferret-scan:latest` |
 | **From source** (Go toolchain per [`.go-version`](.go-version)) | `git clone https://github.com/awslabs/ferret-scan.git && cd ferret-scan && go build ./cmd` |
 
@@ -125,11 +125,13 @@ By default, matched values are **hidden** — the report is safe to paste into a
 
 ```
 LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH      FILE
-[HIGH  ] ssn          SSN                   100.00% line     3 [HIDDEN]   demo.txt
-[HIGH  ] email        BUSINESS              100.00% line     1 [HIDDEN]   demo.txt
-[HIGH  ] secrets      AWS_ACCESS_KEY        100.00% line     4 [HIDDEN]   demo.txt
-[MEDIUM] phone        PHONE                  75.00% line     3 [HIDDEN]   demo.txt
+[HIGH  ] secrets      AWS_ACCESS_KEY        100.00% line     4:21 [HIDDEN]   demo.txt
+[HIGH  ] email        BUSINESS              100.00% line     1:10 [HIDDEN]   demo.txt
+[HIGH  ] ssn          SSN                   100.00% line     3:15 [HIDDEN]   demo.txt
+[LOW   ] phone        PHONE                  15.00% line     3:34 [HIDDEN]   demo.txt
 ```
+
+`LINE` is the line number and, after the colon, the column the value starts at.
 
 Pass `--show-match` to reveal the underlying values, and `--explain` to see *why* each was flagged.
 
@@ -140,6 +142,17 @@ Choose a format with `--format`:
 `text` (default) · `json` · `csv` · `yaml` · `junit` · `gitlab-sast` · `sarif`
 
 The `sarif`, `gitlab-sast`, and `junit` formats slot directly into GitHub code scanning, GitLab SAST reports, and CI test dashboards.
+
+Every format except `gitlab-sast` also says where on its line a finding starts: `start_column` and
+`end_column` in `json` and `yaml`, `Start Column` and `End Column` in `csv`, `line N:C` in `text`,
+`Line N, column C` in `junit`, and the region's `startColumn` and `endColumn` in `sarif`. A column
+counts bytes of the line's UTF-8 text from 1, and the end column is the one after the value's last
+byte, so a 20-byte address at column 5 ends at column 25. A finding whose text is assembled rather
+than read off the line, such as `SOCIAL_MEDIA_CLUSTER`, has no column: `json` and `yaml` leave both
+keys out and `csv` leaves both cells empty. The `--pre-commit-mode` layouts of `csv` and `text` print
+no column. When the same text appears twice on a line, the column can point at the earlier
+occurrence although the validator reported the later one
+([#1206](https://github.com/awslabs/ferret-scan/issues/1206)).
 
 > **Since v2.6.1 ([#1000](https://github.com/awslabs/ferret-scan/pull/1000), issue [#983](https://github.com/awslabs/ferret-scan/issues/983)):**
 > every `sarif` result, suppressed ones included, carries
@@ -335,6 +348,7 @@ This is an architecture the public API enables; ferret-scan itself ships the CLI
 | `1` | The run failed: bad arguments (including an input path that does not exist), an unreadable config, a config found in the working directory under pre-commit mode without `--allow-project-config` ([TM-13](THREAT_MODEL.md)), an output file that cannot be written, a redaction audit log that cannot be written or validated, or a report that could not be formatted; with `--check-config`, a configured value that would not take effect. No findings report was produced; redacted copies written before the failure are left in place (the audit log is exported after them). |
 | `2` | A flag the binary does not know (the flag parser's own exit, before any scan), or `--preprocess-only` with no files to preprocess. (An ordinary scan of an empty directory, a glob with no matches, or a tree where every file was excluded exits `0` with `total_files: 0` — an honest empty report, not a failure.) |
 | `3` | `--fail-on-incomplete` only: the run completed but did not fully do what was asked — a file was not fully scanned, or findings were reported and not redacted. See [Coverage disclosure](docs/COVERAGE_DISCLOSURE.md). |
+| `4` | The pip package's launcher only (the `ferret-scan` command pip installs, or `python -m ferret_scan`): it failed before the scan started — no binary for the installed version, a failed download or checksum check, or a binary it could not start. See [the Python package's exit codes](python-package/README.md#exit-codes). |
 
 Pre-commit mode (`--pre-commit-mode`) maps findings onto the exit code instead, so a
 commit can be blocked; `3` still overrides a `0` there.

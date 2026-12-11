@@ -76,8 +76,8 @@ type Match struct {
 	SourceKind SourceKind `json:"source_kind,omitempty"`
 
 	// StartColumn and EndColumn locate the match WITHIN ITS LINE, as 1-based byte
-	// columns, with EndColumn exclusive (the column after the last byte). They are
-	// the SARIF region model, which is the only consumer that needs a coordinate.
+	// columns, with EndColumn exclusive (the column after the last byte). SARIF's region and
+	// the json, yaml, csv, text and junit column fields report them; gitlab-sast does not.
 	//
 	// Zero means "no position", which is why these are 1-based: the zero value has
 	// to mean absent, and column 0 would otherwise be a legitimate offset. A
