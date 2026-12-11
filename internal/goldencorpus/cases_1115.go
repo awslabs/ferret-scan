@@ -175,3 +175,39 @@ func init() {
 		},
 	)
 }
+
+// Chile's RUN in keys and column names, where "run" is an everyday word (#1217 review): neither new path
+// reads it. Every value passes the RUT check digit, drawn as above from its own seed, and the rut
+// controls beside them are reported, so these goldens show the label refused, not the value.
+func init() {
+	rng := rand.New(rand.NewSource(11153))
+	v := func() string { return europeValue(europeRow{typ: nationalid.TypeCLRUT, tmpl: "1########"}, rng) }
+	r1, r2, r3, r4, r5, r6 := v(), v(), v(), v(), v(), v()
+	Cases = append(Cases,
+		Case{
+			Name: "nationalid_word_label_keys",
+			Description: "#1115 / #1118 piece 2: keys that end in the everyday word run (lastRun, dryRun, " +
+				"testRun, lastRunNumber, employeeRUN) over values that pass the RUT check digit report " +
+				"nothing: a key spelling does not read a label that is an everyday word. The controls, the " +
+				"key clienteRut and an inline RUT label, report CL_RUT HIGH.",
+			Checks: []string{"NATIONAL_ID"},
+			Input: `{"job": "nightly", "lastRun": ` + r1 + `, "ok": true}` + "\n" +
+				"dryRun: " + r2 + "\n" +
+				"testRun=" + r3 + "\n" +
+				`"lastRunNumber": "` + r4 + `"` + "\n" +
+				"employeeRUN " + r5 + "\n" +
+				`{"clienteRut": "` + r6 + `"}` + "\n" +
+				"RUT: " + r1 + "\n",
+		},
+		Case{
+			Name: "nationalid_word_label_headers",
+			Description: "#1115 / #1118 piece 2: a table whose run, test run and lastRun columns hold values " +
+				"that pass the RUT check digit reports nothing in them, since a column named by an everyday " +
+				"word names no type; its rut column reports CL_RUT HIGH.",
+			Checks: []string{"NATIONAL_ID"},
+			Input: "id,run,test run,lastRun,rut\n" +
+				"1," + r1 + "," + r2 + "," + r3 + "," + r4 + "\n" +
+				"2," + r5 + "," + r6 + "," + r1 + "," + r2 + "\n",
+		},
+	)
+}

@@ -21,7 +21,8 @@ import "strings"
 // (a JSON key's colon counts; employeePesel followed by a space does not), and a strict one only
 // there. Only ASCII labels have a key spelling: a native-script label already matches as a substring.
 
-// keyLabelsByType holds each type's labels whose text is ASCII, the ones a key can spell.
+// keyLabelsByType holds each type's labels whose text is ASCII, the ones a key can spell, except the
+// everyday words (label.word): lastRun, dryRun and testRun are keys about a run, not a RUN.
 var keyLabelsByType map[string][]label
 
 // squeezedByType holds, for each type, the text of its multi-word and hyphenated ASCII labels with
@@ -40,8 +41,8 @@ func buildKeyLabels() {
 	anySqueezed = nil
 	for _, t := range Types {
 		for _, l := range labelsByType[t] {
-			if !isASCII(l.text) {
-				continue
+			if !isASCII(l.text) || l.word {
+				continue // a native-script label matches as a substring; a word names no key
 			}
 			keyLabelsByType[t] = append(keyLabelsByType[t], l)
 			if strings.ContainsAny(l.text, " -") {

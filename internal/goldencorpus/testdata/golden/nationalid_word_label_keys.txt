@@ -1,0 +1,4 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH      FILE
+------------------------------------------------------------------------------------
+[HIGH  ] nationalid   CL_RUT                 95.00% line     6:17 156524298  <golden:nationalid_word_label_keys>
+[HIGH  ] nationalid   CL_RUT                 95.00% line      7:6 129439351  <golden:nationalid_word_label_keys>

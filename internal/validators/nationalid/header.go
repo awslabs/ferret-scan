@@ -17,9 +17,10 @@ import (
 // goes through labelBefore and keyLabelBefore as "<cell>: <value>" would. So a header names a type
 // when the cell ends with one of the type's labels, after at most maxFillerWords filler words
 // ("PESEL Nr.", "nric_no", "employeeTaxFileNumber"), and the value scores what it scores after
-// "<cell>:", a check digit that fails included (LOW, checksum_valid=false). One difference: a strict
+// "<cell>:", a check digit that fails included (LOW, checksum_valid=false). Two differences: a strict
 // acronym (NAS, FIN, EPIC) counts only before a separator written in the text, so a column named nas
-// or fin names nothing.
+// or fin names nothing, and a label that is an everyday word (label.word: run) never names a column,
+// so neither does a run or test run column.
 //
 // The table is tabular.Analyze's, the one the other label-gated validators read: content whose first
 // line is a header row with a consistent delimiter. It is analysed at most once per document, and
@@ -110,7 +111,7 @@ func headerNames(cell string) map[string]headerLabel {
 		if !ok {
 			l, gap, ok = keyLabelBefore(key, len(key), t)
 		}
-		if ok && !l.strict {
+		if ok && !l.strict && !l.word {
 			named[t] = headerLabel{l: l, gap: gap}
 		}
 	}

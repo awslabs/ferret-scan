@@ -1,0 +1,7 @@
+=== REDACTED ===
+id,run,test run,lastRun,rut
+1,129439351,000904470,127168369,000811646
+2,138336433,156524298,129439351,000904470
+=== FINDINGS (sorted) ===
+type=CL_RUT line=2 conf=100.00 match=172921728
+type=CL_RUT line=3 conf=100.00 match=167769411

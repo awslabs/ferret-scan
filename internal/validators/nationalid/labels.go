@@ -31,6 +31,11 @@ type label struct {
 	// strict marks an acronym that counts ONLY with such a separator: "NAS" is written in capitals
 	// in English too ("backup to the NAS" before a 3-3-3 number).
 	strict bool
+	// word marks an acronym that is an everyday word in keys and column names: "run" (lastRun,
+	// dryRun, testRun, a "run" or "test run" column). It is read only beside the value as prose
+	// prints it (labelBefore); a key spelling (keylabels.go) or a column header (header.go) ending
+	// in it names nothing, because there the label is all the evidence.
+	word bool
 }
 
 // labelsByType holds each type's labels, long forms with their accented spellings folded.
@@ -42,7 +47,7 @@ var labelsByType = map[string][]label{
 	},
 	TypeCLRUT: {
 		{text: "rut", abbr: true},
-		{text: "run", abbr: true},
+		{text: "run", abbr: true, word: true},
 		{text: "rol unico tributario"},
 		{text: "rol unico nacional"},
 	},

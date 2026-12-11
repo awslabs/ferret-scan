@@ -141,11 +141,14 @@ func TestKeySpelledLabelDecoys(t *testing.T) {
 // TestKeyAndHeaderPathsLeaveExistingFindingsAlone: a value labelBefore already reads keeps the label
 // it read, so its confidence and context are what they were. "AHV Nummer" is also the key spelling of
 // the label "ahv-nummer"; labelBefore reads it as "ahv" and a filler word, and that must not change.
+// Chile's RUN beside the value is read as before (snake_case keys and a lowercase run before a colon
+// included: #1219 tracks that), although neither new path reads it (TestEverydayWordNamesNoKeyOrColumn).
 func TestKeyAndHeaderPathsLeaveExistingFindingsAlone(t *testing.T) {
 	rng := rand.New(rand.NewSource(1140))
 	ahv := draw(t, rng, nationalid.TypeCHAHV, "756##########")
 	de := draw(t, rng, nationalid.TypeDESteuerID, "6##########")
 	ca := draw(t, rng, nationalid.TypeCASIN, "1########")
+	run := draw(t, rng, nationalid.TypeCLRUT, "1########")
 	cases := []struct {
 		line, typ, keyword string
 		conf               float64
@@ -155,6 +158,10 @@ func TestKeyAndHeaderPathsLeaveExistingFindingsAlone(t *testing.T) {
 		{"SIN number " + groupSINDisplay(ca), nationalid.TypeCASIN, "sin", 90},
 		// A table row whose own line holds the label: the line's label, not the header's.
 		{"name,dept,pesel\nJan,Ops,SIN: " + groupSINDisplay(ca), nationalid.TypeCASIN, "sin", 95},
+		{"last_run: " + run, nationalid.TypeCLRUT, "run", 95},
+		{"dry_run=" + run, nationalid.TypeCLRUT, "run", 95},
+		{"run: " + run, nationalid.TypeCLRUT, "run", 95},
+		{"RUN " + run, nationalid.TypeCLRUT, "run", 90},
 	}
 	for _, c := range cases {
 		got := only(scanOne(t, c.line), c.typ)
@@ -166,6 +173,76 @@ func TestKeyAndHeaderPathsLeaveExistingFindingsAlone(t *testing.T) {
 			}
 			t.Errorf("%q: got %v with keywords %v, want one %s at %v read by %q", c.line, summarize(got), kw,
 				c.typ, c.conf, c.keyword)
+		}
+	}
+}
+
+// TestEverydayWordNamesNoKeyOrColumn: "run" (Chile's RUN) is an everyday word in keys and column
+// names, so a key that ends in it (lastRun, dryRun, testRun) and a run or test run column name nothing
+// (label.word). Every value passes the RUT check digit, and the controls report the same value under
+// rut, so the label is what is refused, not the value.
+func TestEverydayWordNamesNoKeyOrColumn(t *testing.T) {
+	rng := rand.New(rand.NewSource(1219))
+	var vs []string
+	for len(vs) < 3 {
+		v := draw(t, rng, nationalid.TypeCLRUT, "1########")
+		if !nationalid.Valid(nationalid.TypeCLRUT, v) {
+			t.Fatalf("%s does not pass the RUT check digit", v)
+		}
+		vs = append(vs, v)
+	}
+	v := vs[0]
+	rows := vs[0] + ",12,0.9\n" + vs[1] + ",15,0.8\n" + vs[2] + ",9,0.7\n"
+	decoys := []struct{ name, doc string }{
+		{"lastRun in JSON", `{"job": "nightly", "lastRun": ` + v + `, "ok": true}`},
+		{"dryRun", "dryRun: " + v},
+		{"testRun", "testRun=" + v},
+		{"a camelCase filler word after Run", `"lastRunNumber": "` + v + `"`},
+		{"RUN in capitals at a camelCase hump", "employeeRUN " + v},
+		{"run column", "run,seconds,score\n" + rows},
+		{"test run column", "test run,seconds,score\n" + rows},
+		{"RUN column", "RUN,seconds,score\n" + rows},
+		{"lastRun column", "lastRun,seconds,score\n" + rows},
+	}
+	for _, d := range decoys {
+		if got := scanOne(t, d.doc); len(got) != 0 {
+			t.Errorf("%s: got %v, want nothing", d.name, describe(got))
+		}
+	}
+	controls := []struct{ name, doc string }{
+		{"clienteRut in JSON", `{"job": "nightly", "clienteRut": ` + v + `, "ok": true}`},
+		{"rut column", "rut,seconds,score\n" + rows},
+		{"RUT beside the value", "RUT: " + v},
+	}
+	for _, c := range controls {
+		got := only(scanOne(t, c.doc), nationalid.TypeCLRUT)
+		if len(got) == 0 || got[0].Text != v || got[0].Confidence != 95 {
+			t.Errorf("%s: got %v, want CL_RUT %s at 95 first", c.name, describe(got), v)
+		}
+	}
+}
+
+// TestSINAndRUTStillNameKeysAndColumns records the decision for the other two acronyms that are also
+// words: sin and rut keep both new paths. In the reference corpora (Go 1.27.5 src, CPython 3.12 stdlib,
+// ferret's module dependencies and the public corpus's text files: 16,944 files, 228.6 MB) a Run hump
+// ends 1,072 identifiers, a Sin hump 23 (TestSin, archSin and other math names, never before a 9-digit
+// value) and a Rut hump none; a SIN column and a RUT column are the layouts the header path is for.
+func TestSINAndRUTStillNameKeysAndColumns(t *testing.T) {
+	rng := rand.New(rand.NewSource(1220))
+	ca := draw(t, rng, nationalid.TypeCASIN, "1########")
+	cl := draw(t, rng, nationalid.TypeCLRUT, "1########")
+	cases := []struct{ doc, typ, text string }{
+		{`{"employeeSin": "` + ca + `"}`, nationalid.TypeCASIN, ca},
+		{"sinNumber: " + groupSINDisplay(ca), nationalid.TypeCASIN, groupSINDisplay(ca)},
+		{"name,SIN,province\nJean," + groupSINDisplay(ca) + ",QC\n", nationalid.TypeCASIN, groupSINDisplay(ca)},
+		{"name,sin,province\nJean," + ca + ",QC\n", nationalid.TypeCASIN, ca},
+		{`{"clienteRut": "` + cl + `"}`, nationalid.TypeCLRUT, cl},
+		{"nombre,RUT,comuna\nAna," + cl + ",Maipu\n", nationalid.TypeCLRUT, cl},
+	}
+	for _, c := range cases {
+		got := only(scanOne(t, c.doc), c.typ)
+		if len(got) != 1 || got[0].Text != c.text || got[0].Confidence != 95 {
+			t.Errorf("%q: got %v, want one %s %s at 95", c.doc, describe(got), c.typ, c.text)
 		}
 	}
 }

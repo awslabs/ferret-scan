@@ -108,6 +108,16 @@ Every row's label is also read in the two places a table or a structured file pu
 A value the inline label already reads keeps that label and its score: these paths run only when it
 finds nothing.
 
+Chile's `RUN` is the exception: `run` is an everyday word in keys and column names, so neither path
+reads it (`lastRun`, `dryRun`, `testRun`, a `run` or `test run` column name nothing; `label.word` in
+`labels.go`). Beside the value it is read as before (`RUN 12.345.678-5`, `run: ...`). The other two
+acronyms that are also words keep both paths, by measurement: in Go 1.27.5's `src`, CPython 3.12's
+standard library, ferret's module dependencies and the public corpus's text files (16,944 files,
+228.6 MB), a `Run` hump ends 1,072 identifiers, 72 of them before `:`, `=` or `#`; a `Sin` hump ends
+23 (math names such as `TestSin` and `archSin`; the two before `=` are boolean constants), and a `Rut`
+hump none. None of the three stood before a value of its type's shape, and main, this check before
+the exception and after it all report nothing on those files.
+
 ## Americas rows
 
 Every Americas row is tier B: a value is reported only when its own label (`CPF`, `RUT`, `RUN`, `CUIL`,

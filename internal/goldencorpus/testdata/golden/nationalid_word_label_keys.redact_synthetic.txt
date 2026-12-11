@@ -1,0 +1,11 @@
+=== REDACTED ===
+{"job": "nightly", "lastRun": 000587844, "ok": true}
+dryRun: 167769411
+testRun=127168369
+"lastRunNumber": "172921728"
+employeeRUN 138336433
+{"clienteRut": "000921902"}
+RUT: 000587844
+=== FINDINGS (sorted) ===
+type=CL_RUT line=6 conf=95.00 match=156524298
+type=CL_RUT line=7 conf=95.00 match=129439351

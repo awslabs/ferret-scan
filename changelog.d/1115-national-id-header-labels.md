@@ -12,7 +12,9 @@
   filler word (`No`, `Nr`, `Number`). A value the prose label already reads keeps its label and its
   score, so its suppression hash does not change. Under a header, as beside an inline label, a value
   whose check digit fails is LOW (`checksum_valid=false`). A strict acronym (`NAS`, `FIN`, `EPIC`) as a
-  header names nothing, and a generic header (`tax_id`) names nothing either: that is the generic-label
-  tier, still open. On the public corpus (639 files, 542.6 MB) no finding is new, lost or changed. ⚠
+  header names nothing, and neither does Chile's `RUN` as a key or a header, since `run` is an everyday
+  word there (`lastRun`, `dryRun`, a `test run` column); beside the value it is read as before. A
+  generic header (`tax_id`) names nothing either: that is the generic-label tier, still open. On the
+  public corpus (639 files, 542.6 MB) no finding is new, lost or changed. ⚠
   A table or a structured file holding national IDs can newly report `NATIONAL_ID` findings, and a
   finding never reported before can trip a gate on findings.

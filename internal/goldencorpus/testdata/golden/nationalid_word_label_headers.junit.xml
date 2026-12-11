@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ferret-scan" tests="1" failures="1" errors="0" time="0.000">
+  <testsuite name="security-scan" tests="1" failures="1" errors="0" time="0.000">
+    <testcase name="&lt;golden:nationalid_word_label_headers&gt;" classname="security-scan" time="0.001">
+      <failure message="2 security findings detected" type="SECURITY_FINDINGS">Line 2, column 33: CL_RUT detected with 100.0% confidence (HIGH)&#xA;Match: 172921728&#xA;Validator: nationalid&#xA;Line 3, column 33: CL_RUT detected with 100.0% confidence (HIGH)&#xA;Match: 167769411&#xA;Validator: nationalid</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
