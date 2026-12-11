@@ -195,26 +195,35 @@ func TestKeyedScopeSeparatesKeysAndTheTestSeed(t *testing.T) {
 
 // keyMarks are the spellings of key that must appear nowhere (design note section 6): the key, a
 // prefix, its hex in either case and each half of it, base64, a SHA-256 of it, and the scope seed
-// derived from it.
+// derived from it; for the key and the seed also the way %v prints a []byte ("[80 76 ..."), cut
+// after eight bytes so that a prefix is found too.
 func keyMarks(key []byte) map[string]string {
 	h := hex.EncodeToString(key)
 	sum := sha256.Sum256(key)
 	seed := hmacSHA256(key, keyedLabel)
+	goBytes := func(b []byte) string { return strings.TrimSuffix(fmt.Sprint(b[:8]), "]") }
 	return map[string]string{
-		"the key":                     string(key),
-		"the key's first 8 bytes":     string(key[:8]),
-		"the key's hex":               h,
-		"the key's hex in upper case": strings.ToUpper(h),
-		"the first half of its hex":   h[:len(h)/2],
-		"the second half of its hex":  h[len(h)/2:],
-		"its first 16 hex digits":     h[:16],
-		"its base64":                  base64.StdEncoding.EncodeToString(key),
-		"its unpadded base64":         base64.RawStdEncoding.EncodeToString(key),
-		"its URL-safe base64":         base64.RawURLEncoding.EncodeToString(key),
-		"its SHA-256 in hex":          hex.EncodeToString(sum[:]),
-		"the scope seed":              string(seed),
-		"the scope seed's hex":        hex.EncodeToString(seed),
-		"the scope seed's base64":     base64.StdEncoding.EncodeToString(seed),
+		"the key":                         string(key),
+		"the key's first 8 bytes":         string(key[:8]),
+		"the key's hex":                   h,
+		"the key's hex in upper case":     strings.ToUpper(h),
+		"the first half of its hex":       h[:len(h)/2],
+		"the second half of its hex":      h[len(h)/2:],
+		"its first 16 hex digits":         h[:16],
+		"its base64":                      base64.StdEncoding.EncodeToString(key),
+		"its unpadded base64":             base64.RawStdEncoding.EncodeToString(key),
+		"its URL-safe base64":             base64.RawURLEncoding.EncodeToString(key),
+		"its SHA-256 in hex":              hex.EncodeToString(sum[:]),
+		"the key as %v prints a []byte":   goBytes(key),
+		"the scope seed":                  string(seed),
+		"the scope seed's hex":            hex.EncodeToString(seed),
+		"the scope seed's upper-case hex": strings.ToUpper(hex.EncodeToString(seed)),
+		"the scope seed's base64":         base64.StdEncoding.EncodeToString(seed),
+		"the seed as %v prints a []byte":  goBytes(seed),
+		"the seed's first 16 hex digits":  hex.EncodeToString(seed[:8]),
+		"the key's SHA-256 as raw bytes":  string(sum[:]),
+		"the key's SHA-256 in upper case": strings.ToUpper(hex.EncodeToString(sum[:])),
+		"the key's SHA-256 as %v prints":  goBytes(sum[:]),
 	}
 }
 
@@ -623,8 +632,9 @@ func readKeyedRun(t *testing.T, files []keyedFile, out string) keyedRunOut {
 func sameRun(t *testing.T, what string, got, want keyedRunOut) {
 	t.Helper()
 	for name, w := range want.files {
-		if !bytes.Equal(got.files[name], w) {
-			t.Errorf("%s: %s differs from the reference run:\n%s\n---\n%s", what, name, got.files[name], w)
+		if g := got.files[name]; !bytes.Equal(g, w) {
+			t.Errorf("%s: %s differs from the reference run (%d bytes, the reference %d):\n%s\n---\n%s",
+				what, name, len(g), len(w), docText(t, name, g), docText(t, name, w))
 		}
 	}
 	if !reflect.DeepEqual(got.audit, want.audit) {
