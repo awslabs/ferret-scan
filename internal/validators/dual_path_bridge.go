@@ -923,6 +923,10 @@ func (dvb *DocumentValidatorBridge) ProcessDocumentContentCtx(ctx stdctx.Context
 		return allMatches, nil
 	}
 
+	// One Document for the whole fan-out, so the normalized second pass's trigger check, normalized copy
+	// and line-scoped copies are computed once per document rather than once per validator (#1114).
+	doc := execguard.NewDocument(content)
+
 	// Create channel for results and WaitGroup for synchronization
 	resultsChan := make(chan validatorResult, len(validators))
 	var wg sync.WaitGroup
@@ -962,7 +966,7 @@ func (dvb *DocumentValidatorBridge) ProcessDocumentContentCtx(ctx stdctx.Context
 			if name == "" {
 				name = validatorName(nv.v) // fallback: Go type (unnamed registration)
 			}
-			matches, err := execguard.ValidateContent(ctx, name, nv.v, content, filePath)
+			matches, err := execguard.ValidateDocument(ctx, name, nv.v, doc, filePath, NormalizedPassReach(nv.v))
 			execguard.DefaultLimiter.Release()
 			if err != nil {
 				errorsMu.Lock()

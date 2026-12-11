@@ -1,0 +1,22 @@
+results:
+    - text: W123456780
+      line_number: 31
+      start_column: 13
+      end_column: 23
+      type: INSURANCE_MEMBER_ID
+      confidence: 80
+      confidence_level: MEDIUM
+      filename: <golden:normalized_pass_nbsp_label_1114>
+      validator: medicalid
+      metadata:
+        confidence_adjustment: 0
+        context_impact: 10
+        original_confidence: 80
+        subtype: INSURANCE_MEMBER_ID
+        validation_checks:
+            insurance_label: true
+            letters_and_digits: true
+            not_a_more_specific_id: true
+            not_other_id_shape: true
+            not_test_data: true
+        validation_path: document

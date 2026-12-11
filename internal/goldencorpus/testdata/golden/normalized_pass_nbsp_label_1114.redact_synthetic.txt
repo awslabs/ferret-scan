@@ -1,0 +1,37 @@
+=== REDACTED ===
+Item 1 of the minutes was noted without discussion.
+Item 2 of the minutes was noted without discussion.
+Item 3 of the minutes was noted without discussion.
+Item 4 of the minutes was noted without discussion.
+Item 5 of the minutes was noted without discussion.
+Item 6 of the minutes was noted without discussion.
+Item 7 of the minutes was noted without discussion.
+Item 8 of the minutes was noted without discussion.
+Item 9 of the minutes was noted without discussion.
+Item 10 of the minutes was noted without discussion.
+Item 11 of the minutes was noted without discussion.
+Item 12 of the minutes was noted without discussion.
+Item 13 of the minutes was noted without discussion.
+Item 14 of the minutes was noted without discussion.
+Item 15 of the minutes was noted without discussion.
+Item 16 of the minutes was noted without discussion.
+Item 17 of the minutes was noted without discussion.
+Item 18 of the minutes was noted without discussion.
+Item 19 of the minutes was noted without discussion.
+Item 20 of the minutes was noted without discussion.
+Item 21 of the minutes was noted without discussion.
+Item 22 of the minutes was noted without discussion.
+Item 23 of the minutes was noted without discussion.
+Item 24 of the minutes was noted without discussion.
+Item 25 of the minutes was noted without discussion.
+Item 26 of the minutes was noted without discussion.
+Item 27 of the minutes was noted without discussion.
+Item 28 of the minutes was noted without discussion.
+Item 29 of the minutes was noted without discussion.
+Item 30 of the minutes was noted without discussion.
+Member ID: CLkErfHhIr
+The review continued with the usual items.
+The review continued with the usual items.
+See pages 10–12 of the appendix.
+=== FINDINGS (sorted) ===
+type=INSURANCE_MEMBER_ID line=31 conf=80.00 match=W123456780
