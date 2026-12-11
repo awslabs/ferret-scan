@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ferret-scan" tests="1" failures="1" errors="0" time="0.000">
+  <testsuite name="security-scan" tests="1" failures="1" errors="0" time="0.000">
+    <testcase name="&lt;golden:column_of_reported_occurrence_validators_1206&gt;" classname="security-scan" time="0.001">
+      <failure message="9 security findings detected" type="SECURITY_FINDINGS">Line 6, column 28: IP_ADDRESS detected with 100.0% confidence (HIGH)&#xA;Match: 203.12.19.85&#xA;Validator: ipaddress&#xA;Line 1, column 22: SSN detected with 100.0% confidence (HIGH)&#xA;Match: 130-07-5728&#xA;Validator: ssn&#xA;Line 2, column 26: SSN detected with 100.0% confidence (HIGH)&#xA;Match: 130-07-5728&#xA;Validator: ssn&#xA;Line 2, column 52: SSN detected with 100.0% confidence (HIGH)&#xA;Match: 130-07-5728&#xA;Validator: ssn&#xA;Line 5, column 39: IP_ADDRESS detected with 92.0% confidence (HIGH)&#xA;Match: 203.12.19.85&#xA;Validator: ipaddress&#xA;Line 7, column 5: DATE_OF_BIRTH detected with 90.0% confidence (HIGH)&#xA;Match: 1985-03-14&#xA;Validator: dob&#xA;Line 7, column 40: DATE_OF_BIRTH detected with 90.0% confidence (HIGH)&#xA;Match: 1985-03-14&#xA;Validator: dob&#xA;Line 3, column 30: PHONE detected with 15.0% confidence (LOW)&#xA;Match: 415-555-0172&#xA;Validator: phone&#xA;Line 4, column 24: PHONE detected with 15.0% confidence (LOW)&#xA;Match: 2025550123&#xA;Validator: phone</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

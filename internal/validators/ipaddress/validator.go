@@ -579,8 +579,8 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 					// let that raise carry it back into MEDIUM with nothing left to clamp it.
 					meta[confidenceCeilingKey] = ceiling
 				}
-
-				matches = append(matches, detector.Match{
+				// At the match's own offset: the line can hold the address earlier, rejected (#1206).
+				matches = append(matches, detector.AtLineOffset(detector.Match{
 					Text:       match,
 					LineNumber: lineNum + 1, // 1-based line numbering
 					Type:       "IP_ADDRESS",
@@ -589,7 +589,7 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 					Validator:  "ipaddress",
 					Context:    contextInfo,
 					Metadata:   meta,
-				})
+				}, matchIndex))
 			}
 		}
 	}

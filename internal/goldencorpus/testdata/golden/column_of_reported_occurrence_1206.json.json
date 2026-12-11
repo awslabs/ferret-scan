@@ -1,0 +1,138 @@
+{
+  "results": [
+    {
+      "confidence": 90,
+      "confidence_level": "HIGH",
+      "end_column": 39,
+      "filename": "<golden:column_of_reported_occurrence_1206>",
+      "line_number": 1,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 75,
+        "original_confidence": 90,
+        "original_file": "<golden:column_of_reported_occurrence_1206>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "not_test": true,
+          "plausible_year": true,
+          "valid_date": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 31,
+      "text": "12.19.85",
+      "type": "DATE_OF_BIRTH",
+      "validator": "dob"
+    },
+    {
+      "confidence": 90,
+      "confidence_level": "HIGH",
+      "end_column": 13,
+      "filename": "<golden:column_of_reported_occurrence_1206>",
+      "line_number": 2,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 75,
+        "original_confidence": 90,
+        "original_file": "<golden:column_of_reported_occurrence_1206>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "not_test": true,
+          "plausible_year": true,
+          "valid_date": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 5,
+      "text": "12.19.85",
+      "type": "DATE_OF_BIRTH",
+      "validator": "dob"
+    },
+    {
+      "confidence": 90,
+      "confidence_level": "HIGH",
+      "end_column": 55,
+      "filename": "<golden:column_of_reported_occurrence_1206>",
+      "line_number": 4,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 75,
+        "original_confidence": 90,
+        "original_file": "<golden:column_of_reported_occurrence_1206>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "not_test": true,
+          "plausible_year": true,
+          "valid_date": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 47,
+      "text": "12.19.85",
+      "type": "DATE_OF_BIRTH",
+      "validator": "dob"
+    },
+    {
+      "confidence": 15,
+      "confidence_level": "LOW",
+      "end_column": 22,
+      "filename": "<golden:column_of_reported_occurrence_1206>",
+      "line_number": 3,
+      "metadata": {
+        "card_type": "VISA",
+        "confidence_adjustment": 0,
+        "confidence_ceiling": 15,
+        "context_impact": 15,
+        "original_confidence": 15,
+        "original_file": "<golden:column_of_reported_occurrence_1206>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "digits": true,
+          "entropy": false,
+          "length": true,
+          "luhn": true,
+          "not_repeating": true,
+          "not_test": false,
+          "vendor": true
+        },
+        "validation_path": "document",
+        "vendor": "Visa"
+      },
+      "start_column": 6,
+      "text": "4012888888881881",
+      "type": "VISA",
+      "validator": "creditcard"
+    },
+    {
+      "confidence": 15,
+      "confidence_level": "LOW",
+      "end_column": 61,
+      "filename": "<golden:column_of_reported_occurrence_1206>",
+      "line_number": 3,
+      "metadata": {
+        "card_type": "VISA",
+        "confidence_adjustment": 0,
+        "confidence_ceiling": 15,
+        "context_impact": 15,
+        "original_confidence": 15,
+        "original_file": "<golden:column_of_reported_occurrence_1206>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "digits": true,
+          "entropy": false,
+          "length": true,
+          "luhn": true,
+          "not_repeating": true,
+          "not_test": false,
+          "vendor": true
+        },
+        "validation_path": "document",
+        "vendor": "Visa"
+      },
+      "start_column": 45,
+      "text": "4012888888881881",
+      "type": "VISA",
+      "validator": "creditcard"
+    }
+  ]
+}

@@ -557,8 +557,8 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 		idxMatches := v.regex.FindAllStringIndex(line, -1)
 
 		type matchSpan struct {
-			text  string
-			start int // first-occurrence offset of text on the line (matches old strings.Index)
+			text      string
+			start, at int // start: text's first offset on the line (the old strings.Index); at: its own
 		}
 		var foundMatches []matchSpan
 		var firstIndex map[string]int
@@ -618,10 +618,10 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 				default:
 					standalone[txt] = true
 				}
-				foundMatches = append(foundMatches, matchSpan{
-					text:  txt,
-					start: firstIndex[txt],
-				})
+				// The context window and the column header read the first occurrence, as they always
+				// have; only the column reads this occurrence's own offset, since the line can hold
+				// the same digits earlier inside a token the pattern does not match (#1206).
+				foundMatches = append(foundMatches, matchSpan{text: txt, start: firstIndex[txt], at: loc[0]})
 			}
 		}
 
@@ -632,7 +632,7 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 			// start = -1 so the context window falls back to strings.Index (the prior
 			// behavior for this branch).
 			for _, m := range v.findSSNsInConcatenatedNumbers(line) {
-				foundMatches = append(foundMatches, matchSpan{text: m, start: -1})
+				foundMatches = append(foundMatches, matchSpan{text: m, start: -1, at: -1})
 			}
 		}
 
@@ -893,7 +893,7 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 				continue
 			}
 
-			m := detector.Match{
+			m := detector.AtLineOffset(detector.Match{
 				Text:       match,
 				LineNumber: lineNum + 1, // 1-based line numbering
 				Type:       "SSN",
@@ -903,7 +903,7 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 				Context:    contextInfo,
 				Metadata: buildSSNMetadata(checks, contextImpact, originalPath,
 					capByHeader || byteQuantity || cappedByPassportLabel),
-			}
+			}, ms.at)
 			if itin {
 				// Its own type, from this validator, as CREDIT_CARD reports VISA. A 9xx value
 				// was never reported before #884, so no existing finding changes type.

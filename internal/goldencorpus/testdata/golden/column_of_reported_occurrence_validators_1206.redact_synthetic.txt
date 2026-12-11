@@ -1,0 +1,18 @@
+=== REDACTED ===
+id 1666-32-6395, SSN 666-32-6395
+id A666-32-6395B and SSN 666-32-6395 and again SSN 666-32-6395
+ticket ABC-555-349-3000 call 555-349-3000
+ref 1715559808251 call 5559808251 now
+build 1.192.168.9.126 deployed to host 192.168.9.126
+key x192.168.9.126y host ip 192.168.9.126
+DOB hWWBZpPqY1 ref 1hWWBZpPqY1 and DOB hWWBZpPqY1
+=== FINDINGS (sorted) ===
+type=DATE_OF_BIRTH line=7 conf=90.00 match=1985-03-14
+type=DATE_OF_BIRTH line=7 conf=90.00 match=1985-03-14
+type=IP_ADDRESS line=5 conf=92.00 match=203.12.19.85
+type=IP_ADDRESS line=6 conf=100.00 match=203.12.19.85
+type=PHONE line=3 conf=15.00 match=415-555-0172
+type=PHONE line=4 conf=15.00 match=2025550123
+type=SSN line=1 conf=100.00 match=130-07-5728
+type=SSN line=2 conf=100.00 match=130-07-5728
+type=SSN line=2 conf=100.00 match=130-07-5728

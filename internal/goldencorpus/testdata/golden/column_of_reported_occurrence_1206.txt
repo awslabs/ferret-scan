@@ -1,0 +1,7 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH            FILE
+------------------------------------------------------------------------------------------
+[HIGH  ] dob          DATE_OF_BIRTH          90.00% line     1:31 12.19.85         <golden:column_of_reported_occurrence_1206>
+[HIGH  ] dob          DATE_OF_BIRTH          90.00% line      2:5 12.19.85         <golden:column_of_reported_occurrence_1206>
+[HIGH  ] dob          DATE_OF_BIRTH          90.00% line     4:47 12.19.85         <golden:column_of_reported_occurrence_1206>
+[LOW   ] creditcard   VISA                   15.00% line      3:6 4012888888881881 <golden:column_of_reported_occurrence_1206>
+[LOW   ] creditcard   VISA                   15.00% line     3:45 4012888888881881 <golden:column_of_reported_occurrence_1206>
