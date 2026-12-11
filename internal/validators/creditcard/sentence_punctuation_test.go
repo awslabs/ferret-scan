@@ -184,8 +184,8 @@ func TestTrack2TailBeforeItsEndSentinelIsNotAPAN(t *testing.T) {
 			t.Errorf("%q: got %q, want the PAN and the frame", line, texts)
 		}
 	}
-	// Only "<PAN>=" starts a tail: a card after another card and a space is a card.
-	two := "Paid with card 4532015112830366 then " + pan + "? yes"
+	// Only "<PAN>=" starts a tail: a card right after another card and a space is a card.
+	two := "Cards 4532015112830366 " + pan + "? yes"
 	if got := e1Scan(t, v, two); len(got) != 2 || got[1].Text != pan {
 		t.Errorf("%q: got %+v, want both cards", two, got)
 	}
