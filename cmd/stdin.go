@@ -640,6 +640,17 @@ func runStdinRedaction(
 			len(matches)+len(suppressedMatches))
 	}
 
+	// The note the file path prints when a suppression kept a value out of redaction (#1211). The
+	// suppressed value is in the stream written below in cleartext, so this is a statement about
+	// stdout and it is made whatever stderr carries: in every format, under --quiet and in pre-commit
+	// mode, as the file path makes it. This path printed nothing, so with every finding suppressed
+	// stderr was empty and the input streamed back unchanged. It comes after the findings document,
+	// so a document on stderr still starts at its first byte; --output keeps the document apart.
+	// Not printed on the refusals above, which write nothing to stdout.
+	if report != nil {
+		writeSuppressedLeftInRedactionNote(os.Stderr, report.suppressedCount)
+	}
+
 	// Redacted content always goes to stdout, re-encoded to whatever the input arrived in, so a
 	// legacy single-byte file streams back byte-for-byte outside the spans that were redacted.
 	// Written as BYTES rather than with fmt.Print for the same reason the comment below gives

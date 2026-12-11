@@ -2315,12 +2315,12 @@ func main() {
 	// stderr and not the structured output, deliberately: this is not a gap in what the tool did, it
 	// is the user's own decision being honoured, and adding a stats key would change the output
 	// schema for every consumer. --show-suppressed already lists the individual findings.
-	if suppressedCount > 0 && finalConfig.enableRedaction {
-		fmt.Fprintf(os.Stderr,
-			"Note: %d suppressed finding(s) were left in the redacted output — suppressing a finding "+
-				"excludes it from redaction as well as from the report. Unsuppress it to have the value "+
-				"rewritten, or use --show-suppressed to see which findings these are.\n",
-			suppressedCount)
+	//
+	// The wording is writeSuppressedLeftInRedactionNote, which the --stdin redaction path calls too:
+	// before #1211 that path printed nothing, so a suppressed value streamed to stdout in cleartext
+	// with 0 bytes on stderr.
+	if finalConfig.enableRedaction {
+		writeSuppressedLeftInRedactionNote(os.Stderr, suppressedCount)
 	}
 
 	if suppressedCount > 0 && !finalConfig.quiet {
@@ -3608,6 +3608,26 @@ func quietOnTheCommandLine() bool {
 // gains or loses the scope block changes this answer's test rather than silently losing the disclosure.
 func withholdsTM13Notes(format string) bool {
 	return quietOnTheCommandLine() && format != "csv"
+}
+
+// writeSuppressedLeftInRedactionNote writes the note that suppressedCount suppressed findings were left
+// in the redacted output, and nothing when there are none. It is the one wording both redaction paths
+// print: the --file run's after the suppression split, and the --stdin run's beside the redacted
+// stream (#1211).
+//
+// A suppressed finding is excluded from redaction as well as from the report, so its value stays in the
+// redacted copy, or the redacted stream, in cleartext. Both callers write the note to stderr whatever
+// the format, --quiet or pre-commit mode, because it is a statement about the redacted output and not
+// progress output. It changes no exit code: the rule that kept the value was written on purpose.
+func writeSuppressedLeftInRedactionNote(w io.Writer, suppressedCount int) {
+	if suppressedCount <= 0 {
+		return
+	}
+	fmt.Fprintf(w,
+		"Note: %d suppressed finding(s) were left in the redacted output — suppressing a finding "+
+			"excludes it from redaction as well as from the report. Unsuppress it to have the value "+
+			"rewritten, or use --show-suppressed to see which findings these are.\n",
+		suppressedCount)
 }
 
 func isFlagSet(name string) bool {
