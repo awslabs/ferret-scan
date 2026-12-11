@@ -89,6 +89,20 @@ type ScanConfig struct {
 	// (which assert on input bytes, not on writer identity), not by the
 	// writer wired here. A test that captures LogWriter and finds no
 	// payload proves nothing about validator debug output.
+	//
+	// The binary as a whole is checked by the CLI gate,
+	// TestNoPayloadInCLIOutput in cmd/no_payload_in_output_test.go (#1124).
+	// It runs the built CLI with --debug --verbose in each of the seven
+	// --format values, with --enable-redaction and an audit log, on --stdin
+	// and with --generate-suppressions, and fails when a planted value
+	// reaches stderr, a report, the audit log or the generated rules file.
+	// A --show-match control run must print at least three of the four
+	// planted values, so the gate cannot pass on fixtures that hold none.
+	// Printing a library value with fmt or slog is guarded separately:
+	// internal/payloadguard fails when an exported payload-bearing struct
+	// of pkg/redact, pkg/scan or internal/detector lacks a Format or a
+	// LogValue method, except the two types that hand the payload over on
+	// purpose (redact.FindingWithMatchText, scan.Redacted).
 	LogWriter io.Writer
 }
 
