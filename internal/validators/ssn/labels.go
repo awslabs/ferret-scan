@@ -32,11 +32,13 @@ func (v *Validator) positiveLists() [5][]string {
 // and "employee id" finds employeeId. Those are the default key styles of JSON, REST payloads and ORM
 // exports. With the whole-word match a positive keyword never saw them, so a labelled value was held to
 // the cap ValidateContentCtx puts on a value with no keyword. Measured on main 58aebb1a, one line per
-// file:
+// file, label then value (the values are in camelcase_label_test.go; a non-test file holding a label
+// beside a value fails the repository's self-scan):
 //
-//	Social Security Number: 234-56-7801   100      socialSecurityNumber: 234-56-7801   60
-//	employee id 234567801                 100      employeeId 234567801                50
-//	tax id 234567801                      100      taxId 234567801                     50
+//	label                                           spaced   key   value
+//	social security number / socialSecurityNumber   100      60    dashed
+//	employee id / employeeId                        100      50    nine bare digits
+//	tax id / taxId                                  100      50    nine bare digits
 //
 // snake_case needed nothing: '_' already matches a keyword's space and is a word boundary.
 //
