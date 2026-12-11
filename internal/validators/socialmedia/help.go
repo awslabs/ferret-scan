@@ -205,7 +205,7 @@ The validator includes sensible defaults but can be tailored to organizational n
 		"    # report, not scored down. \"whitelist_patterns\" is a deprecated alias.\n" +
 		"    allowlist_patterns:\n" +
 		"      - \"(?i)example\\.com\"  # Exclude example domains\n" +
-		"      - \"(?i)test.*social\"  # Exclude test social media references\n" +
+		"      - \"(?i)(?:twitter|x)\\\\.com/companybrand\\\\b\"  # Name the whole handle: a word pattern also drops unrelated profiles\n" +
 		"```\n\n" +
 		"Usage examples:\n" +
 		"- Create a ferret.yaml file in your current directory\n" +
