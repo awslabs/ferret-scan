@@ -96,6 +96,23 @@ A loss is disclosed, not silent: `pdf metadata may be incomplete: ...` for an en
 document information could not be decrypted, an XMP packet that could not be decoded, and an XMP
 packet cut at its size or value limit. See `docs/COVERAGE_DISCLOSURE.md`.
 
+## Pictures (#1197)
+
+A picture stored as an image XObject with `/Filter /DCTDecode` and no other filter is a JPEG file
+byte for byte. `metaextractpdflib.ExtractPicturesForProcessing` walks every page's resources with
+`github.com/pdfcpu/pdfcpu`, and the resources of every form they draw, writes each such picture to a
+temporary file, and this preprocessor hands the files to the router as embedded parts, as the Office
+preprocessor does with `word/media/`. The image reader's findings are attributed
+`file.pdf -> page1-Im1.jpg` (the page the picture is first drawn on and the resource names leading
+to it), and its text is a section with the image metadata rule set. A picture drawn twice is read
+once. A PDF without a picture is processed exactly as before, with no declared sections.
+
+The limits are the Office reader's: 50 MB per picture, 4,096 pictures, the 200 MB budget for the
+file and the budget of the top-level file it belongs to. A picture a limit keeps out is named in the
+file's note only when it holds an Exif, XMP or IPTC block. At the nesting bound nothing is written.
+A JPEG behind a second filter, a JPEG 2000 stream and an inline image are not read and not noted.
+There is no PDF redactor: a finding in a picture is left in cleartext, as every PDF finding is.
+
 ## Extracted Metadata
 
 The preprocessor extracts comprehensive metadata from PDF documents:
@@ -271,4 +288,5 @@ This preprocessor replaces the PDF processing functionality from the monolithic 
 - Password-protected PDFs have limited metadata availability
 - Some proprietary PDF variants may not be fully supported
 - Processing time increases significantly with document size and complexity
-- Embedded multimedia content metadata may not be fully extracted
+- Embedded multimedia content metadata may not be fully extracted: of the pictures, only a JPEG
+  stored under `/DCTDecode` alone is read (see Pictures above)

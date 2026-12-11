@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ferret-scan" tests="1" failures="1" errors="0" time="0.000">
+  <testsuite name="security-scan" tests="1" failures="1" errors="0" time="0.000">
+    <testcase name="bin_picture.rtf" classname="security-scan" time="0.001">
+      <failure message="SSN found: 452-11-9384" type="SSN">Line 2, column 14: SSN detected with 100.0% confidence (HIGH)&#xA;Match: 452-11-9384&#xA;Validator: ssn</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,32 @@
+{
+  "results": [
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 25,
+      "filename": "bin_picture.rtf",
+      "line_number": 2,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 45,
+        "original_confidence": 100,
+        "original_file": "bin_picture.rtf",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "digits": true,
+          "format": true,
+          "not_common_pattern": true,
+          "not_repeating": true,
+          "not_sequential": true,
+          "not_test_number": true,
+          "valid_area": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 14,
+      "text": "452-11-9384",
+      "type": "SSN",
+      "validator": "ssn"
+    }
+  ]
+}

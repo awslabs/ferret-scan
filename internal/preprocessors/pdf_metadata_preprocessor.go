@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/awslabs/ferret-scan/v2/internal/coverage"
+	"github.com/awslabs/ferret-scan/v2/internal/embedded"
 	"github.com/awslabs/ferret-scan/v2/internal/observability"
 	metaextractpdflib "github.com/awslabs/ferret-scan/v2/internal/preprocessors/meta-extractors/meta-extract-pdflib"
 )
@@ -75,6 +76,25 @@ func (pmp *PDFMetadataPreprocessor) processPDFMetadata(filePath string) (*Proces
 	// Convert PDF metadata to text format for validation using shared utilities
 	text := pmp.buildPDFMetadataText(meta)
 
+	// The pictures the PDF stores, read as embedded parts (#1197). Their sections are declared only
+	// when a picture was read, so a PDF without one reaches the router exactly as before.
+	pictureText, pictureSections, pictureNotes := pmp.processPictures(ctx, filePath)
+	var sections []ContentSection
+	if pictureText != "" {
+		kind, metaType := ClassifySection(pmp.GetName())
+		sections = append(sections, ContentSection{
+			Name: pmp.GetName(), Kind: kind, Type: metaType, SourceFile: filePath, Text: text,
+		})
+		// The picture sections were anchored relative to pictureText, which follows the document
+		// information block.
+		shift := strings.Count(text, "\n")
+		for _, s := range pictureSections {
+			s.LineOffset += shift
+			sections = append(sections, s)
+		}
+		text += pictureText
+	}
+
 	// Log successful processing
 	pmp.LogSuccessfulProcessing(meta.Filename, meta.FileSize, meta.MimeType)
 
@@ -89,7 +109,49 @@ func (pmp *PDFMetadataPreprocessor) processPDFMetadata(filePath string) (*Proces
 		content.ExtractionWarning = meta.ExtractionWarning
 		content.ExtractionCause = coverage.CauseCutShort
 	}
+	// A picture holding metadata that a limit kept out is the same kind of statement: the file was
+	// read, part of it was not.
+	if content != nil && len(pictureNotes) > 0 {
+		if content.ExtractionWarning != "" {
+			content.ExtractionWarning += "; "
+		}
+		content.ExtractionWarning += strings.Join(pictureNotes, "; ")
+		content.ExtractionCause = coverage.CauseCutShort
+	}
+	if content != nil && len(sections) > 0 {
+		content.Sections = sections
+	}
 	return content, nil
+}
+
+// processPictures hands every JPEG picture the PDF stores to the router as an embedded part, the way
+// the Office preprocessor hands over the parts under word/media/, and returns the text to append, the
+// sections describing it and the notes for pictures a limit kept from being examined.
+//
+// The bounds are the Office reader's (see metaextractpdflib.ExtractPicturesForProcessing). At the
+// nesting limit nothing is written, since the router would refuse every part, and only pictures
+// holding metadata are named.
+func (pmp *PDFMetadataPreprocessor) processPictures(ctx context.Context, filePath string) (string, []ContentSection, []string) {
+	if pmp.router == nil {
+		// A direct caller with no router has nowhere to send a picture.
+		return "", nil, nil
+	}
+	atDepthLimit := pmp.router.EmbeddedDepthOf(filePath) >= embedded.MaxDepth
+	pictures, notes, err := metaextractpdflib.ExtractPicturesForProcessing(ctx, filePath,
+		pmp.router.EmbeddedBudget(filePath), atDepthLimit)
+	if err != nil || len(pictures) == 0 {
+		// err means the file could not be read again; ExtractMetadata just read it, and a file that
+		// vanished in between is reported through that path.
+		return "", nil, notes
+	}
+	defer metaextractpdflib.CleanupPictures(pictures)
+
+	media := make([]EmbeddedMedia, len(pictures))
+	for i, p := range pictures {
+		media[i] = EmbeddedMedia{OriginalName: p.OriginalName, TempFilePath: p.TempFilePath, MediaType: "image"}
+	}
+	text, sections, warnings := pmp.ProcessEmbeddedMedia(filePath, media)
+	return text, sections, append(notes, warnings...)
 }
 
 // extractPDFMetadataWithContext extracts PDF metadata with context monitoring for timeout handling
