@@ -166,12 +166,13 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 		}
 		folded := fold(line)
 		squeezed := squeezeKeySeps(folded) // for the labels spelled as keys (keylabels.go)
+		keyLine := lineMayHaveKeyLabel(squeezed)
 		row := hdr.dataRow(lineNum)
-		if !row && !lineMayHaveLabel(folded) && !lineMayHaveKeyLabel(squeezed) {
+		if !row && !keyLine && !lineMayHaveLabel(folded) {
 			continue
 		}
 		for _, sh := range shapes {
-			if !typeMayHaveLabel(folded, sh.dataType) && !typeMayHaveKeyLabel(squeezed, sh.dataType) &&
+			if !typeMayHaveLabel(folded, sh.dataType) && !(keyLine && typeMayHaveKeyLabel(squeezed, sh.dataType)) &&
 				!(row && hdr.types[sh.dataType]) {
 				continue // none of this type's labels occurs in the line or heads a column: skip its regex
 			}
