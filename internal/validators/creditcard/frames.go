@@ -15,8 +15,8 @@ import (
 // (EMV tag 57), which carry a PAN together with the data PCI DSS v4.0 Requirement 3.3.1.1 forbids
 // keeping after authorisation (#905).
 //
-// The PAN pattern in NewValidator puts one boundary class on both sides of the number, and that
-// class rejects every byte these formats put next to a PAN: Track 1's format code `B` and its `^`
+// The PAN pattern in NewValidator puts a boundary class on each side of the number, and those
+// classes reject every byte these formats put next to a PAN: Track 1's format code `B` and its `^`
 // field separator, tag 57's `D` separator, a TLV length byte glued to the value, and the `%3B`/`%3D`
 // of a URL-encoded Track 2. Measured on main with the issue's 40 synthetic files: Track 1, tag 57
 // (bare and inside TLV) and URL-encoded Track 2 gave no finding at all, PAN included, and
@@ -499,12 +499,12 @@ func hasDigitRun(s string, n int) bool {
 	return false
 }
 
-// isPANBoundary reports whether b is in the boundary class the PAN pattern accepts on either side of
-// a number (NewValidator): RE2's \s (tab, newline, form feed, carriage return, space) and the
-// punctuation listed after it.
+// isPANBoundary reports whether b is in the boundary class the PAN pattern accepts before a number
+// (NewValidator): RE2's \s (tab, newline, form feed, carriage return, space) and the punctuation
+// listed after it, '#' included (#1113 E1).
 func isPANBoundary(b byte) bool {
 	switch b {
-	case ' ', '\t', '\n', '\f', '\r', ',', ';', '|', '"', '\'', '(', ')', '{', '}', '[', ']', '<', '>', '=', ':':
+	case ' ', '\t', '\n', '\f', '\r', ',', ';', '|', '"', '\'', '(', ')', '{', '}', '[', ']', '<', '>', '=', ':', '#':
 		return true
 	}
 	return false

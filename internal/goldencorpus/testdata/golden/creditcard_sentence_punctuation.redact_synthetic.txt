@@ -1,0 +1,24 @@
+=== REDACTED ===
+My card is 4000 9510 7176 7484.
+Is the card 4000 9510 7176 7484?
+Card: 4000 9510 7176 7484! Thanks
+Paid with card 4000951071767484!
+Card ending: 4000-9510-7176-7484.
+Is the card 4000 9510 7176 7484? yes
+Card 4000 9510 7176 7484. "Charged" was the reply.
+Paid with CC#4000 9510 7176 7484 yesterday
+see #4000951071767484 above
+GET /pay?card=4000951071767484&lang=en
+Card number 4000 9510 7176 7484 is on file
+=== FINDINGS (sorted) ===
+type=VISA line=1 conf=100.00 match=4000 1234 5678 9017
+type=VISA line=2 conf=100.00 match=4000 1234 5678 9017
+type=VISA line=3 conf=100.00 match=4000 1234 5678 9017
+type=VISA line=4 conf=100.00 match=4000123456789017
+type=VISA line=5 conf=100.00 match=4000-1234-5678-9017
+type=VISA line=6 conf=100.00 match=4000 1234 5678 9017
+type=VISA line=7 conf=100.00 match=4000 1234 5678 9017
+type=VISA line=8 conf=100.00 match=4000 1234 5678 9017
+type=VISA line=9 conf=75.00 match=4000123456789017
+type=VISA line=10 conf=100.00 match=4000123456789017
+type=VISA line=11 conf=100.00 match=4000 1234 5678 9017

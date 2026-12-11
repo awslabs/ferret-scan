@@ -90,6 +90,22 @@ const testValueCeiling = 15.0
 // bare_run_ceiling_test.go reads the key under the bridge's spelling, so a drift fails there.
 const confidenceCeilingKey = "confidence_ceiling"
 
+// panSentenceEnd is the third way the PAN pattern lets a number end (#1113 E1), after its boundary
+// class and the end of the line: a '.', '!' or '?' that ends a sentence. A mark ends a sentence when
+// the line ends after it (trailing whitespace allowed, so the '\r' of a CRLF line counts) or when
+// whitespace and then a letter or a quotation mark follow it. A card number typed into prose ends its
+// sentence as often as not: "My card is <PAN>." and "Is the card <PAN>?" reported nothing, while the
+// same line with ", thanks" after the number reported the card.
+//
+// What may follow the mark is what keeps numbers in code and data out: a decimal ("<PAN>.5"), a file
+// name ("<PAN>.pdf") and a query string ("<PAN>?x=1") put no whitespace after it, and a float literal
+// divided by an expression ("<PAN>. / (1 << 30)") puts a '/' after the whitespace. A letter is any
+// Unicode letter; a quotation mark is an ASCII double or single quote, U+2018 to U+201F, or one of
+// « » ‹ ›.
+// ValidateContentCtx refuses one shape the class admits: a bare run between '=' and '?', which is the
+// tail of a Track 2 frame (see the check there).
+const panSentenceEnd = `[.!?](?:\s*$|\s+[\p{L}"'\x{2018}-\x{201F}\x{AB}\x{BB}\x{2039}\x{203A}])`
+
 // Validator implements the detector.Validator interface for detecting
 // credit card numbers using optimized regex patterns, contextual analysis, and validation algorithms.
 // This is the main validator with improved boundary detection, performance, and reduced false positives.
@@ -162,7 +178,11 @@ func NewValidator() *Validator {
 		//    key=value / key:value logs (the dominant leak format) are matched.
 		// 9. Added bare \d{13} (legacy Visa) and \d{19} (ISO/IEC 7812 extended)
 		//    lengths; \d{19} precedes \d{16} so a 19-digit PAN is not truncated.
-		pattern: `(?:^|[\s\t,;|"'(){}[\]<>=:])(\d{4}[\s\-]\d{4}[\s\-]\d{4}[\s\-]\d{4}|\d{4}[\s\-]\d{6}[\s\-]\d{5}|\d{4}[\s\-]\d{4}[\s\-]\d{4}[\s\-]\d{3}|\d{4}[\s\-]\d{4}[\s\-]\d{4}[\s\-]\d{2}|\d{4}\s\d{4}\s\d{4}\s\d{4}|\d{4}\s\d{6}\s\d{5}|\d{4}\s\d{4}\s\d{4}\s\d{3}|\d{4}\s\d{4}\s\d{4}\s\d{2}|\d{19}|\d{16}|\d{15}|\d{14}|\d{13})(?:[\s\t,;|"'(){}[\]<>=:]|$)`,
+		// 10. Sentence punctuation (#1113 E1): '#' before the number, '&' after
+		//     it, and '.', '!' or '?' after it when it ends a sentence (see
+		//     panSentenceEnd). '-', '.', '/' and '_' before and '/' after stay
+		//     refused.
+		pattern: `(?:^|[\s\t,;|"'(){}[\]<>=:#])(\d{4}[\s\-]\d{4}[\s\-]\d{4}[\s\-]\d{4}|\d{4}[\s\-]\d{6}[\s\-]\d{5}|\d{4}[\s\-]\d{4}[\s\-]\d{4}[\s\-]\d{3}|\d{4}[\s\-]\d{4}[\s\-]\d{4}[\s\-]\d{2}|\d{4}\s\d{4}\s\d{4}\s\d{4}|\d{4}\s\d{6}\s\d{5}|\d{4}\s\d{4}\s\d{4}\s\d{3}|\d{4}\s\d{4}\s\d{4}\s\d{2}|\d{19}|\d{16}|\d{15}|\d{14}|\d{13})(?:[\s\t,;|"'(){}[\]<>=:&]|` + panSentenceEnd + `|$)`,
 
 		binRanges: initBINRanges(),
 
@@ -376,6 +396,14 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 				pos = matchEnd
 			} else {
 				pos++
+			}
+
+			// A bare run between '=' and '?' is the tail of a Track 2 frame: the field
+			// separator, the expiry, the service code and the discretionary digits, then the end
+			// sentinel. panSentenceEnd admits that '?' when the line ends after it, and the tail
+			// is not a PAN; the frame pass below reports the frame and its PAN.
+			if matchEnd < len(line) && line[matchEnd] == '?' && matchStart > 0 && line[matchStart-1] == '=' && isBareDigitRun(match) {
+				continue
 			}
 
 			cleanMatch := v.cleanCreditCardNumber(match)
