@@ -1,0 +1,17 @@
+=== REDACTED ===
+fakeSocialSecurityNumber: ***-**-7801
+socialSecurityNumberTest: ***-**-5728
+testSSN := "***-**-4100"
+className: *****7801
+assnId: *****5728
+partNumber: ***-**-7801
+x449874100
+***-**-5728card
+IMG_526338210.jpg
+=== FINDINGS (sorted) ===
+type=SSN line=1 conf=medium match=234-56-7801
+type=SSN line=2 conf=medium match=130-07-5728
+type=SSN line=3 conf=medium match=449-87-4100
+type=SSN line=4 conf=low match=234567801
+type=SSN line=5 conf=low match=130075728
+type=SSN line=6 conf=medium match=234-56-7801

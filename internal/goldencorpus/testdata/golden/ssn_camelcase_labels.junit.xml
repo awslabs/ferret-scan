@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ferret-scan" tests="1" failures="1" errors="0" time="0.000">
+  <testsuite name="security-scan" tests="1" failures="1" errors="0" time="0.000">
+    <testcase name="&lt;golden:ssn_camelcase_labels&gt;" classname="security-scan" time="0.001">
+      <failure message="8 security findings detected" type="SECURITY_FINDINGS">Line 1, column 23: SSN detected with 100.0% confidence (HIGH)&#xA;Match: 234-56-7801&#xA;Validator: ssn&#xA;Line 2, column 27: SSN detected with 100.0% confidence (HIGH)&#xA;Match: 130075728&#xA;Validator: ssn&#xA;Line 3, column 27: SSN detected with 100.0% confidence (HIGH)&#xA;Match: 449874100&#xA;Validator: ssn&#xA;Line 4, column 22: SSN detected with 100.0% confidence (HIGH)&#xA;Match: 526338210&#xA;Validator: ssn&#xA;Line 5, column 12: SSN detected with 100.0% confidence (HIGH)&#xA;Match: 234567801&#xA;Validator: ssn&#xA;Line 6, column 7: SSN detected with 100.0% confidence (HIGH)&#xA;Match: 130075728&#xA;Validator: ssn&#xA;Line 7, column 13: SSN detected with 100.0% confidence (HIGH)&#xA;Match: 449-87-4100&#xA;Validator: ssn&#xA;Line 8, column 29: SSN detected with 100.0% confidence (HIGH)&#xA;Match: 526338210&#xA;Validator: ssn</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

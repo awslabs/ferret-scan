@@ -1,0 +1,17 @@
+=== REDACTED ===
+fakeSocialSecurityNumber: [SSN-REDACTED]
+socialSecurityNumberTest: [SSN-REDACTED]
+testSSN := "[SSN-REDACTED]"
+className: [SSN-REDACTED]
+assnId: [SSN-REDACTED]
+partNumber: [SSN-REDACTED]
+x449874100
+[SSN-REDACTED]card
+IMG_526338210.jpg
+=== FINDINGS (sorted) ===
+type=SSN line=1 conf=medium match=234-56-7801
+type=SSN line=2 conf=medium match=130-07-5728
+type=SSN line=3 conf=medium match=449-87-4100
+type=SSN line=4 conf=low match=234567801
+type=SSN line=5 conf=low match=130075728
+type=SSN line=6 conf=medium match=234-56-7801

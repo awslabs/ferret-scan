@@ -1,0 +1,18 @@
+=== REDACTED ===
+socialSecurityNumber: ***-**-7801
+{"socialSecurityNumber": "*****5728"}
+{"SocialSecurityNumber": "*****4100"}
+SOCIALSECURITYNUMBER=*****8210
+employeeId *****7801
+taxId *****5728
+taxpayerId: ***-**-4100
+{"social_security_number": "*****8210"}
+=== FINDINGS (sorted) ===
+type=SSN line=1 conf=high match=234-56-7801
+type=SSN line=2 conf=high match=130075728
+type=SSN line=3 conf=high match=449874100
+type=SSN line=4 conf=high match=526338210
+type=SSN line=5 conf=high match=234567801
+type=SSN line=6 conf=high match=130075728
+type=SSN line=7 conf=high match=449-87-4100
+type=SSN line=8 conf=high match=526338210

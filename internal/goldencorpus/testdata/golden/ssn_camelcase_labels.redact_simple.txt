@@ -1,0 +1,18 @@
+=== REDACTED ===
+socialSecurityNumber: [SSN-REDACTED]
+{"socialSecurityNumber": "[SSN-REDACTED]"}
+{"SocialSecurityNumber": "[SSN-REDACTED]"}
+SOCIALSECURITYNUMBER=[SSN-REDACTED]
+employeeId [SSN-REDACTED]
+taxId [SSN-REDACTED]
+taxpayerId: [SSN-REDACTED]
+{"social_security_number": "[SSN-REDACTED]"}
+=== FINDINGS (sorted) ===
+type=SSN line=1 conf=high match=234-56-7801
+type=SSN line=2 conf=high match=130075728
+type=SSN line=3 conf=high match=449874100
+type=SSN line=4 conf=high match=526338210
+type=SSN line=5 conf=high match=234567801
+type=SSN line=6 conf=high match=130075728
+type=SSN line=7 conf=high match=449-87-4100
+type=SSN line=8 conf=high match=526338210

@@ -1,0 +1,8 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH       FILE
+-------------------------------------------------------------------------------------
+[MEDIUM] ssn          SSN                    60.00% line     1:27 234-56-7801 <golden:ssn_camelcase_label_decoys>
+[MEDIUM] ssn          SSN                    60.00% line     2:27 130-07-5728 <golden:ssn_camelcase_label_decoys>
+[MEDIUM] ssn          SSN                    60.00% line     3:13 449-87-4100 <golden:ssn_camelcase_label_decoys>
+[MEDIUM] ssn          SSN                    60.00% line     6:13 234-56-7801 <golden:ssn_camelcase_label_decoys>
+[LOW   ] ssn          SSN                    50.00% line     4:12 234567801   <golden:ssn_camelcase_label_decoys>
+[LOW   ] ssn          SSN                    50.00% line      5:9 130075728   <golden:ssn_camelcase_label_decoys>

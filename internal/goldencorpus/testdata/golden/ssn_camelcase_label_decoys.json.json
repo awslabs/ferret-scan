@@ -1,0 +1,172 @@
+{
+  "results": [
+    {
+      "confidence": 60,
+      "confidence_level": "MEDIUM",
+      "end_column": 38,
+      "filename": "<golden:ssn_camelcase_label_decoys>",
+      "line_number": 1,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 0,
+        "original_confidence": 60,
+        "original_file": "<golden:ssn_camelcase_label_decoys>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "digits": true,
+          "format": true,
+          "not_common_pattern": true,
+          "not_repeating": true,
+          "not_sequential": true,
+          "not_test_number": true,
+          "valid_area": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 27,
+      "text": "234-56-7801",
+      "type": "SSN",
+      "validator": "ssn"
+    },
+    {
+      "confidence": 60,
+      "confidence_level": "MEDIUM",
+      "end_column": 38,
+      "filename": "<golden:ssn_camelcase_label_decoys>",
+      "line_number": 2,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 0,
+        "original_confidence": 60,
+        "original_file": "<golden:ssn_camelcase_label_decoys>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "digits": true,
+          "format": true,
+          "not_common_pattern": true,
+          "not_repeating": true,
+          "not_sequential": true,
+          "not_test_number": true,
+          "valid_area": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 27,
+      "text": "130-07-5728",
+      "type": "SSN",
+      "validator": "ssn"
+    },
+    {
+      "confidence": 60,
+      "confidence_level": "MEDIUM",
+      "end_column": 24,
+      "filename": "<golden:ssn_camelcase_label_decoys>",
+      "line_number": 3,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 0,
+        "original_confidence": 60,
+        "original_file": "<golden:ssn_camelcase_label_decoys>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "digits": true,
+          "format": true,
+          "not_common_pattern": true,
+          "not_repeating": true,
+          "not_sequential": true,
+          "not_test_number": true,
+          "valid_area": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 13,
+      "text": "449-87-4100",
+      "type": "SSN",
+      "validator": "ssn"
+    },
+    {
+      "confidence": 60,
+      "confidence_level": "MEDIUM",
+      "end_column": 24,
+      "filename": "<golden:ssn_camelcase_label_decoys>",
+      "line_number": 6,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 0,
+        "original_confidence": 60,
+        "original_file": "<golden:ssn_camelcase_label_decoys>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "digits": true,
+          "format": true,
+          "not_common_pattern": true,
+          "not_repeating": true,
+          "not_sequential": true,
+          "not_test_number": true,
+          "valid_area": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 13,
+      "text": "234-56-7801",
+      "type": "SSN",
+      "validator": "ssn"
+    },
+    {
+      "confidence": 50,
+      "confidence_level": "LOW",
+      "end_column": 21,
+      "filename": "<golden:ssn_camelcase_label_decoys>",
+      "line_number": 4,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 0,
+        "original_confidence": 50,
+        "original_file": "<golden:ssn_camelcase_label_decoys>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "digits": true,
+          "format": true,
+          "not_common_pattern": true,
+          "not_repeating": true,
+          "not_sequential": true,
+          "not_test_number": true,
+          "valid_area": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 12,
+      "text": "234567801",
+      "type": "SSN",
+      "validator": "ssn"
+    },
+    {
+      "confidence": 50,
+      "confidence_level": "LOW",
+      "end_column": 18,
+      "filename": "<golden:ssn_camelcase_label_decoys>",
+      "line_number": 5,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 0,
+        "original_confidence": 50,
+        "original_file": "<golden:ssn_camelcase_label_decoys>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "digits": true,
+          "format": true,
+          "not_common_pattern": true,
+          "not_repeating": true,
+          "not_sequential": true,
+          "not_test_number": true,
+          "valid_area": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 9,
+      "text": "130075728",
+      "type": "SSN",
+      "validator": "ssn"
+    }
+  ]
+}
