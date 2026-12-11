@@ -56,8 +56,8 @@ type candidate struct {
 	// are subject to the lexical gate in expression-language files (#753, source_syntax.go). A
 	// quoted pattern, a provider literal or an entropy hit is never gateable: quotes are the
 	// author's statement that the bytes are a literal.
-	gateable bool
-	fallback bool // a value of the quoted grammar before #1112; see appendLegacyQuoted (quoted_value.go)
+	gateable            bool
+	fallback, pastQuote bool // the grammar before #1112; read past an inner quote. See quoted_value.go
 }
 
 // scopedCandidate is a candidate tagged with the detection path that produced
@@ -85,9 +85,9 @@ type scopedCandidate struct {
 // paths can be arbitrated before the span information is discarded (detector.
 // Match has no offset field).
 type spannedMatch struct {
-	match detector.Match
-	start int
-	end   int
+	match      detector.Match
+	start, end int
+	pastQuote  bool // its candidate's pastQuote (#1112); see quoted_value.go
 }
 
 // genericSecretType is the label getSecretType falls back to when a value is
@@ -907,12 +907,11 @@ func (v *Validator) validateContentCtx(ctx stdctx.Context, content string, origi
 		if indent, opens := lineOpensSecretStemSequence(line); opens {
 			inSecretSequence, seqIndent, seqKeyLine = true, indent, line
 		}
-		lineResults := dropContainedFallbacks(v.processScopedCandidates(dedupeScopedBySpan(cands), line, lineNum, originalPath, content, contextInsights, lineHasShellVars, envType, isShellScript, govKeyLine), cands)
+		lineResults := v.processScopedCandidates(dedupeScopedBySpan(cands), line, lineNum, originalPath, content, contextInsights, lineHasShellVars, envType, isShellScript, govKeyLine)
 
-		// The AWS path can claim bytes the entropy path already claimed (a
-		// quoted 40-char secret is both), so merge rather than concatenate: the
-		// specific, higher-confidence AWS_SECRET_ACCESS_KEY row replaces the
-		// generic API_KEY_OR_SECRET row for that span instead of joining it.
+		// The AWS path can claim bytes the entropy path already claimed (a quoted 40-char secret is
+		// both), so merge rather than concatenate: the specific, higher-confidence AWS_SECRET_ACCESS_KEY
+		// row replaces the generic API_KEY_OR_SECRET row for that span instead of joining it.
 		lineResults = mergeBySpanKeepStrongest(lineResults, awsResults)
 
 		// #902 Part A: HTTP authentication credential carriers (Basic/Proxy/Bearer headers, the
@@ -942,6 +941,7 @@ func (v *Validator) validateContentCtx(ctx stdctx.Context, content string, origi
 		if uris := findURIUserinfo(line); len(uris) > 0 {
 			lineResults = v.appendURIUserinfoResults(lineResults, uris, line, lineNum, originalPath, content, contextInsights, lineHasShellVars, envType, isShellScript, govKeyLine)
 		}
+		lineResults = dropContainedFallbacks(lineResults, cands, awsResults) // #1112: see quoted_value.go
 
 		// A temporary access key ID (#881) is scored after every path has reported, so the one
 		// rule covers every path that can type an ASIA window AWS_ACCESS_KEY. The pairing scan
@@ -1795,7 +1795,7 @@ func (v *Validator) keywordCandidates(line string) []candidate {
 			// The capture group that took part in this match (keyword patterns have one per quote
 			// grammar, quotedSecretValue); otherwise the full match (SSH keys, JWT tokens, providers).
 			if s, e := firstGroup(m); s >= 0 && e-s >= 8 {
-				matches = append(matches, candidate{text: line[s:e], start: s, end: e})
+				matches = append(matches, candidate{text: line[s:e], start: s, end: e, pastQuote: valueReadsPastQuote(line, m)})
 			} else if m[1]-m[0] >= 8 {
 				matches = append(matches, candidate{text: line[m[0]:m[1]], start: m[0], end: m[1]})
 			}
@@ -2786,8 +2786,8 @@ func (v *Validator) processScopedCandidates(matches []scopedCandidate, line stri
 				}
 			}
 			results = append(results, spannedMatch{
-				start: cand.start,
-				end:   cand.end,
+				start: cand.start, end: cand.end,
+				pastQuote: cand.pastQuote,
 				match: detector.Match{
 					Text:       match,
 					LineNumber: lineNum + 1,

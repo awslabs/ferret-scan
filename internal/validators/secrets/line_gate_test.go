@@ -613,6 +613,7 @@ func TestKeywordStemCoversEveryPattern(t *testing.T) {
 		"escapedBreakCut":            "shortens an unquoted match at an escaped line break (#932)",
 		"firstGroup":                 "picks the capture group a keywordPatterns match took, one per quote grammar (quotedSecretValue, #1112)",
 		"appendLegacyQuoted":         "the twin of a keywordPatterns pattern (legacyQuotedTwins, checked above) on a line where its value read past an inner quote (#1112)",
+		"valueReadsPastQuote":        "a filter: marks a candidate whose value read past an inner quote (#1112)",
 		"queryParamOpener":           "a filter: whether an unquoted match is a query/fragment parameter (#932)",
 		"appendValue":                "a closure applying plausibleUnquotedSecret to one split segment",
 		"FindAllStringSubmatchIndex": "regexp method",

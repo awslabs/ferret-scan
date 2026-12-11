@@ -757,12 +757,22 @@ bytes before the inner quote was not reported. A value that holds a quote now re
 new Text and suppression hash. Every other finding keeps its Text and hash.
 
 The new reading is additive. Where the inner quote really closed the value (a backslash is a
-literal in PowerShell, in a single-quoted YAML or shell string and in a Windows path; a mixed quote
-closes a value for the old reading), the long value runs on to the next quote of its kind, which
-can open a later assignment to the same key on the line. So on a line where a value read past an
-inner quote, the same pattern with the old value grammar runs as well (`appendLegacyQuoted`), and
-every value it finds is still reported, unless a value reported on the line contains it: the later
-assignment is reported as before #1112, next to the long value; the old reading of the first value,
-up to its inner quote, is not a second finding when the long value is reported, and is reported as
-before #1112 when the long value scores under the threshold. A line where no quoted value holds a
-quote runs no extra pattern.
+literal in PowerShell, batch, INI, in a single-quoted YAML or shell string and in a Windows path; a
+mixed quote closes a value for the old reading), the long value runs on to the next quote of its
+kind. It can run into a later assignment to the same key on the line, or over a URI user info, a
+curl `-u` credential or an `Authorization` header that the structural sources report, and it often
+scores lower than the value up to its inner quote. The rule:
+
+> Every finding the old reading reports on a line is either reported with the same Text and
+> Confidence, or contained in a reported finding whose Confidence is at least as high.
+
+So on a line where a value read past an inner quote, the same pattern with the old value grammar
+runs as well (`appendLegacyQuoted`), and each value it finds is reported, with its old Text,
+Confidence and suppression hash, unless a reported finding contains it and dominates it: at least
+its confidence, and a published ceiling no lower than its own, so the order survives the document
+adjustment the scan adds after the validator returns. The later assignment is reported next to the
+long value; the old reading of the first value, up to its inner quote, is not a second finding when
+the long value reports those bytes at least as high, and is reported when the long value scores
+lower or under the threshold. A structural finding inside a long value is kept on the same terms
+(`spanInsideAnyReported`, `spansInsideReported`); inside any other reported finding it is dropped
+as before. A line where no quoted value holds a quote runs no extra pattern and none of this.

@@ -57,6 +57,13 @@ func init() {
 		fmt.Sprintf(`password = "%s', password = "%s"`, part(10), part(14)),
 		fmt.Sprintf(`secret = '%s", secret = '%s'`, part(10), part(14)),
 	}, "\n") + "\n"
+	// Drawn after the case above, so its values do not move.
+	lone := strings.Join([]string{
+		fmt.Sprintf(`password = "%s\", note = "see the wiki"`, part(14)),
+		fmt.Sprintf(`$password = "%s\" # "prod" account`, part(14)),
+		fmt.Sprintf(`password = "%s\"   ; "old" one`, part(14)),
+		fmt.Sprintf(`creds: {password: "%s\", user: "bob"}`, part(14)),
+	}, "\n") + "\n"
 	Cases = append(Cases,
 		Case{
 			Name: "secrets_quoted_value_holds_quote",
@@ -84,10 +91,23 @@ func init() {
 				"quote, as PowerShell and a single-quoted string write it, or a mixed quote), then a second " +
 				"assignment to the same key on the line. The long reading runs into the second value's " +
 				"opening quote; the value the grammar before #1112 finds after it is still reported, and " +
-				"redaction covers it. In the JSON-style line the long reading scores under the threshold, " +
-				"so the first value is reported as before #1112, up to its backslash.",
+				"redaction covers it. The first value up to its inner quote is reported as before #1112, " +
+				"next to the long reading, where the long reading scores lower (85 against 100 on lines 1, " +
+				"2 and 4) or, on the JSON-style line 3, under the threshold. On line 5 the long reading " +
+				"scores 85 against the old reading's 75 and holds its bytes at least as high, so it is the " +
+				"one finding there.",
 			Checks: []string{"SECRETS"},
 			Input:  twice,
+		},
+		Case{
+			Name: "secrets_quoted_value_backslash_then_quote",
+			Description: "#1112: one secret whose value ends in a backslash, then another quoted word on the " +
+				"line (a note, a PowerShell or INI comment, a YAML flow mapping). Where the backslash is a " +
+				"literal the value ends there, as the grammar before #1112 reads it. The long reading runs " +
+				"on to the next quote and scores lower, so the finding before #1112 is reported with its Text " +
+				"and Confidence, and the long reading, where it clears the threshold, next to it.",
+			Checks: []string{"SECRETS"},
+			Input:  lone,
 		},
 	)
 }

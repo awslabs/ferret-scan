@@ -299,24 +299,25 @@ func sortedTexts(ms []detector.Match) []string {
 // mixed quote closes a value for the grammar before #1112) ran into the opening quote of a later
 // assignment to the same key, and the pattern's scan resumed after that quote, so the later value
 // was reported by nothing and redaction left it in cleartext. The grammar before #1112 reported it.
-// Now each line reports the long value, as the first version did, and the later value, with the
-// span the grammar before #1112 gave it.
+// Now each line reports the long value, as the first version did, the later value, with the span
+// the grammar before #1112 gave it, and the first value up to its inner quote, as before #1112,
+// because the long value scores lower than it (TestQuotedFallbackKeepsItsBand).
 func TestQuotedValueKeepsALaterAssignmentToTheSameKey(t *testing.T) {
-	v := NewValidator()
+	v, before := NewValidator(), validatorBefore1112(t)
 	a, b := uriPW(111231, 10), uriPW(111232, 14)
 	cases := []struct {
 		name, path, line string
 		want             []string // exactly these texts
 	}{
 		{"escaped quote, then the same key", "app.txt",
-			`token = "` + a + `\", token = "` + b + `"`, []string{a + `\", token = `, b}},
+			`token = "` + a + `\", token = "` + b + `"`, []string{a + `\", token = `, a + `\`, b}},
 		{"PowerShell, a backslash is a literal", "creds.ps1",
 			`$cred1 = @{ password = "` + a + `\" }; $cred2 = @{ password = "` + b + `" }`,
-			[]string{a + `\" }; $cred2 = @{ password = `, b}},
+			[]string{a + `\" }; $cred2 = @{ password = `, a + `\`, b}},
 		{"mixed quotes, then the same key", "app.txt",
-			`password = "` + a + `', password = "` + b + `"`, []string{a + `', password = `, b}},
+			`password = "` + a + `', password = "` + b + `"`, []string{a + `', password = `, a, b}},
 		{"single quote, mixed quotes, then the same key", "app.txt",
-			`secret = '` + a + `", secret = '` + b + `'`, []string{a + `", secret = `, b}},
+			`secret = '` + a + `", secret = '` + b + `'`, []string{a + `", secret = `, a, b}},
 	}
 	for _, tc := range cases {
 		got, want := sortedTexts(secretsOn(t, v, tc.line, tc.path)), append([]string(nil), tc.want...)
@@ -324,23 +325,22 @@ func TestQuotedValueKeepsALaterAssignmentToTheSameKey(t *testing.T) {
 		if strings.Join(got, "\x00") != strings.Join(want, "\x00") {
 			t.Errorf("%s: %q: got texts %q, want exactly %q", tc.name, tc.line, got, want)
 		}
+		checkInvariant1112(t, tc.name, before, v, tc.line, tc.path)
 	}
 }
 
 // TestQuotedValueTruncationDoesNotComeBack pins dropContainedFallbacks. The value before #1112
 // stopped at the inner quote is a fallback candidate inside the long value, never a candidate of its
-// own; when the long value is reported, it is not a second finding of the same bytes.
+// own; when the long value is reported at least as high, it is not a second finding of the same
+// bytes. These are the lines #1112 is for: on each, the whole value scores what the truncation did.
 func TestQuotedValueTruncationDoesNotComeBack(t *testing.T) {
-	v := NewValidator()
+	v, before := NewValidator(), validatorBefore1112(t)
 	a, b := uriPW(111241, 10), uriPW(111242, 11)
-	c := uriPW(111244, 14)
 	cases := []struct{ name, line, whole, truncated string }{
 		{"escaped quote, JSON", `{"password": "` + a + `\"` + b + `"}`, a + `\"` + b, a + `\`},
 		{"apostrophe inside double quotes", `password: "` + a + "'" + b + `"`, a + "'" + b, a},
 		{"double quote inside single quotes", `secret = '` + a + `"` + b + `'`, a + `"` + b, a},
 		{"escaped quote, header key", `{"headers": {"x-api-key": "` + a + `\"` + b + `"}}`, a + `\"` + b, a + `\`},
-		// The value before #1112 here is a second assignment inside the long value, ending where it ends.
-		{"assignment inside the value, at its end", `token = "x\"` + b + ` token = '` + c + `"`, `x\"` + b + ` token = '` + c, c},
 	}
 	for _, tc := range cases {
 		for _, k := range v.keywordCandidates(tc.line) {
@@ -352,19 +352,36 @@ func TestQuotedValueTruncationDoesNotComeBack(t *testing.T) {
 		if len(ms) != 1 || ms[0].Text != tc.whole {
 			t.Errorf("%s: %q: got [%s], want one finding, the whole value %q", tc.name, tc.line, strings.Join(describeAll(ms), "; "), tc.whole)
 		}
+		was := secretsOn(t, before, tc.line, "config.txt")
+		if len(was) != 1 || was[0].Text != tc.truncated || len(ms) != 1 || ms[0].Confidence != was[0].Confidence {
+			t.Errorf("%s: %q: precondition: the grammar before #1112 reports [%s], want the truncation %q at the whole value's confidence",
+				tc.name, tc.line, strings.Join(describeAll(was), "; "), tc.truncated)
+		}
 	}
-	// Containment is judged against the furthest end among the findings starting at or before the
-	// fallback, not the last of them: here the AWS key starts after the long value and before the
-	// nested assignment, and ends before it.
-	key := buildTestToken("AK", "IA", "Q7R2T9X4", "B6N3M8K5")
-	line := `token = "x\"` + b + ` ` + key + ` token = '` + c + `' rest"`
-	got := map[string]string{}
-	for _, m := range secretsOn(t, v, line, "config.txt") {
-		got[m.Text] = m.Type
+}
+
+// TestQuotedValueNestedAssignmentKeepsItsBand: where the value before #1112 is a second assignment
+// inside the long value, it is reported next to it when the long value scores lower, as it was
+// before #1112, and dropped when the long value scores at least as high.
+func TestQuotedValueNestedAssignmentKeepsItsBand(t *testing.T) {
+	v, before := NewValidator(), validatorBefore1112(t)
+	b, c := uriPW(111242, 11), uriPW(111244, 14)
+	line := `token = "x\"` + b + ` token = '` + c + `"`
+	was, is := secretsOn(t, before, line, "config.txt"), secretsOn(t, v, line, "config.txt")
+	got := map[string]float64{}
+	for _, m := range is {
+		got[m.Text] = m.Confidence
 	}
-	if whole := `x\"` + b + ` ` + key + ` token = '` + c + `' rest`; len(got) != 2 || got[key] != "AWS_ACCESS_KEY" || got[whole] == "" {
-		t.Errorf("%q: got %v, want the whole value %q and the AWS_ACCESS_KEY %q, and not %q", line, got, whole, key, c)
+	whole := `x\"` + b + ` token = '` + c
+	if len(was) != 1 || was[0].Text != c {
+		t.Fatalf("precondition: the grammar before #1112 reports [%s], want one finding %q", strings.Join(describeAll(was), "; "), c)
 	}
+	wantNested := got[whole] < was[0].Confidence
+	if _, ok := got[whole]; !ok || (got[c] == was[0].Confidence) != wantNested || len(is) != map[bool]int{true: 2, false: 1}[wantNested] {
+		t.Errorf("%q: got [%s], want the whole value %q, and %q at %.0f exactly when the whole value scores lower",
+			line, strings.Join(describeAll(is), "; "), whole, c, was[0].Confidence)
+	}
+	checkInvariant1112(t, "nested", before, v, line, "config.txt")
 }
 
 // TestQuotedValueFallbackReportsWhenTheLongValueDoesNot is the other half of the rule: the long
@@ -442,17 +459,17 @@ func TestQuotedLegacyScanOnlyPastAnInnerQuote(t *testing.T) {
 				}
 				var cands []scopedCandidate
 				for _, k := range v.keywordCandidates(line) {
-					if k.fallback {
-						t.Errorf("%q: fallback candidate %q on a line with no inner quote", line, k.text)
+					if k.fallback || k.pastQuote {
+						t.Errorf("%q: fallback or long-reading candidate %q on a line with no inner quote", line, k.text)
 					}
 					cands = append(cands, scopedCandidate{candidate: k, method: "keyword_pattern", threshold: 60})
 				}
 				results := []spannedMatch{{start: 0, end: 1}, {start: 0, end: len(line)}}
-				if got := dropContainedFallbacks(results, cands); len(got) != 2 || &got[0] != &results[0] {
+				if got := dropContainedFallbacks(results, cands, nil); len(got) != 2 || &got[0] != &results[0] {
 					t.Errorf("%q: dropContainedFallbacks changed the results of a line with no fallback", line)
 				}
 				if !raceEnabled {
-					if n := testing.AllocsPerRun(5, func() { dropContainedFallbacks(results, cands) }); n != 0 {
+					if n := testing.AllocsPerRun(5, func() { dropContainedFallbacks(results, cands, nil) }); n != 0 {
 						t.Errorf("%q: dropContainedFallbacks allocates %.0f times on a line with no fallback", line, n)
 					}
 				}
@@ -490,5 +507,244 @@ func TestQuotedFallbackAtANewValueIsNotACandidate(t *testing.T) {
 	}
 	if len(spans) != 3 {
 		t.Errorf("%q: %d distinct candidate spans, want 3 (the whole first value, its truncation, the second value)", line, len(spans))
+	}
+}
+
+// spanOn locates text on line: the byte span of its only occurrence, or ok false when it occurs
+// more than once or not at all. The tests build every value from a distinct seed, so a finding's
+// text occurs once on its line.
+func spanOn(line, text string) (start, end int, ok bool) {
+	i := strings.Index(line, text)
+	if i < 0 || strings.Contains(line[i+1:], text) {
+		return 0, 0, false
+	}
+	return i, i + len(text), true
+}
+
+// checkInvariant1112 checks the invariant dropContainedFallbacks and the structural sources'
+// containment rule keep, on a one-line input: every finding the grammar before #1112 reports
+// (before, validatorBefore1112) is either reported by v with the same Text and Confidence, or
+// contained in a finding v reports whose Confidence is at least as high. It returns how many of
+// before's findings were reported as they were.
+func checkInvariant1112(t *testing.T, name string, before, v *Validator, line, path string) (same int) {
+	t.Helper()
+	was, is := secretsOn(t, before, line, path), secretsOn(t, v, line, path)
+	for _, m := range was {
+		found := false
+		for _, n := range is {
+			if n.Text == m.Text && n.Confidence == m.Confidence && n.LineNumber == m.LineNumber {
+				found, same = true, same+1
+				break
+			}
+		}
+		if found {
+			continue
+		}
+		ms, me, ok := spanOn(line, m.Text)
+		if !ok {
+			t.Errorf("%s: %q: the grammar before #1112 reports %s, which this test cannot place", name, line, describeQuoted(m))
+			continue
+		}
+		covered := false
+		for _, n := range is {
+			if ns, ne, ok := spanOn(line, n.Text); ok && ns <= ms && me <= ne && n.Confidence >= m.Confidence {
+				covered = true
+				break
+			}
+		}
+		if !covered {
+			t.Errorf("%s: %q: the grammar before #1112 reports %s; got [%s], where no finding holds it at %.0f or higher",
+				name, line, describeQuoted(m), strings.Join(describeAll(is), "; "), m.Confidence)
+		}
+	}
+	return same
+}
+
+// TestQuotedFallbackKeepsItsBand is the band half of the additive rule. A value that ends in a
+// backslash, then another quoted word on the line: in PowerShell, batch, INI and a single-quoted
+// string the backslash is a literal, and the value ends there, as the grammar before #1112 reads it.
+// The long reading runs on to the next quote and scores lower. Before this, the long reading
+// contained the short one and replaced it, so the secret dropped from HIGH to MEDIUM and the
+// pre-commit hook let it through. Now the short one is reported as before #1112, with its Text and
+// Confidence, and the long reading next to it.
+func TestQuotedFallbackKeepsItsBand(t *testing.T) {
+	v, before := NewValidator(), validatorBefore1112(t)
+	// The value review measured with. On a value with no vowel, uriPW's alphabet, the INI line's long
+	// reading scores under the threshold and only the finding before #1112 is reported, as on main.
+	s := buildTestToken("Hx7kQm", "2rTz9L", "w4")
+	for _, tc := range []struct{ name, path, line, long string }{
+		{"a note after it", "app.txt", `password = "` + s + `\", note = "see the wiki"`, s + `\", note = `},
+		{"PowerShell comment", "deploy.ps1", `$password = "` + s + `\" # "prod" account`, s + `\" # `},
+		{"INI comment", "app.ini", `password = "` + s + `\"   ; "old" one`, s + `\"   ; `},
+		{"YAML flow mapping", "creds.yaml", `creds: {password: "` + s + `\", user: "bob"}`, s + `\", user: `},
+	} {
+		was := secretsOn(t, before, tc.line, tc.path)
+		if len(was) != 1 || was[0].Text != s+`\` {
+			t.Fatalf("%s: precondition: the grammar before #1112 reports [%s], want one finding %q", tc.name, strings.Join(describeAll(was), "; "), s+`\`)
+		}
+		is := secretsOn(t, v, tc.line, tc.path)
+		got := map[string]float64{}
+		for _, m := range is {
+			got[m.Text] = m.Confidence
+		}
+		if len(is) != 2 || got[s+`\`] != was[0].Confidence {
+			t.Errorf("%s: %q: got [%s], want the finding before #1112 (%s) and the long reading %q", tc.name, tc.line,
+				strings.Join(describeAll(is), "; "), describeQuoted(was[0]), tc.long)
+		}
+		if c, ok := got[tc.long]; !ok || c >= was[0].Confidence {
+			t.Errorf("%s: %q: the long reading %q is at %v (reported %v), want it reported below %.0f; the line no longer tests the band",
+				tc.name, tc.line, tc.long, c, ok, was[0].Confidence)
+		}
+		checkInvariant1112(t, tc.name, before, v, tc.line, tc.path)
+	}
+}
+
+// TestQuotedLongReadingKeepsAStructuralFinding: the long reading also runs over what the structural
+// sources find, and their containment rule dropped a URI user info password, a curl -u credential,
+// a Bearer token and a Basic credential inside it, reported at 100 before #1112, leaving only the
+// long reading's lower score on their bytes. A long reading now holds such a finding only when it
+// dominates it.
+func TestQuotedLongReadingKeepsAStructuralFinding(t *testing.T) {
+	v, before := NewValidator(), validatorBefore1112(t)
+	s, u := uriPW(111291, 10), uriPW(111292, 13)
+	basic := buildTestToken("c3ZjOl", "BxOHdM", "bTN4Wm", "s3UnQ=")
+	for _, tc := range []struct{ name, path, line, structural string }{
+		{"URI user info", "app.txt", `password = "` + s + `\" then https://svc:` + u + `@db.invalid/x"`, u},
+		{"URI user info, single-quoted", "app.txt", `password = '` + s + `" then https://svc:` + u + `@db.invalid/x'`, u},
+		{"curl -u", "run.sh", `token = "` + s + `\" ; curl -u svc:` + u + ` https://x.invalid/"`, u},
+		{"Bearer", "app.txt", `secret = "` + s + `\" Authorization: Bearer ` + u + `9Qv"`, u + "9Qv"},
+		{"Basic", "app.txt", `token = "` + s + `\" Authorization: Basic ` + basic + `"`, basic},
+	} {
+		if n := checkInvariant1112(t, tc.name, before, v, tc.line, tc.path); n == 0 {
+			t.Errorf("%s: %q: no finding of the grammar before #1112 is reported as it was", tc.name, tc.line)
+		}
+		precondition := false
+		for _, m := range secretsOn(t, before, tc.line, tc.path) {
+			precondition = precondition || m.Text == tc.structural
+		}
+		if !precondition {
+			t.Errorf("%s: %q: precondition: the grammar before #1112 does not report %q", tc.name, tc.line, tc.structural)
+		}
+		reported := false
+		for _, m := range secretsOn(t, v, tc.line, tc.path) {
+			reported = reported || m.Text == tc.structural
+		}
+		if !reported {
+			t.Errorf("%s: %q: the structural finding %q is not reported", tc.name, tc.line, tc.structural)
+		}
+	}
+}
+
+// TestQuotedInvariantOverTheReviewLines runs checkInvariant1112 over the lines review measured #1216
+// on, each with values built from its own seed, and the PR's own shapes.
+func TestQuotedInvariantOverTheReviewLines(t *testing.T) {
+	v, before := NewValidator(), validatorBefore1112(t)
+	p1, p2, t1, t2, t3 := uriPW(111301, 10), uriPW(111302, 11), uriPW(111303, 10), uriPW(111304, 14), uriPW(111305, 14)
+	lines := []struct{ path, line string }{
+		{"a.json", `{"password": "` + p1 + `\"` + p2 + `"}`},
+		{"a.json", `{"password": "` + p1 + `\"` + p2 + `", "token": "` + t2 + `"}`},
+		{"a.json", `{"password": "` + p1 + p2 + `\\", "token": "` + t2 + `"}`},
+		{"a.txt", `password: "` + p1 + "'" + p2 + `"`},
+		{"a.txt", `password = '` + p1 + `"` + p2 + `'`},
+		{"a.txt", `password = "` + t1 + `Ab", token = "` + t2 + `"`},
+		{"a.txt", `token = "` + t1 + `Ab", token = "` + t2 + `"`},
+		{"a.txt", `token = "` + t1 + `\", token = "` + t2 + `"`},
+		{"a.txt", `password = "` + t1 + `\"; api_key = "` + t2 + `"`},
+		{"a.ps1", `$cred1 = @{ password = "` + t1 + `\" }; $cred2 = @{ password = "` + t2 + `" }`},
+		{"a.sh", `curl -H "token: ` + t1 + `AbCd" -H "token: ` + t2 + `" https://x.invalid`},
+		{"a.txt", `password = "` + t1 + `\"`},
+		{"a.txt", `password = "` + t1 + `Ab"  # don't share`},
+		{"a.txt", `password = "` + t1 + `Ab'`},
+		{"a.yaml", `  password: "` + p1 + `\"` + p2 + `"`},
+		{"a.json", `{"secret": "` + strings.Repeat(`a\"`, 40) + p2 + `"}`},
+		{"a.json", `{"token": "` + t1 + `\", "token": "` + t2 + `"}`},
+		{"a.txt", `secret = '` + t1 + `", secret = '` + t2 + `'`},
+		{"a.txt", `password = "` + t1 + `', password = "` + t2 + `"`},
+		{"a.txt", `token = "` + t1 + `\", token = "` + t2 + `", token = "` + t3 + `"`},
+		{"a.env", `PASSWORD="` + t1 + `\"`},
+		{"a.txt", `secret = "C:\keys\prod\", secret = "` + t2 + `"`},
+		{"a.txt", `password = 'it''s ` + t1 + `', password = '` + t2 + `'`},
+		{"a.bat", `set PASSWORD="` + t1 + `\" & echo "done"`},
+		{"a.sql", `INSERT INTO t (password, note) VALUES ("` + t1 + `\", "first login");`},
+	}
+	same := 0
+	for i, l := range lines {
+		same += checkInvariant1112(t, fmt.Sprintf("line %d", i+1), before, v, l.line, l.path)
+	}
+	if same < 20 {
+		t.Errorf("only %d findings of the grammar before #1112 are reported as they were over these lines; the check is close to vacuous", same)
+	}
+}
+
+// TestDominates pins the comparison dropContainedFallbacks and the structural sources use, on the
+// validator's own confidence and ceiling.
+func TestDominates(t *testing.T) {
+	mk := func(conf, ceiling float64) spannedMatch {
+		m := spannedMatch{match: detector.Match{Confidence: conf, Metadata: map[string]any{}}}
+		if ceiling > 0 {
+			m.match.Metadata[ConfidenceCeilingKey] = ceiling
+		}
+		return m
+	}
+	for _, tc := range []struct {
+		name string
+		o, f spannedMatch
+		want bool
+	}{
+		{"higher", mk(100, 0), mk(85, 0), true},
+		{"equal", mk(97, 0), mk(97, 0), true},
+		{"lower", mk(85, 0), mk(100, 0), false},
+		// A lower ceiling: the bridge adds one adjustment to both and clamps each to its own
+		// ceiling, so +15 would take f to 100 and leave o at 90.
+		{"higher but a lower ceiling", mk(90, 90), mk(85, 0), false},
+		{"higher, f has the lower ceiling", mk(95, 0), mk(85, 90), true},
+		{"f over its ceiling counts at its ceiling", mk(85, 85), mk(100, 85), true},
+		{"o over its ceiling counts at its ceiling", mk(100, 85), mk(90, 90), false},
+		{"both at one ceiling", mk(80, 80), mk(80, 80), true},
+	} {
+		if got := dominates(tc.o, tc.f); got != tc.want {
+			t.Errorf("%s: dominates = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// TestDropContainedFallbacksRules pins the rules dropContainedFallbacks applies to a line's
+// findings, apart from the scoring that produces them.
+func TestDropContainedFallbacksRules(t *testing.T) {
+	res := func(start, end int, conf float64) spannedMatch {
+		return spannedMatch{start: start, end: end, match: detector.Match{Text: fmt.Sprint(start, "-", end), Confidence: conf}}
+	}
+	cand := func(start, end int, fallback bool) scopedCandidate {
+		return scopedCandidate{candidate: candidate{start: start, end: end, fallback: fallback}}
+	}
+	texts := func(rs []spannedMatch) string {
+		var out []string
+		for _, r := range rs {
+			out = append(out, r.match.Text)
+		}
+		return strings.Join(out, " ")
+	}
+	long, short := res(10, 40, 85), res(10, 20, 100)
+	cands := []scopedCandidate{cand(10, 40, false), cand(10, 20, true)}
+	for _, tc := range []struct {
+		name    string
+		results []spannedMatch
+		cands   []scopedCandidate
+		aws     []spannedMatch
+		want    string
+	}{
+		{"contained, scored lower: kept", []spannedMatch{long, short}, cands, nil, "10-40 10-20"},
+		{"contained, scored at least as high: dropped", []spannedMatch{res(10, 40, 100), short}, cands, nil, "10-40"},
+		{"not contained: kept", []spannedMatch{res(10, 19, 100), short}, []scopedCandidate{cand(10, 19, false), cand(10, 20, true)}, nil, "10-19 10-20"},
+		{"claimed by another candidate too: kept", []spannedMatch{res(10, 40, 100), short}, append(cands, cand(10, 20, false)), nil, "10-40 10-20"},
+		{"claimed by the AWS-secret path: kept", []spannedMatch{res(10, 40, 100), short}, cands, []spannedMatch{res(10, 20, 90)}, "10-40 10-20"},
+		{"a wider finding further left, scored higher: dropped", []spannedMatch{res(0, 45, 100), res(12, 30, 70), res(15, 25, 90)},
+			[]scopedCandidate{cand(0, 45, false), cand(12, 30, false), cand(15, 25, true)}, nil, "0-45 12-30"},
+		{"only the nearer one contains, scored lower: kept", []spannedMatch{res(0, 14, 100), res(12, 30, 70), res(15, 25, 90)},
+			[]scopedCandidate{cand(0, 14, false), cand(12, 30, false), cand(15, 25, true)}, nil, "0-14 12-30 15-25"},
+	} {
+		if got := texts(dropContainedFallbacks(tc.results, tc.cands, tc.aws)); got != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
+		}
 	}
 }

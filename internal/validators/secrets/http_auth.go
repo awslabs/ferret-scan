@@ -306,9 +306,14 @@ func (v *Validator) appendHTTPAuthResults(lineResults []spannedMatch, auths []ht
 // spanInsideAnyReported reports whether c's byte span lies within (or equals) some reported span. A
 // line carries only a handful of findings, so the linear scan is cheaper than the sorted sweep the
 // URI path uses for its potentially many candidates.
+//
+// A reported quoted value that read past an inner quote (pastQuote, #1112) is the one exception: it
+// holds c only when it also dominates c (quoted_value.go). The grammar before #1112 ended that
+// value at the inner quote and reported c on its own, and c keeps its own band unless the long
+// value reports its bytes at least as high.
 func spanInsideAnyReported(c spannedMatch, reported []spannedMatch) bool {
 	for _, r := range reported {
-		if r.start <= c.start && r.end >= c.end {
+		if r.start <= c.start && r.end >= c.end && (!r.pastQuote || dominates(r, c)) {
 			return true
 		}
 	}
