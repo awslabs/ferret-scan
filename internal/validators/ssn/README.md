@@ -62,14 +62,14 @@ Contacto: +56 912703456  -> not reported by this validator (a phone number)
 
 ### Contextual Keywords
 
-**Positive Keywords** (increase confidence):
+**Positive Keywords** (increase confidence; one of several words also labels a value as a camelCase or concatenated key, so `socialSecurityNumber`, `employeeId`, `taxId` and `TAXID` count as their spaced spellings do, #1113):
 - `ssn`, `social security`, `social security number`
 - `tax id`, `taxpayer id`, `employee id`
 - `benefits`, `medicare`, `medicaid`
 - `payroll`, `hr`, `human resources`
 - `w2`, `w-2`, `1099`, `tax return`
 
-**Negative Keywords** (decrease confidence):
+**Negative Keywords** (decrease confidence; matched as whole words only, so `partNumber` lowers nothing):
 - `phone`, `telephone`, `fax`
 - `zip`, `postal`, `area code`
 - `test`, `example`, `sample`, `dummy`
