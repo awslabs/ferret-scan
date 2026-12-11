@@ -15,7 +15,7 @@
 # the commit under review could edit that file (THREAT_MODEL TM-13, #293).
 repos:
   - repo: https://github.com/awslabs/ferret-scan
-    rev: v2.8.0  # pin to a release tag
+    rev: v2.9.0  # pin to a release tag
     hooks:
       - id: ferret-scan
         args: [--pre-commit-mode, --profile, precommit, --respect-gitignore]
@@ -30,7 +30,7 @@ repos:
 # `ferret-scan --check-config` from the repo root shows what the hook will see.
 repos:
   - repo: https://github.com/awslabs/ferret-scan
-    rev: v2.8.0  # pin to a release tag
+    rev: v2.9.0  # pin to a release tag
     hooks:
       - id: ferret-scan
         args: [--pre-commit-mode, --profile, precommit, --respect-gitignore, --allow-project-config]
