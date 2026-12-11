@@ -213,7 +213,7 @@ example above:
 | `Follow the band: https://twitter.com/demolitionfan0000` | TWITTER 37 | not reported |
 
 Nothing says so: `stats.suppressed` stays 0, stderr is empty, and `--enable-redaction` leaves both
-URLs in cleartext in the redacted copy while it masks the other profiles. `(?i)sample` does the same
+URLs in cleartext in the redacted copy while it masks every profile it reports. `(?i)sample` does the same
 to `https://twitter.com/samplerbeats0000`.
 
 So name the whole handle, and end the pattern where the handle ends:
