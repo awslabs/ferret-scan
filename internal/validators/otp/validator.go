@@ -321,7 +321,8 @@ func (v *Validator) columnHasPositiveContext(lc otpLineContext, off int) bool {
 	if h == "" {
 		return false
 	}
-	return v.hasPositiveContext(strings.ToLower(h))
+	// tabular.Analyze stores its headers lowercased with strings.ToLower, as hasPositiveContext needs.
+	return v.hasPositiveContext(h)
 }
 
 // insideAnySpan reports whether [start,end) falls inside any span in locs

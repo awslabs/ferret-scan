@@ -73,7 +73,7 @@ func TestSessionLineWithAJWTKeepsItsNegativeContext(t *testing.T) {
 }
 
 // A column header vouches for its column in any case: TOTP_Secret does what totp_secret does in
-// column_header_test.go. The header is lowercased before its keyword scan.
+// column_header_test.go. tabular.Analyze lowercases the headers that hasPositiveContext reads.
 func TestMixedCaseColumnHeaderVouchesForItsColumn(t *testing.T) {
 	got := hdrDetect(t, "name,TOTP_Secret,notes\nMarcus Whitfield,K5CUWY3ZNRXW4Z3T,ok\nElena Papadopoulos,MFYGC4TLLBQXA5DP,ok\n")
 	for _, s := range []string{"K5CUWY3ZNRXW4Z3T", "MFYGC4TLLBQXA5DP"} {
