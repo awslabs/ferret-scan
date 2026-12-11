@@ -37,6 +37,7 @@ help:
 	@echo "  test               - Run all tests"
 	@echo "  test-compile-all-platforms - Cross-compile test binaries for every platform"
 	@echo "  test-ci            - Run CI-equivalent tests (race detector, no cache)"
+	@echo "  coverage-report    - Statement coverage incl. the CLI the cmd tests run; lists functions at 0%"
 	@echo "  test-windows       - Run Windows-specific tests"
 	@echo "  test-cross-platform - Run cross-platform compatibility tests"
 	@echo "  test-precommit     - Test pre-commit integration"
@@ -601,6 +602,35 @@ test-coverage:
 	@go test -coverprofile=coverage.out ./internal/... ./tests/integration/...
 	@go tool cover -html=coverage.out -o coverage.html
 	@echo "✓ Coverage report generated: coverage.html"
+
+# Statement coverage of the module, counting what the CLI binary executes in the child processes the
+# cmd tests start, and the functions at 0% (#1092). `go test -cover` alone never sees a
+# child process. Under coverage, cmd/shared_cli_build_test.go builds that binary with -cover and has
+# every run of it write its counters into the test binary's -test.gocoverdir; this target names one
+# such directory for every test binary and merges it with `go tool covdata textfmt`. The data, the
+# merged profile (coverage.out), the per-function list (func.txt) and the test log go to COVERAGE_DIR.
+# A test failure still prints the coverage, then fails the target.
+.PHONY: coverage-report
+COVERAGE_DIR ?= $(CURDIR)/coverage.report
+COVERAGE_PKGS ?= ./...
+coverage-report:
+	@mkdir -p "$(COVERAGE_DIR)/covdata"
+	@rm -f "$(COVERAGE_DIR)"/covdata/covmeta.* "$(COVERAGE_DIR)"/covdata/covcounters.*
+	@echo "Running $(COVERAGE_PKGS) with -coverpkg=./... (log: $(COVERAGE_DIR)/test.log)..."
+	@go test -count=1 -coverpkg=./... $(COVERAGE_PKGS) -args -test.gocoverdir="$(COVERAGE_DIR)/covdata" \
+		> "$(COVERAGE_DIR)/test.log" 2>&1; rc=$$?; \
+	go tool covdata textfmt -i="$(COVERAGE_DIR)/covdata" -o "$(COVERAGE_DIR)/coverage.out" || exit 1; \
+	go tool cover -func="$(COVERAGE_DIR)/coverage.out" > "$(COVERAGE_DIR)/func.txt" || exit 1; \
+	mod="$$(go list -m)/"; \
+	echo "Functions at 0.0%:"; \
+	awk -v m="$$mod" '$$NF == "0.0%" { f = $$1; if (index(f, m) == 1) f = substr(f, length(m) + 1); print "  " f " " $$2 }' "$(COVERAGE_DIR)/func.txt"; \
+	echo "$$(awk '$$NF == "0.0%"' "$(COVERAGE_DIR)/func.txt" | wc -l | tr -d ' ') of $$(grep -vc '^total:' "$(COVERAGE_DIR)/func.txt") functions at 0.0%"; \
+	tail -n 1 "$(COVERAGE_DIR)/func.txt"; \
+	if [ $$rc -ne 0 ]; then \
+		echo "go test failed (exit $$rc):"; \
+		grep -E '^(--- FAIL|FAIL)' "$(COVERAGE_DIR)/test.log"; \
+	fi; \
+	exit $$rc
 
 test-race:
 	@echo "Running tests with race detection..."
