@@ -1,0 +1,351 @@
+{
+  "results": [
+    {
+      "confidence": 88,
+      "confidence_level": "MEDIUM",
+      "end_column": 54,
+      "filename": "<golden:otp_recovery_email_pieces>",
+      "line_number": 1,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": -12,
+        "domain": "plant-east2.example.com",
+        "email_provider": "BUSINESS",
+        "original_confidence": 88,
+        "original_file": "<golden:otp_recovery_email_pieces>",
+        "source": "preprocessed_content",
+        "tld": "com",
+        "username": "site-ops24",
+        "validation_checks": {
+          "business_pattern": false,
+          "no_consecutive_dots": true,
+          "not_test_email": true,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": true,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 20,
+      "text": "site-ops24@plant-east2.example.com",
+      "type": "BUSINESS",
+      "validator": "email"
+    },
+    {
+      "confidence": 88,
+      "confidence_level": "MEDIUM",
+      "end_column": 53,
+      "filename": "<golden:otp_recovery_email_pieces>",
+      "line_number": 2,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": -12,
+        "domain": "data-ctr01.example.org",
+        "email_provider": "BUSINESS",
+        "original_confidence": 88,
+        "original_file": "<golden:otp_recovery_email_pieces>",
+        "source": "preprocessed_content",
+        "tld": "org",
+        "username": "team-2024",
+        "validation_checks": {
+          "business_pattern": false,
+          "no_consecutive_dots": true,
+          "not_test_email": true,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": true,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 21,
+      "text": "team-2024@data-ctr01.example.org",
+      "type": "BUSINESS",
+      "validator": "email"
+    },
+    {
+      "confidence": 88,
+      "confidence_level": "MEDIUM",
+      "end_column": 42,
+      "filename": "<golden:otp_recovery_email_pieces>",
+      "line_number": 3,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": -12,
+        "domain": "ACME-CORP.EXAMPLE.COM",
+        "email_provider": "BUSINESS",
+        "original_confidence": 88,
+        "original_file": "<golden:otp_recovery_email_pieces>",
+        "source": "preprocessed_content",
+        "tld": "COM",
+        "username": "HELP-DESK",
+        "validation_checks": {
+          "business_pattern": false,
+          "no_consecutive_dots": true,
+          "not_test_email": true,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": true,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 11,
+      "text": "HELP-DESK@ACME-CORP.EXAMPLE.COM",
+      "type": "BUSINESS",
+      "validator": "email"
+    },
+    {
+      "confidence": 88,
+      "confidence_level": "MEDIUM",
+      "end_column": 50,
+      "filename": "<golden:otp_recovery_email_pieces>",
+      "line_number": 4,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": -12,
+        "domain": "plant-east2.example.com",
+        "email_provider": "BUSINESS",
+        "original_confidence": 88,
+        "original_file": "<golden:otp_recovery_email_pieces>",
+        "source": "preprocessed_content",
+        "tld": "com",
+        "username": "site-ops24",
+        "validation_checks": {
+          "business_pattern": false,
+          "no_consecutive_dots": true,
+          "not_test_email": true,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": true,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 16,
+      "text": "site-ops24@plant-east2.example.com",
+      "type": "BUSINESS",
+      "validator": "email"
+    },
+    {
+      "confidence": 80,
+      "confidence_level": "MEDIUM",
+      "end_column": 75,
+      "filename": "<golden:otp_recovery_email_pieces>",
+      "line_number": 6,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": -20,
+        "domain": "plant-east2.example.com",
+        "email_provider": "BUSINESS",
+        "original_confidence": 80,
+        "original_file": "<golden:otp_recovery_email_pieces>",
+        "source": "preprocessed_content",
+        "tld": "com",
+        "username": "site-ops24",
+        "validation_checks": {
+          "business_pattern": false,
+          "no_consecutive_dots": true,
+          "not_test_email": true,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": true,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 41,
+      "text": "site-ops24@plant-east2.example.com",
+      "type": "BUSINESS",
+      "validator": "email"
+    },
+    {
+      "confidence": 53,
+      "confidence_level": "LOW",
+      "end_column": 80,
+      "filename": "<golden:otp_recovery_email_pieces>",
+      "line_number": 7,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "confidence_ceiling": 55,
+        "context_impact": -12,
+        "domain": "PQRS-TUVW-XYZA.invalid",
+        "email_provider": "BUSINESS",
+        "original_confidence": 53,
+        "original_file": "<golden:otp_recovery_email_pieces>",
+        "source": "preprocessed_content",
+        "tld": "invalid",
+        "username": "ABCD-EFGH-JKLM",
+        "validation_checks": {
+          "business_pattern": false,
+          "no_consecutive_dots": true,
+          "not_test_email": false,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": false,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 43,
+      "text": "ABCD-EFGH-JKLM@PQRS-TUVW-XYZA.invalid",
+      "type": "BUSINESS",
+      "validator": "email"
+    },
+    {
+      "confidence": 53,
+      "confidence_level": "LOW",
+      "end_column": 57,
+      "filename": "<golden:otp_recovery_email_pieces>",
+      "line_number": 8,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "confidence_ceiling": 55,
+        "context_impact": -12,
+        "domain": "QRST-4567-8912.invalid",
+        "email_provider": "BUSINESS",
+        "original_confidence": 53,
+        "original_file": "<golden:otp_recovery_email_pieces>",
+        "source": "preprocessed_content",
+        "tld": "invalid",
+        "username": "WXYZ-2345-6789",
+        "validation_checks": {
+          "business_pattern": false,
+          "no_consecutive_dots": true,
+          "not_test_email": false,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": false,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 20,
+      "text": "WXYZ-2345-6789@QRST-4567-8912.invalid",
+      "type": "BUSINESS",
+      "validator": "email"
+    },
+    {
+      "confidence": 48,
+      "confidence_level": "LOW",
+      "end_column": 39,
+      "filename": "<golden:otp_recovery_email_pieces>",
+      "line_number": 5,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": -12,
+        "domain": "example.com",
+        "email_provider": "BUSINESS",
+        "original_confidence": 48,
+        "original_file": "<golden:otp_recovery_email_pieces>",
+        "source": "preprocessed_content",
+        "tld": "com",
+        "username": "jsmith",
+        "validation_checks": {
+          "business_pattern": false,
+          "no_consecutive_dots": true,
+          "not_test_email": false,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": true,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 21,
+      "text": "jsmith@example.com",
+      "type": "BUSINESS",
+      "validator": "email"
+    },
+    {
+      "confidence": 48,
+      "confidence_level": "LOW",
+      "end_column": 65,
+      "filename": "<golden:otp_recovery_email_pieces>",
+      "line_number": 5,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": -12,
+        "domain": "example.org",
+        "email_provider": "BUSINESS",
+        "original_confidence": 48,
+        "original_file": "<golden:otp_recovery_email_pieces>",
+        "source": "preprocessed_content",
+        "tld": "org",
+        "username": "team-2024",
+        "validation_checks": {
+          "business_pattern": false,
+          "no_consecutive_dots": true,
+          "not_test_email": false,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": true,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 44,
+      "text": "team-2024@example.org",
+      "type": "BUSINESS",
+      "validator": "email"
+    },
+    {
+      "confidence": 15,
+      "confidence_level": "LOW",
+      "end_column": 26,
+      "filename": "<golden:otp_recovery_email_pieces>",
+      "line_number": 6,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": -15,
+        "original_confidence": 15,
+        "original_file": "<golden:otp_recovery_email_pieces>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "format": true,
+          "not_excluded": true,
+          "valid_chars": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 17,
+      "text": "GHJK-5678",
+      "type": "RECOVERY_CODES",
+      "validator": "otp"
+    },
+    {
+      "confidence": 15,
+      "confidence_level": "LOW",
+      "end_column": 36,
+      "filename": "<golden:otp_recovery_email_pieces>",
+      "line_number": 6,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": -15,
+        "original_confidence": 15,
+        "original_file": "<golden:otp_recovery_email_pieces>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "format": true,
+          "not_excluded": true,
+          "valid_chars": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 27,
+      "text": "MNPQ-9012",
+      "type": "RECOVERY_CODES",
+      "validator": "otp"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+=== REDACTED ===
+Emergency contact: [EMAIL-REDACTED]
+Backup alerts go to [EMAIL-REDACTED]
+MFA help: [EMAIL-REDACTED]
+Plain contact: [EMAIL-REDACTED]
+Backup alerts go to [EMAIL-REDACTED] and [EMAIL-REDACTED]
+Recovery codes: [RECOVERY_CODES-REDACTED] [RECOVERY_CODES-REDACTED] for [EMAIL-REDACTED]
+MFA 2FA two-factor recovery code contact: [EMAIL-REDACTED]
+Emergency contact: [EMAIL-REDACTED]
+=== FINDINGS (sorted) ===
+type=BUSINESS line=1 conf=medium match=site-ops24@plant-east2.example.com
+type=BUSINESS line=2 conf=medium match=team-2024@data-ctr01.example.org
+type=BUSINESS line=3 conf=medium match=HELP-DESK@ACME-CORP.EXAMPLE.COM
+type=BUSINESS line=4 conf=medium match=site-ops24@plant-east2.example.com
+type=BUSINESS line=5 conf=low match=jsmith@example.com
+type=BUSINESS line=5 conf=low match=team-2024@example.org
+type=BUSINESS line=6 conf=medium match=site-ops24@plant-east2.example.com
+type=BUSINESS line=7 conf=low match=ABCD-EFGH-JKLM@PQRS-TUVW-XYZA.invalid
+type=BUSINESS line=8 conf=low match=WXYZ-2345-6789@QRST-4567-8912.invalid
+type=RECOVERY_CODES line=6 conf=low match=GHJK-5678
+type=RECOVERY_CODES line=6 conf=low match=MNPQ-9012
