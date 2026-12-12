@@ -4,7 +4,7 @@ go 1.27
 
 require (
 	github.com/fatih/color v1.19.0
-	github.com/ledongthuc/pdf v0.0.0-20250511090121-5959a4027728
+	github.com/ledongthuc/pdf v0.0.0-20261209143936-5d80f2d4399e
 	github.com/pdfcpu/pdfcpu v0.16.4
 	github.com/richardlehane/mscfb v1.0.10
 	github.com/richardlehane/msoleps v1.0.6
