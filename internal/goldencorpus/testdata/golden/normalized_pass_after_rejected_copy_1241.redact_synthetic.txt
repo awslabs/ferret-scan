@@ -1,0 +1,8 @@
+=== REDACTED ===
+id 1130-07-5728 SSN 666-32-6395
+ticket ABC-415-555-0172 call 555-349-3000 now
+SSN 000-57-1721 and id 1131–07–5728
+=== FINDINGS (sorted) ===
+type=PHONE line=2 conf=15.00 match=415–555–0172
+type=SSN line=1 conf=100.00 match=130–07–5728
+type=SSN line=3 conf=100.00 match=131-07-5728

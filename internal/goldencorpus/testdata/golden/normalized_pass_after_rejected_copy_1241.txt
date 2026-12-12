@@ -1,0 +1,5 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH        FILE
+--------------------------------------------------------------------------------------
+[HIGH  ] ssn          SSN                   100.00% line     1:21 130–07–5728  <golden:normalized_pass_after_rejected_copy_1241>
+[HIGH  ] ssn          SSN                   100.00% line      3:5 131-07-5728  <golden:normalized_pass_after_rejected_copy_1241>
+[LOW   ] phone        PHONE                  15.00% line     2:30 415–555–0172 <golden:normalized_pass_after_rejected_copy_1241>

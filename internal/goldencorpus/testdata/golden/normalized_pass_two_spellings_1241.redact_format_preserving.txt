@@ -1,0 +1,33 @@
+=== REDACTED ===
+SSN ***-**-5728 and SSN ***–**–5728
+SSN ***-**-5728 and SSN ***‑**‑5728
+SSN ***-**-5728 and SSN ***‒**‒5728
+SSN ***-**-5728 and SSN ***−**−5728
+SSN ***-**-5728 and SSN *****************************
+SSN ***-**-5728 and SSN ***​-**​-5728
+Card **** **** **** 1881 and card **** **** **** 1881
+call ***-***-0172 or ***–***–0172 now
+DOB ********** and DOB **************
+SSN ***-**-5728, SSN ***–**–5728 and SSN *****************************
+=== FINDINGS (sorted) ===
+type=DATE_OF_BIRTH line=9 conf=high match=03-14-1985
+type=DATE_OF_BIRTH line=9 conf=high match=03–14–1985
+type=PHONE line=8 conf=low match=415-555-0172
+type=PHONE line=8 conf=low match=415–555–0172
+type=SSN line=1 conf=high match=130-07-5728
+type=SSN line=1 conf=high match=130–07–5728
+type=SSN line=2 conf=high match=131-07-5728
+type=SSN line=2 conf=high match=131‑07‑5728
+type=SSN line=3 conf=high match=132-07-5728
+type=SSN line=3 conf=high match=132‒07‒5728
+type=SSN line=4 conf=high match=133-07-5728
+type=SSN line=4 conf=high match=133−07−5728
+type=SSN line=5 conf=high match=134-07-5728
+type=SSN line=5 conf=high match=１３４-０７-５７２８
+type=SSN line=6 conf=high match=135-07-5728
+type=SSN line=6 conf=high match=135​-07​-5728
+type=SSN line=10 conf=high match=136-07-5728
+type=SSN line=10 conf=high match=136–07–5728
+type=SSN line=10 conf=high match=１３６-０７-５７２８
+type=VISA line=7 conf=low match=4012 8888 8888 1881
+type=VISA line=7 conf=low match=4012 8888 8888 1881

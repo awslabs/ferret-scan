@@ -21,7 +21,7 @@
       "extra_same_span": 0
     },
     "CREDIT_CARD": {
-      "tp": 12,
+      "tp": 14,
       "tp_high_medium": 12,
       "fn_missed": 0,
       "fn_band": 0,
@@ -111,7 +111,7 @@
       "extra_same_span": 0
     },
     "PHONE": {
-      "tp": 5,
+      "tp": 7,
       "tp_high_medium": 5,
       "fn_missed": 0,
       "fn_band": 0,
@@ -138,8 +138,8 @@
       "extra_same_span": 0
     },
     "SSN": {
-      "tp": 157,
-      "tp_high_medium": 156,
+      "tp": 165,
+      "tp_high_medium": 164,
       "fn_missed": 0,
       "fn_band": 0,
       "fp_high_medium": 9,
@@ -159,18 +159,18 @@
   "sink": {
     "format_preserving": {
       "whole_leak": 0,
-      "residue4": 925
+      "residue4": 990
     },
     "simple": {
       "whole_leak": 0,
       "residue4": 0
     }
   },
-  "sink_labels": 267,
+  "sink_labels": 279,
   "suppression": {
-    "cases": 73,
-    "targeted": 73,
-    "silenced": 73,
+    "cases": 78,
+    "targeted": 78,
+    "silenced": 78,
     "collateral": 0,
     "ineffective": 0
   },
@@ -179,8 +179,8 @@
     "findings": 0
   },
   "global": {
-    "cases": 177,
-    "labels": 267,
+    "cases": 184,
+    "labels": 279,
     "negatives": 39
   }
 }
