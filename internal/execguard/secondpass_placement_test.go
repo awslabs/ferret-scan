@@ -38,6 +38,10 @@ const (
 //     ticket id;
 //   - label reports a value only when the line holds "member id:", as MEDICAL_ID reads its label;
 //   - rightAfterLabel reports a value only when "id: " is written right before it;
+//   - boostAfter, when set, scores a value written right after it 95 and any other 40, so two copies
+//     of one value on a line carry different scores, as a check that reads a label beside the value;
+//   - memberType reports the type PROBE_MEMBER on a line that holds "member id:" and PROBE elsewhere,
+//     as a check that classifies a value by its label;
 //   - states sets each match's columns to its own bytes on the line it was handed, as #1206's
 //     detector.AtLineOffset does.
 type spellingProbe struct {
@@ -45,6 +49,8 @@ type spellingProbe struct {
 	notAfterDash    bool
 	label           bool
 	rightAfterLabel bool
+	boostAfter      string
+	memberType      bool
 	states          bool
 }
 
@@ -78,6 +84,15 @@ func (p *spellingProbe) ValidateContent(content, path string) ([]detector.Match,
 			reported[text] = true
 			m := detector.Match{Type: "PROBE", Text: text, LineNumber: i + 1, Confidence: 90,
 				Filename: path, Context: detector.LineContext(line, s, e)}
+			if p.boostAfter != "" {
+				m.Confidence = 40
+				if strings.HasSuffix(line[:s], p.boostAfter) {
+					m.Confidence = 95
+				}
+			}
+			if p.memberType && strings.Contains(line, "member id:") {
+				m.Type = "PROBE_MEMBER"
+			}
 			if p.states {
 				m.StartColumn, m.EndColumn = s+1, e+1
 			}
@@ -337,6 +352,83 @@ func TestAStatedColumnThatMissesItsTextIsNotUsed(t *testing.T) {
 	got, unplaced := placeSecondPass(ms, nil, doc.origLines, doc.normLines, in)
 	if len(unplaced) != 0 || len(got) != 1 || got[0].Text != en || got[0].StartColumn != 0 {
 		t.Fatalf("got %+v (unplaced %d), want the walk's placement on %q with no column", got, len(unplaced), en)
+	}
+}
+
+// The copies the walk chooses are handed to the matches left to right, the order a validator reports
+// them in, whatever order the walk ranked them in. Here the check scores each copy by the word before
+// it: the en-dash copy after "SSN " scores 95 and the ASCII copy after "ref " 40, and the first pass
+// already holds the ASCII copy, so the walk ranks that one first. The en-dash finding must carry what
+// the validator found at the en-dash copy, its score and its context window. Handed out in rank order,
+// it carried the other copy's score and a window that ends at the other copy, which also changes the
+// finding's suppression hash.
+func TestCopiesAreHandedToTheMatchesLeftToRight(t *testing.T) {
+	en := "ID" + enDash + "123" + enDash + "456"
+	line := "SSN " + en + " and ref ID-123-456"
+	got := validate(t, &spellingProbe{boostAfter: "SSN "}, line+"\n", nil)
+	if want := []found{{1, "ID-123-456"}, {1, en}}; !reflect.DeepEqual(texts(got), want) {
+		t.Fatalf("got %v, want %v", texts(got), want)
+	}
+	if got[0].Confidence != 40 {
+		t.Errorf("the first pass's finding of the ASCII copy scores %v, want 40", got[0].Confidence)
+	}
+	if m := got[1]; m.Confidence != 95 || m.Context.BeforeText != "SSN " {
+		t.Errorf("the en-dash finding carries confidence %v and before-text %q, want 95 and %q: the match the "+
+			"validator made at the other copy was handed to it", m.Confidence, m.Context.BeforeText, "SSN ")
+	}
+}
+
+// A placed match is a duplicate only when a first-pass finding of the same type is on its bytes, as on
+// main, whose duplicate key held the type. Here the check classifies a value by its label: the first
+// pass cannot read "member<NBSP>id:" and reports PROBE, the normalized pass reads it and reports
+// PROBE_MEMBER on the same bytes. That is a second finding, of another type, walked and stated alike.
+func TestAFindingOfAnotherTypeOnTheSameBytesIsNotADuplicate(t *testing.T) {
+	content := "member" + nbsp + "id: ID-123-456\npages 10" + enDash + "12\n"
+	for _, states := range []bool{false, true} {
+		var got []string
+		for _, m := range validate(t, &spellingProbe{memberType: true, states: states}, content, nil) {
+			got = append(got, fmt.Sprintf("%s %d:%s", m.Type, m.LineNumber, m.Text))
+		}
+		if want := []string{"PROBE 1:ID-123-456", "PROBE_MEMBER 1:ID-123-456"}; !reflect.DeepEqual(got, want) {
+			t.Errorf("states=%v: got %q, want %q: a PROBE finding on the bytes made the PROBE_MEMBER match "+
+				"its duplicate", states, got, want)
+		}
+	}
+}
+
+// GATE 1: nothing is placed on bytes that do not fold back to the matched text. The placement is handed a
+// normalized line that is not the normalization of its original line, so the bytes behind the match's copy
+// hold another value. The match is left unplaced; placed, its finding would name ID-999-999, which no
+// validator matched, and redaction would mask those bytes and leave the value. Walked and stated alike.
+func TestNothingIsPlacedOnBytesThatDoNotFoldToTheText(t *testing.T) {
+	origLines := []string{"ref ID-999-999 end"}
+	normLines := []string{"ref ID-123-456 end"}
+	for _, states := range []bool{false, true} {
+		m := detector.Match{Type: "PROBE", Text: "ID-123-456", LineNumber: 1}
+		if states {
+			m.StartColumn, m.EndColumn = 5, 15
+		}
+		placed, unplaced := placeSecondPass([]detector.Match{m}, nil, origLines, normLines, &scopedCopy{text: normLines[0]})
+		if len(placed) != 0 || len(unplaced) != 1 {
+			t.Errorf("states=%v: placed %v, %d unplaced; want nothing placed on %q and the match returned as "+
+				"unplaced", states, texts(placed), len(unplaced), origLines[0][4:14])
+		}
+	}
+}
+
+// The case gate 1 exists for in real input: content holding invalid UTF-8, which pkg/scan.ScanText hands
+// to the scan unchanged. The document's normalization writes U+FFFD, three bytes, for the invalid byte,
+// while the line, which holds no character the normalization changes, keeps an identity offset table, so
+// the copy after the byte maps to bytes two places to the right. They do not fold back and nothing is
+// placed on them: the first pass's finding of the value is the one finding. Without the gate the pass
+// reported a second finding, "-123-456 e", bytes no validator matched.
+func TestAnInvalidByteBeforeAValueDoesNotShiftItsFinding(t *testing.T) {
+	content := "\xffref ID-123-456 end\npages 10" + enDash + "12\n"
+	for _, states := range []bool{false, true} {
+		got := texts(validate(t, &spellingProbe{states: states}, content, nil))
+		if want := []found{{1, "ID-123-456"}}; !reflect.DeepEqual(got, want) {
+			t.Errorf("states=%v: got %v, want %v", states, got, want)
+		}
 	}
 }
 

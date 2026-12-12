@@ -348,8 +348,9 @@ func normalizedPassMatches(
 // line, such as an INTELLECTUAL_PROPERTY notice bounded to "[+N more matches on line]" whose count
 // differs from the first pass's. They are dropped, as this pass has always dropped them; the ones whose
 // folded text the first pass reported on the line are duplicates, as this pass has always treated them,
-// and are not returned. A spelling of a value cannot end up here: every occurrence of a matched text
-// maps back through the offset table to bytes that fold to it.
+// and are not returned. In valid UTF-8 a spelling of a value cannot end up here, since every occurrence
+// of a matched text maps back through the offset table to bytes that fold to it. Content holding
+// invalid UTF-8 can put one here: see gate 1 in placeGroup.
 func placeSecondPass(found, first []detector.Match, origLines, normLines []string, input *scopedCopy) (placed, unplaced []detector.Match) {
 	// The matches of each document line, in the validator's order, kept only on the lines whose
 	// findings count.
@@ -513,7 +514,16 @@ func (p *secondPassPlacer) placeGroup(typ, text string, members []int, origLine,
 		o.norm = at
 		o.start, o.end = textnorm.OrigSpan(offsets, at, at+len(text))
 		o.coreEnd = coreEnd(origLine, offsets, at+len(text), o.end)
-		// GATE 1 — CORRECTNESS: the original bytes must fold to exactly what the validator matched.
+		// GATE 1 — CORRECTNESS: the original bytes must fold to exactly what the validator matched, so no
+		// finding is placed on bytes the validator did not match. In valid UTF-8 the gate cannot fail: the
+		// line's offset table maps every copy to bytes that fold to it. Content holding invalid UTF-8 can
+		// fail it, and pkg/scan.ScanText hands such content to the pass unchanged (the CLI's file and stdin
+		// paths and pkg/redact replace invalid bytes first). The document's normalization writes U+FFFD
+		// for each invalid byte, while textnorm.Normalize and Fold return a string that holds nothing
+		// they would change as it is, so on a line or in a value with no such character the invalid byte
+		// stays: a copy after it maps to shifted bytes, and a copy holding it does not fold back. The copy
+		// is dropped then, as main drops it, and a value only this pass reads is reported nowhere
+		// (TestAnInvalidByteBeforeAValueDoesNotShiftItsFinding pins the shifted case).
 		o.usable = o.start >= 0 && o.end <= len(origLine) && o.start < o.coreEnd && o.coreEnd <= o.end &&
 			textnorm.Fold(origLine[o.start:o.end]) == text
 		if !o.usable {

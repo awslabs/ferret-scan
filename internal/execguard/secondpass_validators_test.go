@@ -127,8 +127,9 @@ func TestEachSpellingOfAValueIsReportedAndRedacted(t *testing.T) {
 }
 
 // After the placement, every match of the normalized pass is on bytes of its line, for every built-in
-// validator, on the line-scope sweep and on the rows above: every occurrence of a matched text maps back
-// to bytes that fold to it. The one kind of match left without bytes is a summary a validator renders
+// validator, on the line-scope sweep and on the rows above: in valid UTF-8 every occurrence of a matched
+// text maps back to bytes that fold to it. No input here holds invalid UTF-8; gate 1 in placeGroup says
+// what such content does. The one kind of match left without bytes is a summary a validator renders
 // for a whole line, an INTELLECTUAL_PROPERTY notice bounded to "[+N more matches on line]", and it is
 // allowed only where the first pass rendered one of the same type for the same line: redaction masks
 // that line whole (redactors.RestoreBoundedMatchText), so nothing the pass read there is left. Any other
