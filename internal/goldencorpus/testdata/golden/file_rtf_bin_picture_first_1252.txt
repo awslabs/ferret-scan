@@ -1,0 +1,3 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH       FILE
+-------------------------------------------------------------------------------------
+[HIGH  ] ssn          SSN                   100.00% line     1:64 536-48-2173 early.rtf
