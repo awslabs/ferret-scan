@@ -27,13 +27,23 @@
   into the next one (it needs the font's letter widths), and a page extracted without word
   separation is not yet disclosed.
   ⚠ A PDF whose text changes can report findings it did not report before, and a finding never
-  reported before can trip a gate on findings. On the 61 public PDFs the published pre-commit hook
-  and a hook that runs the `SSN` check stop blocking one file (that false SSN), a hook that runs the
-  `PERSON_NAME` check newly blocks two and one that runs the `EMAIL` check one. A value that sat in
-  a long glued line can now be on a line of its own, and a check that scores a finding by the words
-  on its line then sees fewer of them: on the 61, one PERSON_NAME moves from HIGH to MEDIUM and two
-  from MEDIUM to LOW. A suppression rule written for a finding in such a PDF stops matching, because
-  a rule's hash covers the finding's line number, its line and the text around it, and the finding
-  is reported again. The run names those rules in its note that enabled rules `matched no finding`,
-  and counts them in `stats.suppression_rules_unmatched`; `--generate-suppressions` re-anchors the
-  ones whose finding only moved (42 of the 51 rules of one affected public PDF).
+  reported before can trip a gate on findings. Run directly on the 61 public PDFs with the published
+  hook's arguments (`--pre-commit-mode --profile precommit --respect-gitignore`) or with
+  `--pre-commit-mode --checks SSN`, ferret-scan stops blocking one file (that false SSN); with
+  `--pre-commit-mode --checks PERSON_NAME` it newly blocks two, and with
+  `--pre-commit-mode --checks EMAIL` one. The hook as published does not pass `.pdf` files to the
+  scanner, because its `files` pattern lists only source and text extensions
+  ([#1256](https://github.com/awslabs/ferret-scan/issues/1256)), so a repository sees these changes
+  only where its own pre-commit configuration passes PDFs to ferret-scan. A value that sat in a long
+  glued line can now be on a line of its own, and a check that scores a finding by the words on its
+  line then sees fewer of them: on the 61, one PERSON_NAME moves from HIGH to MEDIUM and two from
+  MEDIUM to LOW. By design, a value drawn half the font size or more above or below its label is on
+  the next line too, and a check that reads the label on the value's own line then scores it lower.
+  On a page whose value is drawn 0.51 em above its label, or raised 0.6 em with `Ts`, the SSN used
+  to be reported at confidence 100 and is now reported at 60, and ferret-scan run with the published
+  hook's arguments exits 0 on it instead of 1. A suppression rule written for a finding in such a
+  PDF stops matching, because a rule's hash covers the finding's line number, its line and the text
+  around it, and the finding is reported again. The run names those rules in its note that enabled
+  rules `matched no finding`, and counts them in `stats.suppression_rules_unmatched`;
+  `--generate-suppressions` re-anchors the ones whose finding only moved (42 of the 51 rules of one
+  affected public PDF).
