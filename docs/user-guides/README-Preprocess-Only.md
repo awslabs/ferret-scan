@@ -285,6 +285,23 @@ ferret-scan --file report.pdf --preprocess-only
 ferret-scan --file "*.pdf" --preprocess-only
 ```
 
+#### Word gaps and line breaks in PDF text
+
+A PDF does not always store the spaces between its words. TeX, and many other typesetters, draw each
+word and then move the pen right by a gap written as a number between the words, and start a new
+line by moving the pen down. The extracted text turns those moves back into white space: a gap of
+at least 0.15 em becomes one space, and a move to a new line becomes one newline. Smaller moves are
+kerning between letters and add nothing. A space or newline is added only where the page's own text
+has none, so a PDF whose text already carries its spaces (most word processors and browsers write
+them) extracts exactly as before. The text comes out in the order the page draws it, never sorted
+by position on the page.
+
+Up to v2.9.0, a TeX-style PDF extracted as one run of words with no space between them, so values on
+it were not found ([#1113](https://github.com/awslabs/ferret-scan/issues/1113)). Some layouts still
+extract words joined: a word placed on the same line by its own position move, without a gap number,
+needs the font's letter widths to tell a word gap from kerning, and the extractor does not read them
+yet. If `--preprocess-only` shows such joined words, the values on those pages may go unreported.
+
 ### Office Documents
 ```bash
 # Extract text from Word document
