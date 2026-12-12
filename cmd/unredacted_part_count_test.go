@@ -156,7 +156,8 @@ func partCountJPEG(t *testing.T, artist string) []byte {
 		b = le.AppendUint32(b, count)
 		return le.AppendUint32(b, value)
 	}
-	ascii2 := func(s string) uint32 { return uint32(s[0]) } // a one-letter ASCII value, padded with NULs
+	// letter is a one-letter ASCII value and its NUL, which fit in an entry's value field.
+	letter := func(c byte) uint32 { return uint32(c) }
 	var name []byte
 	entries := 1
 	if artist != "" {
@@ -178,9 +179,9 @@ func partCountJPEG(t *testing.T, artist string) []byte {
 	tiff = le.AppendUint32(tiff, 0)
 	tiff = append(tiff, name...)
 	tiff = le.AppendUint16(tiff, 4)
-	tiff = append(tiff, entry(1, 2, 2, ascii2("N"))...)
+	tiff = append(tiff, entry(1, 2, 2, letter('N'))...)
 	tiff = append(tiff, entry(2, 5, 3, latAt)...)
-	tiff = append(tiff, entry(3, 2, 2, ascii2("W"))...)
+	tiff = append(tiff, entry(3, 2, 2, letter('W'))...)
 	tiff = append(tiff, entry(4, 5, 3, latAt+24)...)
 	tiff = le.AppendUint32(tiff, 0)
 	for _, v := range []uint32{47, 1, 37, 1, 1380, 100, 122, 1, 20, 1, 5748, 100} {
