@@ -173,9 +173,10 @@ func TestInsideEmailAddress(t *testing.T) {
 		{"a space is not an at sign", "Emergency: site-ops24 plant-east2.example.com", "site-ops24", false},
 		{"a dotted name after a space is not a domain", "MFA x GHJK-5678.example.com", "GHJK-5678", false},
 		// The '@' of a local part is looked for at most 64 bytes after the span, so the address the span
-		// is in is found, not the far '@' of a run too long to be a local part.
+		// is in is found, not the far '@' of a run too long to be a local part. The '_' after the domain
+		// is a local-part byte and not a domain byte, so the run of local-part bytes goes on past the domain.
 		{"an at sign more than 64 bytes on is not looked for",
-			"MFA x@site-ops24.example.com+" + strings.Repeat("a", 70) + "@b.example.org", "site-ops24", true},
+			"MFA x@site-ops24.example.com_" + strings.Repeat("a", 70) + "@b.example.org", "site-ops24", true},
 		{"two at signs, first local part", "site-ops24@plant-east2@data-ctr01.example.com", "site-ops24", false},
 		{"two at signs, middle", "site-ops24@plant-east2@data-ctr01.example.com", "plant-east2", false},
 		{"two at signs, last domain", "site-ops24@plant-east2@data-ctr01.example.com", "data-ctr01", false},
@@ -206,12 +207,12 @@ func TestInsideEmailAddress(t *testing.T) {
 		{"non-ASCII letter ends the local part", "j\u00fcrgen-ops1@plant-east2.example.com", "rgen-ops1", true},
 		{"non-ASCII letter in the domain", "MFA site-ops24@m\u00fcnchen-ops.example.com", "site-ops24", false},
 		{"plus tag of the measured shape", "MFA recovery codes for " + plusTag, "abc12-accounts", true},
-		{"the same tag before the plus", "MFA recovery codes for " + tagFirst, "abc12-accounts", true},
-		// The known cost of '+' as a local-part byte (see the doc comment of InsideEmailAddress): where a
-		// space is written as '+' and a code runs into an address, the run is one address.
-		{"known cost: a code joined to an address by a plus", "q=backup+codes+" + plusJoined, "GHJK-5678", true},
-		// The same known cost for '%' (see the doc comment of InsideEmailAddress): a space written "%20".
-		{"known cost: a code joined to an address by %20", "backup=" + pctJoined, "GHJK-5678", true},
+		// A '+' or a '%' ends the local part (see the doc comment of InsideEmailAddress): what stands before
+		// one is not inside the address read here, and the bytes after the last one are its local part.
+		{"a mailbox name before a plus is not inside", "MFA recovery codes for " + tagFirst, "abc12-accounts", false},
+		{"a code joined to an address by a plus is not inside", "q=backup+codes+" + plusJoined, "GHJK-5678", false},
+		{"a code joined to an address by %20 is not inside", "backup=" + pctJoined, "GHJK-5678", false},
+		{"the fragment after the last %20 is the local part", "backup=" + pctJoined, "20ops-desk1", true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -250,6 +251,12 @@ func TestInsideEmailAddressLengthBounds(t *testing.T) {
 		{"domain of 256, local part", "MFA site-ops24@" + domain(256) + " ok", "site-ops24", false},
 		{"address of 320 bytes, whole", local(64) + "@" + domain(255), local(64) + "@" + domain(255), true},
 		{"span of 321 bytes", local(64) + "@" + domain(255) + "!", local(64) + "@" + domain(255) + "!", false},
+		// A run of 79 bytes before the '@' with a '+' near its end: the '+' ends the local part, so the 14
+		// bytes after it are the local part of an address, and the bytes before it are not in that address.
+		{"run of 79 with a plus, the tag after the plus", "MFA " + local(64) + "+abc12-accounts@example.com",
+			"abc12-accounts", true},
+		{"run of 79 with a plus, a piece before the plus", "MFA " + local(64) + "+abc12-accounts@example.com",
+			"-x24", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -18,7 +18,5 @@
   LOW, and the hook exited 1; it now reports the address alone and exits 0. With `format_preserving`
   redaction the domain label such a piece covered is no longer masked, as no other address's label is,
   and under `--checks OTP` alone the address is left as it was, since an address is the `EMAIL` check's.
-  A code written inside the bytes the `EMAIL` check reads as one address, joined to it by `+`,
-  `%20`, `.` or `-` (as where a query string writes spaces as `+`), is reported as part of that
-  address and no longer as a recovery code, so a run with `--checks OTP` alone neither reports nor
-  redacts it.
+  A `+` or a `%` ends the local part, so a code joined to an address by `+` or `%20` in URL-encoded
+  text is still reported, and a code-shaped mailbox name before a `+` is reported as before.

@@ -189,22 +189,26 @@ func isAlnum(c byte) bool {
 // line that names backup, recovery, emergency, 2fa or mfa reported two pieces of one address as codes.
 // The pieces are part of the address, so the caller drops the candidate; it never demotes it.
 //
-// Measured again on 2026-12-12 on the same corpus, main @ f8edf75b against this predicate @ 5fd65e93:
-// the 150 are the only findings that change, and every one is the tag after the '+' of a plus address,
-// one per address (the "abc12-reports" of "name+abc12-reports@..."), not a bare local part or a domain
-// label. That is why '+' and '%' stay local-part bytes, as they are in the email validator's pattern: the
-// address read here is then the address the EMAIL check reports, so a piece on either side of a '+' lies
-// inside it. The cost of the same rule: where spaces are written as '+' or "%20" and a code runs into an
-// address, the run is one address, as the email validator reads it, and the code is dropped with it.
+// Measured again on 2026-12-12 on the same corpus, main @ f8edf75b against this predicate with and
+// without '+' and '%' as local-part bytes: both remove the same 150 findings and change no other, and
+// every one is the tag after the '+' of a plus address, one per address (the "abc12-reports" of
+// "name+abc12-reports@..."), not a bare local part or a domain label. A '+' ends the local part here, so
+// the tag is the local part of the shorter address "abc12-reports@...", which is still an address, and it
+// is dropped. '+' and '%' are not local-part bytes because text that writes spaces as '+' or "%20" runs
+// codes into an address ("q=backup+codes+GHJK-5678+ops-desk1@..."): read with them, the whole run would
+// be one address and its codes would be dropped, so a scan whose checks leave out EMAIL would neither
+// report nor redact them. What is still dropped by shape is a code written as a local part, also right
+// after a '+' or a '%' (the shape of the plus tag), or joined to one by '.', '_' or '-'.
 //
 // SHAPE-BASED: it does not ask the email validator, which --checks can disable, only whether the bytes
-// are written as an address. It reads them as that validator's pattern does, and it declines a domain
-// that the validator drops outright:
+// are written as an address. It reads them as that validator's pattern does, with one exception: the
+// local part stops at a '+' or a '%', so the address read here can be shorter than the one the EMAIL
+// check reports, never longer or elsewhere. It also declines a domain that the validator drops outright:
 //
-//   - The local part is the run of letters, digits and . _ % + - directly before the '@', 1 to 64 bytes,
-//     and it holds a letter, a digit or '_' (the pattern's word boundary needs one). Any other byte ends
-//     it: white space, a quote, a bracket, '<', ',', ':' (so the "mailto:" of a link is not part of it) or
-//     a non-ASCII byte. A longer run is not an address.
+//   - The local part is the run of letters, digits and . _ - directly before the '@', 1 to 64 bytes, and
+//     it holds a letter, a digit or '_' (the pattern's word boundary needs one). Any other byte ends it:
+//     a '+' or a '%', white space, a quote, a bracket, '<', ',', ':' (so the "mailto:" of a link is not
+//     part of it) or a non-ASCII byte. A longer run is not an address.
 //   - The domain is read from the run of letters, digits, '-' and '.' directly after the '@', which is at
 //     most 255 bytes long (a longer run is not an address). It is the longest start of that run that
 //     begins with a letter or a digit, holds no empty label, and ends in a dot and a label of two letters
@@ -321,7 +325,7 @@ func emailDomainEnd(line string, ds, run int) int {
 }
 
 func isEmailLocalChar(c byte) bool {
-	return isAlnum(c) || c == '.' || c == '_' || c == '%' || c == '+' || c == '-'
+	return isAlnum(c) || c == '.' || c == '_' || c == '-'
 }
 
 func isEmailDomainChar(c byte) bool { return isAlnum(c) || c == '.' || c == '-' }

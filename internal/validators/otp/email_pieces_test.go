@@ -34,7 +34,6 @@ const (
 
 func TestPiecesOfAnEmailAddressAreNotRecoveryCodes(t *testing.T) {
 	const addr = "ABCD-EFGH-JKLM@PQRS-TUVW-XYZA.example.com"
-	const plusJoined = "GHJK-5678+MNPQ-9012+ops-desk1@example.com"
 	cases := []struct{ name, content string }{
 		{"the issue's five lines", issue1229Lines},
 		{"pieces at 100 HIGH on main", highPieces},
@@ -48,10 +47,6 @@ func TestPiecesOfAnEmailAddressAreNotRecoveryCodes(t *testing.T) {
 		{"guillemets", "MFA Notfall: \u00ab" + addr + "\u00bb"},
 		{"ellipsis after it", "MFA recovery: " + addr + "\u2026"},
 		{"no-break space before it", "MFA recovery:\u00a0" + addr},
-		// The known cost, pinned so that a change to it is a decision (see the doc comment of
-		// kwmatch.InsideEmailAddress): codes joined to an address by '+', as a query string writes spaces,
-		// lie inside what the email validator reads as one address. Main reported GHJK-5678 15 and MNPQ-9012 15.
-		{"known cost: codes joined to an address by plus signs", "q=backup+codes+" + plusJoined},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -68,6 +63,8 @@ func TestRecoveryCodesNextToAnEmailAddressAreStillReported(t *testing.T) {
 	const addr = "site-ops24@plant-east2.example.com"
 	// The shape measured on the private corpus: the tag after the '+' of a plus address.
 	const plusTag = "teamlead+abc12-accounts@example.com"
+	const plusJoined = "GHJK-5678+MNPQ-9012+ops-desk1@example.com"
+	const pctJoined = "GHJK-5678%20MNPQ-9012%20ops-desk1@example.com"
 	cases := []struct {
 		name, line string
 		want       []string
@@ -76,6 +73,14 @@ func TestRecoveryCodesNextToAnEmailAddressAreStillReported(t *testing.T) {
 		// Main also reported the tag, abc12-accounts 20.
 		{"a plus tag and codes after the address", "MFA recovery codes for " + plusTag + ": GHJK-5678 MNPQ-9012",
 			[]string{"GHJK-5678=30", "MNPQ-9012=30"}},
+		// A '+' or a '%' ends the local part (see the doc comment of kwmatch.InsideEmailAddress), so codes
+		// joined to an address the way URL-encoded text writes spaces keep main's answer. On the '%20' line
+		// only the fragment after the last "%20" is the local part, so it alone is dropped: main also
+		// reported 20ops-desk1 15.
+		{"codes joined to an address by plus signs", "q=backup+codes+" + plusJoined,
+			[]string{"GHJK-5678=15", "MNPQ-9012=15"}},
+		{"codes joined to an address by %20", "backup=" + pctJoined,
+			[]string{"20MNPQ-9012=5", "GHJK-5678=15"}},
 		// The issue's second criterion. Main also reported the address's pieces, site-ops24 5 and
 		// plant-east2 15.
 		{"codes before an address", "Recovery codes: GHJK-5678 MNPQ-9012 for " + addr,
