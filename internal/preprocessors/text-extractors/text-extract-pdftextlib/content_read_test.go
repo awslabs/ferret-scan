@@ -458,3 +458,35 @@ func TestExtractTextCountsAPageNotRead(t *testing.T) {
 		t.Errorf("text %q; want only the first page's", c.Text)
 	}
 }
+
+// TestDictionariesBegunAreBounded: the PostScript operator begin opens at most maxDictsBegun
+// dictionaries, in page content and in a CMap.
+func TestDictionariesBegunAreBounded(t *testing.T) {
+	ops := "BT /F1 11 Tf (before) Tj " + strings.Repeat("<< >> begin ", maxDictsBegun+1) + "ET"
+	got, err := walkWithin(t, firstPage(t, buildSinglePagePDF(ops)), 20*time.Second)
+	wantNotRead(t, got, err, "dictionaries begun")
+
+	cm := strings.Repeat("<< >> begin\n", maxDictsBegun+1) + "1 begincodespacerange <0000> <FFFF> endcodespacerange\n"
+	p := firstPage(t, pagesPDF(type0Font(6), false, []string{"BT /F2 11 Tf " + hex2("a") + " Tj ET"}, streamBody(cm, false)))
+	got, err = walkWithin(t, p, 20*time.Second)
+	wantNotRead(t, got, err, "dictionaries begun")
+}
+
+// TestPredictorRowsAreBounded: a content stream or a CMap whose PNG predictor asks for rows longer
+// than maxPredictorColumns is not handed to the library, which allocates the rows before it reads.
+func TestPredictorRowsAreBounded(t *testing.T) {
+	huge := fmt.Sprintf("<< /Length 4 /Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns %d >> >>\nstream\nxxxx\nendstream", int64(1)<<40)
+	data := pdfObjects(
+		"<< /Type /Catalog /Pages 2 0 R >>",
+		"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+		"<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+		huge,
+		"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+	)
+	got, err := walkWithin(t, firstPage(t, data), 20*time.Second)
+	wantNotRead(t, got, err, "columns")
+
+	p := firstPage(t, pagesPDF(type0Font(6), false, []string{"BT /F2 11 Tf " + hex2("a") + " Tj ET"}, huge))
+	got, err = walkWithin(t, p, 20*time.Second)
+	wantNotRead(t, got, err, "columns")
+}

@@ -101,6 +101,15 @@ const (
 	// maxDifferences is the length of one font's /Differences array; one entry per code at most is
 	// 256 names and as many numbers.
 	maxDifferences = 1 << 12
+
+	// maxDictsBegun is how many dictionaries the PostScript operator begin may have open at once.
+	// Every keyword is looked up in each of them, so their number multiplies the cost of a page.
+	// Page content holds none; a CMap opens two or three.
+	maxDictsBegun = 8
+
+	// maxPredictorColumns is the largest /Columns of a stream with a PNG predictor that is read: the
+	// library allocates two rows of that many bytes before it reads one.
+	maxPredictorColumns = 1 << 20
 )
 
 // errReadLimit is the kind of every error the bounds report, so a check can tell a bound from a
@@ -641,8 +650,8 @@ Reading:
 				if !ok {
 					panic("cannot begin non-dict")
 				}
-				if len(dicts) >= maxNesting {
-					panic(limitError("more than %d dictionaries begun", maxNesting))
+				if len(dicts) >= maxDictsBegun {
+					panic(limitError("more than %d dictionaries begun", maxDictsBegun))
 				}
 				dicts = append(dicts, d)
 				continue
@@ -706,7 +715,7 @@ func (j *joinedStreams) Read(p []byte) (int, error) {
 				return 0, io.EOF
 			}
 			j.next = 1
-			j.cur = j.contents.Reader()
+			j.cur = openStream(j.contents)
 			continue
 		}
 		if j.next >= j.contents.Len() {
@@ -717,9 +726,32 @@ func (j *joinedStreams) Read(p []byte) (int, error) {
 			p[0] = '\n'
 			return 1, nil
 		}
-		j.cur = j.contents.Index(j.next).Reader()
+		j.cur = openStream(j.contents.Index(j.next))
 		j.next++
 	}
+}
+
+// openStream is v.Reader(), the library's decoding of a stream, unless a PNG predictor in the
+// stream's /DecodeParms asks for rows longer than maxPredictorColumns.
+func openStream(v pdf.Value) io.Reader {
+	if v.Kind() == pdf.Stream {
+		params := []pdf.Value{v.Key("DecodeParms")}
+		if v.Key("Filter").Kind() == pdf.Array {
+			params = params[:0]
+			for i := 0; i < v.Key("Filter").Len(); i++ {
+				params = append(params, v.Key("DecodeParms").Index(i))
+			}
+		}
+		for _, p := range params {
+			if p.Key("Predictor").Kind() == pdf.Null {
+				continue
+			}
+			if c := p.Key("Columns").Int64(); c > maxPredictorColumns {
+				panic(limitError("a predictor of %d columns", c))
+			}
+		}
+	}
+	return v.Reader()
 }
 
 // checkCMap reads a font's ToUnicode CMap as the library will, with the same tokenizer and the same
@@ -737,7 +769,8 @@ func checkCMap(cm pdf.Value, limit int64) (read int64, err error) {
 			}
 		}
 	}()
-	b.r = cm.Reader()
+	b.r = openStream(cm)
+	begun := 0
 	for {
 		tok := b.readToken()
 		if tok == io.EOF {
@@ -746,6 +779,16 @@ func checkCMap(cm pdf.Value, limit int64) (read int64, err error) {
 		if kw, ok := tok.(cKeyword); ok {
 			switch kw {
 			case "null", "[", "]", "<<", ">>":
+			case "begin":
+				if begun++; begun > maxDictsBegun {
+					panic(limitError("more than %d dictionaries begun", maxDictsBegun))
+				}
+				b.held = 0
+				continue
+			case "end":
+				begun--
+				b.held = 0
+				continue
 			default:
 				b.held = 0
 				continue
