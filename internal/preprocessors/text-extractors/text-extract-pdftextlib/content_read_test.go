@@ -161,42 +161,29 @@ func TestStringDividedBetweenStreamsIsReadWhole(t *testing.T) {
 	}
 }
 
-// TestOtherTokensEndWithTheirStream: a name, a number or an operator at the end of one stream ends
-// there, as the library read it and as poppler, pdf.js and MuPDF read it, so the page gives the
-// library's text, or fails where the library failed.
+// TestOtherTokensEndWithTheirStream: a name, a number, an operator or a comment at the end of one
+// stream ends there, as poppler, pdf.js, MuPDF and PDFium read it, and as the library read it when
+// it read each stream by itself: the text below is the library's at 5959a402. A name divided
+// between two streams leaves Tf with three operands, which fails the page as it did there.
 func TestOtherTokensEndWithTheirStream(t *testing.T) {
 	for _, c := range []struct {
 		name    string
 		streams []string
+		want    string
+		fails   bool
 	}{
-		{"a number", []string{"BT /F1 11 Tf (a) Tj 0 -1", "6 Td (b) Tj ET"}},
-		{"an operator", []string{"BT /F1 11 Tf (a) T", "j (b) Tj ET"}},
-		{"a name", []string{"BT /F", "1 11 Tf (a) Tj ET"}},
-		{"a comment", []string{"BT /F1 11 Tf (a) Tj % to the end of the stream", "(b) Tj ET"}},
+		{"a number", []string{"BT /F1 11 Tf (a) Tj 0 -1", "6 Td (b) Tj ET"}, "\nab", false},
+		{"an operator", []string{"BT /F1 11 Tf (a) T", "j (b) Tj ET"}, "\nb", false},
+		{"a name", []string{"BT /F", "1 11 Tf (a) Tj ET"}, "", true},
+		{"a comment", []string{"BT /F1 11 Tf (a) Tj % to the end of the stream", "(b) Tj ET"}, "\nab", false},
+		{"an operator after a string", []string{"BT /F1 11 Tf (a) Tj", "ET BT (b) Tj ET"}, "\na\nb", false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			p := firstPage(t, pagesPDF("", false, c.streams))
-			want, wantErr := p.GetPlainText(nil)
-			got, err := walkPageText(p, false)
-			if (err != nil) != (wantErr != nil) || got != want {
-				t.Errorf("walk %q (error %v); GetPlainText %q (error %v)", got, err, want, wantErr)
+			got, err := walkWithin(t, firstPage(t, pagesPDF("", false, c.streams)), 20*time.Second)
+			if (err != nil) != c.fails || got != c.want {
+				t.Errorf("%q, error %v; want %q, failing %v", got, err, c.want, c.fails)
 			}
 		})
-	}
-}
-
-// TestStreamsOfAnArrayStayApart: a token at the end of one stream ends there, as it did when the
-// library read each stream alone; it does not run into the first token of the next stream.
-func TestStreamsOfAnArrayStayApart(t *testing.T) {
-	streams := []string{"BT /F1 11 Tf (a) Tj", "ET BT (b) Tj ET"}
-	p := firstPage(t, pagesPDF("", false, streams))
-	got, err := walkWithin(t, p, 20*time.Second)
-	if err != nil || got != "\na\nb" {
-		t.Errorf("%q, error %v; want %q", got, err, "\na\nb")
-	}
-	// The library reads this page too: the text is the same.
-	if want := mustPlain(t, p); got != want {
-		t.Errorf("walk %q, GetPlainText %q", got, want)
 	}
 }
 
