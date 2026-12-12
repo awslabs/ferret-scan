@@ -328,7 +328,7 @@ func (v *Validator) scanIBAN(ctx stdctx.Context, line string, lineNum int, origi
 			confidence = intrinsicValueFloor
 		}
 
-		matches = append(matches, detector.Match{
+		matches = append(matches, detector.AtLineOffset(detector.Match{ // at its own offset (#1206)
 			Text:       line[oStart:oEnd], // preserve original case
 			LineNumber: lineNum + 1,
 			Type:       "IBAN",
@@ -359,7 +359,7 @@ func (v *Validator) scanIBAN(ctx stdctx.Context, line string, lineNum int, origi
 					"valid_characters": true,
 				},
 			},
-		})
+		}, oStart))
 		capPublishedExample(&matches[len(matches)-1], candidate) // #930
 	}
 
@@ -380,7 +380,7 @@ func (v *Validator) scanIBAN(ctx stdctx.Context, line string, lineNum int, origi
 			confidence = intrinsicValueFloor
 		}
 
-		matches = append(matches, detector.Match{
+		matches = append(matches, detector.AtLineOffset(detector.Match{ // at its own offset (#1206)
 			Text:       line[oStart:oEnd], // original case and spacing
 			LineNumber: lineNum + 1,
 			Type:       "IBAN",
@@ -402,7 +402,7 @@ func (v *Validator) scanIBAN(ctx stdctx.Context, line string, lineNum int, origi
 					"valid_characters": true,
 				},
 			},
-		})
+		}, oStart))
 		capPublishedExample(&matches[len(matches)-1], normalized) // #930
 	}
 
@@ -728,7 +728,7 @@ func (v *Validator) scanSWIFT(ctx stdctx.Context, line string, lineNum int, orig
 			continue
 		}
 
-		matches = append(matches, detector.Match{
+		matches = append(matches, detector.AtLineOffset(detector.Match{ // at its own offset (#1206)
 			Text:       originalText,
 			LineNumber: lineNum + 1,
 			Type:       "SWIFT_BIC",
@@ -741,7 +741,7 @@ func (v *Validator) scanSWIFT(ctx stdctx.Context, line string, lineNum int, orig
 				"country_code":   candidate[4:6],
 				"context_impact": contextImpact,
 			},
-		})
+		}, oStart))
 	}
 
 	return matches
@@ -843,7 +843,7 @@ func (v *Validator) scanABA(ctx stdctx.Context, line string, lineNum int, origin
 			continue
 		}
 
-		matches = append(matches, detector.Match{
+		matches = append(matches, detector.AtLineOffset(detector.Match{ // at its own offset (#1206)
 			Text:       candidate,
 			LineNumber: lineNum + 1,
 			Type:       "ABA_ROUTING",
@@ -855,7 +855,7 @@ func (v *Validator) scanABA(ctx stdctx.Context, line string, lineNum int, origin
 				"federal_reserve_district": candidate[:2],
 				"context_impact":           contextImpact,
 			},
-		})
+		}, loc[0]))
 	}
 
 	return matches
@@ -968,7 +968,7 @@ func (v *Validator) scanUSAccount(ctx stdctx.Context, line string, lineNum int, 
 			}
 		}
 
-		matches = append(matches, detector.Match{
+		matches = append(matches, detector.AtLineOffset(detector.Match{ // at its own offset (#1206)
 			Text:       candidate,
 			LineNumber: lineNum + 1,
 			Type:       "US_BANK_ACCOUNT",
@@ -977,7 +977,7 @@ func (v *Validator) scanUSAccount(ctx stdctx.Context, line string, lineNum int, 
 			Validator:  "bank_account",
 			Context:    contextInfo,
 			Metadata:   metadata,
-		})
+		}, loc[0]))
 	}
 
 	return matches

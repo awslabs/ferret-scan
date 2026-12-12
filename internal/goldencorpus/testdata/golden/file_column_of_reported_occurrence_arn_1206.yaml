@@ -1,0 +1,90 @@
+results:
+    - text: "021000021"
+      line_number: 2
+      start_column: 65
+      end_column: 74
+      type: ABA_ROUTING
+      confidence: 100
+      confidence_level: HIGH
+      filename: arn_fields.txt
+      validator: bank_account
+      metadata:
+        confidence_adjustment: 0
+        context_impact: 30
+        federal_reserve_district: "02"
+        original_confidence: 100
+        validation_path: document
+    - text: "1245319599"
+      line_number: 4
+      start_column: 64
+      end_column: 74
+      type: NPI
+      confidence: 100
+      confidence_level: HIGH
+      filename: arn_fields.txt
+      validator: medicalid
+      metadata:
+        confidence_adjustment: 0
+        context_impact: 20
+        luhn_valid: true
+        original_confidence: 100
+        subtype: NPI
+        validation_checks:
+            not_phone_context: true
+            not_test_data: true
+            npi_checksum: true
+            provider_context: true
+        validation_path: document
+    - text: "987654321098"
+      line_number: 1
+      start_column: 73
+      end_column: 85
+      type: US_BANK_ACCOUNT
+      confidence: 100
+      confidence_level: HIGH
+      filename: arn_fields.txt
+      validator: bank_account
+      metadata:
+        confidence_adjustment: 0
+        context_impact: 40
+        length: 12
+        original_confidence: 100
+        validation_path: document
+    - text: "987654321098"
+      line_number: 5
+      start_column: 85
+      end_column: 97
+      type: US_BANK_ACCOUNT
+      confidence: 100
+      confidence_level: HIGH
+      filename: arn_fields.txt
+      validator: bank_account
+      metadata:
+        confidence_adjustment: 0
+        context_impact: 30
+        length: 12
+        original_confidence: 100
+        validation_path: document
+    - text: 1HGCM82633A004352
+      line_number: 3
+      start_column: 87
+      end_column: 104
+      type: VIN
+      confidence: 100
+      confidence_level: HIGH
+      filename: arn_fields.txt
+      validator: vin
+      metadata:
+        confidence_adjustment: 0
+        context_impact: 25
+        manufacturer: Honda
+        original_confidence: 100
+        source: preprocessed_content
+        validation_checks:
+            check_digit: true
+            format: true
+            known_wmi: true
+            not_repeating: true
+            not_test: true
+            valid_year: true
+        validation_path: document

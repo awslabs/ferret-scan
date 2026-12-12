@@ -1,0 +1,110 @@
+{
+  "results": [
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 74,
+      "filename": "arn_fields.txt",
+      "line_number": 2,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 30,
+        "federal_reserve_district": "02",
+        "original_confidence": 100,
+        "validation_path": "document"
+      },
+      "start_column": 65,
+      "text": "021000021",
+      "type": "ABA_ROUTING",
+      "validator": "bank_account"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 74,
+      "filename": "arn_fields.txt",
+      "line_number": 4,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 20,
+        "luhn_valid": true,
+        "original_confidence": 100,
+        "subtype": "NPI",
+        "validation_checks": {
+          "not_phone_context": true,
+          "not_test_data": true,
+          "npi_checksum": true,
+          "provider_context": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 64,
+      "text": "1245319599",
+      "type": "NPI",
+      "validator": "medicalid"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 85,
+      "filename": "arn_fields.txt",
+      "line_number": 1,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 40,
+        "length": 12,
+        "original_confidence": 100,
+        "validation_path": "document"
+      },
+      "start_column": 73,
+      "text": "987654321098",
+      "type": "US_BANK_ACCOUNT",
+      "validator": "bank_account"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 97,
+      "filename": "arn_fields.txt",
+      "line_number": 5,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 30,
+        "length": 12,
+        "original_confidence": 100,
+        "validation_path": "document"
+      },
+      "start_column": 85,
+      "text": "987654321098",
+      "type": "US_BANK_ACCOUNT",
+      "validator": "bank_account"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 104,
+      "filename": "arn_fields.txt",
+      "line_number": 3,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 25,
+        "manufacturer": "Honda",
+        "original_confidence": 100,
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "check_digit": true,
+          "format": true,
+          "known_wmi": true,
+          "not_repeating": true,
+          "not_test": true,
+          "valid_year": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 87,
+      "text": "1HGCM82633A004352",
+      "type": "VIN",
+      "validator": "vin"
+    }
+  ]
+}

@@ -21,6 +21,11 @@ func init() {
 	phone := dashed("415", "555", "0172")
 	bare := "202" + "555" + "0123"
 	iso := dashed("1985", "03", "14")
+	awsAccount := "1234" + "5678" + "9012" // the account id of AWS's documentation
+	bankAccount := "9876" + "5432" + "1098"
+	routing := "0210" + "00021"     // a published routing number
+	vin := "1HGCM8" + "2633A004352" // a sample VIN with a valid check digit
+	npi := "12453" + "19599"        // passes the NPI check digit
 
 	Cases = append(Cases,
 		Case{
@@ -52,6 +57,30 @@ func init() {
 				"build 1." + address + " deployed to host " + address + "\n" +
 				"key x" + address + "y host ip " + address + "\n" +
 				"DOB " + iso + " ref 1" + iso + " and DOB " + iso + "\n",
+		},
+	)
+
+	// A file case rather than a content case: it runs the file path the CLI takes (core.ScanFile and
+	// the redaction sink), and the metadata census reads content cases only. As a content case it would
+	// add NPI and US_BANK_ACCOUNT to the census, two types no case reports today.
+	FileCases = append(FileCases,
+		FileCase{
+			Name: "file_column_of_reported_occurrence_arn_1206",
+			Description: "#1206, the checks that drop a copy of their value inside an ARN (#1093): a bank " +
+				"account number, a routing number, a VIN and an NPI each written first as a field of an " +
+				"ARN, which the check drops, and then on their own. Each finding is at the copy after the " +
+				"ARN; main gave each the copy inside the ARN. The last line holds the account number three " +
+				"times, the first two in ARNs.",
+			Checks:   []string{"BANK_ACCOUNT", "VIN", "MEDICAL_ID"},
+			Filename: "arn_fields.txt",
+			Content: []byte("role arn:aws:iam::" + bankAccount + ":role/payroll pays to bank account number " +
+				bankAccount + "\n" +
+				"routing arn:aws:iam::" + routing + ":role/x and the routing number is " + routing + "\n" +
+				"instance arn:aws:ec2:us-east-1:" + awsAccount + ":instance/" + vin + " belongs to VIN " + vin + "\n" +
+				"user arn:aws:iam::" + awsAccount + ":user/" + npi + " is provider NPI " + npi + "\n" +
+				"role arn:aws:iam::" + bankAccount + ":role/a arn:aws:iam::" + bankAccount + ":role/b bank account " +
+				bankAccount + "\n"),
+			Tier1Parity: true,
 		},
 	)
 }
