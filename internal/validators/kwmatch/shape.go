@@ -189,6 +189,14 @@ func isAlnum(c byte) bool {
 // line that names backup, recovery, emergency, 2fa or mfa reported two pieces of one address as codes.
 // The pieces are part of the address, so the caller drops the candidate; it never demotes it.
 //
+// Measured again on 2026-12-12 on the same corpus, main @ f8edf75b against this predicate @ 5fd65e93:
+// the 150 are the only findings that change, and every one is the tag after the '+' of a plus address,
+// one per address (the "abc12-reports" of "name+abc12-reports@..."), not a bare local part or a domain
+// label. That is why '+' and '%' stay local-part bytes, as they are in the email validator's pattern: the
+// address read here is then the address the EMAIL check reports, so a piece on either side of a '+' lies
+// inside it. The cost of the same rule: where spaces are written as '+' or "%20" and a code runs into an
+// address, the run is one address, as the email validator reads it, and the code is dropped with it.
+//
 // SHAPE-BASED: it does not ask the email validator, which --checks can disable, only whether the bytes
 // are written as an address. It reads them as that validator's pattern does, and it declines a domain
 // that the validator drops outright:

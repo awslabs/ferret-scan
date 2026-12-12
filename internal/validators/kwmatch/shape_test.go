@@ -135,6 +135,12 @@ func TestShapePredicatesDoNotAllocate(t *testing.T) {
 func TestInsideEmailAddress(t *testing.T) {
 	const addr = "site-ops24@plant-east2.example.com"
 	const two = addr + ", team-2024@data-ctr01.example.org"
+	// The shape measured on the private corpus (2026-12-12): all 150 pieces were the tag after the '+' of a
+	// plus address, one per address, eight letters then "+", three letters, two digits, "-" and letters.
+	const plusTag = "teamlead+abc12-accounts@example.com"
+	const tagFirst = "abc12-accounts+teamlead@example.com"
+	const plusJoined = "GHJK-5678+MNPQ-9012+ops-desk1@example.com"
+	const pctJoined = "GHJK-5678%20MNPQ-9012%20ops-desk1@example.com"
 	tests := []struct {
 		name, line, sub string
 		want            bool
@@ -199,6 +205,13 @@ func TestInsideEmailAddress(t *testing.T) {
 		{"no-break space before it", "Kontakt:\u00a0" + addr, "site-ops24", true},
 		{"non-ASCII letter ends the local part", "j\u00fcrgen-ops1@plant-east2.example.com", "rgen-ops1", true},
 		{"non-ASCII letter in the domain", "MFA site-ops24@m\u00fcnchen-ops.example.com", "site-ops24", false},
+		{"plus tag of the measured shape", "MFA recovery codes for " + plusTag, "abc12-accounts", true},
+		{"the same tag before the plus", "MFA recovery codes for " + tagFirst, "abc12-accounts", true},
+		// The known cost of '+' as a local-part byte (see the doc comment of InsideEmailAddress): where a
+		// space is written as '+' and a code runs into an address, the run is one address.
+		{"known cost: a code joined to an address by a plus", "q=backup+codes+" + plusJoined, "GHJK-5678", true},
+		// The same known cost for '%' (see the doc comment of InsideEmailAddress): a space written "%20".
+		{"known cost: a code joined to an address by %20", "backup=" + pctJoined, "GHJK-5678", true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
