@@ -438,6 +438,13 @@ func validateExtractionQuality(text string) bool {
 // ascending Y is reading order for some pages and reverse order for others. Any single comparator is
 // therefore wrong for one population, which is why the fix is to stop deciding order from Y at all and
 // take the content-stream order the library already produces.
+//
+// # Why it walks the content stream itself
+//
+// GetPlainText drops the word gaps a TJ array states and every line move, so a TeX-style page reads
+// as one glued run and reports nothing (#1113). walkPageText is GetPlainText's own operator switch,
+// in the same content-stream order, plus a space for a TJ gap or for a run a little above or below
+// the one before it, and a newline for a run on another line; see page_walk.go.
 func extractPageText(p pdf.Page) (string, error) {
-	return p.GetPlainText(nil)
+	return walkPageText(p, true)
 }
