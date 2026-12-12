@@ -4,7 +4,8 @@
   `CL_RUT` ([#1219](https://github.com/awslabs/ferret-scan/issues/1219)). Every 8 or 9 digit number
   after `last_run:`, `dry_run=`, `test_run:`, a JSON `"last_run":` or `run:` was a `CL_RUT` finding:
   of 200 random nine-digit numbers per form, 22 HIGH (the ones whose last digit happens to pass the
-  check digit) and 178 LOW, so the pre-commit hook failed on CI and job files. The label `run` now
+  check digit) and 178 LOW, so a pre-commit hook that runs the `NATIONAL_ID` check failed on CI and
+  job files (the published hook's built-in profile does not run that check). The label `run` now
   counts only as a word of its own, so a snake_case name ending in it (`last_run`, `LAST_RUN=`,
   `BUILD_RUN=`) names nothing, and in lower or mixed case only before a colon, `=`, `#` or an
   ordinal sign and a RUT written with its dots (`run: XX.XXX.XXX-D`). Those forms now report
