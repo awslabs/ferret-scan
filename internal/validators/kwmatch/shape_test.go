@@ -4,6 +4,7 @@
 package kwmatch
 
 import (
+	"math/rand"
 	"strings"
 	"testing"
 )
@@ -125,5 +126,218 @@ func TestShapePredicatesDoNotAllocate(t *testing.T) {
 		InsideDottedQuad(line, 0, 8)
 	}); n != 0 {
 		t.Fatalf("%v allocations per run, want 0", n)
+	}
+}
+
+// #1229: a hyphenated piece of an e-mail address is part of the address. The edges are the ones the
+// definition names: what may stand around an address, how many '@' it has, where its domain ends, and
+// what lies next to it rather than inside it.
+func TestInsideEmailAddress(t *testing.T) {
+	const addr = "site-ops24@plant-east2.example.com"
+	const two = addr + ", team-2024@data-ctr01.example.org"
+	// The shape measured on the private corpus (2026-12-12): all 150 pieces were the tag after the '+' of a
+	// plus address, one per address, eight letters then "+", three letters, two digits, "-" and letters.
+	const plusTag = "teamlead+abc12-accounts@example.com"
+	const tagFirst = "abc12-accounts+teamlead@example.com"
+	const plusJoined = "GHJK-5678+MNPQ-9012+ops-desk1@example.com"
+	const pctJoined = "GHJK-5678%20MNPQ-9012%20ops-desk1@example.com"
+	tests := []struct {
+		name, line, sub string
+		want            bool
+	}{
+		{"local part", "Emergency contact: " + addr, "site-ops24", true},
+		{"domain label", "Emergency contact: " + addr, "plant-east2", true},
+		{"whole address", "Emergency contact: " + addr, addr, true},
+		{"span over the at sign", "Emergency contact: " + addr, "ops24@plant", true},
+		{"upper case", "MFA help: HELP-DESK@ACME-CORP.EXAMPLE.COM", "ACME-CORP", true},
+		{"angle brackets", "Backup: <" + addr + ">", "site-ops24", true},
+		{"angle brackets, domain", "Backup: <" + addr + ">", "plant-east2", true},
+		{"double quotes", `owner="` + addr + `"`, "plant-east2", true},
+		{"mailto link", "[mail](mailto:" + addr + ")", "site-ops24", true},
+		{"mailto is not in the local part", "mailto:" + addr, "mailto:site-ops24", false},
+		{"start of the line", addr + " is the emergency contact", "site-ops24", true},
+		{"end of the line", "Emergency contact: " + addr, "example.com", true},
+		{"sentence period", "Write to " + addr + ".", "plant-east2", true},
+		{"sentence period is not in it", "Write to " + addr + ".", addr + ".", false},
+		{"trailing hyphens", "Write to " + addr + "--or call", "plant-east2", true},
+		{"two addresses, second local part", two, "team-2024", true},
+		{"two addresses, second domain", two, "data-ctr01", true},
+		{"between two addresses", two, ", team", false},
+		{"subdomains", "MFA: ops-2024@mail-gw01.eu-west.example.co.uk", "eu-west", true},
+		{"host with no dot", "MFA admin site-ops24@plant-east2", "site-ops24", false},
+		{"host with no dot, domain", "MFA admin site-ops24@plant-east2", "plant-east2", false},
+		{"numeric host", "MFA admin site-ops24@10.0.0.1", "site-ops24", false},
+		{"one-letter last label", "MFA admin site-ops24@plant-east2.x", "plant-east2", false},
+		{"digit in the last label", "MFA admin site-ops24@plant-east2.c0m", "site-ops24", false},
+		{"digit after the last label's letters", "MFA admin site-ops24@plant-east2.com1", "site-ops24", false},
+		{"a space is not an at sign", "Emergency: site-ops24 plant-east2.example.com", "site-ops24", false},
+		{"a dotted name after a space is not a domain", "MFA x GHJK-5678.example.com", "GHJK-5678", false},
+		// The '@' of a local part is looked for at most 64 bytes after the span, so the address the span
+		// is in is found, not the far '@' of a run too long to be a local part. The '_' after the domain
+		// is a local-part byte and not a domain byte, so the run of local-part bytes goes on past the domain.
+		{"an at sign more than 64 bytes on is not looked for",
+			"MFA x@site-ops24.example.com_" + strings.Repeat("a", 70) + "@b.example.org", "site-ops24", true},
+		{"two at signs, first local part", "site-ops24@plant-east2@data-ctr01.example.com", "site-ops24", false},
+		{"two at signs, middle", "site-ops24@plant-east2@data-ctr01.example.com", "plant-east2", false},
+		{"two at signs, last domain", "site-ops24@plant-east2@data-ctr01.example.com", "data-ctr01", false},
+		{"an at sign after the domain", addr + "@data-ctr01.example.org", "site-ops24", false},
+		{"doubled at sign, local part", "site-ops24@@plant-east2.example.com", "site-ops24", false},
+		{"doubled at sign, domain", "site-ops24@@plant-east2.example.com", "plant-east2", false},
+		{"empty local part", "MFA @plant-east2.example.com", "plant-east2", false},
+		{"local part of dots only", "MFA ..@WXYZ-2345.invalid", "WXYZ-2345", false},
+		{"local part of a plus only", "MFA x +@WXYZ-2345.invalid", "WXYZ-2345", false},
+		{"local part of an underscore and a dot", "MFA _.@WXYZ-2345.invalid", "WXYZ-2345", true},
+		{"domain starts with a hyphen", "MFA site-ops24@-plant-east2.example.com", "site-ops24", false},
+		{"empty label", "MFA site-ops24@plant-east2..example.com", "site-ops24", false},
+		{"underscore after the only last label", "MFA site-ops24@plant-east2.com_x", "site-ops24", false},
+		// As the email pattern reads it: the domain ends at "example", the longest start that ends well.
+		{"underscore after the last label, earlier label ends it", "MFA site-ops24@plant-east2.example.com_x",
+			"site-ops24", true},
+		{"underscore after the last label, that label is out", "MFA site-ops24@plant-east2.example.com_x",
+			"example.com", false},
+		{"code after the address", addr + " GHJK-5678", "GHJK-5678", false},
+		{"code after a comma", addr + ",GHJK-5678", "GHJK-5678", false},
+		{"code partly inside the domain", addr + ".GHJK-5678", "GHJK-5678", false},
+		{"local part next to a glued code", addr + ".GHJK-5678", "site-ops24", true},
+		{"span that starts before the address", "MFA x " + addr, "x site", false},
+		{"guillemets", "Notfall: \u00ab" + addr + "\u00bb", "site-ops24", true},
+		{"guillemets, domain", "Notfall: \u00ab" + addr + "\u00bb", "plant-east2", true},
+		{"ellipsis after it", "Kontakt:" + addr + "\u2026", "plant-east2", true},
+		{"no-break space before it", "Kontakt:\u00a0" + addr, "site-ops24", true},
+		{"non-ASCII letter ends the local part", "j\u00fcrgen-ops1@plant-east2.example.com", "rgen-ops1", true},
+		{"non-ASCII letter in the domain", "MFA site-ops24@m\u00fcnchen-ops.example.com", "site-ops24", false},
+		{"plus tag of the measured shape", "MFA recovery codes for " + plusTag, "abc12-accounts", true},
+		// A '+' or a '%' ends the local part (see the doc comment of InsideEmailAddress): what stands before
+		// one is not inside the address read here, and the bytes after the last one are its local part.
+		{"a mailbox name before a plus is not inside", "MFA recovery codes for " + tagFirst, "abc12-accounts", false},
+		{"a code joined to an address by a plus is not inside", "q=backup+codes+" + plusJoined, "GHJK-5678", false},
+		{"a code joined to an address by %20 is not inside", "backup=" + pctJoined, "GHJK-5678", false},
+		{"the fragment after the last %20 is the local part", "backup=" + pctJoined, "20ops-desk1", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s, e := spanOf(t, tt.line, tt.sub)
+			if tt.name == "two addresses, second local part" || tt.name == "two addresses, second domain" {
+				s = strings.LastIndex(tt.line, tt.sub)
+				e = s + len(tt.sub)
+			}
+			if got := InsideEmailAddress(tt.line, s, e); got != tt.want {
+				t.Fatalf("InsideEmailAddress(%q, %q) = %v, want %v", tt.line, tt.sub, got, tt.want)
+			}
+		})
+	}
+	if InsideEmailAddress(addr, -1, 3) || InsideEmailAddress(addr, 0, 999) || InsideEmailAddress(addr, 5, 5) {
+		t.Fatal("out-of-range or empty spans must report false")
+	}
+}
+
+// A local part is at most 64 bytes and a domain at most 255 (RFC 5321), and one byte more is not an
+// address. These are also the scan's reach: it looks no farther for the '@' or for the end of the run.
+func TestInsideEmailAddressLengthBounds(t *testing.T) {
+	local := func(n int) string { return strings.Repeat("a", n-4) + "-x24" }
+	domain := func(n int) string { return strings.Repeat("b", n-4) + ".com" }
+	tests := []struct {
+		name, line, sub string
+		want            bool
+	}{
+		{"local part of 64, first bytes", "MFA " + local(64) + "@plant-east2.example.com", "aaaa", true},
+		{"local part of 64, last bytes", "MFA " + local(64) + "@plant-east2.example.com", "-x24", true},
+		{"local part of 65, first bytes", "MFA " + local(65) + "@plant-east2.example.com", "aaaa", false},
+		{"local part of 65, last bytes", "MFA " + local(65) + "@plant-east2.example.com", "-x24", false},
+		{"domain of 255, first bytes", "MFA site-ops24@" + domain(255) + " ok", "bbbb", true},
+		{"domain of 255, last bytes", "MFA site-ops24@" + domain(255) + " ok", ".com", true},
+		{"domain of 256, first bytes", "MFA site-ops24@" + domain(256) + " ok", "bbbb", false},
+		{"domain of 256, last bytes", "MFA site-ops24@" + domain(256) + " ok", ".com", false},
+		{"domain of 256, local part", "MFA site-ops24@" + domain(256) + " ok", "site-ops24", false},
+		{"address of 320 bytes, whole", local(64) + "@" + domain(255), local(64) + "@" + domain(255), true},
+		{"span of 321 bytes", local(64) + "@" + domain(255) + "!", local(64) + "@" + domain(255) + "!", false},
+		// A run of 79 bytes before the '@' with a '+' near its end: the '+' ends the local part, so the 14
+		// bytes after it are the local part of an address, and the bytes before it are not in that address.
+		{"run of 79 with a plus, the tag after the plus", "MFA " + local(64) + "+abc12-accounts@example.com",
+			"abc12-accounts", true},
+		{"run of 79 with a plus, a piece before the plus", "MFA " + local(64) + "+abc12-accounts@example.com",
+			"-x24", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s, e := spanOf(t, tt.line, tt.sub)
+			if got := InsideEmailAddress(tt.line, s, e); got != tt.want {
+				t.Fatalf("InsideEmailAddress(%s) = %v, want %v", tt.name, got, tt.want)
+			}
+		})
+	}
+}
+
+// On a long line of '@' and on a long line of address bytes with no '@' the predicate allocates
+// nothing, and its answer never depends on a byte more than 320 bytes from the span: the work per call
+// does not grow with the line, so a line with a block every few bytes costs a bounded scan per block.
+func TestInsideEmailAddressOnLongLines(t *testing.T) {
+	const n = 1 << 20
+	ats := strings.Repeat("@", n)
+	noAt := strings.Repeat("ab12.cd-ef.", n/11)
+	if allocs := testing.AllocsPerRun(100, func() {
+		for _, line := range []string{ats, noAt} {
+			InsideEmailAddress(line, 0, 4)
+			InsideEmailAddress(line, len(line)/2, len(line)/2+9)
+			InsideEmailAddress(line, len(line)-9, len(line))
+		}
+	}); allocs != 0 {
+		t.Fatalf("%v allocations per run, want 0", allocs)
+	}
+	for _, line := range []string{ats, noAt} {
+		for _, s := range []int{0, 1000, len(line) / 2, len(line) - 9} {
+			if InsideEmailAddress(line, s, s+9) {
+				t.Fatalf("a span at %d of a %d-byte line with no address reported true", s, len(line))
+			}
+		}
+	}
+}
+
+// The answer for a span is the answer for the same span in the 320 bytes either side of it, on lines
+// built to hold long runs of address bytes, several '@' and every delimiter the definition names.
+func TestInsideEmailAddressReadsOnlyNearTheSpan(t *testing.T) {
+	rng := rand.New(rand.NewSource(1229))
+	pieces := []string{"ab", "cd-ef", "x9", ".", "-", "@", "..", " ", ",", "<", ">", "_", ":", "com", "org",
+		"\u00e9", "site-ops24@plant-east2.example.com", "a@b.co", "k9@m-n.org.", strings.Repeat("k", 70),
+		strings.Repeat("m.", 140), strings.Repeat("q", 250) + ".com"}
+	trues := 0
+	for i := 0; i < 400; i++ {
+		var b strings.Builder
+		for b.Len() < 2000 {
+			b.WriteString(pieces[rng.Intn(len(pieces))])
+		}
+		line := b.String()
+		for j := 0; j < 50; j++ {
+			s := rng.Intn(len(line))
+			if at := strings.IndexByte(line[s:], '@'); at >= 0 && rng.Intn(2) == 0 {
+				s += at - rng.Intn(12) // half the spans start just before an '@'
+				if s < 0 {
+					s = 0
+				}
+			}
+			e := s + 1 + rng.Intn(40)
+			if e > len(line) {
+				e = len(line)
+			}
+			lo, hi := s-320, e+320
+			if lo < 0 {
+				lo = 0
+			}
+			if hi > len(line) {
+				hi = len(line)
+			}
+			got := InsideEmailAddress(line, s, e)
+			if near := InsideEmailAddress(line[lo:hi], s-lo, e-lo); got != near {
+				t.Fatalf("span [%d,%d) of a %d-byte line: %v on the line, %v on the 320 bytes either side",
+					s, e, len(line), got, near)
+			}
+			if got {
+				trues++
+			}
+		}
+	}
+	t.Logf("%d of %d spans were inside an address", trues, 400*50)
+	if trues == 0 {
+		t.Fatal("no span was inside an address: the lines do not exercise the predicate")
 	}
 }
