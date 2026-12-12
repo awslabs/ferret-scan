@@ -763,3 +763,36 @@ the long value reports those bytes at least as high, and is reported when the lo
 lower or under the threshold. A structural finding inside a long value is kept on the same terms
 (`spanInsideAnyReported`, `spansInsideReported`); inside any other reported finding it is dropped
 as before. A line where no quoted value holds a quote runs no extra pattern and none of this.
+
+### An unquoted value that holds `#`, `;` or `,`
+
+The unquoted patterns take a value of bytes that are not white space, a quote, `#`, `;` or `,`,
+so their value ends at the first of those three. In a file whose unquoted right-hand side is a
+literal that cut a password in two (#1268): with the byte in its first eight bytes nothing was
+reported, and with it later the value was reported and redacted only up to it, so the redacted
+copy kept the rest. Docker Compose's `.env` syntax and YAML 1.2.2 (section 6.6) both say a comment
+needs white space before its `#`; a Java `.properties` value, a shell word and a Dockerfile `ENV`
+value treat a glued `#`, and `.env`, properties, INI and YAML a glued `;` or `,`, as part of the
+value.
+
+`literal_value.go` reads the file's name (`unquotedValueGrammarFor`) and, in such a file, lets the
+value run on through a `#`, `;` or `,` glued to more value bytes (`literalValueEnd`):
+
+| file | a glued `#` | a glued `;` | a glued `,` |
+|---|---|---|---|
+| `.env`, `.env.*`, `*.env`, `.envrc`, `.properties`, `.ini`, `.cfg`, `.conf`, `.cnf`, `.yaml`, `.yml` | part of the value | part of the value | part of the value |
+| `.sh`, `.bash`, `.zsh`, `.ksh`, `Dockerfile`, `Containerfile` | part of the value | ends it (it ends the command) | part of the value |
+| everything else: program text, JSON, markup, prose, input with no name | ends it | ends it | ends it |
+
+A glued `;` or `,` still ends the value when what follows opens the next pair (`key=`, `key:`,
+`--flag=`, or a connection-string key with a space such as `Initial Catalog=`), when it cannot start
+a value (`$NAME`, `${NAME}`, `<placeholder>`, a bracket), and when it separates a list of
+credentials: the value so far could be reported on its own and so could a later element, so
+`KEY=<v1>,<v2>` still reports two values. A value is never lengthened past 512 bytes, and one made
+only of plain pieces (single-case or sentence-case words, numbers, versions: `admin,user,guest`,
+`value#comment`) is not a new candidate. A head that reported before keeps reporting, whole or
+lengthened. A URL's query or fragment parameter is read as before, since a `#` there opens the
+fragment. The patterns themselves are unchanged, so every other file reports exactly what it did.
+
+A `$` as the first byte is left as it was: in a shell script, a Dockerfile and a `.env` file read by
+Compose `$NAME` is a reference to another variable, whatever the name looks like.
