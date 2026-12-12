@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ferret-scan" tests="1" failures="1" errors="0" time="0.000">
+  <testsuite name="security-scan" tests="1" failures="1" errors="0" time="0.000">
+    <testcase name="&lt;golden:column_of_reported_occurrence_1206&gt;" classname="security-scan" time="0.001">
+      <failure message="5 security findings detected" type="SECURITY_FINDINGS">Line 1, column 31: DATE_OF_BIRTH detected with 90.0% confidence (HIGH)&#xA;Match: 12.19.85&#xA;Validator: dob&#xA;Line 2, column 5: DATE_OF_BIRTH detected with 90.0% confidence (HIGH)&#xA;Match: 12.19.85&#xA;Validator: dob&#xA;Line 4, column 47: DATE_OF_BIRTH detected with 90.0% confidence (HIGH)&#xA;Match: 12.19.85&#xA;Validator: dob&#xA;Line 3, column 6: VISA detected with 15.0% confidence (LOW)&#xA;Match: 4012888888881881&#xA;Validator: creditcard&#xA;Line 3, column 45: VISA detected with 15.0% confidence (LOW)&#xA;Match: 4012888888881881&#xA;Validator: creditcard</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

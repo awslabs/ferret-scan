@@ -1,0 +1,264 @@
+{
+  "remediations": [],
+  "scan": {
+    "analyzer": {
+      "id": "ferret-scan",
+      "name": "Ferret Scan",
+      "url": "https://github.com/awslabs/ferret-scan",
+      "vendor": {
+        "name": "Amazon Web Services"
+      },
+      "version": "0.0.0-development"
+    },
+    "end_time": "<TIMESTAMP>",
+    "scanner": {
+      "id": "ferret-scan",
+      "name": "Ferret Scan",
+      "url": "https://github.com/awslabs/ferret-scan",
+      "vendor": {
+        "name": "Amazon Web Services"
+      },
+      "version": "0.0.0-development"
+    },
+    "start_time": "<TIMESTAMP>",
+    "status": "success",
+    "type": "sast"
+  },
+  "version": "15.0.4",
+  "vulnerabilities": [
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected ip address in this file.\n\n**Location:** <golden:column_of_reported_occurrence_validators_1206> (line 6)\n**Confidence:** HIGH (100.0%)\n**Detected by:** ipaddress validator\n\n**Context:**\n```\nkey x203.12.19.85y host ip 203.12.19.85\n```\n\n**Additional Information:**\n- context_impact: 24\n- source: preprocessed_content\n\n**Remediation:**\nRemove IP addresses or replace with example addresses (e.g., 192.0.2.1).",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "IP_ADDRESS"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "ipaddress"
+        }
+      ],
+      "location": {
+        "end_line": 6,
+        "file": "<golden:column_of_reported_occurrence_validators_1206>",
+        "start_line": 6
+      },
+      "message": "IP address detected: [HIDDEN] (confidence: HIGH)",
+      "name": "IP Address Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected social security number in this file.\n\n**Location:** <golden:column_of_reported_occurrence_validators_1206> (line 1)\n**Confidence:** HIGH (100.0%)\n**Detected by:** ssn validator\n\n**Context:**\n```\nid 1130-07-5728, SSN 130-07-5728\n```\n\n**Additional Information:**\n- context_impact: 50\n- source: preprocessed_content\n\n**Remediation:**\nRemove Social Security Numbers from code and documentation. Use test data or anonymized identifiers instead.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "SSN"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "ssn"
+        }
+      ],
+      "location": {
+        "end_line": 1,
+        "file": "<golden:column_of_reported_occurrence_validators_1206>",
+        "start_line": 1
+      },
+      "message": "Social Security Number detected: [HIDDEN] (confidence: HIGH)",
+      "name": "Social Security Number Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected social security number in this file.\n\n**Location:** <golden:column_of_reported_occurrence_validators_1206> (line 2)\n**Confidence:** HIGH (100.0%)\n**Detected by:** ssn validator\n\n**Context:**\n```\nid A130-07-5728B and SSN 130-07-5728 and again SSN 130-07-5728\n```\n\n**Additional Information:**\n- context_impact: 50\n- source: preprocessed_content\n\n**Remediation:**\nRemove Social Security Numbers from code and documentation. Use test data or anonymized identifiers instead.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "SSN"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "ssn"
+        }
+      ],
+      "location": {
+        "end_line": 2,
+        "file": "<golden:column_of_reported_occurrence_validators_1206>",
+        "start_line": 2
+      },
+      "message": "Social Security Number detected: [HIDDEN] (confidence: HIGH)",
+      "name": "Social Security Number Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected social security number in this file.\n\n**Location:** <golden:column_of_reported_occurrence_validators_1206> (line 2)\n**Confidence:** HIGH (100.0%)\n**Detected by:** ssn validator\n\n**Context:**\n```\nid A130-07-5728B and SSN 130-07-5728 and again SSN 130-07-5728\n```\n\n**Additional Information:**\n- context_impact: 50\n- source: preprocessed_content\n\n**Remediation:**\nRemove Social Security Numbers from code and documentation. Use test data or anonymized identifiers instead.",
+      "id": "ferret-<HASH>-1",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "SSN"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "ssn"
+        }
+      ],
+      "location": {
+        "end_line": 2,
+        "file": "<golden:column_of_reported_occurrence_validators_1206>",
+        "start_line": 2
+      },
+      "message": "Social Security Number detected: [HIDDEN] (confidence: HIGH)",
+      "name": "Social Security Number Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected ip address in this file.\n\n**Location:** <golden:column_of_reported_occurrence_validators_1206> (line 5)\n**Confidence:** HIGH (92.0%)\n**Detected by:** ipaddress validator\n\n**Context:**\n```\nbuild 1.203.12.19.85 deployed to host 203.12.19.85\n```\n\n**Additional Information:**\n- context_impact: -18\n- source: preprocessed_content\n\n**Remediation:**\nRemove IP addresses or replace with example addresses (e.g., 192.0.2.1).",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "IP_ADDRESS"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "ipaddress"
+        }
+      ],
+      "location": {
+        "end_line": 5,
+        "file": "<golden:column_of_reported_occurrence_validators_1206>",
+        "start_line": 5
+      },
+      "message": "IP address detected: [HIDDEN] (confidence: HIGH)",
+      "name": "IP Address Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected date of birth in this file.\n\n**Location:** <golden:column_of_reported_occurrence_validators_1206> (line 7)\n**Confidence:** HIGH (90.0%)\n**Detected by:** dob validator\n\n**Context:**\n```\nDOB 1985-03-14 ref 11985-03-14 and DOB 1985-03-14\n```\n\n**Additional Information:**\n- context_impact: 75\n- source: preprocessed_content\n\n**Remediation:**\nRemove the date of birth or replace it with synthetic test data. It is an identity-verification factor, especially alongside a name.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "DATE_OF_BIRTH"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "dob"
+        }
+      ],
+      "location": {
+        "end_line": 7,
+        "file": "<golden:column_of_reported_occurrence_validators_1206>",
+        "start_line": 7
+      },
+      "message": "Date of birth detected: [HIDDEN] (confidence: HIGH)",
+      "name": "Date of Birth Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected date of birth in this file.\n\n**Location:** <golden:column_of_reported_occurrence_validators_1206> (line 7)\n**Confidence:** HIGH (90.0%)\n**Detected by:** dob validator\n\n**Context:**\n```\nDOB 1985-03-14 ref 11985-03-14 and DOB 1985-03-14\n```\n\n**Additional Information:**\n- context_impact: 75\n- source: preprocessed_content\n\n**Remediation:**\nRemove the date of birth or replace it with synthetic test data. It is an identity-verification factor, especially alongside a name.",
+      "id": "ferret-<HASH>-1",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "DATE_OF_BIRTH"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "dob"
+        }
+      ],
+      "location": {
+        "end_line": 7,
+        "file": "<golden:column_of_reported_occurrence_validators_1206>",
+        "start_line": 7
+      },
+      "message": "Date of birth detected: [HIDDEN] (confidence: HIGH)",
+      "name": "Date of Birth Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "Low",
+      "description": "Ferret Scan detected phone number in this file.\n\n**Location:** <golden:column_of_reported_occurrence_validators_1206> (line 3)\n**Confidence:** LOW (15.0%)\n**Detected by:** phone validator\n\n**Context:**\n```\nticket ABC-415-555-0172 call 415-555-0172\n```\n\n**Additional Information:**\n- context_impact: 15\n- source: preprocessed_content\n\n**Remediation:**\nRemove phone numbers or replace with example numbers (e.g., 555-0123).",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "PHONE"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "phone"
+        }
+      ],
+      "location": {
+        "end_line": 3,
+        "file": "<golden:column_of_reported_occurrence_validators_1206>",
+        "start_line": 3
+      },
+      "message": "Phone number detected: [HIDDEN] (confidence: LOW)",
+      "name": "Phone Number Detected",
+      "severity": "Medium"
+    },
+    {
+      "category": "sast",
+      "confidence": "Low",
+      "description": "Ferret Scan detected phone number in this file.\n\n**Location:** <golden:column_of_reported_occurrence_validators_1206> (line 4)\n**Confidence:** LOW (15.0%)\n**Detected by:** phone validator\n\n**Context:**\n```\nref 1712025550123 call 2025550123 now\n```\n\n**Additional Information:**\n- context_impact: 15\n- source: preprocessed_content\n\n**Remediation:**\nRemove phone numbers or replace with example numbers (e.g., 555-0123).",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "PHONE"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "phone"
+        }
+      ],
+      "location": {
+        "end_line": 4,
+        "file": "<golden:column_of_reported_occurrence_validators_1206>",
+        "start_line": 4
+      },
+      "message": "Phone number detected: [HIDDEN] (confidence: LOW)",
+      "name": "Phone Number Detected",
+      "severity": "Medium"
+    }
+  ]
+}

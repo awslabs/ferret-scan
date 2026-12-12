@@ -1,0 +1,7 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH             FILE
+-------------------------------------------------------------------------------------------
+[HIGH  ] bank_account ABA_ROUTING           100.00% line     2:65 021000021         arn_fields.txt
+[HIGH  ] medicalid    NPI                   100.00% line     4:64 1245319599        arn_fields.txt
+[HIGH  ] bank_account US_BANK_ACCOUNT       100.00% line     1:73 987654321098      arn_fields.txt
+[HIGH  ] bank_account US_BANK_ACCOUNT       100.00% line     5:85 987654321098      arn_fields.txt
+[HIGH  ] vin          VIN                   100.00% line     3:87 1HGCM82633A004352 arn_fields.txt

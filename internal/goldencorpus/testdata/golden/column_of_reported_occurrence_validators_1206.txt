@@ -1,0 +1,11 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH        FILE
+--------------------------------------------------------------------------------------
+[HIGH  ] ipaddress    IP_ADDRESS            100.00% line     6:28 203.12.19.85 <golden:column_of_reported_occurrence_validators_1206>
+[HIGH  ] ssn          SSN                   100.00% line     1:22 130-07-5728  <golden:column_of_reported_occurrence_validators_1206>
+[HIGH  ] ssn          SSN                   100.00% line     2:26 130-07-5728  <golden:column_of_reported_occurrence_validators_1206>
+[HIGH  ] ssn          SSN                   100.00% line     2:52 130-07-5728  <golden:column_of_reported_occurrence_validators_1206>
+[HIGH  ] ipaddress    IP_ADDRESS             92.00% line     5:39 203.12.19.85 <golden:column_of_reported_occurrence_validators_1206>
+[HIGH  ] dob          DATE_OF_BIRTH          90.00% line      7:5 1985-03-14   <golden:column_of_reported_occurrence_validators_1206>
+[HIGH  ] dob          DATE_OF_BIRTH          90.00% line     7:40 1985-03-14   <golden:column_of_reported_occurrence_validators_1206>
+[LOW   ] phone        PHONE                  15.00% line     3:30 415-555-0172 <golden:column_of_reported_occurrence_validators_1206>
+[LOW   ] phone        PHONE                  15.00% line     4:24 2025550123   <golden:column_of_reported_occurrence_validators_1206>

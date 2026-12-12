@@ -1,0 +1,6 @@
+Filename,Type,Confidence Level,Confidence %,Line Number,Text,Start Column,End Column
+<golden:column_of_reported_occurrence_1206>,DATE_OF_BIRTH,HIGH,90.0,1,12.19.85,31,39
+<golden:column_of_reported_occurrence_1206>,DATE_OF_BIRTH,HIGH,90.0,2,12.19.85,5,13
+<golden:column_of_reported_occurrence_1206>,DATE_OF_BIRTH,HIGH,90.0,4,12.19.85,47,55
+<golden:column_of_reported_occurrence_1206>,VISA,LOW,15.0,3,4012888888881881,6,22
+<golden:column_of_reported_occurrence_1206>,VISA,LOW,15.0,3,4012888888881881,45,61

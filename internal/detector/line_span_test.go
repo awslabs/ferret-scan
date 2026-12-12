@@ -239,3 +239,131 @@ func TestResolveLineSpansEmpty(t *testing.T) {
 	}
 	AssignLineColumns(nil) // must not panic
 }
+
+// AtLineOffset turns a 0-based byte offset into the 1-based, end-exclusive columns, and an offset the
+// producer does not know into no position at all (#1206).
+func TestAtLineOffset(t *testing.T) {
+	const line = "Visit 203.0.113.7 today, DOB 03.14.85"
+	m := Match{Text: "03.14.85", Context: ContextInfo{FullLine: line}}
+	got := AtLineOffset(m, 29)
+	if got.StartColumn != 30 || got.EndColumn != 38 {
+		t.Fatalf("AtLineOffset(29) = %d-%d, want 30-38", got.StartColumn, got.EndColumn)
+	}
+	if line[got.StartColumn-1:got.EndColumn-1] != m.Text {
+		t.Errorf("columns %d-%d name %q, want %q", got.StartColumn, got.EndColumn,
+			line[got.StartColumn-1:got.EndColumn-1], m.Text)
+	}
+	if m.StartColumn != 0 {
+		t.Error("AtLineOffset changed its argument; it must return a positioned copy")
+	}
+	for _, c := range []struct {
+		name   string
+		m      Match
+		offset int
+	}{
+		{"unknown offset", Match{Text: "03.14.85", StartColumn: 4, EndColumn: 12}, -1},
+		{"empty text", Match{Text: "", StartColumn: 4, EndColumn: 12}, 3},
+	} {
+		got := AtLineOffset(c.m, c.offset)
+		if got.StartColumn != 0 || got.EndColumn != 0 {
+			t.Errorf("%s: columns %d-%d, want 0-0, no position, so AssignLineColumns searches",
+				c.name, got.StartColumn, got.EndColumn)
+		}
+	}
+}
+
+// A producer's column survives an earlier copy of its text on the line: that copy is exactly what the
+// search would hand the match, and why the producer set its own (#1206).
+func TestAssignLineColumnsKeepsAProducerColumnPastAnEarlierCopy(t *testing.T) {
+	const line = "Visit 203.12.19.85 today, DOB 12.19.85"
+	matches := []Match{
+		AtLineOffset(Match{Text: "12.19.85", LineNumber: 1, Context: ContextInfo{FullLine: line}}, 30),
+		{Text: "203.12.19.85", LineNumber: 1, Context: ContextInfo{FullLine: line}},
+	}
+	AssignLineColumns(matches)
+	if matches[0].StartColumn != 31 || matches[0].EndColumn != 39 {
+		t.Errorf("the date got columns %d-%d, want its own 31-39; 11-19 are the address's last "+
+			"three groups", matches[0].StartColumn, matches[0].EndColumn)
+	}
+	if matches[1].StartColumn != 7 || matches[1].EndColumn != 19 {
+		t.Errorf("the searched address got columns %d-%d, want 7-19",
+			matches[1].StartColumn, matches[1].EndColumn)
+	}
+}
+
+// A producer's column that does not name the match's own bytes on the reported line is dropped, and
+// the match is positioned by the search as if it had carried none. Each case is a way a column can be
+// computed against something other than the reported line.
+func TestAssignLineColumnsDropsAProducerColumnThatMissesItsText(t *testing.T) {
+	const line = "aa bb aa cc"
+	for _, c := range []struct {
+		name       string
+		start, end int
+		fullLine   string
+		wantStart  int // the searched column, 0 when the search cannot place it either
+	}{
+		{"one byte early", 6, 8, line, 1},
+		{"one byte late", 8, 10, line, 1},
+		{"end not the text's length", 7, 10, line, 1},
+		{"end before start", 7, 3, line, 1},
+		{"past the end of the line", 11, 13, line, 1},
+		{"far past the end of the line", 400, 402, line, 1},
+		{"a column on a match with no line", 7, 9, "", 0},
+		{"a column into a shorter copy of the line", 7, 9, "aa bb", 1},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			matches := []Match{{Text: "aa", LineNumber: 1, StartColumn: c.start, EndColumn: c.end,
+				Context: ContextInfo{FullLine: c.fullLine}}}
+			AssignLineColumns(matches)
+			got := matches[0]
+			if got.StartColumn != c.wantStart {
+				t.Fatalf("columns %d-%d, want start %d: a producer column that names other bytes "+
+					"must not be published", got.StartColumn, got.EndColumn, c.wantStart)
+			}
+			if c.wantStart == 0 {
+				if got.EndColumn != 0 {
+					t.Errorf("end column %d on a match with no position", got.EndColumn)
+				}
+				return
+			}
+			if c.fullLine[got.StartColumn-1:got.EndColumn-1] != got.Text {
+				t.Errorf("the fallback column %d-%d does not name the text", got.StartColumn, got.EndColumn)
+			}
+		})
+	}
+}
+
+// Matches the search positions get the columns they would have got had no producer set its own: a
+// positioned match still takes its turn in the occurrence order, so converting one validator moves no
+// other validator's column.
+func TestAssignLineColumnsSearchedColumnsDoNotDependOnProducerColumns(t *testing.T) {
+	const line = "k 7 7 x 7 7"
+	build := func() []Match {
+		var out []Match
+		for i := 0; i < 4; i++ {
+			out = append(out, Match{Text: "7", LineNumber: 1, Context: ContextInfo{FullLine: line}})
+		}
+		return out
+	}
+	searched := build()
+	AssignLineColumns(searched)
+
+	for positioned := 0; positioned < 4; positioned++ {
+		matches := build()
+		// The producer places its match on the LAST occurrence, wherever the match sits in the order.
+		matches[positioned] = AtLineOffset(matches[positioned], len(line)-1)
+		AssignLineColumns(matches)
+		for i := range matches {
+			if i == positioned {
+				if matches[i].StartColumn != len(line) {
+					t.Errorf("positioned match %d moved to column %d", i, matches[i].StartColumn)
+				}
+				continue
+			}
+			if matches[i].StartColumn != searched[i].StartColumn {
+				t.Errorf("with match %d positioned, searched match %d got column %d, want %d as with "+
+					"no producer column", positioned, i, matches[i].StartColumn, searched[i].StartColumn)
+			}
+		}
+	}
+}

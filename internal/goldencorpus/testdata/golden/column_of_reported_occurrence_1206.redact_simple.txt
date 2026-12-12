@@ -1,0 +1,11 @@
+=== REDACTED ===
+Visit 203.[DATE_OF_BIRTH-REDACTED] today, DOB [DATE_OF_BIRTH-REDACTED]
+DOB [DATE_OF_BIRTH-REDACTED], seen from 203.[DATE_OF_BIRTH-REDACTED]
+Card [CREDIT-CARD-REDACTED] expires 12/27, backup [CREDIT-CARD-REDACTED]
+Visit 203.[DATE_OF_BIRTH-REDACTED] and 10.[DATE_OF_BIRTH-REDACTED] today, DOB [DATE_OF_BIRTH-REDACTED]
+=== FINDINGS (sorted) ===
+type=DATE_OF_BIRTH line=1 conf=high match=12.19.85
+type=DATE_OF_BIRTH line=2 conf=high match=12.19.85
+type=DATE_OF_BIRTH line=4 conf=high match=12.19.85
+type=VISA line=3 conf=low match=4012888888881881
+type=VISA line=3 conf=low match=4012888888881881

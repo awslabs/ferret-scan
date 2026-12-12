@@ -1,0 +1,621 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/refs/heads/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:column_of_reported_occurrence_validators_1206>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "key x203.12.19.85y host ip \nkey x203.12.19.85y host ip 203.12.19.85"
+                  },
+                  "startLine": 6
+                },
+                "region": {
+                  "endColumn": 40,
+                  "snippet": {
+                    "text": "key x203.12.19.85y host ip 203.12.19.85"
+                  },
+                  "startColumn": 28,
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "IP Address Detected in <golden:column_of_reported_occurrence_validators_1206> at line 6 (confidence: 100.0% - HIGH). Matched text: '203.12.19.85'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "d8ca500251d6126c362dafc550cc7dfbb72c215613f158b2c668d5b01183bce8"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "clean_ip": "203.12.19.85",
+              "confidence_adjustment": 0,
+              "context_impact": 24,
+              "is_private": "false",
+              "is_reserved": "false",
+              "original_confidence": 100,
+              "original_file": "<golden:column_of_reported_occurrence_validators_1206>",
+              "pattern_name": "IPv4_Standard",
+              "source": "preprocessed_content",
+              "type": "Public",
+              "validation_checks": {
+                "not_reserved": true,
+                "not_test_ip": true,
+                "reasonable_use": true,
+                "valid_format": true,
+                "valid_ip": true
+              },
+              "validation_path": "document",
+              "version": "IPv4"
+            },
+            "positiveKeywords": [
+              "ip",
+              "host"
+            ],
+            "validator": "ipaddress"
+          },
+          "rank": 70,
+          "ruleId": "IP_ADDRESS"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:column_of_reported_occurrence_validators_1206>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "id 1130-07-5728, SSN \nid 1130-07-5728, SSN 130-07-5728"
+                  },
+                  "startLine": 1
+                },
+                "region": {
+                  "endColumn": 33,
+                  "snippet": {
+                    "text": "id 1130-07-5728, SSN 130-07-5728"
+                  },
+                  "startColumn": 22,
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:column_of_reported_occurrence_validators_1206> at line 1 (confidence: 100.0% - HIGH). Matched text: '130-07-5728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "e637a75d54e81300dd61405aa05d29d6c93368df4375075964dc03a02faf552b"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 50,
+              "original_confidence": 100,
+              "original_file": "<golden:column_of_reported_occurrence_validators_1206>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:column_of_reported_occurrence_validators_1206>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "id A130-07-5728B and SSN \nid A130-07-5728B and SSN 130-07-5728 and again SSN 130-07-5728\n and again SSN 130-07-5728"
+                  },
+                  "startLine": 2
+                },
+                "region": {
+                  "endColumn": 37,
+                  "snippet": {
+                    "text": "id A130-07-5728B and SSN 130-07-5728 and again SSN 130-07-5728"
+                  },
+                  "startColumn": 26,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:column_of_reported_occurrence_validators_1206> at line 2 (confidence: 100.0% - HIGH). Matched text: '130-07-5728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "5a09ccebfec6de9e77a5aa7a33ca4af755fe3fdaef263beed0c5dd44f5ca21a2"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 50,
+              "original_confidence": 100,
+              "original_file": "<golden:column_of_reported_occurrence_validators_1206>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:column_of_reported_occurrence_validators_1206>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "id A130-07-5728B and SSN \nid A130-07-5728B and SSN 130-07-5728 and again SSN 130-07-5728\n and again SSN 130-07-5728"
+                  },
+                  "startLine": 2
+                },
+                "region": {
+                  "endColumn": 63,
+                  "snippet": {
+                    "text": "id A130-07-5728B and SSN 130-07-5728 and again SSN 130-07-5728"
+                  },
+                  "startColumn": 52,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:column_of_reported_occurrence_validators_1206> at line 2 (confidence: 100.0% - HIGH). Matched text: '130-07-5728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "5a09ccebfec6de9e77a5aa7a33ca4af755fe3fdaef263beed0c5dd44f5ca21a2"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 50,
+              "original_confidence": 100,
+              "original_file": "<golden:column_of_reported_occurrence_validators_1206>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:column_of_reported_occurrence_validators_1206>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "build 1.203.12.19.85 deployed to host \nbuild 1.203.12.19.85 deployed to host 203.12.19.85"
+                  },
+                  "startLine": 5
+                },
+                "region": {
+                  "endColumn": 51,
+                  "snippet": {
+                    "text": "build 1.203.12.19.85 deployed to host 203.12.19.85"
+                  },
+                  "startColumn": 39,
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "IP Address Detected in <golden:column_of_reported_occurrence_validators_1206> at line 5 (confidence: 92.0% - HIGH). Matched text: '203.12.19.85'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "d1369f22ea0bbece40d7eea7b44081f790853726727831d0092d97cd384bd873"
+          },
+          "properties": {
+            "confidence": 92,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "clean_ip": "203.12.19.85",
+              "confidence_adjustment": 0,
+              "context_impact": -18,
+              "is_private": "false",
+              "is_reserved": "false",
+              "original_confidence": 92,
+              "original_file": "<golden:column_of_reported_occurrence_validators_1206>",
+              "pattern_name": "IPv4_Standard",
+              "source": "preprocessed_content",
+              "type": "Public",
+              "validation_checks": {
+                "not_reserved": true,
+                "not_test_ip": true,
+                "reasonable_use": true,
+                "valid_format": true,
+                "valid_ip": true
+              },
+              "validation_path": "document",
+              "version": "IPv4"
+            },
+            "negativeKeywords": [
+              "build"
+            ],
+            "positiveKeywords": [
+              "host"
+            ],
+            "validator": "ipaddress"
+          },
+          "rank": 66,
+          "ruleId": "IP_ADDRESS"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:column_of_reported_occurrence_validators_1206>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "DOB \nDOB 1985-03-14 ref 11985-03-14 and DOB 1985-03-14\n ref 11985-03-14 and DOB 1985-03-14"
+                  },
+                  "startLine": 7
+                },
+                "region": {
+                  "endColumn": 15,
+                  "snippet": {
+                    "text": "DOB 1985-03-14 ref 11985-03-14 and DOB 1985-03-14"
+                  },
+                  "startColumn": 5,
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Date of Birth Detected in <golden:column_of_reported_occurrence_validators_1206> at line 7 (confidence: 90.0% - HIGH). Matched text: '1985-03-14'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "ac69fff103b593f6df24d574dd483ec8fe2e2b1bbbf8af17c1600d82d287054f"
+          },
+          "properties": {
+            "confidence": 90,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 75,
+              "original_confidence": 90,
+              "original_file": "<golden:column_of_reported_occurrence_validators_1206>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "not_test": true,
+                "plausible_year": true,
+                "valid_date": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "dob"
+            ],
+            "validator": "dob"
+          },
+          "rank": 75,
+          "ruleId": "DATE_OF_BIRTH"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:column_of_reported_occurrence_validators_1206>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "DOB 1985-03-14 ref 11985-03-14 and DOB \nDOB 1985-03-14 ref 11985-03-14 and DOB 1985-03-14"
+                  },
+                  "startLine": 7
+                },
+                "region": {
+                  "endColumn": 50,
+                  "snippet": {
+                    "text": "DOB 1985-03-14 ref 11985-03-14 and DOB 1985-03-14"
+                  },
+                  "startColumn": 40,
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Date of Birth Detected in <golden:column_of_reported_occurrence_validators_1206> at line 7 (confidence: 90.0% - HIGH). Matched text: '1985-03-14'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "0bf09bd9ac2997590411c26a39ca41fdc04be1f8937470584615ed94a0f45129"
+          },
+          "properties": {
+            "confidence": 90,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 75,
+              "original_confidence": 90,
+              "original_file": "<golden:column_of_reported_occurrence_validators_1206>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "not_test": true,
+                "plausible_year": true,
+                "valid_date": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "dob"
+            ],
+            "validator": "dob"
+          },
+          "rank": 75,
+          "ruleId": "DATE_OF_BIRTH"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:column_of_reported_occurrence_validators_1206>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "ticket ABC-415-555-0172 call \nticket ABC-415-555-0172 call 415-555-0172"
+                  },
+                  "startLine": 3
+                },
+                "region": {
+                  "endColumn": 42,
+                  "snippet": {
+                    "text": "ticket ABC-415-555-0172 call 415-555-0172"
+                  },
+                  "startColumn": 30,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Phone Number Detected in <golden:column_of_reported_occurrence_validators_1206> at line 3 (confidence: 15.0% - LOW). Matched text: '415-555-0172'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "fa69fa90c9147943f5817b2320d2e34095257db16d35b0c6ee4683331e3a0a3e"
+          },
+          "properties": {
+            "confidence": 15,
+            "confidenceLevel": "LOW",
+            "metadata": {
+              "clean_number": "4155550172",
+              "confidence_adjustment": 0,
+              "confidence_ceiling": 15,
+              "context_impact": 15,
+              "country": "US/CA",
+              "format": "XXX-XXX-XXXX",
+              "original_confidence": 15,
+              "original_file": "<golden:column_of_reported_occurrence_validators_1206>",
+              "pattern_name": "US_Dashed",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_ssn_pattern": true,
+                "not_test_number": false,
+                "not_timestamp": true,
+                "reasonable_length": true,
+                "valid_country": true,
+                "valid_digits": true,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "call"
+            ],
+            "validator": "phone"
+          },
+          "rank": 32.5,
+          "ruleId": "PHONE"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:column_of_reported_occurrence_validators_1206>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "ref 1712025550123 call \nref 1712025550123 call 2025550123 now\n now"
+                  },
+                  "startLine": 4
+                },
+                "region": {
+                  "endColumn": 34,
+                  "snippet": {
+                    "text": "ref 1712025550123 call 2025550123 now"
+                  },
+                  "startColumn": 24,
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Phone Number Detected in <golden:column_of_reported_occurrence_validators_1206> at line 4 (confidence: 15.0% - LOW). Matched text: '2025550123'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "fb02033e8a2c3e5a2850263b2575ea8ea578ef5d9239bdb7ec28d348638693d7"
+          },
+          "properties": {
+            "confidence": 15,
+            "confidenceLevel": "LOW",
+            "metadata": {
+              "clean_number": "2025550123",
+              "confidence_adjustment": 0,
+              "confidence_ceiling": 15,
+              "context_impact": 15,
+              "country": "US/CA",
+              "format": "XXXXXXXXXX",
+              "original_confidence": 15,
+              "original_file": "<golden:column_of_reported_occurrence_validators_1206>",
+              "pattern_name": "US_Plain",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_ssn_pattern": true,
+                "not_test_number": false,
+                "not_timestamp": false,
+                "reasonable_length": true,
+                "valid_country": true,
+                "valid_digits": true,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "call"
+            ],
+            "validator": "phone"
+          },
+          "rank": 32.5,
+          "ruleId": "PHONE"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "informationUri": "https://github.com/awslabs/ferret-scan",
+          "name": "Ferret Scan",
+          "rules": [
+            {
+              "fullDescription": {
+                "text": "A date of birth was detected in the scanned content. A date of birth is a common identity-verification factor and, combined with a name, is frequently enough to pass a knowledge-based authentication check."
+              },
+              "help": {
+                "text": "Remove the date of birth or replace it with a synthetic one. Judge severity by what sits beside it: a date alone is weak, while a date next to a name or an account number is a usable identity-verification pair. Note that a date of birth has a very small search space, so hashing or truncating one does not make it private."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#date_of_birth",
+              "id": "DATE_OF_BIRTH",
+              "shortDescription": {
+                "text": "Date of Birth Detected"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "An IP address was detected in the scanned content. IP addresses can be considered personally identifiable information under GDPR and other privacy regulations."
+              },
+              "help": {
+                "text": "IP addresses are considered personal data under GDPR and similar regulations. Evaluate whether this IP address should be hardcoded. Consider using configuration files, environment variables, or service discovery mechanisms instead. If this is for testing, clearly document it as test data."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#ip_address",
+              "id": "IP_ADDRESS",
+              "shortDescription": {
+                "text": "IP Address Detected"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "A phone number was detected in the scanned content. Phone numbers can be considered personally identifiable information (PII) depending on context and jurisdiction."
+              },
+              "help": {
+                "text": "Phone numbers may be considered PII under various privacy regulations. Evaluate whether this phone number should be present in the code. If it's for testing purposes, use clearly fake numbers (e.g., 555-0100 to 555-0199 in North America). For production use, store phone numbers in secure configuration systems with appropriate access controls."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#phone",
+              "id": "PHONE",
+              "shortDescription": {
+                "text": "Phone Number Detected"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "A Social Security Number (SSN) pattern was detected in the scanned content. SSNs are highly sensitive personally identifiable information (PII) that must be protected under various regulations."
+              },
+              "help": {
+                "text": "Social Security Numbers are protected under numerous regulations including GDPR, HIPAA, and various state privacy laws. SSNs should never be stored in source code, configuration files, or logs. Remove this SSN immediately and ensure it is stored in a secure, encrypted system with appropriate access controls. Consider implementing tokenization or other data protection mechanisms."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#ssn",
+              "id": "SSN",
+              "shortDescription": {
+                "text": "Social Security Number Detected"
+              }
+            }
+          ],
+          "semanticVersion": "0.0.0-development",
+          "version": "0.0.0-development"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}
