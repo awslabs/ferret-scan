@@ -1020,8 +1020,8 @@ func TestSecretsValidator_ContainsSecretIndicators(t *testing.T) {
 		{"Resolved URL skip", `"resolved": "https://registry.npmjs.org/pkg"`, false},
 		{"Funding URL skip", `        "url": "https://github.com/sponsors/orders"`, false},
 
-		// #765: a benign member hides nothing beside it, inside it or under it. Each of these was
-		// rejected before the fix, by a check that looked at the whole line.
+		// #765: a benign member hides nothing beside it, inside it or under it (a whole-line check rejected each before
+		// #765). The three with no stem or provider literal hold no keyword candidate; since #1114 no admit takes them.
 		{"url member beside a password", `{"url": "https://github.com/orders/app", "password": "` + pw + `"}`, true},
 		{"homepage member in a minified document", `{"homepage":"https://github.com/orders/svc","db":{"password":"` + pw + `"}}`, true},
 		{"checksum beside a word holding sha", `{"bucket":"shared-assets","checksum":"crc32:00000000","password":"` + pw + `"}`, true},
@@ -1029,18 +1029,18 @@ func TestSecretsValidator_ContainsSecretIndicators(t *testing.T) {
 		{"provider literal as the key", `    "` + ak + `": true`, true},
 		{"provider literal in a URL path", `"url": "https://github.com/orders/` + gh + `"`, true},
 		{"keyword key with a version value", `  "password": "7.` + pw[:10] + `"`, true},
-		{"URL with user info", `"url": "https://deploy:` + pw + `@registry.orders.invalid/app"`, true},
-		{"URL with a query", `"url": "https://github.com/sponsors/orders?sponsor=1"`, true},
-		{"version of 20 bytes or more", `"version": "1.2.3-` + pw + `"`, true},
+		{"URL with user info", `"url": "https://deploy:` + pw + `@registry.orders.invalid/app"`, false}, // the URI source's (#766)
+		{"URL with a query", `"url": "https://github.com/sponsors/orders?sponsor=1"`, false},
+		{"version of 20 bytes or more", `"version": "1.2.3-` + pw + `"`, false},
 		{"host ending in a stem, with a port", `"url": "https://api.session:8443/github.com/x"`, true},
 		{"package name spelling a stem", `"resolved": "https://registry.npmjs.org/js-tokens/-/js-tokens-4.0.0.tgz",`, true},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := v.containsSecretIndicators(tt.line)
-			if got != tt.want {
-				t.Errorf("containsSecretIndicators(%q) = %v, want %v", tt.line, got, tt.want)
+			got, cands := v.containsSecretIndicators(tt.line), v.keywordCandidates(tt.line)
+			if got != tt.want || !got && len(cands) > 0 { // and a line it rejects holds no keyword candidate
+				t.Errorf("containsSecretIndicators(%q) = %v, want %v, with %d keyword candidates", tt.line, got, tt.want, len(cands))
 			}
 		})
 	}
