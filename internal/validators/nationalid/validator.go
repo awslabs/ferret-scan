@@ -186,7 +186,7 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 				if !shapeOK {
 					continue
 				}
-				l, gap, ok := labelBefore(line, start, sh.dataType)
+				l, gap, ok := labelBefore(line, start, end, sh.dataType)
 				if !ok {
 					l, gap, ok = keyLabelBefore(line, start, sh.dataType)
 				}

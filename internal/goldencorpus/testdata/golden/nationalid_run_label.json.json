@@ -1,0 +1,118 @@
+{
+  "results": [
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "end_column": 18,
+      "filename": "<golden:nationalid_run_label>",
+      "line_number": 1,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "CL",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 6,
+      "text": "17.818.779-1",
+      "type": "CL_RUT",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "end_column": 18,
+      "filename": "<golden:nationalid_run_label>",
+      "line_number": 2,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "CL",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 6,
+      "text": "17.537.355-1",
+      "type": "CL_RUT",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "end_column": 14,
+      "filename": "<golden:nationalid_run_label>",
+      "line_number": 4,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "CL",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 5,
+      "text": "124719275",
+      "type": "CL_RUT",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "end_column": 18,
+      "filename": "<golden:nationalid_run_label>",
+      "line_number": 5,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "CL",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 6,
+      "text": "18.892.051-9",
+      "type": "CL_RUT",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 95,
+      "confidence_level": "HIGH",
+      "end_column": 18,
+      "filename": "<golden:nationalid_run_label>",
+      "line_number": 6,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "CL",
+        "original_confidence": 95,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 6,
+      "text": "14.824.874-5",
+      "type": "CL_RUT",
+      "validator": "nationalid"
+    },
+    {
+      "confidence": 90,
+      "confidence_level": "HIGH",
+      "end_column": 14,
+      "filename": "<golden:nationalid_run_label>",
+      "line_number": 3,
+      "metadata": {
+        "check_digit_valid": true,
+        "confidence_adjustment": 0,
+        "country": "CL",
+        "original_confidence": 90,
+        "source": "preprocessed_content",
+        "validation_path": "document"
+      },
+      "start_column": 5,
+      "text": "170937570",
+      "type": "CL_RUT",
+      "validator": "nationalid"
+    }
+  ]
+}

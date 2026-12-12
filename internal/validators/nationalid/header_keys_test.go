@@ -141,8 +141,9 @@ func TestKeySpelledLabelDecoys(t *testing.T) {
 // TestKeyAndHeaderPathsLeaveExistingFindingsAlone: a value labelBefore already reads keeps the label
 // it read, so its confidence and context are what they were. "AHV Nummer" is also the key spelling of
 // the label "ahv-nummer"; labelBefore reads it as "ahv" and a filler word, and that must not change.
-// Chile's RUN beside the value is read as before (snake_case keys and a lowercase run before a colon
-// included: #1219 tracks that), although neither new path reads it (TestEverydayWordNamesNoKeyOrColumn).
+// Chile's RUN beside the value is read by labelBefore alone (TestEverydayWordNamesNoKeyOrColumn); since
+// #1219 a snake_case key ending in run and a lower-case run before a bare number name nothing
+// (run_label_1219_test.go), and RUN in capitals reads as before.
 func TestKeyAndHeaderPathsLeaveExistingFindingsAlone(t *testing.T) {
 	rng := rand.New(rand.NewSource(1140))
 	ahv := draw(t, rng, nationalid.TypeCHAHV, "756##########")
@@ -158,9 +159,7 @@ func TestKeyAndHeaderPathsLeaveExistingFindingsAlone(t *testing.T) {
 		{"SIN number " + groupSINDisplay(ca), nationalid.TypeCASIN, "sin", 90},
 		// A table row whose own line holds the label: the line's label, not the header's.
 		{"name,dept,pesel\nJan,Ops,SIN: " + groupSINDisplay(ca), nationalid.TypeCASIN, "sin", 95},
-		{"last_run: " + run, nationalid.TypeCLRUT, "run", 95},
-		{"dry_run=" + run, nationalid.TypeCLRUT, "run", 95},
-		{"run: " + run, nationalid.TypeCLRUT, "run", 95},
+		{"RUN: " + run, nationalid.TypeCLRUT, "run", 95},
 		{"RUN " + run, nationalid.TypeCLRUT, "run", 90},
 	}
 	for _, c := range cases {
