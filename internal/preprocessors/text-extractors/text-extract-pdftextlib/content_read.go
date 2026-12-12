@@ -1,0 +1,758 @@
+// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+// SPDX-License-Identifier: Apache-2.0
+//
+// The tokenizer and the operator loop below are adapted from lex.go and ps.go of
+// github.com/ledongthuc/pdf, which carry this notice:
+//
+//	Copyright (c) 2009 The Go Authors. All rights reserved.
+//
+//	Redistribution and use in source and binary forms, with or without
+//	modification, are permitted provided that the following conditions are
+//	met:
+//
+//	   * Redistributions of source code must retain the above copyright
+//	notice, this list of conditions and the following disclaimer.
+//	   * Redistributions in binary form must reproduce the above
+//	copyright notice, this list of conditions and the following disclaimer
+//	in the documentation and/or other materials provided with the
+//	distribution.
+//	   * Neither the name of Google Inc. nor the names of its
+//	contributors may be used to endorse or promote products derived from
+//	this software without specific prior written permission.
+//
+//	THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+//	"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+//	LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+//	A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+//	OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+//	SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+//	LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+//	DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+//	THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+//	(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+//	OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+package textextractpdftextlib
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"strconv"
+
+	"github.com/ledongthuc/pdf"
+)
+
+// The reader of a page's content, in this package rather than the library's (pdf.Interpret).
+//
+// # Why
+//
+// The library reads a page's content with no limit of its own, and three kinds of page never end
+// the read:
+//
+//   - a page whose /Contents is an array of streams, divided between two tokens of one array. The
+//     standard allows this: the streams of the array are one stream, divided only between tokens
+//     (ISO 32000-1 7.8.2). The library reads each stream as if it were alone, so the array opened at
+//     the end of one stream is read on past the end of that stream, for ever;
+//   - a page whose content ends inside an array or a hex string, as a stream cut short does;
+//   - arrays and dictionaries inside one another without end.
+//
+// This reader reads the streams of /Contents as one stream, so the first kind is read, with its
+// text, and it reports the others as pages that could not be read.
+//
+// # What it keeps
+//
+// It is the library's tokenizer and operator loop, token for token: the same white space,
+// comments, strings, escapes, names, numbers and keywords, the same objects, and the same failures,
+// so a page the library read gives the same text and a page the library could not read is still
+// one that could not be read (the tests compare the two). Two streams are joined with a newline
+// between them: the library read the end of a stream as white space, so a token at the end of one
+// stream ends there and does not run into the first token of the next.
+//
+// # What it bounds
+//
+// Each limit is many times what the real files measured hold, and a page that reaches one is
+// reported as not read: its text is not returned in part.
+const (
+	// maxContentBytes is the decoded size of one page's content streams together. The largest page
+	// of the 264 public PDFs measured (the first 50 pages of each) holds 3.05 MB.
+	maxContentBytes = 16 << 20
+
+	// maxNesting is how many arrays and dictionaries one value may hold inside one another. Real
+	// content holds an array or a dictionary of marked-content properties, a few levels at most.
+	maxNesting = 1000
+
+	// maxHeldValues is how many values one page may hold between two operators: the operands and
+	// the elements of the arrays and dictionaries among them. The longest TJ array in real text is a
+	// line of a few hundred.
+	maxHeldValues = 1 << 18
+
+	// maxPageText is how many bytes of text one page may write.
+	maxPageText = 8 << 20
+
+	// maxCMapBytes is the decoded size of one font's ToUnicode CMap. The largest of the 264 files
+	// measured holds 6 KB.
+	maxCMapBytes = 1 << 20
+
+	// maxPageCMapBytes is the decoded size of all the CMaps one page has read. A page that names many
+	// fonts reads each one's CMap once.
+	maxPageCMapBytes = 8 << 20
+
+	// maxDifferences is the length of one font's /Differences array; one entry per code at most is
+	// 256 names and as many numbers.
+	maxDifferences = 1 << 12
+)
+
+// errReadLimit is the kind of every error the bounds report, so a check can tell a bound from a
+// failure of the content itself.
+var errReadLimit = errors.New("page content is not read to its end")
+
+func limitError(format string, args ...interface{}) error {
+	return fmt.Errorf("%w: %s", errReadLimit, fmt.Sprintf(format, args...))
+}
+
+// The tokens and objects, as the library's lex.go has them: a keyword (delimiters included), a
+// name, and the library's io.EOF token for the end of the content.
+type (
+	cKeyword string
+	cName    string
+	cArray   []interface{}
+	cDict    map[cName]interface{}
+)
+
+// value is one operand: what pdf.Value is to the library's operator loop, with the accessors the
+// walk uses. Kind follows pdf.Value.Kind: an integer is an int64, a real a float64, and anything the
+// library would not name (the end-of-content token stored in a dictionary) is Null.
+type value struct{ v interface{} }
+
+func (x value) Kind() pdf.ValueKind {
+	switch x.v.(type) {
+	case bool:
+		return pdf.Bool
+	case int64:
+		return pdf.Integer
+	case float64:
+		return pdf.Real
+	case string:
+		return pdf.String
+	case cName:
+		return pdf.Name
+	case cDict:
+		return pdf.Dict
+	case cArray:
+		return pdf.Array
+	}
+	return pdf.Null
+}
+
+func (x value) Float64() float64 {
+	switch n := x.v.(type) {
+	case float64:
+		return n
+	case int64:
+		return float64(n)
+	}
+	return 0
+}
+
+func (x value) Name() string {
+	n, _ := x.v.(cName)
+	return string(n)
+}
+
+func (x value) RawString() string {
+	s, _ := x.v.(string)
+	return s
+}
+
+func (x value) Len() int {
+	a, _ := x.v.(cArray)
+	return len(a)
+}
+
+func (x value) Index(i int) value {
+	a, ok := x.v.(cArray)
+	if !ok || i < 0 || i >= len(a) {
+		return value{}
+	}
+	return value{a[i]}
+}
+
+// contentLexer is the library's buffer, reading one stream.
+type contentLexer struct {
+	r      io.Reader
+	buf    []byte
+	pos    int
+	eof    bool
+	tmp    []byte
+	unread []interface{}
+
+	read, limit int64 // decoded bytes read, and how many may be
+	depth       int   // arrays and dictionaries open
+	held        int   // values held since the last operator
+}
+
+func newContentLexer(r io.Reader, limit int64) *contentLexer {
+	return &contentLexer{r: r, buf: make([]byte, 0, 4096), limit: limit}
+}
+
+func (b *contentLexer) errorf(format string, args ...interface{}) {
+	panic(fmt.Errorf(format, args...))
+}
+
+// reload is the library's: the end of the input sets eof, any other read error fails the page.
+func (b *contentLexer) reload() {
+	n, err := b.r.Read(b.buf[:cap(b.buf)])
+	if n == 0 && err != nil {
+		b.buf = b.buf[:0]
+		b.pos = 0
+		if err == io.EOF {
+			b.eof = true
+			return
+		}
+		b.errorf("malformed PDF: reading at offset %d: %v", b.read, err)
+	}
+	b.read += int64(n)
+	if b.read > b.limit {
+		panic(limitError("more than %d bytes of content", b.limit))
+	}
+	b.buf = b.buf[:n]
+	b.pos = 0
+}
+
+// readByte returns the next byte, and a newline at the end of the input, as the library does.
+func (b *contentLexer) readByte() byte {
+	if b.pos >= len(b.buf) {
+		b.reload()
+		if b.pos >= len(b.buf) {
+			return '\n'
+		}
+	}
+	c := b.buf[b.pos]
+	b.pos++
+	return c
+}
+
+func (b *contentLexer) unreadByte() {
+	if b.pos > 0 {
+		b.pos--
+	}
+}
+
+func (b *contentLexer) unreadToken(t interface{}) {
+	b.unread = append(b.unread, t)
+}
+
+func (b *contentLexer) readToken() interface{} {
+	if n := len(b.unread); n > 0 {
+		t := b.unread[n-1]
+		b.unread = b.unread[:n-1]
+		return t
+	}
+
+	// The first byte that is neither white space nor in a comment.
+	c := b.readByte()
+	for {
+		if isContentSpace(c) {
+			if b.eof {
+				return io.EOF
+			}
+			c = b.readByte()
+		} else if c == '%' {
+			for c != '\r' && c != '\n' {
+				c = b.readByte()
+			}
+		} else {
+			break
+		}
+	}
+
+	switch c {
+	case '<':
+		if b.readByte() == '<' {
+			return cKeyword("<<")
+		}
+		b.unreadByte()
+		return b.readHexString()
+	case '(':
+		return b.readLiteralString()
+	case '[', ']', '{', '}':
+		return cKeyword(string(c))
+	case '/':
+		return b.readName()
+	case '>':
+		if b.readByte() == '>' {
+			return cKeyword(">>")
+		}
+		b.unreadByte()
+		fallthrough
+	default:
+		if isContentDelim(c) {
+			b.errorf("unexpected delimiter %#q", rune(c))
+		}
+		b.unreadByte()
+		return b.readKeyword()
+	}
+}
+
+// readHexString is the library's, except at the end of the input: there the library's white-space
+// skips take the newline readByte returns for ever, and this one reports the page as not read.
+func (b *contentLexer) readHexString() interface{} {
+	tmp := b.tmp[:0]
+	for {
+		c := b.readByte()
+		for isContentSpace(c) {
+			if b.eof {
+				panic(limitError("the content ends inside a hex string"))
+			}
+			c = b.readByte()
+		}
+		if c == '>' {
+			break
+		}
+		c2 := b.readByte()
+		for isContentSpace(c2) {
+			if b.eof {
+				panic(limitError("the content ends inside a hex string"))
+			}
+			c2 = b.readByte()
+		}
+		x := unhexDigit(c)<<4 | unhexDigit(c2)
+		if x < 0 {
+			b.errorf("malformed hex string %c %c", c, c2)
+		}
+		tmp = append(tmp, byte(x))
+	}
+	b.tmp = tmp
+	return string(tmp)
+}
+
+func unhexDigit(b byte) int {
+	switch {
+	case '0' <= b && b <= '9':
+		return int(b) - '0'
+	case 'a' <= b && b <= 'f':
+		return int(b) - 'a' + 10
+	case 'A' <= b && b <= 'F':
+		return int(b) - 'A' + 10
+	}
+	return -1
+}
+
+// readLiteralString is the library's: a string still open at the end of the input ends there, with
+// the newline readByte returned for the end.
+func (b *contentLexer) readLiteralString() interface{} {
+	tmp := b.tmp[:0]
+	depth := 1
+Loop:
+	for !b.eof {
+		c := b.readByte()
+		switch c {
+		default:
+			tmp = append(tmp, c)
+		case '(':
+			depth++
+			tmp = append(tmp, c)
+		case ')':
+			if depth--; depth == 0 {
+				break Loop
+			}
+			tmp = append(tmp, c)
+		case '\\':
+			switch c = b.readByte(); c {
+			default:
+				b.errorf("invalid escape sequence \\%c", c)
+			case 'n':
+				tmp = append(tmp, '\n')
+			case 'r':
+				tmp = append(tmp, '\r')
+			case 'b':
+				tmp = append(tmp, '\b')
+			case 't':
+				tmp = append(tmp, '\t')
+			case 'f':
+				tmp = append(tmp, '\f')
+			case '(', ')', '\\':
+				tmp = append(tmp, c)
+			case '\r':
+				if b.readByte() != '\n' {
+					b.unreadByte()
+				}
+			case '\n':
+				// a line continuation: nothing is written
+			case '0', '1', '2', '3', '4', '5', '6', '7':
+				x := int(c - '0')
+				for i := 0; i < 2; i++ {
+					c = b.readByte()
+					if c < '0' || c > '7' {
+						b.unreadByte()
+						break
+					}
+					x = x*8 + int(c-'0')
+				}
+				if x > 255 {
+					b.errorf("invalid octal escape \\%03o", x)
+				}
+				tmp = append(tmp, byte(x))
+			}
+		}
+	}
+	b.tmp = tmp
+	return string(tmp)
+}
+
+func (b *contentLexer) readName() interface{} {
+	tmp := b.tmp[:0]
+	for {
+		c := b.readByte()
+		if isContentDelim(c) || isContentSpace(c) {
+			b.unreadByte()
+			break
+		}
+		if c == '#' {
+			hi := unhexDigit(b.readByte())
+			x := hi<<4 | unhexDigit(b.readByte())
+			if x < 0 {
+				b.errorf("malformed name")
+			}
+			tmp = append(tmp, byte(x))
+			continue
+		}
+		tmp = append(tmp, c)
+	}
+	b.tmp = tmp
+	return cName(string(tmp))
+}
+
+func (b *contentLexer) readKeyword() interface{} {
+	tmp := b.tmp[:0]
+	for {
+		c := b.readByte()
+		if isContentDelim(c) || isContentSpace(c) {
+			b.unreadByte()
+			break
+		}
+		tmp = append(tmp, c)
+	}
+	b.tmp = tmp
+	s := string(tmp)
+	switch {
+	case s == "true":
+		return true
+	case s == "false":
+		return false
+	case isContentInteger(s):
+		x, err := strconv.ParseInt(s, 10, 64)
+		if err != nil {
+			b.errorf("invalid integer %s", s)
+		}
+		return x
+	case isContentReal(s):
+		x, err := strconv.ParseFloat(s, 64)
+		if err != nil {
+			b.errorf("invalid real %s", s)
+		}
+		return x
+	}
+	return cKeyword(s)
+}
+
+func isContentInteger(s string) bool {
+	if len(s) > 0 && (s[0] == '+' || s[0] == '-') {
+		s = s[1:]
+	}
+	if len(s) == 0 {
+		return false
+	}
+	for _, c := range s {
+		if c < '0' || '9' < c {
+			return false
+		}
+	}
+	return true
+}
+
+func isContentReal(s string) bool {
+	if len(s) > 0 && (s[0] == '+' || s[0] == '-') {
+		s = s[1:]
+	}
+	if len(s) == 0 {
+		return false
+	}
+	ndot := 0
+	for _, c := range s {
+		if c == '.' {
+			ndot++
+			continue
+		}
+		if c < '0' || '9' < c {
+			return false
+		}
+	}
+	return ndot == 1
+}
+
+func isContentSpace(b byte) bool {
+	switch b {
+	case '\x00', '\t', '\n', '\f', '\r', ' ':
+		return true
+	}
+	return false
+}
+
+func isContentDelim(b byte) bool {
+	switch b {
+	case '<', '>', '(', ')', '[', ']', '{', '}', '/', '%':
+		return true
+	}
+	return false
+}
+
+// hold counts one more value held, and reports the page as not read past maxHeldValues.
+func (b *contentLexer) hold() {
+	if b.held++; b.held > maxHeldValues {
+		panic(limitError("more than %d values held between two operators", maxHeldValues))
+	}
+}
+
+func (b *contentLexer) enter() {
+	if b.depth++; b.depth > maxNesting {
+		panic(limitError("arrays and dictionaries nested more than %d deep", maxNesting))
+	}
+}
+
+func (b *contentLexer) leave() { b.depth-- }
+
+// readObject is the library's for content, where no object is a reference or a stream.
+func (b *contentLexer) readObject() interface{} {
+	tok := b.readToken()
+	if kw, ok := tok.(cKeyword); ok {
+		switch kw {
+		case "null":
+			return nil
+		case "<<":
+			return b.readDict()
+		case "[":
+			return b.readArray()
+		case ">>":
+			return nil
+		}
+		b.errorf("unexpected keyword %q parsing object", kw)
+	}
+	return tok
+}
+
+// readArray is the library's, except at the end of the input: the library adds the end-of-input
+// token to the array and reads again, for ever; this one reports the page as not read.
+func (b *contentLexer) readArray() interface{} {
+	b.enter()
+	defer b.leave()
+	var x cArray
+	for {
+		tok := b.readToken()
+		if tok == cKeyword("]") {
+			break
+		}
+		if tok == io.EOF {
+			panic(limitError("the content ends inside an array"))
+		}
+		b.unreadToken(tok)
+		x = append(x, b.readObject())
+		b.hold()
+	}
+	return x
+}
+
+// readDict is the library's: a dictionary still open at the end of the input ends there.
+func (b *contentLexer) readDict() interface{} {
+	b.enter()
+	defer b.leave()
+	x := make(cDict)
+	for {
+		tok := b.readToken()
+		if tok == cKeyword(">>") || tok == io.EOF {
+			break
+		}
+		n, ok := tok.(cName)
+		if !ok {
+			b.errorf("unexpected non-name key %T(%v) parsing dictionary", tok, tok)
+		}
+		x[n] = b.readObject()
+		b.hold()
+	}
+	return x
+}
+
+// interpretContent runs do for each operator of the content r holds, with the operands before it,
+// as the library's Interpret does with its stack: do receives every operand held and the stack is
+// empty after it. The PostScript operators Interpret handles itself (dict, currentdict, begin, end,
+// def, pop) are handled here the same way.
+func interpretContent(r io.Reader, limit int64, do func(args []value, op string)) {
+	b := newContentLexer(r, limit)
+	var stk []value
+	var dicts []cDict
+	defined := 0 // entries def has stored, which outlive the operator
+	pop := func() value {
+		n := len(stk)
+		if n == 0 {
+			return value{}
+		}
+		v := stk[n-1]
+		stk = stk[:n-1]
+		return v
+	}
+	push := func(v interface{}) {
+		b.hold()
+		stk = append(stk, value{v})
+	}
+Reading:
+	for {
+		tok := b.readToken()
+		if tok == io.EOF {
+			break
+		}
+		if kw, ok := tok.(cKeyword); ok {
+			switch kw {
+			case "null", "[", "]", "<<", ">>":
+				// an object: read below
+			default:
+				for i := len(dicts) - 1; i >= 0; i-- {
+					if v, ok := dicts[i][cName(kw)]; ok {
+						push(v)
+						continue Reading
+					}
+				}
+				do(stk, string(kw))
+				stk = stk[:0]
+				b.held = 0
+				continue
+			case "dict":
+				pop()
+				push(make(cDict))
+				continue
+			case "currentdict":
+				if len(dicts) == 0 {
+					panic("no current dictionary")
+				}
+				push(dicts[len(dicts)-1])
+				continue
+			case "begin":
+				d, ok := pop().v.(cDict)
+				if !ok {
+					panic("cannot begin non-dict")
+				}
+				if len(dicts) >= maxNesting {
+					panic(limitError("more than %d dictionaries begun", maxNesting))
+				}
+				dicts = append(dicts, d)
+				continue
+			case "end":
+				if len(dicts) <= 0 {
+					panic("mismatched begin/end")
+				}
+				dicts = dicts[:len(dicts)-1]
+				continue
+			case "def":
+				if len(dicts) <= 0 {
+					panic("def without open dict")
+				}
+				val := pop()
+				key, ok := pop().v.(cName)
+				if !ok {
+					continue
+				}
+				if defined++; defined > maxHeldValues {
+					panic(limitError("more than %d entries defined", maxHeldValues))
+				}
+				dicts[len(dicts)-1][key] = val.v
+				continue
+			case "pop":
+				pop()
+				continue
+			}
+		}
+		b.unreadToken(tok)
+		push(b.readObject())
+	}
+}
+
+// joinedStreams reads the streams of a page's /Contents as one: a stream, or each stream of an
+// array in turn with a newline between two of them. Each stream is opened only when the one before
+// it has been read, so an array of many streams holds one decoder at a time. A /Contents that is
+// neither reads as the library reads it: the first read fails.
+type joinedStreams struct {
+	contents pdf.Value
+	next     int
+	cur      io.Reader
+	sep      bool // a newline is due before the next stream
+}
+
+func (j *joinedStreams) Read(p []byte) (int, error) {
+	for {
+		if j.cur != nil {
+			n, err := j.cur.Read(p)
+			if err == io.EOF {
+				j.cur = nil
+				j.sep = true
+				err = nil
+			}
+			if n > 0 || err != nil {
+				return n, err
+			}
+			continue
+		}
+		if j.contents.Kind() != pdf.Array {
+			if j.next > 0 {
+				return 0, io.EOF
+			}
+			j.next = 1
+			j.cur = j.contents.Reader()
+			continue
+		}
+		if j.next >= j.contents.Len() {
+			return 0, io.EOF
+		}
+		if j.sep && len(p) > 0 {
+			j.sep = false
+			p[0] = '\n'
+			return 1, nil
+		}
+		j.cur = j.contents.Index(j.next).Reader()
+		j.next++
+	}
+}
+
+// checkCMap reads a font's ToUnicode CMap as the library will, with the same tokenizer and the same
+// objects but without running its operators, and returns an error when the library's read of it
+// would not end, or when the CMap is larger than limit. A CMap the tokenizer fails on is not
+// reported here: the library fails on it in the same place, and the page is one that could not be
+// read, as before.
+func checkCMap(cm pdf.Value, limit int64) (read int64, err error) {
+	b := newContentLexer(nil, limit)
+	defer func() {
+		read = b.read
+		if r := recover(); r != nil {
+			if e, ok := r.(error); ok && errors.Is(e, errReadLimit) {
+				err = e
+			}
+		}
+	}()
+	b.r = cm.Reader()
+	for {
+		tok := b.readToken()
+		if tok == io.EOF {
+			return b.read, nil
+		}
+		if kw, ok := tok.(cKeyword); ok {
+			switch kw {
+			case "null", "[", "]", "<<", ">>":
+			default:
+				b.held = 0
+				continue
+			}
+		}
+		b.unreadToken(tok)
+		b.readObject()
+		b.hold()
+	}
+}

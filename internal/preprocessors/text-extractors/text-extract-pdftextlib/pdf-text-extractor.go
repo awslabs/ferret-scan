@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/ledongthuc/pdf"
@@ -142,48 +143,24 @@ func extract(name string, ra io.ReaderAt, size int64) (content *TextContent, err
 		content.PagesScanned = maxScannedPages
 	}
 
-	// Extract text from all pages with parallel processing for better performance
-	type pageResult struct {
-		pageNum int
-		text    string
-		err     error
-	}
-
-	// Use parallel processing for multi-page PDFs
+	// Pages are read in parallel by at most maxPageReaders goroutines, so the memory one document
+	// costs is that of a few pages at a time and not of every page at once.
 	resultChan := make(chan pageResult, content.PagesScanned)
-
-	// Process pages in parallel
+	pages := make(chan int, content.PagesScanned)
 	for i := 1; i <= content.PagesScanned; i++ {
-		go func(pageNum int) {
-			// A panic here would kill the PROCESS, not the page.
-			//
-			// The recover() in ExtractText's own defer cannot see this: a Go panic does
-			// not cross a goroutine boundary. That recover exists because this library
-			// panics on malformed input — nobody adds one speculatively — so the parent
-			// is protected and the children it spawns were not.
-			//
-			// Latent rather than observed: 323 real PDFs and 24 deliberately damaged ones
-			// (truncated at 50% and 90%, %%EOF removed, a 512-byte run zeroed) produced
-			// zero crashes, so this is defence in depth rather than a live defect. It is
-			// still worth closing, because the failure mode is the worst available — the
-			// process dies mid-run, every file after this one goes unscanned, and there is
-			// no report at all, which is strictly worse than a disclosed refusal.
-			defer func() {
-				if r := recover(); r != nil {
-					resultChan <- pageResult{pageNum: pageNum,
-						err: fmt.Errorf("pdf page %d panicked: %v", pageNum, r)}
-				}
-			}()
-
-			p := r.Page(pageNum)
-			if p.V.IsNull() {
-				resultChan <- pageResult{pageNum: pageNum, err: fmt.Errorf("null page")}
-				return
+		pages <- i
+	}
+	close(pages)
+	readers := runtime.GOMAXPROCS(0)
+	if readers > maxPageReaders {
+		readers = maxPageReaders
+	}
+	for g := 0; g < readers; g++ {
+		go func() {
+			for pageNum := range pages {
+				resultChan <- readPage(r, pageNum)
 			}
-
-			text, err := extractPageText(p)
-			resultChan <- pageResult{pageNum: pageNum, text: text, err: err}
-		}(i)
+		}()
 	}
 
 	// Collect results in order
@@ -240,6 +217,88 @@ func extract(name string, ra io.ReaderAt, size int64) (content *TextContent, err
 	content.LineCount = strings.Count(content.Text, "\n") + 1
 
 	return content, nil
+}
+
+// pageResult is the text of one page, or why it could not be read.
+type pageResult struct {
+	pageNum int
+	text    string
+	err     error
+}
+
+// maxPageReaders is how many pages of one document are read at once.
+const maxPageReaders = 8
+
+// readPage reads one page's text.
+//
+// A panic here would end the PROCESS, not the page: the recover in extract cannot see it, because a
+// Go panic does not cross a goroutine boundary. The library panics on malformed input, so this
+// recover turns that into a page that could not be read. Measured before it existed, 323 real PDFs
+// and 24 deliberately damaged ones produced no such panic, so it is defence in depth; it is still
+// worth having, because the alternative is a run that stops mid-way with no report at all.
+func readPage(r *pdf.Reader, pageNum int) (res pageResult) {
+	defer func() {
+		if rec := recover(); rec != nil {
+			res = pageResult{pageNum: pageNum, err: fmt.Errorf("pdf page %d panicked: %v", pageNum, rec)}
+		}
+	}()
+	p, err := pageAt(r, pageNum)
+	if err != nil {
+		return pageResult{pageNum: pageNum, err: err}
+	}
+	if p.V.IsNull() {
+		return pageResult{pageNum: pageNum, err: fmt.Errorf("null page")}
+	}
+	text, err := extractPageText(p)
+	return pageResult{pageNum: pageNum, text: text, err: err}
+}
+
+// maxPageTreeNodes is how many page tree entries finding one page may look at.
+const maxPageTreeNodes = 1 << 16
+
+// pageAt is the library's Reader.Page: the page numbered num, counting from 1, found by walking down
+// the page tree with each node's /Count, or a null page when there is none. The library's walk has
+// no end on a tree that refers to itself (a /Kids entry that is the node itself, or one of its
+// parents); this one stops after maxPageTreeDepth levels or maxPageTreeNodes entries and reports
+// the page as not read.
+func pageAt(r *pdf.Reader, num int) (pdf.Page, error) {
+	num-- // now 0-indexed
+	page := r.Trailer().Key("Root").Key("Pages")
+	visited := 0
+Search:
+	for depth := 0; page.Key("Type").Name() == "Pages"; depth++ {
+		if depth >= maxPageTreeDepth {
+			return pdf.Page{}, limitError("the page tree is more than %d levels deep", maxPageTreeDepth)
+		}
+		count := int(page.Key("Count").Int64())
+		if count < num {
+			return pdf.Page{}, nil
+		}
+		kids := page.Key("Kids")
+		for i := 0; i < kids.Len(); i++ {
+			if visited++; visited > maxPageTreeNodes {
+				return pdf.Page{}, limitError("more than %d page tree entries", maxPageTreeNodes)
+			}
+			kid := kids.Index(i)
+			if kid.Key("Type").Name() == "Pages" {
+				c := int(kid.Key("Count").Int64())
+				if num < c {
+					page = kid
+					continue Search
+				}
+				num -= c
+				continue
+			}
+			if kid.Key("Type").Name() == "Page" {
+				if num == 0 {
+					return pdf.Page{V: kid}, nil
+				}
+				num--
+			}
+		}
+		break
+	}
+	return pdf.Page{}, nil
 }
 
 // extractFormData extracts form field data from PDF AcroForms

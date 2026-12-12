@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 	"unicode"
 	"unicode/utf8"
 
@@ -218,6 +219,9 @@ type pageWalker struct {
 	enc        pdf.TextEncoding
 	separators bool
 
+	cmapBytes   int64 // decoded bytes of the CMaps this page has read
+	differences int   // entries of the /Differences arrays this page has read
+
 	// pending is the separator an operator asked for since the last rune was written: 0, ' ' or
 	// '\n'. It is written, or dropped, when the next text arrives, because only then is it known
 	// whether GetPlainText's own text has white space at that point.
@@ -259,6 +263,9 @@ func (w *pageWalker) show(s string) {
 	for _, ch := range decoded {
 		w.buf.WriteRune(ch)
 	}
+	if w.buf.Len() > maxPageText {
+		panic(limitError("more than %d bytes of text", maxPageText))
+	}
 	w.last = here
 }
 
@@ -279,7 +286,7 @@ func (w *pageWalker) newLine() {
 // numbers returns args as numbers, or false if any is not a number. Each is finite: the library's
 // lexer fails the page on a real or integer it cannot parse, overflow included, before any operator
 // sees it. Products of large operands can still overflow, and lineBreak allows for that.
-func numbers(args []pdf.Value) ([]float64, bool) {
+func numbers(args []value) ([]float64, bool) {
 	out := make([]float64, len(args))
 	for i, a := range args {
 		if k := a.Kind(); k != pdf.Integer && k != pdf.Real {
@@ -291,12 +298,18 @@ func numbers(args []pdf.Value) ([]float64, bool) {
 }
 
 // walkPageText returns the text of p. With separators false it is the library's GetPlainText(nil),
-// byte for byte, except that a page using " is read instead of failing; the tests compare the two.
+// byte for byte, except that a page using " is read instead of failing, and that a page the
+// library's read would not end is one that could not be read (content_read.go); the tests compare
+// the two.
 func walkPageText(p pdf.Page, separators bool) (result string, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			result = ""
-			err = errors.New(fmt.Sprint(r))
+			if e, ok := r.(error); ok {
+				err = e
+			} else {
+				err = errors.New(fmt.Sprint(r))
+			}
 		}
 	}()
 
@@ -305,10 +318,16 @@ func walkPageText(p pdf.Page, separators bool) (result string, err error) {
 	}
 	strm := p.V.Key("Contents")
 
+	// The page's fonts, as Page.Fonts and Page.Font name them, from resources found within
+	// maxPageTreeDepth parents.
+	res, err := pageResources(p.V)
+	if err != nil {
+		return "", err
+	}
+	fontDict := res.Key("Font")
 	fonts := make(map[string]*pdf.Font)
-	for _, name := range p.Fonts() {
-		f := p.Font(name)
-		fonts[name] = &f
+	for _, name := range fontDict.Keys() {
+		fonts[name] = &pdf.Font{V: fontDict.Key(name)}
 	}
 	// One encoding per font name for the page. The library's Font.Encoder means to cache, but its
 	// receiver is a copy, so GetPlainText parses a font's ToUnicode CMap again at every Tf. The
@@ -316,13 +335,7 @@ func walkPageText(p pdf.Page, separators bool) (result string, err error) {
 	encodings := make(map[string]pdf.TextEncoding)
 
 	w := &pageWalker{enc: rawEncoding{}, separators: separators, line: identityMatrix}
-	pdf.Interpret(strm, func(stk *pdf.Stack, op string) {
-		n := stk.Len()
-		args := make([]pdf.Value, n)
-		for i := n - 1; i >= 0; i-- {
-			args[i] = stk.Pop()
-		}
-
+	interpretContent(&joinedStreams{contents: strm}, maxContentBytes, func(args []value, op string) {
 		switch op {
 		case "BT": // begin a text object: GetPlainText starts it on a new line
 			w.buf.WriteString("\n")
@@ -342,7 +355,7 @@ func walkPageText(p pdf.Page, separators bool) (result string, err error) {
 				w.enc = enc
 			} else {
 				if font, ok := fonts[name]; ok {
-					w.enc = font.Encoder()
+					w.enc = w.encoding(font)
 				} else {
 					w.enc = rawEncoding{}
 				}
@@ -404,4 +417,82 @@ func walkPageText(p pdf.Page, separators bool) (result string, err error) {
 		}
 	})
 	return w.buf.String(), nil
+}
+
+// maxPageTreeDepth is how many /Parent or /Kids levels the walk follows from a page or to it. Real
+// page trees are a few levels deep; a tree that refers to itself is endless.
+const maxPageTreeDepth = 1024
+
+// pageResources is Page.Resources: the page's /Resources, or the nearest parent's. The library
+// follows /Parent until it finds one, and a /Parent chain that loops never ends that search, so
+// this one stops after maxPageTreeDepth parents and reports the page as not read.
+func pageResources(v pdf.Value) (pdf.Value, error) {
+	for depth := 0; !v.IsNull(); v = v.Key("Parent") {
+		if r := v.Key("Resources"); !r.IsNull() {
+			return r, nil
+		}
+		if depth++; depth > maxPageTreeDepth {
+			return pdf.Value{}, limitError("no /Resources within %d parents", maxPageTreeDepth)
+		}
+	}
+	return pdf.Value{}, nil
+}
+
+// encoding is f.Encoder(), the library's decoding of the font, with its two costs bounded:
+//
+//   - a font decoded with a ToUnicode CMap (an /Encoding of /Identity-H or none) has the CMap read
+//     by checkCMap first, so a CMap whose read would not end, or larger than maxCMapBytes, reports
+//     the page as not read instead of reaching the library;
+//   - a font with an encoding dictionary decodes each byte by a walk of its /Differences array, per
+//     byte of text. The decoding of one byte does not depend on the bytes around it, so the 256
+//     results are taken from the library once and a byte is then a lookup (byteTable); the text is
+//     the same.
+func (w *pageWalker) encoding(f *pdf.Font) pdf.TextEncoding {
+	enc := f.V.Key("Encoding")
+	switch {
+	case enc.Kind() == pdf.Dict:
+		n := enc.Key("Differences").Len()
+		if n > maxDifferences {
+			panic(limitError("a /Differences array of %d entries", n))
+		}
+		if w.differences += n; w.differences > maxPageDifferences {
+			panic(limitError("more than %d /Differences entries on one page", maxPageDifferences))
+		}
+		return newByteTable(f.Encoder())
+	case enc.Kind() == pdf.Null, enc.Kind() == pdf.Name && enc.Name() == "Identity-H":
+		if cm := f.V.Key("ToUnicode"); cm.Kind() == pdf.Stream {
+			limit := int64(maxCMapBytes)
+			if left := maxPageCMapBytes - w.cmapBytes; left < limit {
+				limit = left
+			}
+			read, err := checkCMap(cm, limit)
+			w.cmapBytes += read
+			if err != nil {
+				panic(err)
+			}
+		}
+	}
+	return f.Encoder()
+}
+
+// maxPageDifferences is how many /Differences entries one page may read, over all its fonts.
+const maxPageDifferences = 1 << 14
+
+// byteTable decodes each byte as enc decodes it alone.
+type byteTable [256]string
+
+func newByteTable(enc pdf.TextEncoding) *byteTable {
+	var t byteTable
+	for i := range t {
+		t[i] = enc.Decode(string([]byte{byte(i)}))
+	}
+	return &t
+}
+
+func (t *byteTable) Decode(raw string) string {
+	var b strings.Builder
+	for i := 0; i < len(raw); i++ {
+		b.WriteString(t[raw[i]])
+	}
+	return b.String()
 }

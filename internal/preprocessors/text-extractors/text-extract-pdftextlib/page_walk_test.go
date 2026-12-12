@@ -5,6 +5,7 @@ package textextractpdftextlib
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -387,9 +388,10 @@ func TestWalkSkipsMalformedLineOperators(t *testing.T) {
 	}
 }
 
-// TestWalkOnLongStreams: a TJ array of 200,000 entries and arrays nested 100,000 deep are read in
-// one pass, as GetPlainText reads them. No time is asserted; a walk that did not finish would fail
-// the test binary's timeout.
+// TestWalkOnLongStreams: a TJ array of 200,000 entries is read in one pass, as GetPlainText reads it,
+// and so are arrays nested maxNesting deep. Nested deeper, the page is one that could not be read
+// (content_read.go). No time is asserted; a walk that did not finish would fail the test binary's
+// timeout.
 func TestWalkOnLongStreams(t *testing.T) {
 	var b strings.Builder
 	b.WriteString("BT /F1 11 Tf [(a)")
@@ -405,12 +407,17 @@ func TestWalkOnLongStreams(t *testing.T) {
 		t.Errorf("long TJ array: got %d bytes, want %d", len(got), len(want))
 	}
 
-	const depth = 100000
-	nested := "BT /F1 11 Tf " + strings.Repeat("[", depth) + "(a)" + strings.Repeat("]", depth) + " TJ (b) Tj ET\n"
-	got, err = walkPageText(firstPage(t, buildSinglePagePDF(nested)), true)
+	nested := func(depth int) string {
+		return "BT /F1 11 Tf " + strings.Repeat("[", depth) + "(a)" + strings.Repeat("]", depth) + " TJ (b) Tj ET\n"
+	}
+	got, err = walkPageText(firstPage(t, buildSinglePagePDF(nested(maxNesting))), true)
 	if err != nil || got != "\nb" {
 		// GetPlainText skips a nested array inside TJ, and so does the walk.
 		t.Errorf("nested arrays: %q, error %v; want %q", got, err, "\nb")
+	}
+	got, err = walkPageText(firstPage(t, buildSinglePagePDF(nested(maxNesting+1))), true)
+	if !errors.Is(err, errReadLimit) || got != "" {
+		t.Errorf("arrays nested %d deep: %q, error %v; want the page reported as not read", maxNesting+1, got, err)
 	}
 }
 
