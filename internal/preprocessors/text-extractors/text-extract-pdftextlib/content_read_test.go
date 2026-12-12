@@ -128,6 +128,63 @@ func TestContentDividedInsideAnArrayIsRead(t *testing.T) {
 	}
 }
 
+// TestStringDividedBetweenStreamsIsReadWhole: a literal or hex string that one stream of /Contents
+// leaves open goes on in the next stream with nothing between its two parts, as poppler reads it,
+// so the value it holds is read as one. The standard allows a division only between tokens; the
+// library ended the string with its stream and failed the page on the rest of it.
+func TestStringDividedBetweenStreamsIsReadWhole(t *testing.T) {
+	half := len(testSSN) - 4
+	for _, c := range []struct {
+		name    string
+		streams []string
+		want    string
+	}{
+		{"a literal string", []string{"BT /F1 11 Tf (Employee SSN " + testSSN[:half], testSSN[half:] + " on file) Tj ET"},
+			"\nEmployee SSN " + testSSN + " on file"},
+		{"right after its parenthesis", []string{"BT /F1 11 Tf (", "Employee SSN " + testSSN + ") Tj ET"},
+			"\nEmployee SSN " + testSSN},
+		{"inside an escape", []string{"BT /F1 11 Tf (a\\", ")b) Tj ET"}, "\na)b"},
+		{"inside an octal escape", []string{"BT /F1 11 Tf (a\\10", "1b) Tj ET"}, "\naAb"},
+		{"over three streams", []string{"BT /F1 11 Tf (Emp", "loyee ", "record) Tj ET"}, "\nEmployee record"},
+		{"with an empty stream between", []string{"BT /F1 11 Tf (Emp", "", "loyee) Tj ET"}, "\nEmployee"},
+		{"a hex string", []string{"BT /F1 11 Tf <456D706C", "6F796565> Tj ET"}, "\nEmployee"},
+		{"a hex string after its angle bracket", []string{"BT /F1 11 Tf <", "456D706C6F796565> Tj ET"}, "\nEmployee"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			for _, flate := range []bool{false, true} {
+				got, err := walkWithin(t, firstPage(t, pagesPDF("", flate, c.streams)), 20*time.Second)
+				if err != nil || got != c.want {
+					t.Errorf("flate %v: %q, error %v; want %q", flate, got, err, c.want)
+				}
+			}
+		})
+	}
+}
+
+// TestOtherTokensEndWithTheirStream: a name, a number or an operator at the end of one stream ends
+// there, as the library read it and as poppler, pdf.js and MuPDF read it, so the page gives the
+// library's text, or fails where the library failed.
+func TestOtherTokensEndWithTheirStream(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		streams []string
+	}{
+		{"a number", []string{"BT /F1 11 Tf (a) Tj 0 -1", "6 Td (b) Tj ET"}},
+		{"an operator", []string{"BT /F1 11 Tf (a) T", "j (b) Tj ET"}},
+		{"a name", []string{"BT /F", "1 11 Tf (a) Tj ET"}},
+		{"a comment", []string{"BT /F1 11 Tf (a) Tj % to the end of the stream", "(b) Tj ET"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			p := firstPage(t, pagesPDF("", false, c.streams))
+			want, wantErr := p.GetPlainText(nil)
+			got, err := walkPageText(p, false)
+			if (err != nil) != (wantErr != nil) || got != want {
+				t.Errorf("walk %q (error %v); GetPlainText %q (error %v)", got, err, want, wantErr)
+			}
+		})
+	}
+}
+
 // TestStreamsOfAnArrayStayApart: a token at the end of one stream ends there, as it did when the
 // library read each stream alone; it does not run into the first token of the next stream.
 func TestStreamsOfAnArrayStayApart(t *testing.T) {

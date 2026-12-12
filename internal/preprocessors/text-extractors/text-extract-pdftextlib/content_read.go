@@ -196,6 +196,7 @@ type contentLexer struct {
 	read, limit int64 // decoded bytes read, and how many may be
 	depth       int   // arrays and dictionaries open
 	held        int   // values held since the last operator
+	inString    bool  // a literal or hex string is being read
 }
 
 func newContentLexer(r io.Reader, limit int64) *contentLexer {
@@ -207,23 +208,41 @@ func (b *contentLexer) errorf(format string, args ...interface{}) {
 }
 
 // reload is the library's: the end of the input sets eof, any other read error fails the page.
+//
+// At the end of one stream of /Contents (errStreamEnd), a literal or hex string goes on in the next
+// stream with nothing between its two parts, and any other token ends there: a newline is read in
+// its place. That is how poppler reads the streams of an array (Lexer::getChar crosses into the next
+// stream, Lexer::lookChar does not), and the library read a token at the end of a stream the same
+// way, since it read each stream by itself. The standard allows a division only between tokens
+// (ISO 32000-1 7.8.2); a string divided anyway is then read whole.
 func (b *contentLexer) reload() {
-	n, err := b.r.Read(b.buf[:cap(b.buf)])
-	if n == 0 && err != nil {
-		b.buf = b.buf[:0]
-		b.pos = 0
-		if err == io.EOF {
-			b.eof = true
+	for {
+		n, err := b.r.Read(b.buf[:cap(b.buf)])
+		if n == 0 && err == errStreamEnd {
+			if b.inString {
+				continue
+			}
+			b.buf = append(b.buf[:0], '\n')
+			b.pos = 0
 			return
 		}
-		b.errorf("malformed PDF: reading at offset %d: %v", b.read, err)
+		if n == 0 && err != nil {
+			b.buf = b.buf[:0]
+			b.pos = 0
+			if err == io.EOF {
+				b.eof = true
+				return
+			}
+			b.errorf("malformed PDF: reading at offset %d: %v", b.read, err)
+		}
+		b.read += int64(n)
+		if b.read > b.limit {
+			panic(limitError("more than %d bytes of content", b.limit))
+		}
+		b.buf = b.buf[:n]
+		b.pos = 0
+		return
 	}
-	b.read += int64(n)
-	if b.read > b.limit {
-		panic(limitError("more than %d bytes of content", b.limit))
-	}
-	b.buf = b.buf[:n]
-	b.pos = 0
 }
 
 // readByte returns the next byte, and a newline at the end of the input, as the library does.
@@ -304,6 +323,7 @@ func (b *contentLexer) readToken() interface{} {
 // readHexString is the library's, except that a hex string still open at the end of the input
 // reports the page as not read.
 func (b *contentLexer) readHexString() interface{} {
+	b.inString = true
 	tmp := b.tmp[:0]
 	for {
 		c := b.readByte()
@@ -329,6 +349,7 @@ func (b *contentLexer) readHexString() interface{} {
 		}
 		tmp = append(tmp, byte(x))
 	}
+	b.inString = false
 	b.tmp = tmp
 	return string(tmp)
 }
@@ -348,6 +369,7 @@ func unhexDigit(b byte) int {
 // readLiteralString is the library's: a string still open at the end of the input ends there, with
 // the newline readByte returned for the end.
 func (b *contentLexer) readLiteralString() interface{} {
+	b.inString = true
 	tmp := b.tmp[:0]
 	depth := 1
 Loop:
@@ -403,6 +425,7 @@ Loop:
 			}
 		}
 	}
+	b.inString = false
 	b.tmp = tmp
 	return string(tmp)
 }
@@ -682,49 +705,55 @@ Reading:
 	}
 }
 
+// errStreamEnd is what joinedStreams returns at the end of each stream of /Contents but the last.
+// What the end of a stream means is the lexer's to decide (contentLexer.reload).
+var errStreamEnd = errors.New("end of one content stream")
+
 // joinedStreams reads the streams of a page's /Contents as one: a stream, or each stream of an
-// array in turn with a newline between two of them. Each stream is opened only when the one before
-// it has been read, so an array of many streams holds one decoder at a time. A /Contents that is
-// neither reads as the library reads it: the first read fails.
+// array in turn, with errStreamEnd between two of them. Each stream is opened only when the one
+// before it has been read, so an array of many streams holds one decoder at a time. A /Contents
+// that is neither reads as the library reads it: the first read fails.
 type joinedStreams struct {
 	contents pdf.Value
-	next     int
-	cur      io.Reader
-	sep      bool // a newline is due before the next stream
+	next     int       // the index of the next stream to open
+	cur      io.Reader // the stream being read, or nil
+	ended    bool      // cur reached its end, which the next read reports
+}
+
+func (j *joinedStreams) count() int {
+	if j.contents.Kind() == pdf.Array {
+		return j.contents.Len()
+	}
+	return 1
 }
 
 func (j *joinedStreams) Read(p []byte) (int, error) {
 	for {
-		if j.cur != nil {
-			n, err := j.cur.Read(p)
-			if err == io.EOF {
-				j.cur = nil
-				j.sep = true
-				err = nil
+		if j.ended {
+			j.ended = false
+			if j.next < j.count() {
+				return 0, errStreamEnd
 			}
-			if n > 0 || err != nil {
-				return n, err
-			}
-			continue
-		}
-		if j.contents.Kind() != pdf.Array {
-			if j.next > 0 {
-				return 0, io.EOF
-			}
-			j.next = 1
-			j.cur = openStream(j.contents)
-			continue
-		}
-		if j.next >= j.contents.Len() {
 			return 0, io.EOF
 		}
-		if j.sep && len(p) > 0 {
-			j.sep = false
-			p[0] = '\n'
-			return 1, nil
+		if j.cur == nil {
+			if j.next >= j.count() {
+				return 0, io.EOF
+			}
+			if j.contents.Kind() == pdf.Array {
+				j.cur = openStream(j.contents.Index(j.next))
+			} else {
+				j.cur = openStream(j.contents)
+			}
+			j.next++
 		}
-		j.cur = openStream(j.contents.Index(j.next))
-		j.next++
+		n, err := j.cur.Read(p)
+		if err == io.EOF {
+			j.cur, j.ended, err = nil, true, nil
+		}
+		if n > 0 || err != nil {
+			return n, err
+		}
 	}
 }
 
