@@ -375,10 +375,10 @@ func SkipTextPipeline(name string) bool {
 // inspectable and a clip holding nothing is correctly left alone.
 //
 // The consequence of being opaque is deliberate and asymmetric: an inspectable part is
-// dispatched only when a byte scan finds a reported value in it, whereas an OPAQUE part
-// is ALWAYS dispatched, because absence cannot be established. If no redactor can
-// rewrite it, that surfaces as a refusal to write the container rather than as a
-// silent pass.
+// dispatched only when a reported value is found in it, by a byte scan or in the text the
+// scan's own reader extracts from it (#1251), whereas an OPAQUE part is ALWAYS dispatched,
+// because absence cannot be established. If no redactor can rewrite it, that surfaces as a
+// refusal to write the container rather than as a silent pass.
 var opaqueExts = map[string]bool{
 	".pdf": true,
 }
@@ -439,37 +439,44 @@ func ContentInspectable(name string, content []byte) bool {
 // rather than always-skipped. Getting that polarity backwards is how a value inside a
 // compressed stream gets judged harmless and shipped.
 //
-// An UNKNOWN extension defaults to inspectable, and that is sound rather than
-// optimistic. The scan and the preprocessors have the same visibility: a value can only
-// be REPORTED from a part if some preprocessor extracted it, and for every format that
-// happens through text/EXIF/OLE bytes the raw scan reads, or through zip members the
-// scan inflates. The one exception is a format whose text a preprocessor decompresses
-// but the scan cannot — PDF — which is why PDF is listed explicitly above. A format
-// nobody can extract from produces no findings, so there is nothing reported to leak.
+// An UNKNOWN extension defaults to inspectable. A value can only be REPORTED from a part if
+// some preprocessor extracted it, and a format nobody can extract from produces no findings,
+// so there is nothing reported to leak. This used to claim more: that every format a
+// preprocessor reads holds its values in bytes the raw scan can see. It does not (#1251): a
+// GPS position is computed from EXIF fractions, legacy OLE text is UTF-16LE, a PNG zTXt chunk
+// is deflated, RTF spells characters as escapes, and a PDF inside an attached document is
+// compressed, so a byte scan finds none of those values in the form the scan reports them.
+// "Inspectable" therefore only says the bytes are worth searching too; the redactor also asks
+// the scan's own reader (internal/redactors/office/partview.go), and a format the reader
+// cannot be trusted to see into at all, such as PDF, stays listed in opaqueExts above.
 func ResidueInspectable(name string) bool {
 	return !opaqueExts[strings.ToLower(filepath.Ext(name))]
 }
 
 // AdmittedExts returns every extension the two halves descend into, sorted.
 //
-// Exported for the contract test that enforces this package's central invariant:
-// EVERY ADMITTED TYPE MUST BE BYTE-INSPECTABLE -- a reported value present in such a
-// part must be findable by scanning the part's bytes, after inflating any archive
-// members.
+// Exported for the contract tests, and for the stored-form matrix in
+// internal/redactors/office, which fails when an admitted type has no row saying how it
+// stores what the scan reports from it.
 //
-// That invariant is what lets the redactor treat "the byte scan found nothing" as
-// "this part holds none of the reported values", which in turn is what keeps an
-// unredactable-but-harmless part from blocking its whole container. It holds for
-// every type above:
+// What the redactor relies on, for a part of an admitted type, to skip it and copy it
+// through byte for byte: no reported value is found in the part's bytes (after inflating
+// archive members and resolving XML character references) AND none is found in the text
+// the scan's own reader extracts from the part. Both, because neither is enough alone:
 //
-//	images       EXIF/IPTC/XMP text is stored uncompressed
-//	audio        ID3v2 text frames, RIFF INFO, Vorbis comments and MP4 ilst
-//	             atoms are all stored uncompressed
-//	legacy OLE   property and body streams are uncompressed
-//	OOXML        deflated, but the scan inflates archive members
+//   - The bytes hold a value the reader does not report in the same form. Measured (#1251):
+//     EXIF GPS fractions reported as decimal degrees (images), UTF-16LE text and a value
+//     split across non-adjacent sectors (legacy OLE), deflated zTXt and compressed iTXt,
+//     Latin-1 tEXt and percent-encoded text (PNG), and a deflated PDF inside an attached
+//     OOXML document. This used to be stated as an invariant, EVERY ADMITTED TYPE MUST BE
+//     BYTE-INSPECTABLE, and the four earlier leaks through it (#475, #517, #652, the
+//     cluster summary) and those above were each a type for which it was false.
+//   - The reader does not read every byte: a value reported from the body can sit in a
+//     field the reader skips, and the byte views are what find it there.
 //
-// It does NOT hold for PDF, which is why PDF is listed in opaqueExts above and is
-// always dispatched instead of being skipped on a clean byte scan.
+// When the reader cannot read the container back, a part its bytes leave open refuses the
+// container rather than being skipped. PDF is still listed in opaqueExts above and always
+// dispatched: no redactor rewrites one, so a PDF part refuses its container whatever it holds.
 // kept: the embedded tests enumerate the admitted extensions through it.
 func AdmittedExts() []string {
 	out := make([]string, 0, len(kindByExt))

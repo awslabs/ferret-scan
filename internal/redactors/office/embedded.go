@@ -78,6 +78,15 @@ func (or *OfficeRedactor) redactEmbeddedParts(
 	var unredacted []unredactedPart
 	dispatched := 0
 
+	// The reported values as the scan reports them, for the two questions put to the scan's own reader
+	// (partview.go): does a part hold one before redaction, and does it still after.
+	scanValues, _ := residueCandidates(matches)
+
+	// The scan's text of every part, read once and only when a part's bytes leave the question open.
+	var view *scannerPartView
+	var viewErr error
+	viewRead := false
+
 	for _, child := range children {
 		// SKIP A PART ONLY WHEN IT CAN BE PROVEN TO HOLD NOTHING.
 		//
@@ -90,13 +99,12 @@ func (or *OfficeRedactor) redactEmbeddedParts(
 		// photo came back with that photo re-encoded to 664 bytes, a different hash,
 		// and its caption removed. Nothing in the photo had ever been reported.
 		//
-		// The polarity matters and is asymmetric. For an INSPECTABLE format the byte
-		// scan is a sound test for absence -- EXIF, OLE streams and audio tags are
-		// stored in the clear, and the scan inflates archive members -- so "nothing
-		// found" means "leave it alone". For an OPAQUE format it is not: PDF text lives
-		// in FlateDecode streams, so nothing found means only that we cannot see. Such
-		// a part is therefore ALWAYS dispatched, and if no redactor can rewrite it the
-		// container is refused rather than written. Scanning it is still worth it --
+		// The polarity matters and is asymmetric. For an INSPECTABLE format "nothing
+		// found" means "leave it alone", once both the bytes and the scan's own text of
+		// the part have been searched (below). For an OPAQUE format it does not: PDF text
+		// lives in FlateDecode streams, so nothing found means only that we cannot see.
+		// Such a part is therefore ALWAYS dispatched, and if no redactor can rewrite it
+		// the container is refused rather than written. Scanning it is still worth it --
 		// the finding gets reported either way -- and failing loudly is the honest end
 		// state when the value cannot be removed.
 		// ContentInspectable rather than ResidueInspectable: for a zip-backed type the
@@ -104,8 +112,26 @@ func (or *OfficeRedactor) redactEmbeddedParts(
 		// INFLATE the archive, and an unopenable part silently breaks that premise. Such a
 		// part takes the opaque path instead — always dispatched, and refused rather than
 		// written if no redactor can rewrite it. See embedded.ContentInspectable and #517.
+		//
+		// "Nothing found in the bytes" is not yet "holds nothing" (#1251). The scan reports what its
+		// reader extracts, and a value the part stores in another form is in none of the byte views: a
+		// position computed from EXIF fractions, UTF-16LE text of a legacy attachment, a deflated PNG
+		// text chunk, a PDF inside an attached document. So the part is skipped only when the scan's
+		// own text of it holds no reported value either (partview.go). When the scan's reader cannot
+		// read the container back, a part its bytes leave open is not skipped: it is refused, so a
+		// container is never written with a part nobody could judge.
 		if embedded.ContentInspectable(child.name, child.content) && !partHoldsValue(child.content, values, 0) {
-			continue
+			if !viewRead {
+				view, viewErr = scannerViewOfParts(parentPath)
+				viewRead = true
+			}
+			if viewErr != nil {
+				unredacted = append(unredacted, unredactedPart{name: child.name, reason: viewErr.Error()})
+				continue
+			}
+			if len(survivingValues(view.textOf(child.name), scanValues)) == 0 {
+				continue
+			}
 		}
 
 		// Bound the work. A container with tens of thousands of embedded entries that
@@ -160,6 +186,22 @@ func (or *OfficeRedactor) redactEmbeddedParts(
 			unredacted = append(unredacted, unredactedPart{
 				name: child.name,
 				reason: fmt.Sprintf("%d reported value(s) still present after redaction",
+					len(residue)),
+			})
+			continue
+		}
+
+		// And in the form the scan reports, for the same reason the skip above asks it: a value the
+		// part stores in another form passes the byte check whether or not the redactor removed it.
+		residue, err := scannerResidueInPart(child.name, res.Content, scanValues)
+		if err != nil {
+			unredacted = append(unredacted, unredactedPart{name: child.name, reason: err.Error()})
+			continue
+		}
+		if len(residue) > 0 {
+			unredacted = append(unredacted, unredactedPart{
+				name: child.name,
+				reason: fmt.Sprintf("%d reported value(s) still read from it after redaction",
 					len(residue)),
 			})
 			continue
