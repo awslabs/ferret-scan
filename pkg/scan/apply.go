@@ -168,9 +168,9 @@ func RedactText(text string, findings []Finding, strategy RedactStrategy) (*Reda
 	}
 
 	// Use the plaintext redactor (stateless, no output-manager needed for
-	// in-memory string redaction).
+	// in-memory string redaction), on the text as ScanText reads it (redactAsRead).
 	redactor := plaintextredactor.NewPlainTextRedactor(nil, nil)
-	redacted, mappings, err := redactor.RedactString(text, matches, mapStrategy(strategy))
+	redacted, mappings, err := redactAsRead(redactor, text, matches, mapStrategy(strategy))
 	if err != nil {
 		return nil, err
 	}

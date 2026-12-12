@@ -27,8 +27,16 @@ When `--stdin` is set, ferret-scan:
 1. Reads up to 100 MB from `os.Stdin` into memory.
 2. Strips a leading UTF-8 BOM if present.
 3. Rejects content with embedded NUL bytes (the heuristic for binary content).
-4. Coerces invalid UTF-8 to the replacement rune.
+4. Decodes the bytes exactly as `--file` decodes a file holding them. Content that is not valid UTF-8
+   is either mostly single-byte text (Windows-125x, ISO-8859-x), read byte for byte with each byte as
+   the character of the same number, or UTF-8 with some damaged bytes, each read as one U+FFFD. It is
+   UTF-8 when it holds at least as many well-formed multi-byte characters as bytes that belong to
+   none, and a character cut at the very end does not count against it.
 5. Calls `core.ScanContent(content, …)`, which **bypasses the file router entirely** and runs the validator pipeline directly against the in-memory buffer.
+
+With `--enable-redaction`, the redacted stream is written back in the input's own encoding: every
+byte outside a masked value is the byte that came in, a single-byte letter or a damaged byte
+included. The one exception is the BOM of step 2, which the stream does not repeat.
 
 Stdin content is always treated as **plain text**. Binary documents (PDF, Office, images) must be written to a file and scanned with `--file <path>`.
 

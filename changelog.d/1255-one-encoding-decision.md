@@ -1,0 +1,35 @@
+### 🐛 Bug Fixes
+
+- **encoding (UTF-8 with a stray byte):** a UTF-8 text file with a few bytes that are not valid
+  UTF-8 is now read as UTF-8, each such byte as one U+FFFD, instead of as a single-byte file
+  ([#1255](https://github.com/awslabs/ferret-scan/issues/1255)). One byte anywhere but in the last
+  three made the whole file read byte for byte, so every multi-byte character became two or three:
+  an SSN written with en dashes or in fullwidth digits went from `SSN 100` to no finding and
+  ferret-scan run with the published hook's arguments from exit 1 to exit 0, and a name written with
+  accents became an `INTELLECTUAL_PROPERTY` finding at 70. Content is UTF-8 when it holds at least
+  as many well-formed multi-byte characters as bytes that belong to none (a character cut at the
+  very end does not count); the eleven corpus text files that are not valid UTF-8 hold none, 1
+  against 1,013, or 14 against 107, and are read as before with the same findings. A file, standard
+  input, `--web`, `pkg/scan.ScanText` and `pkg/redact` make this one decision, so they report the
+  same findings for the same bytes: `ScanText` handed the bytes over as they were (a finding's
+  `Text` could hold one, and a key holding one went unreported) and `pkg/redact` wrote one U+FFFD
+  for each run. The 512-byte sniff that decides whether a file with no known extension is text uses
+  the same rule, so a Chinese or Russian UTF-8 file with one stray byte in it is no longer skipped
+  as binary.
+  ⚠ Such files can now report, and block a commit on, values they did not before: of the 13
+  placements of a stray byte measured in #1255, 12 now report the SSN and exit 1, where 8 did.
+  ⚠ Text that is mostly single-byte stays single-byte, so `pkg/redact` and `ScanText` now read a
+  short text with more damaged bytes than multi-byte characters byte for byte, as the CLI always
+  did, and a single-byte file that holds at least as many accidental UTF-8 runs (`Ã©` typed in
+  Latin-1) as other bytes above 127 is read as UTF-8, its own accented letters becoming U+FFFD.
+- **redaction (encoding of the copy):** the redacted copy of a text file is written in the encoding
+  the scan read the file in, with each byte that is not valid UTF-8 written back where it was, so
+  the copy differs from the original in the masked values only
+  ([#1254](https://github.com/awslabs/ferret-scan/issues/1254)). The writer decided the encoding
+  again on the file's first 512 bytes: a Latin-1 or Windows-1252 file whose first 512 bytes are
+  ASCII came back as UTF-8, its bytes above 127 doubled (6 of the 8 public corpus text files that
+  are not valid UTF-8 and get a copy), and a UTF-8 file with one bad byte after them came back with
+  every non-ASCII character encoded twice, both at exit 0 with no note. The redacted stream of
+  `--stdin` and the `Redacted` text of `pkg/redact` and `pkg/scan.RedactText` keep such bytes as
+  well, where they wrote U+FFFD; for input that is not valid UTF-8 that text is therefore not valid
+  UTF-8 either.

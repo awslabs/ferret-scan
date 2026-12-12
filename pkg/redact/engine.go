@@ -10,7 +10,6 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
-	"unicode/utf8"
 
 	"github.com/awslabs/ferret-scan/v2/internal/core"
 	"github.com/awslabs/ferret-scan/v2/internal/detector"
@@ -230,11 +229,20 @@ func (e *Engine) Redact(ctx context.Context, req Request) (*Result, error) {
 		return nil, ErrEngineClosed
 	}
 
-	// Normalize the input the same way the CLI does for stdin: strip
-	// BOM, reject NUL, coerce invalid UTF-8 to the replacement rune.
+	// Read the input the same way the CLI reads stdin: strip the BOM,
+	// reject NUL, and decode with the one decision the CLI makes for a
+	// file or stdin holding the same bytes (preprocessors.DecodeString).
 	// This keeps line numbers and offsets aligned with what the user
 	// expects and gives the same output for "this string written to
 	// stdin" vs "this string passed to the public API".
+	//
+	// Text that is not valid UTF-8 is read as mostly single-byte text,
+	// byte for byte, or as UTF-8 with each byte that is not valid UTF-8 one
+	// U+FFFD, and Redacted is written back in it: the input with its values
+	// masked and every other byte as it was. This used to replace each RUN
+	// of such bytes with one U+FFFD, so a Latin-1 name lost its accents and
+	// was not found, and Redacted differed from the input outside the
+	// values (#1255).
 	text := req.Text
 	if text == "" {
 		return nil, ErrEmptyText
@@ -246,9 +254,8 @@ func (e *Engine) Redact(ctx context.Context, req Request) (*Result, error) {
 	if strings.IndexByte(text, 0) >= 0 {
 		return nil, fmt.Errorf("redact: input contains NUL bytes (binary content not supported)")
 	}
-	if !utf8.ValidString(text) {
-		text = strings.ToValidUTF8(text, "\uFFFD")
-	}
+	input := text
+	text, decoding := preprocessors.DecodeString(text)
 
 	label := req.Label
 	if label == "" {
@@ -283,7 +290,7 @@ func (e *Engine) Redact(ctx context.Context, req Request) (*Result, error) {
 	// audit record can still be logged.
 	if cerr := ctx.Err(); cerr != nil {
 		return &Result{
-			Redacted:         text,
+			Redacted:         input,
 			Incomplete:       true,
 			IncompleteReason: cerr.Error(),
 			auditInputs: auditInputs{
@@ -292,7 +299,7 @@ func (e *Engine) Redact(ctx context.Context, req Request) (*Result, error) {
 				suppressedByT:    map[string]int{},
 				strategy:         strategy,
 				inputBytes:       len(req.Text),
-				redactedBytes:    len(text),
+				redactedBytes:    len(input),
 				duration:         time.Since(startTime),
 				timestamp:        time.Now().UTC(),
 				incomplete:       true,
@@ -340,10 +347,15 @@ func (e *Engine) Redact(ctx context.Context, req Request) (*Result, error) {
 	// here: the matches it did make are applied, and the text comes back WITH an
 	// error wrapping ErrIncomplete, never on its own.
 	internalStrategy := mapStrategy(strategy)
-	redacted, err := redactStringSafely(e.redactor, text, unsuppressed, internalStrategy, e.syntheticScope)
+	work, writeBack, err := plaintextredactor.EscapeForRedaction(text, decoding, unsuppressed)
 	if err != nil {
 		return nil, fmt.Errorf("redact: redaction failed: %w", err)
 	}
+	redacted, err := redactStringSafely(e.redactor, work, unsuppressed, internalStrategy, e.syntheticScope)
+	if err != nil {
+		return nil, fmt.Errorf("redact: redaction failed: %w", err)
+	}
+	redacted = string(writeBack.Encode(redacted))
 
 	duration := time.Since(startTime)
 
