@@ -70,43 +70,64 @@ import (
 //
 // Each limit is many times what the real files measured hold, and a page that reaches one is
 // reported as not read: its text is not returned in part.
+//
+// Each limit is set where the work it refuses stops being cheap, measured on the reader alone (one
+// page, this package's ExtractText, one process on an idle 16-core host): the costs below are those
+// of a page at ten times the limit with the limit removed. None of the 264 public PDFs measured, nor
+// any real page those numbers describe, comes near one.
 const (
-	// maxContentBytes is the decoded size of one page's content streams together. The largest page
-	// of the 264 public PDFs measured (the first 50 pages of each) holds 3.05 MB.
-	maxContentBytes = 16 << 20
+	// maxContentBytes is the decoded size of one page's content streams together. Reading content
+	// costs time and no memory: 2.9 s for 160 MiB of path operators, 28.6 s for 1.6 GiB, which a
+	// 2.4 MB file holds. At the limit a page costs about 1.2 s. The largest page of the 264 public
+	// PDFs (the first 50 pages of each) holds 3.05 MB.
+	maxContentBytes = 64 << 20
 
-	// maxNesting is how many arrays and dictionaries one value may hold inside one another. Real
-	// content holds an array or a dictionary of marked-content properties, a few levels at most.
+	// maxNesting is how many arrays and dictionaries one value may hold inside one another before
+	// the rest of it is skipped (skipNested): it is read on a goroutine's stack, about 560 bytes a
+	// level, and a few million levels end the process. Real content holds a few levels at most.
 	maxNesting = 1000
 
 	// maxHeldValues is how many values one page may hold between two operators: the operands and
-	// the elements of the arrays and dictionaries among them. The longest TJ array in real text is a
-	// line of a few hundred.
-	maxHeldValues = 1 << 18
+	// the elements of the arrays and dictionaries among them. They are held until the operator, at
+	// about 50 bytes each: 122 MB for 2.6 million, 1.5 GB for 26 million. The longest TJ array in
+	// real text is a line of a few hundred.
+	maxHeldValues = 1 << 20
 
-	// maxPageText is how many bytes of text one page may write.
-	maxPageText = 8 << 20
-
-	// maxCMapBytes is the decoded size of one font's ToUnicode CMap. The largest of the 264 files
+	// maxCMapBytes is the decoded size of one font's ToUnicode CMap. The library keeps a CMap in
+	// memory, about 10 bytes for each byte of it: 96 MB for a CMap of 9.2 MiB, 884 MB for 92 MiB. A
+	// complete CMap of a CJK font, 65,536 codes, is about 1 MiB; the largest of the 264 files
 	// measured holds 6 KB.
-	maxCMapBytes = 1 << 20
+	maxCMapBytes = 4 << 20
 
-	// maxPageCMapBytes is the decoded size of all the CMaps one page has read. A page that names many
-	// fonts reads each one's CMap once.
-	maxPageCMapBytes = 8 << 20
+	// maxPageCMapBytes is the decoded size of all the CMaps one page reads: each font name reads its
+	// CMap once, and the CMaps are kept for the page. 384 MB for 80 names of a 0.9 MiB CMap, 3.6 GB
+	// for 800.
+	maxPageCMapBytes = 16 << 20
 
-	// maxDifferences is the length of one font's /Differences array; one entry per code at most is
-	// 256 names and as many numbers.
-	maxDifferences = 1 << 12
+	// maxDifferences is the length of one font's /Differences array, and maxPageDifferences their
+	// length over the fonts of one page. Each byte value a font shows is decoded once, by a walk of
+	// its array (byteTable): up to 256 walks a font, 0.9 s for 256 walks of 409,600 entries. One
+	// entry per code at most is 256 names and as many numbers.
+	maxDifferences     = 1 << 16
+	maxPageDifferences = 1 << 18
 
 	// maxDictsBegun is how many dictionaries the PostScript operator begin may have open at once.
-	// Every keyword is looked up in each of them, so their number multiplies the cost of a page.
-	// Page content holds none; a CMap opens two or three.
+	// Every keyword is looked up in each of them: a million keywords cost 0.26 s under 80 and 1.6 s
+	// under 800. Page content opens none; a CMap opens two or three.
 	maxDictsBegun = 8
 
-	// maxPredictorColumns is the largest /Columns of a stream with a PNG predictor that is read. A
-	// row of a real stream is a few thousand bytes.
-	maxPredictorColumns = 1 << 20
+	// maxPredictorColumns is the largest /Columns of a stream with a PNG predictor that is read: the
+	// library allocates two rows before it reads one, 204 MB for 100 MiB columns, and a 700-byte
+	// file can ask for gigabytes. A row of a real stream is a few thousand bytes.
+	maxPredictorColumns = 8 << 20
+
+	// maxDocumentText is how many bytes of text the pages of one document may write together. Each
+	// page may write its share, maxDocumentText divided by the pages read, so what is read does not
+	// depend on the order the pages are read in. Text is held in memory, about 5 bytes for each byte
+	// of it: 459 MB for 80 MiB of text on one page, 3.9 GB for 800 MiB, which a 2.3 MB file holds,
+	// and a 4 KB one through a CMap that maps one code to many characters. A page of a real document
+	// holds some KB; the share of a page of a 50-page document is 655 KB.
+	maxDocumentText = 32 << 20
 )
 
 // errReadLimit is the kind of every error the bounds report, so a check can tell a bound from a
@@ -197,6 +218,8 @@ type contentLexer struct {
 	depth       int   // arrays and dictionaries open
 	held        int   // values held since the last operator
 	inString    bool  // a literal or hex string is being read
+	longest     int   // the length of the longest string read
+	refuseDeep  bool  // a value nested past maxNesting fails the read instead of being skipped
 }
 
 func newContentLexer(r io.Reader, limit int64) *contentLexer {
@@ -350,6 +373,7 @@ func (b *contentLexer) readHexString() interface{} {
 		tmp = append(tmp, byte(x))
 	}
 	b.inString = false
+	b.longest = max(b.longest, len(tmp))
 	b.tmp = tmp
 	return string(tmp)
 }
@@ -426,6 +450,7 @@ Loop:
 		}
 	}
 	b.inString = false
+	b.longest = max(b.longest, len(tmp))
 	b.tmp = tmp
 	return string(tmp)
 }
@@ -544,24 +569,28 @@ func (b *contentLexer) hold() {
 	}
 }
 
-func (b *contentLexer) enter() {
-	if b.depth++; b.depth > maxNesting {
-		panic(limitError("arrays and dictionaries nested more than %d deep", maxNesting))
-	}
-}
+func (b *contentLexer) enter() { b.depth++ }
 
 func (b *contentLexer) leave() { b.depth-- }
 
-// readObject is the library's for content, where no object is a reference or a stream.
+// readObject is the library's for content, where no object is a reference or a stream, except
+// that an array or a dictionary that would nest deeper than maxNesting is skipped (skipNested).
 func (b *contentLexer) readObject() interface{} {
 	tok := b.readToken()
 	if kw, ok := tok.(cKeyword); ok {
 		switch kw {
 		case "null":
 			return nil
-		case "<<":
-			return b.readDict()
-		case "[":
+		case "<<", "[":
+			if b.depth >= maxNesting {
+				if b.refuseDeep {
+					panic(limitError("arrays and dictionaries nested more than %d deep", maxNesting))
+				}
+				return b.skipNested()
+			}
+			if kw == "<<" {
+				return b.readDict()
+			}
 			return b.readArray()
 		case ">>":
 			return nil
@@ -569,6 +598,26 @@ func (b *contentLexer) readObject() interface{} {
 		b.errorf("unexpected keyword %q parsing object", kw)
 	}
 	return tok
+}
+
+// skipNested reads the rest of an array or a dictionary nested deeper than maxNesting without
+// building it or holding its values, and returns null in its place. Such a value holds no text
+// the walk shows: TJ shows the strings of its own array only, and no operator the walk reads takes
+// text from inside an operand nested in another. So the page is read as the library reads it,
+// with a stack of maxNesting levels at most. A value still open at the end of the content is one
+// the read does not finish.
+func (b *contentLexer) skipNested() interface{} {
+	for open := 1; open > 0; {
+		switch b.readToken() {
+		case cKeyword("["), cKeyword("<<"):
+			open++
+		case cKeyword("]"), cKeyword(">>"):
+			open--
+		case io.EOF:
+			panic(limitError("the content ends inside an array"))
+		}
+	}
+	return nil
 }
 
 // readArray is the library's, except that an array still open at the end of the input reports the
@@ -785,10 +834,13 @@ func openStream(v pdf.Value) io.Reader {
 // array or a hex string, nests deeper than maxNesting, begins more than maxDictsBegun
 // dictionaries, or is larger than limit. A CMap the tokenizer fails on is not reported here: the
 // library fails on it in the same place, and the page is one that could not be read, as before.
-func checkCMap(cm pdf.Value, limit int64) (read int64, err error) {
+// longest is the length of its longest string: a code decodes to at most half as many characters,
+// UTF-16 units, as that.
+func checkCMap(cm pdf.Value, limit int64) (read int64, longest int, err error) {
 	b := newContentLexer(nil, limit)
+	b.refuseDeep = true
 	defer func() {
-		read = b.read
+		read, longest = b.read, b.longest
 		if r := recover(); r != nil {
 			if e, ok := r.(error); ok && errors.Is(e, errReadLimit) {
 				err = e
@@ -800,7 +852,7 @@ func checkCMap(cm pdf.Value, limit int64) (read int64, err error) {
 	for {
 		tok := b.readToken()
 		if tok == io.EOF {
-			return b.read, nil
+			return b.read, b.longest, nil
 		}
 		if kw, ok := tok.(cKeyword); ok {
 			switch kw {

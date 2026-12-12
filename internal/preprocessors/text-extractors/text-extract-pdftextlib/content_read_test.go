@@ -223,31 +223,71 @@ func TestContentEndingInsideADictionaryOrAStringIsRead(t *testing.T) {
 	}
 }
 
-// TestDictionariesNestedDeeperThanTheLimitAreNotRead: the nesting bound holds for dictionaries as
-// for arrays (TestWalkOnLongStreams).
-func TestDictionariesNestedDeeperThanTheLimitAreNotRead(t *testing.T) {
-	nested := func(depth int) string {
+// TestValuesNestedPastTheLimitAreSkipped: an array or a dictionary nested deeper than maxNesting
+// is skipped and the page is read on, with the text the library gives it: a value nested in
+// another holds no text the walk shows.
+func TestValuesNestedPastTheLimitAreSkipped(t *testing.T) {
+	dicts := func(depth int) string {
 		return "BT /F1 11 Tf /P " + strings.Repeat("<< /A ", depth) + "1 " + strings.Repeat(">> ", depth) + "BDC (b) Tj EMC ET"
 	}
-	got, err := walkWithin(t, firstPage(t, buildSinglePagePDF(nested(maxNesting))), 20*time.Second)
-	if err != nil || got != "\nb" {
-		t.Errorf("dictionaries nested %d deep: %q, error %v; want %q", maxNesting, got, err, "\nb")
+	arrays := func(depth int) string {
+		return "BT /F1 11 Tf (a) Tj " + strings.Repeat("[", depth) + "(x)" + strings.Repeat("]", depth) + " TJ (b) Tj ET"
 	}
-	got, err = walkWithin(t, firstPage(t, buildSinglePagePDF(nested(maxNesting+1))), 20*time.Second)
-	wantNotRead(t, got, err, "nested more than")
+	for _, depth := range []int{maxNesting, maxNesting + 1, 100 * maxNesting} {
+		got, err := walkWithin(t, firstPage(t, buildSinglePagePDF(dicts(depth))), 20*time.Second)
+		if err != nil || got != "\nb" {
+			t.Errorf("dictionaries nested %d deep: %q, error %v; want %q", depth, got, err, "\nb")
+		}
+		got, err = walkWithin(t, firstPage(t, buildSinglePagePDF(arrays(depth))), 20*time.Second)
+		if err != nil || got != "\nab" {
+			t.Errorf("arrays nested %d deep: %q, error %v; want %q", depth, got, err, "\nab")
+		}
+	}
+	// A value nested past the limit and never closed is one the read does not finish.
+	got, err := walkWithin(t, firstPage(t, buildSinglePagePDF("BT /F1 11 Tf (a) Tj "+strings.Repeat("[", maxNesting+5))), 20*time.Second)
+	wantNotRead(t, got, err, "ends inside an array")
+}
+
+// TestNestingPastTheLimitIsNotBuilt: the operand that holds a value nested past maxNesting holds
+// null at that depth, and nothing below it.
+func TestNestingPastTheLimitIsNotBuilt(t *testing.T) {
+	depthOf := func(v interface{}) int {
+		d := 0
+		for {
+			a, ok := v.(cArray)
+			if !ok || len(a) == 0 {
+				return d
+			}
+			d, v = d+1, a[0]
+		}
+	}
+	for _, c := range []struct{ nested, want int }{{maxNesting, maxNesting}, {maxNesting + 1, maxNesting}, {10 * maxNesting, maxNesting}} {
+		var got int
+		src := strings.Repeat("[", c.nested) + "1" + strings.Repeat("]", c.nested) + " op"
+		interpretContent(strings.NewReader(src), maxContentBytes, func(args []value, op string) {
+			if op == "op" {
+				got = depthOf(args[0].v)
+			}
+		})
+		if got != c.want {
+			t.Errorf("%d nested arrays: the operand is built %d deep; want %d", c.nested, got, c.want)
+		}
+	}
 }
 
 // TestContentLargerThanTheLimitIsNotRead: content that decodes to more than maxContentBytes is a
-// page that could not be read. The stream is a few kilobytes in the file.
+// page that could not be read, and content at the limit is read. The stream is a few kilobytes in
+// the file.
 func TestContentLargerThanTheLimitIsNotRead(t *testing.T) {
-	big := "BT /F1 11 Tf (before) Tj ET\n" + strings.Repeat("0 0 m\n", maxContentBytes/6+1)
+	text := "BT /F1 11 Tf (before) Tj ET\n"
+	big := strings.Repeat(" ", maxContentBytes+1-len(text)) + text
 	got, err := walkWithin(t, firstPage(t, pagesPDF("", true, []string{big})), 60*time.Second)
 	wantNotRead(t, got, err, "bytes of content")
 
-	small := "BT /F1 11 Tf (before) Tj ET\n" + strings.Repeat("0 0 m\n", maxContentBytes/6-10)
-	got, err = walkWithin(t, firstPage(t, pagesPDF("", true, []string{small})), 60*time.Second)
+	atLimit := strings.Repeat(" ", maxContentBytes-len(text)) + text
+	got, err = walkWithin(t, firstPage(t, pagesPDF("", true, []string{atLimit})), 60*time.Second)
 	if err != nil || got != "\nbefore" {
-		t.Errorf("content under the limit: %q, error %v", got, err)
+		t.Errorf("content at the limit: %q, error %v", got, err)
 	}
 }
 
@@ -268,13 +308,97 @@ func TestManyValuesHeldIsNotRead(t *testing.T) {
 	}
 }
 
-// TestPageTextLargerThanTheLimitIsNotRead: a page that writes more than maxPageText bytes of text is
-// a page that could not be read.
-func TestPageTextLargerThanTheLimitIsNotRead(t *testing.T) {
-	line := "(" + strings.Repeat("a", 1<<20) + ") Tj\n"
-	ops := "BT /F1 11 Tf " + strings.Repeat(line, maxPageText>>20+1) + "ET"
-	got, err := walkWithin(t, firstPage(t, pagesPDF("", true, []string{ops})), 60*time.Second)
+// TestPageTextLargerThanItsLimitIsNotRead: a page that writes more text than it may is a page
+// that could not be read, and a page that writes as much as it may is read.
+func TestPageTextLargerThanItsLimitIsNotRead(t *testing.T) {
+	const limit = 1 << 20
+	line := "(" + strings.Repeat("a", 1<<10) + ") Tj\n"
+	at := "BT /F1 11 Tf " + strings.Repeat(line, limit>>10-1) + "(" + strings.Repeat("b", 1<<10-1) + ") Tj ET"
+	got, err := walkPage(firstPage(t, pagesPDF("", true, []string{at})), true, limit)
+	if err != nil || len(got) != limit {
+		t.Errorf("text at the limit: %d bytes, error %v; want %d bytes", len(got), err, limit)
+	}
+	past := "BT /F1 11 Tf " + strings.Repeat(line, limit>>10) + "(c) Tj ET"
+	got, err = walkPage(firstPage(t, pagesPDF("", true, []string{past})), true, limit)
 	wantNotRead(t, got, err, "bytes of text")
+}
+
+// textPagesPDF is a PDF of n pages, each one string of size letters.
+func textPagesPDF(n, size int) []byte {
+	bodies := []string{"<< /Type /Catalog /Pages 2 0 R >>", "", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"}
+	var kids []string
+	for i := 0; i < n; i++ {
+		kids = append(kids, fmt.Sprintf("%d 0 R", 4+2*i))
+		bodies = append(bodies,
+			fmt.Sprintf("<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 3 0 R >> >> /Contents %d 0 R >>", 5+2*i),
+			streamBody("BT /F1 11 Tf ("+strings.Repeat(string(rune('a'+i)), size)+") Tj ET", true))
+	}
+	bodies[1] = fmt.Sprintf("<< /Type /Pages /Kids [%s] /Count %d >>", strings.Join(kids, " "), n)
+	return pdfObjects(bodies...)
+}
+
+// TestDocumentTextIsSharedByItsPages: the pages of one document may write maxDocumentText bytes of
+// text together, each its share. One page may write all of it; of two pages, each may write half,
+// and a page past its share is counted as not read. A page writes a newline for its text object
+// and then its string.
+func TestDocumentTextIsSharedByItsPages(t *testing.T) {
+	half := maxDocumentText / 2
+	for _, c := range []struct {
+		name         string
+		pages, size  int
+		failed       int
+		wantTextSize int
+	}{
+		{"one page of all the text", 1, maxDocumentText - 1, 0, maxDocumentText - 1},
+		{"two pages of half each", 2, half - 1, 0, 2*(half-1) + len("\n--- PAGE BREAK ---\n")},
+		{"two pages past half", 2, half, 2, 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "pages.pdf")
+			if err := os.WriteFile(path, textPagesPDF(c.pages, c.size), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			content, err := ExtractText(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if content.PagesFailed != c.failed || len(content.Text) != c.wantTextSize {
+				t.Errorf("%d pages failed, %d bytes of text; want %d failed, %d bytes",
+					content.PagesFailed, len(content.Text), c.failed, c.wantTextSize)
+			}
+		})
+	}
+}
+
+// TestCMapThatExpandsIsNotDecodedPastTheLimit: with a CMap that maps one code to many characters,
+// a string that can decode past what the page may still write is not decoded at all, and one that
+// cannot is read.
+func TestCMapThatExpandsIsNotDecodedPastTheLimit(t *testing.T) {
+	const limit, units = 1 << 20, 1000
+	cm := "/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n" +
+		"1 begincodespacerange <00> <FF> endcodespacerange\n" +
+		"1 beginbfchar\n<01> <" + strings.Repeat("0041", units) + ">\nendbfchar\nendcmap\nend\nend\n"
+	font := "<< /Type /Font /Subtype /Type0 /BaseFont /Sans /Encoding /Identity-H /ToUnicode 6 0 R >>"
+	show := func(codes int) pdf.Page {
+		return firstPage(t, pagesPDF(font, false, []string{"BT /F2 11 Tf <" + strings.Repeat("01", codes) + "> Tj ET"}, streamBody(cm, false)))
+	}
+
+	at := limit / (3 * units)
+	got, err := walkPage(show(at), true, limit)
+	if err != nil || len(got) != 1+at*units {
+		t.Errorf("%d codes: %d bytes, error %v; want %d bytes", at, len(got), err, 1+at*units)
+	}
+
+	p := show(limit/units + 1)
+	var before, after runtime.MemStats
+	runtime.GC()
+	runtime.ReadMemStats(&before)
+	got, err = walkPage(p, true, limit)
+	runtime.ReadMemStats(&after)
+	wantNotRead(t, got, err, "bytes of text")
+	if grew := after.TotalAlloc - before.TotalAlloc; grew > limit {
+		t.Errorf("the walk allocated %d bytes before it stopped; the string was decoded", grew)
+	}
 }
 
 // type0Font is a Type0 font whose ToUnicode CMap is object ref.
@@ -376,7 +500,7 @@ func TestDifferencesAreDecodedAsTheLibraryDoes(t *testing.T) {
 		t.Errorf("walk %q (%v), GetPlainText %q", got, err, want)
 	}
 	f := pdf.Font{V: p.Resources().Key("Font").Key("F2")}
-	table := newByteTable(f.Encoder())
+	table := &byteTable{enc: f.Encoder()}
 	for i := 0; i < 256; i++ {
 		raw := string([]byte{byte(i)})
 		if got, want := table.Decode(raw), f.Encoder().Decode(raw); got != want {

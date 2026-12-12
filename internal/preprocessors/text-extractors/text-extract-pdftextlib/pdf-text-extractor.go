@@ -155,6 +155,8 @@ func extract(name string, ra io.ReaderAt, size int64) (content *TextContent, err
 	if readers > maxPageReaders {
 		readers = maxPageReaders
 	}
+	// Each page may write its share of the text one document may write (maxDocumentText).
+	share := maxDocumentText / max(1, content.PagesScanned)
 	for g := 0; g < readers; g++ {
 		go func() {
 			for pageNum := range pages {
@@ -167,7 +169,7 @@ func extract(name string, ra io.ReaderAt, size int64) (content *TextContent, err
 							resultChan <- pageResult{pageNum: pageNum, err: fmt.Errorf("pdf page %d panicked: %v", pageNum, rec)}
 						}
 					}()
-					resultChan <- readPage(r, pageNum)
+					resultChan <- readPage(r, pageNum, share)
 				}()
 			}
 		}()
@@ -246,7 +248,7 @@ const maxPageReaders = 8
 // recover turns that into a page that could not be read. Measured before it existed, 323 real PDFs
 // and 24 deliberately damaged ones produced no such panic, so it is defence in depth; it is still
 // worth having, because the alternative is a run that stops mid-way with no report at all.
-func readPage(r *pdf.Reader, pageNum int) (res pageResult) {
+func readPage(r *pdf.Reader, pageNum, textLimit int) (res pageResult) {
 	defer func() {
 		if rec := recover(); rec != nil {
 			res = pageResult{pageNum: pageNum, err: fmt.Errorf("pdf page %d panicked: %v", pageNum, rec)}
@@ -259,7 +261,7 @@ func readPage(r *pdf.Reader, pageNum int) (res pageResult) {
 	if p.V.IsNull() {
 		return pageResult{pageNum: pageNum, err: fmt.Errorf("null page")}
 	}
-	text, err := extractPageText(p)
+	text, err := extractPageText(p, textLimit)
 	return pageResult{pageNum: pageNum, text: text, err: err}
 }
 
@@ -513,6 +515,6 @@ func validateExtractionQuality(text string) bool {
 // as one glued run and reports nothing (#1113). walkPageText is GetPlainText's own operator switch,
 // in the same content-stream order, plus a space for a TJ gap or for a run a little above or below
 // the one before it, and a newline for a run on another line; see page_walk.go.
-func extractPageText(p pdf.Page) (string, error) {
-	return walkPageText(p, true)
+func extractPageText(p pdf.Page, textLimit int) (string, error) {
+	return walkPage(p, true, textLimit)
 }
