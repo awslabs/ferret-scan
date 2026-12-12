@@ -317,6 +317,22 @@ func (or *OfficeRedactor) RedactDocument(originalPath string, outputPath string,
 			filepath.Base(outputPath), len(spanResidue), strings.Join(residueTypes(spanResidue), ", "))
 	}
 
+	// Refuse to write a document whose own custom property was reported in a form its part does not
+	// hold (#1262).
+	//
+	// Every check above looks for a reported text in the parts, so a text that is in no part is invisible
+	// to all of them: a custom property reported as "Owner: Tobias Achterberg" (a colon in its name) or
+	// as "Okonkwo &amp; Brandt" (its stored spelling) was replaced nowhere, found nowhere, and the copy
+	// was written at exit 0 with the value in it. A single such finding used to be only logged by
+	// redactOfficeContent, where an overlapping group is refused. Asked here, last, against the original
+	// part, so every refusal above keeps its own message. Types only, as above.
+	if missing := unplacedCustomProperties(zipContents, originalPath, matches); len(missing) > 0 {
+		return nil, fmt.Errorf(
+			"refusing to write %s: %d reported custom property value(s) are not in the document's custom "+
+				"properties part as reported, so they cannot be removed or checked (types: %s)",
+			filepath.Base(outputPath), len(missing), strings.Join(residueTypes(missing), ", "))
+	}
+
 	// Repackage ZIP with modified contents
 	err = or.repackageOfficeDocument(modifiedContents, outputPath)
 	if err != nil {
@@ -1454,6 +1470,101 @@ func parentPartResidue(contents *OfficeZipContents, matches []detector.Match) []
 		}
 	}
 	return out
+}
+
+// customPropertiesPart is the part an OOXML document's custom properties are read from. The reader
+// looks it up ignoring case and takes the first entry of that name, and so does
+// unplacedCustomProperties.
+const customPropertiesPart = "docProps/custom.xml"
+
+// ownCustomPropertyFinding reports whether m is a CUSTOM_PROPERTY finding the METADATA check raised
+// from the custom properties of the file at path itself.
+//
+// Three kinds of finding are left out, because none of them is a value of this file's custom properties
+// part as reported:
+//
+//   - A finding of a part inside the file (a picture's metadata, an attached document) names
+//     "<file> -> <part>", and redactEmbeddedParts handles it.
+//   - When this redactor runs on such a part, it is handed the container's findings, and they name the
+//     container, not the file it is reading: a finding is this file's only when its file name is path.
+//   - A finding whose text is its whole line is the blank-field shape of #1253, the label read as the
+//     value. It is in no part either, and refusing on it would refuse every file holding a blank
+//     property; #1257 removes it from the check.
+//
+// Only CUSTOM_PROPERTY. The other types the METADATA check raises from a document's own properties come
+// from its core and app properties, which the reader decodes as the redactor does; the one shape of them
+// that is in no part is the blank field above, which gets a copy today, so they wait for #1257.
+func ownCustomPropertyFinding(m detector.Match, path string) bool {
+	if m.Type != "CUSTOM_PROPERTY" || m.Validator != "metadata" {
+		return false
+	}
+	if src, _ := m.Metadata["source_preprocessor"].(string); src != "office_metadata" {
+		return false
+	}
+	if strings.Contains(m.Filename, " -> ") || filepath.Clean(m.Filename) != filepath.Clean(path) {
+		return false
+	}
+	return m.Text != strings.TrimSpace(m.Context.FullLine)
+}
+
+// unplacedCustomProperties returns the CUSTOM_PROPERTY findings of the file at path whose text the
+// file's custom properties part does not hold in either decoded view the residue guard reads
+// (decodedPartText): character data run by run or joined, and attribute values.
+//
+// A text the part holds is the residue guard's to check after the rewrite; one it does not hold can be
+// neither replaced nor checked, and the copy would carry the value in whatever form the part stores it.
+// A part that is missing or does not decode holds nothing that can be checked, so every finding of it is
+// returned.
+//
+// One decode of one part and one trie pass, so the cost does not grow with the number of findings.
+func unplacedCustomProperties(contents *OfficeZipContents, path string, matches []detector.Match) []detector.Match {
+	var own []detector.Match
+	for _, m := range matches {
+		if ownCustomPropertyFinding(m, path) {
+			own = append(own, m)
+		}
+	}
+	if len(own) == 0 {
+		return nil
+	}
+
+	var views []string
+	if contents != nil {
+		for _, name := range contents.orderedNames() {
+			if !strings.EqualFold(name, customPropertiesPart) {
+				continue
+			}
+			if separated, runText, ok := decodedPartText(contents.Files[name]); ok {
+				views = append(views, separated, runText)
+			}
+			break
+		}
+	}
+
+	values := make([]string, len(own))
+	for i, m := range own {
+		values[i] = m.Text
+	}
+	held := make([]bool, len(values))
+	trie := newValueTrie(values)
+	for _, view := range views {
+		trie.presence(view, held)
+	}
+
+	// newValueTrie gives a repeated value the id of its first appearance, so look each one up by text.
+	first := make(map[string]int, len(values))
+	for i, v := range values {
+		if _, seen := first[v]; !seen {
+			first[v] = i
+		}
+	}
+	var missing []detector.Match
+	for _, m := range own {
+		if m.Text == "" || !held[first[m.Text]] {
+			missing = append(missing, m)
+		}
+	}
+	return missing
 }
 
 // residueTypes lists the distinct finding types of a residue set, sorted, for a message

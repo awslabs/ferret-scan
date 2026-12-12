@@ -198,7 +198,7 @@ func (omp *OfficeMetadataPreprocessor) formatOfficeMetadata(meta *meta_extract_o
 		}
 		sort.Strings(customKeys)
 		for _, key := range customKeys {
-			result.WriteString(formatter.FormatMetadataField("Custom_"+key, meta.CustomProps[key]))
+			result.WriteString(formatCustomProperty(formatter, key, meta.CustomProps[key]))
 		}
 	}
 
@@ -207,6 +207,47 @@ func (omp *OfficeMetadataPreprocessor) formatOfficeMetadata(meta *meta_extract_o
 	result.WriteString(formatter.FormatPropertiesMap(meta.Properties, excludeKeys))
 
 	return result.String()
+}
+
+// customNameColon stands for a colon in a custom property's name: U+A789 MODIFIER LETTER COLON, which
+// reads as a colon.
+//
+// The METADATA check reads a line as "Name: value" and splits it at its FIRST colon, so a property named
+// "Records:Owner" was read as the field "Custom_Records" holding "Owner: Tobias Achterberg". That text is
+// in no part of the file: nothing replaced it, the residue guard looked for the same text, and the copy
+// was written with the value in it (#1262). A colon in the value is harmless, because the first colon is
+// then the one this file writes. Replacing the name's colons here, where the line is written, keeps the
+// check unchanged and leaves the name readable in the report (custom_property_name, full_field). The
+// reader still holds the real name; only the line the checks read carries the stand-in.
+const customNameColon = "\uA789"
+
+// customNameReplacer writes a custom property's name for the line the checks read: a colon as
+// customNameColon, and a line break as a space, since a name holding one would put the rest of the name
+// and the value on a line of their own, read without the Custom_ label.
+var customNameReplacer = strings.NewReplacer(":", customNameColon, "\r\n", " ", "\r", " ", "\n", " ")
+
+// formatCustomProperty renders one custom property as the lines the METADATA check reads, each
+// "Custom_<name>: <value>".
+//
+// A value with a line break, or the elements of a vt:vector, is written one labelled line per line of
+// value. The check decides a line is a custom property by its label, so an unlabelled second line was
+// read as a field of its own or as prose, and left in the copy unless another check reported something
+// in it. Each line keeps its place: a blank line of the value stays blank, so every line below the block
+// keeps the number it had.
+func formatCustomProperty(formatter *MetadataFormatter, name, value string) string {
+	label := "Custom_" + customNameReplacer.Replace(name)
+	if !strings.Contains(value, "\n") {
+		return formatter.FormatMetadataField(label, value)
+	}
+	var out strings.Builder
+	for _, line := range strings.Split(value, "\n") {
+		if line = strings.TrimSpace(line); line == "" {
+			out.WriteString("\n")
+			continue
+		}
+		out.WriteString(formatter.FormatMetadataField(label, line))
+	}
+	return out.String()
 }
 
 // processEmbeddedMedia processes embedded media through router integration,
