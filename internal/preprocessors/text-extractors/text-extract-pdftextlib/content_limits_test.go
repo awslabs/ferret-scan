@@ -195,3 +195,29 @@ func TestDeepCMapIsNotRead(t *testing.T) {
 	got, err := walkWithin(t, page(maxNesting+1), 20*time.Second)
 	wantNotRead(t, got, err, "nested more than")
 }
+
+// TestTokensAtTheLimitAreRead: a string, a name and a keyword of maxTokenBytes bytes are read, and
+// one byte more is a page that could not be read.
+func TestTokensAtTheLimitAreRead(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		token func(n int) string
+	}{
+		{"a string", func(n int) string { return "(" + strings.Repeat("s", n) + ") zz" }},
+		{"a hex string", func(n int) string { return "<" + strings.Repeat("41", n) + "> zz" }},
+		{"a name", func(n int) string { return "/" + strings.Repeat("n", n) + " zz" }},
+		{"a keyword", func(n int) string { return strings.Repeat("k", n) }},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			page := func(n int) pdf.Page {
+				return firstPage(t, pagesPDF("", true, []string{"BT /F1 11 Tf (a) Tj " + c.token(n) + " (b) Tj ET"}))
+			}
+			got, err := walkWithin(t, page(maxTokenBytes), 20*time.Second)
+			if err != nil || got != "\nab" {
+				t.Errorf("a token of %d bytes: %q, error %v; want %q", maxTokenBytes, got, err, "\nab")
+			}
+			got, err = walkWithin(t, page(maxTokenBytes+1), 20*time.Second)
+			wantNotRead(t, got, err, "a token of more than")
+		})
+	}
+}

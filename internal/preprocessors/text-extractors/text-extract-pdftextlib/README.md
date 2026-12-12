@@ -76,6 +76,7 @@ whole, any other token ends with its stream. A page is read up to these limits:
 | Limit | Value | Past it |
 |---|---|---|
 | decoded content of one page | 64 MiB | the page is not read |
+| one token: a string, a name or a keyword | 4 MiB | the page is not read |
 | values held between two operators | 1,048,576 | the page is not read |
 | text the pages of one document write | 32 MiB together; each page its share, 32 MiB divided by the pages read | the page is not read |
 | text one string could decode to (three bytes a byte; more through a CMap that maps a code to several characters) | 4 MiB | the string is not decoded and the page is not read |

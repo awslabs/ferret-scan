@@ -134,6 +134,10 @@ const (
 	// to 33 MB, which a 1 KB file holds. A string that could decode to more is not decoded; a real
 	// string holds some KB.
 	maxStringText = 4 << 20
+
+	// maxTokenBytes is the longest token, a string or a name or a keyword, that is read. A token is
+	// held whole while it is read: 194 MB for one string of 64 MiB. A real token holds some KB.
+	maxTokenBytes = 4 << 20
 )
 
 // errReadLimit is the kind of every error the bounds report, so a check can tell a bound from a
@@ -379,6 +383,7 @@ func (b *contentLexer) readHexString() interface{} {
 			b.errorf("malformed hex string %c %c", c, c2)
 		}
 		tmp = append(tmp, byte(x))
+		b.checkToken(len(tmp))
 	}
 	b.inString = false
 	if b.cmap {
@@ -409,6 +414,7 @@ func (b *contentLexer) readLiteralString() interface{} {
 Loop:
 	for !b.eof {
 		c := b.readByte()
+		b.checkToken(len(tmp))
 		switch c {
 		default:
 			tmp = append(tmp, c)
@@ -485,6 +491,7 @@ func (b *contentLexer) readName() interface{} {
 			continue
 		}
 		tmp = append(tmp, c)
+		b.checkToken(len(tmp))
 	}
 	b.tmp = tmp
 	return cName(string(tmp))
@@ -499,6 +506,7 @@ func (b *contentLexer) readKeyword() interface{} {
 			break
 		}
 		tmp = append(tmp, c)
+		b.checkToken(len(tmp))
 	}
 	b.tmp = tmp
 	s := string(tmp)
@@ -572,6 +580,13 @@ func isContentDelim(b byte) bool {
 		return true
 	}
 	return false
+}
+
+// checkToken reports the page as not read when the token being read is longer than maxTokenBytes.
+func (b *contentLexer) checkToken(n int) {
+	if n > maxTokenBytes {
+		panic(limitError("a token of more than %d bytes", maxTokenBytes))
+	}
 }
 
 // hold counts one more value held, and reports the page as not read past maxHeldValues.
