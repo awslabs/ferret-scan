@@ -193,6 +193,8 @@ func (or *OfficeRedactor) redactEmbeddedParts(
 
 		// And in the form the scan reports, for the same reason the skip above asks it: a value the
 		// part stores in another form passes the byte check whether or not the redactor removed it.
+		// When that check cannot be made (the redacted bytes cannot be read back), the part is
+		// refused, as a part is before redaction when the container cannot be read back.
 		residue, err := scannerResidueInPart(child.name, res.Content, scanValues)
 		if err != nil {
 			unredacted = append(unredacted, unredactedPart{name: child.name, reason: err.Error()})

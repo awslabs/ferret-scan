@@ -4,10 +4,16 @@
 package office
 
 import (
+	"bytes"
 	"errors"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"unicode/utf16"
 
@@ -195,3 +201,115 @@ func TestTextOfAPartJoinsBothLabelsTheReaderUses(t *testing.T) {
 		t.Errorf("a part the reader said nothing about should have no text, got %q", none)
 	}
 }
+
+// TestTheCheckAfterRedactionThatCannotRunRefusesTheContainer: the check after redaction writes the
+// redacted bytes to a temporary file for the scan's reader. When no temporary directory can be made,
+// nothing was checked, so the container is refused, with the reason, rather than written.
+func TestTheCheckAfterRedactionThatCannotRunRefusesTheContainer(t *testing.T) {
+	dir := t.TempDir()
+	in := writeOuter(t, dir, "outer.docx", map[string][]byte{
+		"word/embeddings/note.txt": []byte("Contact SSN " + embSSN),
+	})
+	out := filepath.Join(dir, "out.docx")
+	or := NewOfficeRedactor(nil, nil)
+	fd := &fakeDispatcher{out: []byte("Contact SSN [REDACTED]")}
+	or.SetEmbeddedRedactor(fd)
+
+	// Every name os.TempDir reads (TMPDIR on Unix and macOS, TMP then TEMP on Windows) points at a
+	// directory that does not exist. Nothing else in this redaction writes a temporary file: the part's
+	// bytes hold the value, so the container is not read back before redaction, and the stand-in
+	// redactor works in memory.
+	missing := filepath.Join(dir, "no-such-dir")
+	for _, name := range []string{"TMPDIR", "TMP", "TEMP"} {
+		t.Setenv(name, missing)
+	}
+	if d, err := os.MkdirTemp("", "probe-*"); err == nil {
+		_ = os.RemoveAll(d)
+		t.Fatalf("a temporary directory can still be made (%s), so this test cannot stop the check from running", d)
+	}
+
+	_, err := or.RedactDocument(in, out, embMatches(), redactors.RedactionFormatPreserving)
+	if err == nil {
+		t.Fatal("the check after redaction could not run, and the container was written anyway")
+	}
+	if !strings.Contains(err.Error(), "word/embeddings/note.txt") || !strings.Contains(err.Error(), errNoRewrittenView.Error()) {
+		t.Errorf("the refusal should name the part and say its redacted bytes could not be read back: %v", err)
+	}
+	if _, statErr := os.Stat(out); statErr == nil {
+		t.Error("a file was written although the rewritten part was never checked")
+	}
+	if len(fd.calls) != 1 {
+		t.Errorf("the part should have been dispatched once (its bytes hold the value), got %v", fd.calls)
+	}
+}
+
+// TestARewrittenPartTheReaderCannotReadBackRefusesTheContainer: a rewritten part the scan's reader
+// cannot read back is refused, as a part is before redaction when the container cannot be read back.
+// The stand-in redactor writes text in place of the picture, which the image reader does not open. The
+// control is the same document with a picture written back as a picture: it is written.
+func TestARewrittenPartTheReaderCannotReadBackRefusesTheContainer(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		outFor  func(string) []byte
+		refused bool
+	}{
+		{"text in place of a picture", func(string) []byte { return []byte("clean") }, true},
+		{"control: a picture written back as a picture", rewrittenAsItsOwnType, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			in := writeOuter(t, dir, "outer.docx", map[string][]byte{
+				"word/media/image1.jpg": []byte("EXIF holding " + embSSN),
+			})
+			out := filepath.Join(dir, "out.docx")
+			or := NewOfficeRedactor(nil, nil)
+			or.SetEmbeddedRedactor(&fakeDispatcher{outFor: tc.outFor})
+			_, err := or.RedactDocument(in, out, embMatches(), redactors.RedactionFormatPreserving)
+			_, statErr := os.Stat(out)
+			if !tc.refused {
+				if err != nil || statErr != nil {
+					t.Fatalf("a picture rewritten as a picture should be written: err=%v, stat=%v", err, statErr)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatal("the scan's reader cannot read the rewritten picture back, and the container was written")
+			}
+			if !strings.Contains(err.Error(), "word/media/image1.jpg") || !strings.Contains(err.Error(), errNoRewrittenView.Error()) {
+				t.Errorf("the refusal should name the part and say its redacted bytes could not be read back: %v", err)
+			}
+			if statErr == nil {
+				t.Error("a file was written although the rewritten part could not be read back")
+			}
+		})
+	}
+}
+
+// rewrittenAsItsOwnType is what a stand-in redactor hands back for a part: a 1 x 1 picture for a
+// picture, which the image reader opens as a real redactor's output, and text for anything else.
+func rewrittenAsItsOwnType(partName string) []byte {
+	pictureOnce.Do(func() {
+		img := image.NewGray(image.Rect(0, 0, 1, 1))
+		img.Set(0, 0, color.Gray{Y: 0x80})
+		var j, p bytes.Buffer
+		if err := jpeg.Encode(&j, img, nil); err != nil {
+			panic(err)
+		}
+		if err := png.Encode(&p, img); err != nil {
+			panic(err)
+		}
+		pictureJPEG, picturePNG = j.Bytes(), p.Bytes()
+	})
+	switch strings.ToLower(filepath.Ext(partName)) {
+	case ".jpg", ".jpeg":
+		return pictureJPEG
+	case ".png":
+		return picturePNG
+	}
+	return []byte("clean")
+}
+
+var (
+	pictureOnce             sync.Once
+	pictureJPEG, picturePNG []byte
+)

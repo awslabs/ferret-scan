@@ -475,8 +475,9 @@ func ResidueInspectable(name string) bool {
 //     field the reader skips, and the byte views are what find it there.
 //
 // When the reader cannot read the container back, a part its bytes leave open refuses the
-// container rather than being skipped. PDF is still listed in opaqueExts above and always
-// dispatched: no redactor rewrites one, so a PDF part refuses its container whatever it holds.
+// container rather than being skipped, and so does a rewritten part whose redacted bytes the
+// reader cannot read back. PDF is still listed in opaqueExts above and always dispatched: no
+// redactor rewrites one, so a PDF part refuses its container whatever it holds.
 // kept: the embedded tests enumerate the admitted extensions through it.
 func AdmittedExts() []string {
 	out := make([]string, 0, len(kindByExt))

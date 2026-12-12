@@ -60,6 +60,11 @@ var readAsScanned = func(path string) (*preprocessors.ProcessedContent, error) {
 // operator, so it names no path: the router's own errors carry temp paths.
 var errNoScannerView = errors.New("the scan's reader could not read it back to check it for reported values")
 
+// errNoRewrittenView reports that a part's redacted bytes could not be read back through the scan's reader,
+// or could not be handed to it at all, so whether the part still holds a reported value is not known. No
+// path in its text, for the reason above.
+var errNoRewrittenView = errors.New("its redacted bytes could not be read back through the scan's reader to check them for reported values")
+
 // scannerPartView is the text the scan's reader extracts from each embedded part of one container,
 // keyed by the source label the reader gives the part's sections.
 type scannerPartView struct {
@@ -121,16 +126,21 @@ func (v *scannerPartView) textOf(partName string) string {
 // read again here: the only redactor that writes one is this Office redactor, which has already put each
 // of that archive's parts through these same checks.
 //
-// A part the reader cannot parse is not a residue, because a scan of the copy reads nothing from it
-// either. Failing to write the bytes for the reader is different, since then nothing was checked, and it
-// is returned as an error for the caller to refuse on.
+// A rewritten part the reader cannot read back, or cannot be handed, is an error for the caller to refuse
+// on, as a container the reader cannot read back is before redaction (scannerViewOfParts): nobody could
+// judge it, and a scan of a copy holding it would report that part as not examined. No redactor here
+// writes such a part. Every type one rewrites has a reader that opens a file of that type on its own, and
+// every part one rewrote was read back on its own when measured (#1251): 398 times in the stored-form
+// matrix and the documents of the issue, 15 in the public corpus' 107 Office and OpenDocument files, and
+// 406 in its pictures, audio, video and documents attached one by one to a .docx, under the three
+// strategies. Only a test's stand-in redactor has written one, text in place of a picture.
 func scannerResidueInPart(partName string, content []byte, values []string) ([]string, error) {
 	if len(values) == 0 || len(content) == 0 || isZipArchive(content) {
 		return nil, nil
 	}
 	dir, err := os.MkdirTemp("", "ferret-partview-*")
 	if err != nil {
-		return nil, errNoScannerView
+		return nil, errNoRewrittenView
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 
@@ -140,11 +150,11 @@ func scannerResidueInPart(partName string, content []byte, values []string) ([]s
 	ext, _ := embedded.SafeExt(partName)
 	p := filepath.Join(dir, "part"+ext)
 	if err := os.WriteFile(p, content, 0o600); err != nil {
-		return nil, errNoScannerView
+		return nil, errNoRewrittenView
 	}
 	pc, err := readAsScanned(p)
 	if err != nil || pc == nil || !pc.Success {
-		return nil, nil
+		return nil, errNoRewrittenView
 	}
 	hits := survivingValues(pc.Text, values)
 	out := make([]string, 0, len(hits))
