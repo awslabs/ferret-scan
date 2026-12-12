@@ -131,11 +131,11 @@ func TestContentDividedInsideAnArrayIsRead(t *testing.T) {
 // TestStreamsOfAnArrayStayApart: a token at the end of one stream ends there, as it did when the
 // library read each stream alone; it does not run into the first token of the next stream.
 func TestStreamsOfAnArrayStayApart(t *testing.T) {
-	streams := []string{"BT /F1 11 Tf (a) Tj", "(b) Tj ET"}
+	streams := []string{"BT /F1 11 Tf (a) Tj", "ET BT (b) Tj ET"}
 	p := firstPage(t, pagesPDF("", false, streams))
 	got, err := walkWithin(t, p, 20*time.Second)
-	if err != nil || got != "\nab" {
-		t.Errorf("%q, error %v; want %q", got, err, "\nab")
+	if err != nil || got != "\na\nb" {
+		t.Errorf("%q, error %v; want %q", got, err, "\na\nb")
 	}
 	// The library reads this page too: the text is the same.
 	if want := mustPlain(t, p); got != want {
@@ -369,12 +369,53 @@ func TestPageTreeThatRefersToItselfIsNotRead(t *testing.T) {
 	}()
 	select {
 	case err := <-done:
-		if !errors.Is(err, errReadLimit) {
-			t.Fatalf("pageAt: error %v; want the page reported as not read", err)
+		if !errors.Is(err, errReadLimit) || !strings.Contains(err.Error(), "levels deep") {
+			t.Fatalf("pageAt: error %v; want the page reported as not read: levels deep", err)
 		}
 	case <-time.After(20 * time.Second):
 		t.Fatal("pageAt did not end within 20 s")
 	}
+}
+
+// TestWidePageTreeIsNotRead: a /Kids array that holds more than maxPageTreeNodes entries before the
+// page is one the walk does not finish looking through.
+func TestWidePageTreeIsNotRead(t *testing.T) {
+	data := pdfObjects(
+		"<< /Type /Catalog /Pages 2 0 R >>",
+		"<< /Type /Pages /Kids ["+strings.Repeat("3 0 R ", maxPageTreeNodes+1)+"4 0 R] /Count 1 >>",
+		"<< /Type /Pages /Kids [] /Count 0 >>",
+		"<< /Type /Page /Parent 2 0 R /Contents 5 0 R >>",
+		streamBody("BT /F1 11 Tf (text) Tj ET", false),
+	)
+	r, err := pdf.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pageAt(r, 1); !errors.Is(err, errReadLimit) || !strings.Contains(err.Error(), "page tree entries") {
+		t.Fatalf("pageAt: error %v; want the page reported as not read: page tree entries", err)
+	}
+}
+
+// TestDifferencesOfOnePageAreBounded: the /Differences entries one page reads add up to
+// maxPageDifferences at most, however many font names point at them.
+func TestDifferencesOfOnePageAreBounded(t *testing.T) {
+	var fonts, ops strings.Builder
+	n := maxPageDifferences/maxDifferences + 2
+	for i := 0; i < n; i++ {
+		fmt.Fprintf(&fonts, " /G%d 6 0 R", i)
+		fmt.Fprintf(&ops, "/G%d 11 Tf (a) Tj ", i)
+	}
+	bodies := []string{
+		"<< /Type /Catalog /Pages 2 0 R >>",
+		"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+		"<< /Type /Page /Parent 2 0 R /Resources << /Font <<" + fonts.String() + " >> >> /Contents 4 0 R >>",
+		streamBody("BT "+ops.String()+"ET", true),
+		"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+		"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Differences [0" +
+			strings.Repeat(" /a", maxDifferences-1) + "] >> >>",
+	}
+	got, err := walkWithin(t, firstPage(t, pdfObjects(bodies...)), 60*time.Second)
+	wantNotRead(t, got, err, "on one page")
 }
 
 // TestPageWhoseParentsLoopIsNotRead: a page whose /Parent chain loops and holds no /Resources is a
