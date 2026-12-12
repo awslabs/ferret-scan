@@ -2477,35 +2477,15 @@ func (v *Validator) logNoSocialMediaPatterns(reason string) {
 	// Continue with existing detailed guidance logging
 	if v.observer != nil && v.observer.Debug() != nil {
 
-		// Include configuration guidance in verbose mode warnings
-		guidance := "Example configuration:\n" +
-			"validators:\n" +
-			"  social_media:\n" +
-			"    platform_patterns:\n" +
-			"      linkedin_patterns:\n" +
-			"        - \"(?i)https?://(?:www\\\\.)?linkedin\\\\.com/in/[a-zA-Z0-9_-]+\"\n" +
-			"        - \"(?i)https?://(?:www\\\\.)?linkedin\\\\.com/company/[a-zA-Z0-9_-]+\"\n" +
-			"      twitter_patterns:\n" +
-			"        - \"(?i)https?://(?:www\\\\.)?(twitter|x)\\\\.com/[a-zA-Z0-9_]+\"\n" +
-			"        - \"(?i)@[a-zA-Z0-9_]{1,15}\\\\b\"\n" +
-			"      github_patterns:\n" +
-			"        - \"(?i)https?://(?:www\\\\.)?github\\\\.com/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_.-]+)?\"\n" +
-			"      facebook_patterns:\n" +
-			"        - \"(?i)https?://(?:www\\\\.)?(facebook|fb)\\\\.com/[a-zA-Z0-9._-]+\"\n" +
-			"      instagram_patterns:\n" +
-			"        - \"(?i)https?://(?:www\\\\.)?instagram\\\\.com/[a-zA-Z0-9_.]+/\"\n" +
-			"      youtube_patterns:\n" +
-			"        - \"(?i)https?://(?:www\\\\.)?youtube\\\\.com/(?:user|c|channel)/[a-zA-Z0-9_-]+\"\n" +
-			"      tiktok_patterns:\n" +
-			"        - \"(?i)https?://(?:www\\\\.)?tiktok\\\\.com/@[a-zA-Z0-9_.]+/\"\n" +
-			"    positive_keywords:\n" +
-			"      - \"profile\"\n" +
-			"      - \"social media\"\n" +
-			"      - \"follow me\"\n" +
-			"    negative_keywords:\n" +
-			"      - \"example\"\n" +
-			"      - \"test\"\n" +
-			"      - \"placeholder\""
+		// Point at the example instead of carrying a second copy of it (#1226). `--help SOCIAL_MEDIA`
+		// prints one that help_config_block_test.go loads and scans with. The copy that stood here keyed
+		// each list linkedin_patterns, twitter_patterns, ... under platform_patterns: that loads, but
+		// platform_keywords is keyed by the bare name, so no platform keyword ever applied to a match
+		// ("Sample repository code commit:" before a GitHub URL: MEDIUM 87 against HIGH 100 under
+		// github), and its instagram and tiktok patterns required a trailing slash. Its two keyword
+		// lists, copied, would also have replaced the built-in lists with three words each.
+		guidance := "Run 'ferret-scan --help SOCIAL_MEDIA' for an example configuration, and " +
+			"'ferret-scan --check-config --config <file>' to see whether each value in a file takes effect."
 		v.observer.Debug().LogDetail("socialmedia", fmt.Sprintf("Configuration guidance for social media patterns:\n%s", guidance))
 	}
 }
