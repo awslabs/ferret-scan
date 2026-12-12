@@ -368,6 +368,10 @@ type Validator struct {
 	// unquotedPatterns match assignments whose value is NOT quoted; see
 	// compileUnquotedPatterns for why they are separate.
 	unquotedPatterns []*regexp.Regexp
+	// literalUnquotedPatterns find an unquoted value that holds a `#`, `;` or `,` in its first
+	// eight bytes, in a file whose unquoted right-hand side is a literal (#1268). See
+	// literal_value.go.
+	literalUnquotedPatterns []*regexp.Regexp
 
 	// The #746 sets, all ADDITIVE to the three above: a plural key name, and a key whose value
 	// opens a bracketed collection. Kept as their own fields rather than appended to the sets
@@ -414,8 +418,9 @@ func NewValidator() *Validator {
 		base64Limit:   4.5,
 		hexLimit:      3.0,
 
-		keywordPatterns:  compileKeywordPatterns(),
-		unquotedPatterns: compileUnquotedPatterns(),
+		keywordPatterns:         compileKeywordPatterns(),
+		unquotedPatterns:        compileUnquotedPatterns(),
+		literalUnquotedPatterns: compileLiteralUnquotedPatterns(),
 
 		pluralUnquotedPatterns: compilePluralUnquotedPatterns(),
 		pluralQuotedPatterns:   compilePluralQuotedPatterns(),
@@ -800,6 +805,8 @@ func (v *Validator) validateContentCtx(ctx stdctx.Context, content string, origi
 	// which keeps those files exactly as they were. See source_syntax.go.
 	gate, _ := newSourceGate(content, lang)
 	lineOffset := 0
+	// #1268: whether an unquoted value runs on through a glued `#`, `;` or `,`, from the file's name.
+	valueGrammar := unquotedValueGrammarFor(originalPath)
 
 	for lineNum, line := range lines {
 		// Cooperative cancellation (v2 Phase 3): bail promptly on deadline/cancel.
@@ -839,7 +846,7 @@ func (v *Validator) validateContentCtx(ctx stdctx.Context, content string, origi
 		// confidence derive from the matched text alone, so the surviving
 		// finding is identical apart from detection_method.
 		entropy := v.findHighEntropyStrings(line)
-		keyword := v.findKeywordSecrets(line)
+		keyword := v.findKeywordSecretsFor(line, valueGrammar)
 
 		// gateDrops is the #753 gate for one unquoted-family candidate, with one exemption: a
 		// span that a NEVER-gated path also claims on exactly the same bytes -- the entropy path,
@@ -1755,13 +1762,20 @@ func isMaskedValue(v string) bool {
 // findKeywordSecrets is the keyword pass behind its line gate: keywordCandidates on every line
 // containsSecretIndicators admits, nothing on a line it rejects. The gate's contract is that a
 // rejected line has no candidate, so this returns what keywordCandidates would; the split exists so
-// that the contract can be tested.
+// that the contract can be tested. It reads values under grammarCutAtSeparator; validateContentCtx
+// calls findKeywordSecretsFor with the file's grammar.
 func (v *Validator) findKeywordSecrets(line string) []candidate {
+	return v.findKeywordSecretsFor(line, grammarCutAtSeparator)
+}
+
+// findKeywordSecretsFor is findKeywordSecrets with an unquoted value read under grammar (#1268,
+// literal_value.go). The gate's contract holds under every grammar.
+func (v *Validator) findKeywordSecretsFor(line string, grammar unquotedValueGrammar) []candidate {
 	// Early exit: skip lines that clearly don't contain secrets
 	if !v.containsSecretIndicators(line) {
 		return nil
 	}
-	return v.keywordCandidates(line)
+	return v.keywordCandidatesFor(line, grammar)
 }
 
 // keywordCandidates finds secrets on one line using keyword patterns, with no gate in front.
@@ -1772,7 +1786,17 @@ func (v *Validator) findKeywordSecrets(line string) []candidate {
 // pattern (capture-group branch). Candidates therefore carry their byte span
 // so the caller can collapse same-span claims instead of reporting one secret
 // two or three times; see dedupeScopedBySpan.
+//
+// It reads an unquoted value under grammarCutAtSeparator, exactly as the patterns capture it; see
+// keywordCandidatesFor.
 func (v *Validator) keywordCandidates(line string) []candidate {
+	return v.keywordCandidatesFor(line, grammarCutAtSeparator)
+}
+
+// keywordCandidatesFor is keywordCandidates with an unquoted value read under grammar: whether it
+// runs on through a glued `#`, `;` or `,` (#1268, literal_value.go). Under grammarCutAtSeparator
+// every candidate is exactly what the patterns capture.
+func (v *Validator) keywordCandidatesFor(line string, grammar unquotedValueGrammar) []candidate {
 	var matches []candidate
 
 	// Provider tokens without a vendor-fixed length (Stripe, GitLab, Slack), each
@@ -1819,6 +1843,19 @@ func (v *Validator) keywordCandidates(line string) []candidate {
 				// connection strings and a leading `#` or `;` marks a commented-out assignment, so
 				// neither counts; a `#` glued to a URL opens a fragment's parameters
 				// (queryParamOpener, #932).
+				//
+				// #1268: in a file whose unquoted right-hand side is a literal, the value runs on
+				// through a `#`, `;` or `,` glued to more of it (literalValueEnd), and the run it adds
+				// ends at an escaped line break like the rest (#932). In every other file end is m[3].
+				// A head that reported before keeps reporting: if the whole value is not plausible,
+				// the head is judged as before.
+				if end := literalValueSpanEnd(line, m[2], m[3], grammar); end != m[3] {
+					head, value := line[m[2]:m[3]], line[m[2]:end]
+					if plausibleUnquotedSecret(value) && (plausibleUnquotedSecret(head) || !gluedPiecesArePlain(value)) {
+						matches = append(matches, candidate{text: value, start: m[2], end: end, gateable: true})
+						continue
+					}
+				}
 				if value := line[m[2]:m[3]]; plausibleUnquotedSecret(value) {
 					matches = append(matches, candidate{text: value, start: m[2], end: m[3], gateable: true})
 				}
@@ -1850,6 +1887,43 @@ func (v *Validator) keywordCandidates(line string) []candidate {
 				}
 				if sm := pattern.FindStringSubmatchIndex(line[segStart:segStop]); len(sm) > 3 && sm[2] >= 0 {
 					appendValue(segStart+sm[2], segStart+sm[3])
+				}
+			}
+		}
+	}
+
+	// #1268: a value whose first eight bytes hold a `#`, `;` or `,` glued to more of it, which the
+	// unquoted patterns cannot match at all (`DB_PASSWORD=Wq7#rT2mLz9vKx4pB`), in a file whose
+	// unquoted right-hand side is a literal. A match whose first eight bytes hold none of the three is
+	// the unquoted patterns' own and was taken above. Same filters as above, and a query or fragment
+	// parameter is left as it is, since a `#` there opens the fragment. See literal_value.go.
+	if grammar != grammarCutAtSeparator && lineHasValueGlue(line) {
+		for _, pattern := range v.literalUnquotedPatterns {
+			for _, m := range pattern.FindAllStringSubmatchIndex(line, -1) {
+				if len(m) <= 3 || m[2] < 0 {
+					continue
+				}
+				start := m[2]
+				glue := strings.IndexAny(line[start:m[3]], "#;,")
+				if glue < 0 {
+					continue
+				}
+				keyStart := m[0]
+				for keyStart > 0 && isQueryKeyByte(line[keyStart-1]) {
+					keyStart--
+				}
+				if keyStart > 0 && queryParamOpener(line, keyStart-1) {
+					continue
+				}
+				if !literalHeadOK(line, keyStart, start, start+glue) {
+					continue
+				}
+				if escapedBreakCut(line, start, start+glue) != start+glue {
+					continue // the value ends at an escaped line break before the glue: under 8 bytes
+				}
+				end := literalValueSpanEnd(line, start, start+glue, grammar)
+				if value := line[start:end]; end-start >= 8 && plausibleUnquotedSecret(value) && !gluedPiecesArePlain(value) {
+					matches = append(matches, candidate{text: value, start: start, end: end, gateable: true})
 				}
 			}
 		}
