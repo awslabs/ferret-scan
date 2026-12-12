@@ -158,7 +158,17 @@ func extract(name string, ra io.ReaderAt, size int64) (content *TextContent, err
 	for g := 0; g < readers; g++ {
 		go func() {
 			for pageNum := range pages {
-				resultChan <- readPage(r, pageNum)
+				func() {
+					// readPage recovers a panic of its own. This recover keeps a result coming for
+					// the page should anything else here panic, so the collection below never
+					// waits for a page that will not arrive.
+					defer func() {
+						if rec := recover(); rec != nil {
+							resultChan <- pageResult{pageNum: pageNum, err: fmt.Errorf("pdf page %d panicked: %v", pageNum, rec)}
+						}
+					}()
+					resultChan <- readPage(r, pageNum)
+				}()
 			}
 		}()
 	}
