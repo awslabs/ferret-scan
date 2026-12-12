@@ -218,8 +218,10 @@ type contentLexer struct {
 	depth       int   // arrays and dictionaries open
 	held        int   // values held since the last operator
 	inString    bool  // a literal or hex string is being read
-	longest     int   // the length of the longest string read
-	refuseDeep  bool  // a value nested past maxNesting fails the read instead of being skipped
+	// cmap is set for a CMap's lexer: a value nested past maxNesting fails the read instead of
+	// being skipped, and widest is kept.
+	cmap   bool
+	widest int // the most bytes of UTF-8 one string read decodes to as UTF-16 (utf16Width)
 }
 
 func newContentLexer(r io.Reader, limit int64) *contentLexer {
@@ -373,7 +375,9 @@ func (b *contentLexer) readHexString() interface{} {
 		tmp = append(tmp, byte(x))
 	}
 	b.inString = false
-	b.longest = max(b.longest, len(tmp))
+	if b.cmap {
+		b.widest = max(b.widest, utf16Width(tmp))
+	}
 	b.tmp = tmp
 	return string(tmp)
 }
@@ -450,7 +454,9 @@ Loop:
 		}
 	}
 	b.inString = false
-	b.longest = max(b.longest, len(tmp))
+	if b.cmap {
+		b.widest = max(b.widest, utf16Width(tmp))
+	}
 	b.tmp = tmp
 	return string(tmp)
 }
@@ -583,7 +589,7 @@ func (b *contentLexer) readObject() interface{} {
 			return nil
 		case "<<", "[":
 			if b.depth >= maxNesting {
-				if b.refuseDeep {
+				if b.cmap {
 					panic(limitError("arrays and dictionaries nested more than %d deep", maxNesting))
 				}
 				return b.skipNested()
@@ -754,6 +760,23 @@ Reading:
 	}
 }
 
+// utf16Width is how many bytes of UTF-8 s decodes to as big-endian UTF-16, at most, plus two: a
+// bfrange of the CMap adds to the last byte of its destination, which can widen the last unit.
+func utf16Width(s []byte) int {
+	n := 2
+	for i := 0; i+1 < len(s); i += 2 {
+		switch u := rune(s[i])<<8 | rune(s[i+1]); {
+		case u < 0x80:
+			n++
+		case u < 0x800:
+			n += 2
+		default:
+			n += 3 // and a surrogate pair is 4 bytes for its two units
+		}
+	}
+	return n
+}
+
 // errStreamEnd is what joinedStreams returns at the end of each stream of /Contents but the last.
 // What the end of a stream means is the lexer's to decide (contentLexer.reload).
 var errStreamEnd = errors.New("end of one content stream")
@@ -834,13 +857,13 @@ func openStream(v pdf.Value) io.Reader {
 // array or a hex string, nests deeper than maxNesting, begins more than maxDictsBegun
 // dictionaries, or is larger than limit. A CMap the tokenizer fails on is not reported here: the
 // library fails on it in the same place, and the page is one that could not be read, as before.
-// longest is the length of its longest string: a code decodes to at most half as many characters,
-// UTF-16 units, as that.
-func checkCMap(cm pdf.Value, limit int64) (read int64, longest int, err error) {
+// widest is the most bytes of text one code of the CMap can write: a code writes the UTF-16 of a
+// string of the CMap, or U+FFFD.
+func checkCMap(cm pdf.Value, limit int64) (read int64, widest int, err error) {
 	b := newContentLexer(nil, limit)
-	b.refuseDeep = true
+	b.cmap = true
 	defer func() {
-		read, longest = b.read, b.longest
+		read, widest = b.read, max(3, b.widest)
 		if r := recover(); r != nil {
 			if e, ok := r.(error); ok && errors.Is(e, errReadLimit) {
 				err = e
@@ -852,7 +875,7 @@ func checkCMap(cm pdf.Value, limit int64) (read int64, longest int, err error) {
 	for {
 		tok := b.readToken()
 		if tok == io.EOF {
-			return b.read, b.longest, nil
+			return b.read, max(3, b.widest), nil
 		}
 		if kw, ok := tok.(cKeyword); ok {
 			switch kw {

@@ -223,9 +223,9 @@ type pageWalker struct {
 	differences int   // entries of the /Differences arrays this page has read
 	textLimit   int   // the bytes of text this page may write
 
-	// units is the most characters, in UTF-16 units, one byte of a string can decode to with the
-	// current font: 1 but for a ToUnicode CMap that maps a code to several characters.
-	units int
+	// width is the most bytes of text one byte of a string can write with the current font: 3 but
+	// for a ToUnicode CMap that maps a code to several characters.
+	width int
 
 	// pending is the separator an operator asked for since the last rune was written: 0, ' ' or
 	// '\n'. It is written, or dropped, when the next text arrives, because only then is it known
@@ -250,10 +250,9 @@ type pageWalker struct {
 func (w *pageWalker) show(s string) {
 	// The library decodes a whole string at once. With a CMap that maps a code to several
 	// characters, a short string can decode to much more text than it holds, so the string is not
-	// decoded when what it can decode to, at three bytes a unit, is past what the page may still
-	// write. Every other encoding writes at most three bytes for a byte, and the check after the
-	// string is enough.
-	if w.units > 1 && int64(len(s))*int64(w.units)*3 > int64(w.textLimit-w.buf.Len()) {
+	// decoded when what it can decode to is past what the page may still write. Every other
+	// encoding writes at most three bytes for a byte, and the check after the string is enough.
+	if w.width > 3 && int64(len(s))*int64(w.width) > int64(w.textLimit-w.buf.Len()) {
 		panic(limitError("more than %d bytes of text", w.textLimit))
 	}
 	decoded := w.enc.Decode(s)
@@ -352,7 +351,7 @@ func walkPage(p pdf.Page, separators bool, textLimit int) (result string, err er
 	// encoding is a pure function of the font dictionary, so the text is the same either way.
 	encodings := make(map[string]fontCode)
 
-	w := &pageWalker{enc: rawEncoding{}, units: 1, textLimit: textLimit, separators: separators, line: identityMatrix}
+	w := &pageWalker{enc: rawEncoding{}, width: 3, textLimit: textLimit, separators: separators, line: identityMatrix}
 	interpretContent(&joinedStreams{contents: strm}, maxContentBytes, func(args []value, op string) {
 		switch op {
 		case "BT": // begin a text object: GetPlainText starts it on a new line
@@ -371,13 +370,13 @@ func walkPage(p pdf.Page, separators bool, textLimit int) (result string, err er
 			name := args[0].Name()
 			fc, ok := encodings[name]
 			if !ok {
-				fc = fontCode{enc: rawEncoding{}, units: 1}
+				fc = fontCode{enc: rawEncoding{}, width: 3}
 				if font, found := fonts[name]; found {
 					fc = w.encoding(font)
 				}
 				encodings[name] = fc
 			}
-			w.enc, w.units = fc.enc, fc.units
+			w.enc, w.width = fc.enc, fc.width
 		case "Ts": // set the text rise
 			if r, ok := numbers(args); ok && len(r) == 1 {
 				w.rise = r[0]
@@ -455,19 +454,19 @@ func pageResources(v pdf.Value) (pdf.Value, error) {
 	return pdf.Value{}, nil
 }
 
-// fontCode is how a font's strings are decoded: the encoding, and the most UTF-16 units one byte
-// can decode to.
+// fontCode is how a font's strings are decoded: the encoding, and the most bytes of text one byte
+// of a string can write.
 type fontCode struct {
 	enc   pdf.TextEncoding
-	units int
+	width int
 }
 
 // encoding is f.Encoder(), the library's decoding of the font, with its costs bounded:
 //
 //   - a font decoded with a ToUnicode CMap (an /Encoding of /Identity-H or none) has the CMap read
 //     by checkCMap first, so a CMap the reader cannot finish, or larger than maxCMapBytes, reports
-//     the page as not read instead of reaching the library. Its longest string gives units: a code
-//     decodes to at most half as many UTF-16 units as the longest string of the CMap holds bytes;
+//     the page as not read instead of reaching the library. Its widest string is the most text one
+//     code can write;
 //   - a font with an encoding dictionary decodes each byte by a walk of its /Differences array, per
 //     byte of text. The decoding of one byte does not depend on the bytes around it, so each byte
 //     value is decoded by the library once, the first time it is shown, and is then a lookup
@@ -483,24 +482,24 @@ func (w *pageWalker) encoding(f *pdf.Font) fontCode {
 		if w.differences += n; w.differences > maxPageDifferences {
 			panic(limitError("more than %d /Differences entries on one page", maxPageDifferences))
 		}
-		return fontCode{enc: &byteTable{enc: f.Encoder()}, units: 1}
+		return fontCode{enc: &byteTable{enc: f.Encoder()}, width: 3}
 	case enc.Kind() == pdf.Null, enc.Kind() == pdf.Name && enc.Name() == "Identity-H":
-		units := 1
+		width := 3
 		if cm := f.V.Key("ToUnicode"); cm.Kind() == pdf.Stream {
 			limit := int64(maxCMapBytes)
 			if left := maxPageCMapBytes - w.cmapBytes; left < limit {
 				limit = left
 			}
-			read, longest, err := checkCMap(cm, limit)
+			read, widest, err := checkCMap(cm, limit)
 			w.cmapBytes += read
 			if err != nil {
 				panic(err)
 			}
-			units = max(1, longest/2)
+			width = widest
 		}
-		return fontCode{enc: f.Encoder(), units: units}
+		return fontCode{enc: f.Encoder(), width: width}
 	}
-	return fontCode{enc: f.Encoder(), units: 1}
+	return fontCode{enc: f.Encoder(), width: 3}
 }
 
 // byteTable decodes each byte as enc decodes it alone, asking enc once for each byte value.

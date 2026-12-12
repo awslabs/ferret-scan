@@ -383,7 +383,7 @@ func TestCMapThatExpandsIsNotDecodedPastTheLimit(t *testing.T) {
 		return firstPage(t, pagesPDF(font, false, []string{"BT /F2 11 Tf <" + strings.Repeat("01", codes) + "> Tj ET"}, streamBody(cm, false)))
 	}
 
-	at := limit / (3 * units)
+	at := limit / (units + 2)
 	got, err := walkPage(show(at), true, limit)
 	if err != nil || len(got) != 1+at*units {
 		t.Errorf("%d codes: %d bytes, error %v; want %d bytes", at, len(got), err, 1+at*units)
