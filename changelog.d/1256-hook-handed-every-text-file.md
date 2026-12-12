@@ -9,9 +9,11 @@
   with a dash is read as a file name; it used to exit 2 and block the commit. Documents, pictures,
   audio and video are not handed over yet: the time the scanner needs to read a PDF at commit time
   is not bounded yet, so PDFs follow in a second step, once reading one has a bound, and Office and
-  OpenDocument files, which can carry other documents inside them, follow in the same step. A
-  configuration that sets its own `files` pattern keeps it, and `types: [text]` now applies with
-  it: to keep handing documents to the hook, add `types: [file]` next to that pattern.
+  OpenDocument files, which can carry other documents inside them, follow in the same step.
+  ⚠ A configuration that sets its own `files` pattern keeps it, and `types: [text]` now applies
+  with it. If that pattern names documents (`files: '\.(pdf|docx)$'`), the hook is no longer
+  handed them after the upgrade, and a commit of a PDF it used to block goes through: add
+  `types: [file]` next to the pattern to keep handing them over.
   ⚠ A commit that passed can now be blocked by a finding in a file the hook did not see before.
   Measured with real commits through pre-commit, one hook process at a time: the first commit of
   the Go 1.27.5 source tree hands 9,354 names instead of 7,561 and takes 50.7 s instead of 47.4 s,
