@@ -420,12 +420,12 @@ func walkPageText(p pdf.Page, separators bool) (result string, err error) {
 }
 
 // maxPageTreeDepth is how many /Parent or /Kids levels the walk follows from a page or to it. Real
-// page trees are a few levels deep; a tree that refers to itself is endless.
+// page trees are a few levels deep.
 const maxPageTreeDepth = 1024
 
-// pageResources is Page.Resources: the page's /Resources, or the nearest parent's. The library
-// follows /Parent until it finds one, and a /Parent chain that loops never ends that search, so
-// this one stops after maxPageTreeDepth parents and reports the page as not read.
+// pageResources is Page.Resources: the page's /Resources, or the nearest parent's, looked for in at
+// most maxPageTreeDepth parents. A page whose /Parent chain goes on past that, as one that loops
+// does, is reported as not read.
 func pageResources(v pdf.Value) (pdf.Value, error) {
 	for depth := 0; !v.IsNull(); v = v.Key("Parent") {
 		if r := v.Key("Resources"); !r.IsNull() {
@@ -441,7 +441,7 @@ func pageResources(v pdf.Value) (pdf.Value, error) {
 // encoding is f.Encoder(), the library's decoding of the font, with its two costs bounded:
 //
 //   - a font decoded with a ToUnicode CMap (an /Encoding of /Identity-H or none) has the CMap read
-//     by checkCMap first, so a CMap whose read would not end, or larger than maxCMapBytes, reports
+//     by checkCMap first, so a CMap the reader cannot finish, or larger than maxCMapBytes, reports
 //     the page as not read instead of reaching the library;
 //   - a font with an encoding dictionary decodes each byte by a walk of its /Differences array, per
 //     byte of text. The decoding of one byte does not depend on the bytes around it, so the 256

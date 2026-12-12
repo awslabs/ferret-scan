@@ -47,18 +47,15 @@ import (
 //
 // # Why
 //
-// The library reads a page's content with no limit of its own, and three kinds of page never end
-// the read:
+// The streams of a /Contents array are one stream, divided only between tokens (ISO 32000-1
+// 7.8.2), and a producer may divide it between two tokens of one array. The library reads each
+// stream of the array by itself, so it cannot read an array that one stream opens and the next
+// one closes; and it reads a page with no limit of its own.
 //
-//   - a page whose /Contents is an array of streams, divided between two tokens of one array. The
-//     standard allows this: the streams of the array are one stream, divided only between tokens
-//     (ISO 32000-1 7.8.2). The library reads each stream as if it were alone, so the array opened at
-//     the end of one stream is read on past the end of that stream, for ever;
-//   - a page whose content ends inside an array or a hex string, as a stream cut short does;
-//   - arrays and dictionaries inside one another without end.
-//
-// This reader reads the streams of /Contents as one stream, so the first kind is read, with its
-// text, and it reports the others as pages that could not be read.
+// This reader reads the streams of /Contents as one stream, so such a page is read, with its
+// text. A page whose content ends inside an array or a hex string, as a stream cut short does,
+// nests arrays and dictionaries deeper than maxNesting, or passes one of the limits below, is
+// reported as a page that could not be read.
 //
 // # What it keeps
 //
@@ -107,8 +104,8 @@ const (
 	// Page content holds none; a CMap opens two or three.
 	maxDictsBegun = 8
 
-	// maxPredictorColumns is the largest /Columns of a stream with a PNG predictor that is read: the
-	// library allocates two rows of that many bytes before it reads one.
+	// maxPredictorColumns is the largest /Columns of a stream with a PNG predictor that is read. A
+	// row of a real stream is a few thousand bytes.
 	maxPredictorColumns = 1 << 20
 )
 
@@ -304,8 +301,8 @@ func (b *contentLexer) readToken() interface{} {
 	}
 }
 
-// readHexString is the library's, except at the end of the input: there the library's white-space
-// skips take the newline readByte returns for ever, and this one reports the page as not read.
+// readHexString is the library's, except that a hex string still open at the end of the input
+// reports the page as not read.
 func (b *contentLexer) readHexString() interface{} {
 	tmp := b.tmp[:0]
 	for {
@@ -551,8 +548,8 @@ func (b *contentLexer) readObject() interface{} {
 	return tok
 }
 
-// readArray is the library's, except at the end of the input: the library adds the end-of-input
-// token to the array and reads again, for ever; this one reports the page as not read.
+// readArray is the library's, except that an array still open at the end of the input reports the
+// page as not read.
 func (b *contentLexer) readArray() interface{} {
 	b.enter()
 	defer b.leave()
@@ -755,10 +752,10 @@ func openStream(v pdf.Value) io.Reader {
 }
 
 // checkCMap reads a font's ToUnicode CMap as the library will, with the same tokenizer and the same
-// objects but without running its operators, and returns an error when the library's read of it
-// would not end, or when the CMap is larger than limit. A CMap the tokenizer fails on is not
-// reported here: the library fails on it in the same place, and the page is one that could not be
-// read, as before.
+// objects but without running its operators, and returns an error when the CMap ends inside an
+// array or a hex string, nests deeper than maxNesting, begins more than maxDictsBegun
+// dictionaries, or is larger than limit. A CMap the tokenizer fails on is not reported here: the
+// library fails on it in the same place, and the page is one that could not be read, as before.
 func checkCMap(cm pdf.Value, limit int64) (read int64, err error) {
 	b := newContentLexer(nil, limit)
 	defer func() {

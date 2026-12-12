@@ -267,10 +267,9 @@ func readPage(r *pdf.Reader, pageNum int) (res pageResult) {
 const maxPageTreeNodes = 1 << 16
 
 // pageAt is the library's Reader.Page: the page numbered num, counting from 1, found by walking down
-// the page tree with each node's /Count, or a null page when there is none. The library's walk has
-// no end on a tree that refers to itself (a /Kids entry that is the node itself, or one of its
-// parents); this one stops after maxPageTreeDepth levels or maxPageTreeNodes entries and reports
-// the page as not read.
+// the page tree with each node's /Count, or a null page when there is none. It looks at most
+// maxPageTreeDepth levels and maxPageTreeNodes entries deep; a page past them, as in a tree that
+// refers to itself, is reported as not read.
 func pageAt(r *pdf.Reader, num int) (pdf.Page, error) {
 	num-- // now 0-indexed
 	page := r.Trailer().Key("Root").Key("Pages")

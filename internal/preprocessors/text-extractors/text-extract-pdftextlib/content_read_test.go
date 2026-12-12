@@ -81,8 +81,8 @@ func pagesPDF(fontBody string, flate bool, streams []string, extra ...string) []
 	return pdfObjects(bodies...)
 }
 
-// walkWithin walks p in a goroutine of its own and fails the test, instead of hanging it, when the
-// walk has not ended within limit. A walk that does not end is the failure these tests exist for.
+// walkWithin walks p in a goroutine of its own and fails the test when the walk has not ended
+// within limit, so that a regression is a failed test.
 func walkWithin(t *testing.T, p pdf.Page, limit time.Duration) (string, error) {
 	t.Helper()
 	type result struct {
@@ -238,11 +238,10 @@ func type0Font(ref int) string {
 	return fmt.Sprintf("<< /Type /Font /Subtype /Type0 /BaseFont /Sans /Encoding /Identity-H /ToUnicode %d 0 R >>", ref)
 }
 
-// TestCMapWhoseReadWouldNotEndIsNotRead: a font whose ToUnicode CMap ends inside an array, or is
-// larger than maxCMapBytes, is never handed to the library: the page is one that could not be read.
-// The library's read of the first CMap does not end, so the walk runs in a child process with a
-// memory limit of its own, and a regression is a failed test and not a test binary that ends.
-func TestCMapWhoseReadWouldNotEndIsNotRead(t *testing.T) {
+// TestCMapThatDoesNotEndIsNotRead: a font whose ToUnicode CMap ends inside an array, or is larger
+// than maxCMapBytes, is never handed to the library: the page is one that could not be read. The
+// walk runs in a child process with limits of its own, so that a regression is a failed test.
+func TestCMapThatDoesNotEndIsNotRead(t *testing.T) {
 	cmaps := map[string]string{
 		"ends inside an array": "/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n" +
 			"1 begincodespacerange <0000> <FFFF> endcodespacerange\n1 beginbfrange\n<0020> <007E> [<0020>",
@@ -261,7 +260,7 @@ func TestCMapWhoseReadWouldNotEndIsNotRead(t *testing.T) {
 	}
 	for name := range cmaps {
 		t.Run(name, func(t *testing.T) {
-			runChild(t, "TestCMapWhoseReadWouldNotEndIsNotRead", "FERRET_PDF_CMAP_CHILD="+name)
+			runChild(t, "TestCMapThatDoesNotEndIsNotRead", "FERRET_PDF_CMAP_CHILD="+name)
 		})
 	}
 }
