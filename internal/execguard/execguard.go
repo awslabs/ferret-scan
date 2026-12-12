@@ -514,16 +514,16 @@ func (p *secondPassPlacer) placeGroup(typ, text string, members []int, origLine,
 		o.norm = at
 		o.start, o.end = textnorm.OrigSpan(offsets, at, at+len(text))
 		o.coreEnd = coreEnd(origLine, offsets, at+len(text), o.end)
-		// GATE 1 — CORRECTNESS: the original bytes must fold to exactly what the validator matched, so no
-		// finding is placed on bytes the validator did not match. In valid UTF-8 the gate cannot fail: the
-		// line's offset table maps every copy to bytes that fold to it. Content holding invalid UTF-8 can
-		// fail it, and pkg/scan.ScanText hands such content to the pass unchanged (the CLI's file and stdin
-		// paths and pkg/redact replace invalid bytes first). The document's normalization writes U+FFFD
-		// for each invalid byte, while textnorm.Normalize and Fold return a string that holds nothing
-		// they would change as it is, so on a line or in a value with no such character the invalid byte
-		// stays: a copy after it maps to shifted bytes, and a copy holding it does not fold back. The copy
-		// is dropped then, as main drops it, and a value only this pass reads is reported nowhere
-		// (TestAnInvalidByteBeforeAValueDoesNotShiftItsFinding pins the shifted case).
+		// GATE 1 — CORRECTNESS: the original bytes must fold to exactly what the validator matched. In
+		// valid UTF-8 the gate cannot fail: the offset table maps every copy to bytes that fold to it.
+		// Invalid UTF-8 can fail it, and the entries differ (#1255): pkg/scan.ScanText hands it over as it
+		// is, pkg/redact replaces each run of invalid bytes with U+FFFD, and the CLI reads a text file or
+		// standard input that is not valid UTF-8 as a single-byte encoding, unless its invalid bytes are
+		// all in its last three bytes, which become U+FFFD. The document's normalization writes U+FFFD for
+		// each invalid byte, while textnorm.Normalize and Fold return a line or value with nothing to change
+		// as it is, so a copy after the byte maps to shifted bytes and a copy holding it does not fold
+		// back. Either is dropped, as on main, and a value only this pass reads is reported nowhere (#1255).
+		// TestAnInvalidByteBeforeAValueDoesNotShiftItsFinding pins the first case.
 		o.usable = o.start >= 0 && o.end <= len(origLine) && o.start < o.coreEnd && o.coreEnd <= o.end &&
 			textnorm.Fold(origLine[o.start:o.end]) == text
 		if !o.usable {
