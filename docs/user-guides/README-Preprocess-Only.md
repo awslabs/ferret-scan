@@ -289,18 +289,33 @@ ferret-scan --file "*.pdf" --preprocess-only
 
 A PDF does not always store the spaces between its words. TeX, and many other typesetters, draw each
 word and then move the pen right by a gap written as a number between the words, and start a new
-line by moving the pen down. The extracted text turns those moves back into white space: a gap of
-at least 0.15 em becomes one space, and a move to a new line becomes one newline. Smaller moves are
-kerning between letters and add nothing. A space or newline is added only where the page's own text
-has none, so a PDF whose text already carries its spaces (most word processors and browsers write
-them) extracts exactly as before. The text comes out in the order the page draws it, never sorted
-by position on the page.
+line by moving the pen down. The extracted text turns those moves back into white space:
+
+- A gap of at least 0.15 em between two words becomes one space. Smaller gaps are kerning between
+  letters and add nothing.
+- The height between the baseline of a run of text and the baseline of the run before it is
+  measured against the font size, the larger of the two runs' sizes. Under half the font size, the
+  run is on the same line, a little raised or lowered (a superscript, a footnote mark, a value drawn
+  as a run of its own a little apart from its label), and one space is written. At half the font
+  size or more, the run is on another line, and one newline is written, as it is for a change of
+  writing direction and for the next-line operators `T*`, `'` and `"`. A run raised or lowered with
+  the text rise (`Ts`) is measured the same way.
+- Two runs whose baselines are at most 0.05 apart are on one baseline, and nothing is written: that
+  is rounding in the page's numbers. The 0.05 is in the page's text space units, not in em. With the
+  font size set in the text matrix, as Acrobat Distiller writes it, it is 0.05 em; with the size set
+  with the font and an unscaled matrix, it is 0.05 pt, about 0.004 em at 12 pt.
+
+A space or newline is added only where the page's own text has none, so a PDF whose text already
+carries its spaces (most word processors and browsers write them) extracts exactly as before. The
+text comes out in the order the page draws it, never sorted by position on the page.
 
 Up to v2.9.0, a TeX-style PDF extracted as one run of words with no space between them, so values on
 it were not found ([#1113](https://github.com/awslabs/ferret-scan/issues/1113)). Some layouts still
-extract words joined: a word placed on the same line by its own position move, without a gap number,
-needs the font's letter widths to tell a word gap from kerning, and the extractor does not read them
-yet. If `--preprocess-only` shows such joined words, the values on those pages may go unreported.
+extract words joined: a word placed on exactly the same baseline by its own position move, without a
+gap number, needs the font's letter widths to tell a word gap from kerning, and the extractor does
+not read them yet. If `--preprocess-only` shows such joined words, the values on those pages may go
+unreported. The other way round, a value whose own characters are drawn as runs whose baselines are
+more than 0.05 apart now has a space inside it, and may go unreported.
 
 ### Office Documents
 ```bash

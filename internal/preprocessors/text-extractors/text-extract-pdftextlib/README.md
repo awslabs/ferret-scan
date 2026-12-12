@@ -56,9 +56,12 @@ The extractor uses the ledongthuc/pdf library to:
 
 The extractor performs the following text cleaning operations:
 
-- Writes the word gaps and line breaks the page states with its operators: a TJ gap of 0.15 em or
-  more becomes a space and a move to a new line a newline, where the text has no white space of its
-  own (`page_walk.go`, #1113)
+- Writes the word gaps and line breaks the page states with its operators, where the text has no
+  white space of its own (`page_walk.go`, #1113): a TJ gap of 0.15 em or more becomes a space; a run
+  whose baseline is more than 0.05 text space units and less than half the font size from the
+  previous run's (a superscript, a footnote mark, a label drawn as a run of its own) is on the same
+  line and gets a space; half the font size or more, another writing direction, and T*, ' and "
+  start a new line
 - Removes duplicate spaces
 - Replaces tabs with spaces
 - Trims whitespace

@@ -77,6 +77,10 @@ type walkCase struct {
 	name, ops, want string
 }
 
+// testSSN is the synthetic SSN of the fixtures, joined from its groups so that no test file holds it
+// whole.
+var testSSN = strings.Join([]string{"234", "56", "7801"}, "-")
+
 // separatorCases are the rules of A1, each with the case that must stay as GetPlainText had it next
 // to it. Every want starts with the newline GetPlainText writes for BT.
 var separatorCases = []walkCase{
@@ -91,16 +95,19 @@ var separatorCases = []walkCase{
 	{"digits with no gap stay whole", "(1234567890123456) Tj", "\n1234567890123456"},
 	{"an empty string keeps the gap", "[(a) -333 () (b)] TJ", "\na b"},
 
-	// Line moves: Td and TD with a vertical component, T*, ', ".
+	// Line moves: a run half the font size or more across the baseline of the run before it starts a
+	// new line, and T*, ' and " always do. The font size is 11 here, so half of it is 5.5.
 	{"Td down", "(a) Tj 0 -16 Td (b) Tj", "\na\nb"},
 	{"Td up to the next column", "(a) Tj 250 700 Td (b) Tj", "\na\nb"},
 	{"Td along the baseline writes nothing", "(a) Tj 50 0 Td (b) Tj", "\nab"},
 	{"TD down", "(a) Tj 0 -14 TD (b) Tj", "\na\nb"},
 	{"T*", "14 TL (a) Tj T* (b) Tj", "\na\nb"},
+	{"T* with a leading of 1 is a new line all the same", "1 TL (a) Tj T* (b) Tj", "\na\nb"},
 	{"quote", "14 TL (a) Tj (b) '", "\na\nb"},
 	{"double quote", "14 TL (a) Tj 0 0 (b) \"", "\na\nb"},
 
-	// Tm: a new line when the origin leaves the baseline or the direction changes, in any orientation.
+	// Tm: measured across the baseline of the run before, in any orientation; another writing
+	// direction is a new line.
 	{"Tm on a new line", "1 0 0 1 72 700 Tm (a) Tj 1 0 0 1 72 684 Tm (b) Tj", "\na\nb"},
 	{"Tm on the same line writes nothing", "1 0 0 1 72 700 Tm (a) Tj 1 0 0 1 150 700 Tm (b) Tj", "\nab"},
 	{"Tm on the same line at another size", "12 0 0 12 72 700 Tm (a) Tj 9 0 0 9 150 700 Tm (b) Tj", "\nab"},
@@ -115,16 +122,61 @@ var separatorCases = []walkCase{
 	{"Tm after T* compares with the moved line", "16 TL 1 0 0 1 72 700 Tm (a) Tj T* (b) Tj 1 0 0 1 150 684 Tm (c) Tj", "\na\nbc"},
 	{"TD sets the leading T* moves by", "(a) Tj 0 -14 TD (b) Tj T* (c) Tj 1 0 0 1 150 -28 Tm (d) Tj", "\na\nb\ncd"},
 	{"BT starts from the identity line", "1 0 0 1 72 700 Tm (a) Tj ET BT (b) Tj 1 0 0 1 150 0 Tm (c) Tj", "\na\nbc"},
-	// 0.1 + 0.2 is 0.30000000000000004 in floating point, so the Tm below sits 5.6e-17 off the line
+	// A Td carries the matrix's scale and rotation: B and C below are drawn on one baseline, which
+	// only the scaled (or rotated) move puts them on.
+	{"a Td scales with the matrix, then a Tm on the line it reached", "/F1 1 Tf 12 0 0 12 72 720 Tm (A) Tj 0 -1.2 Td (B) Tj 12 0 0 12 200 705.6 Tm (C) Tj", "\nA\nBC"},
+	{"a rotated Td, then a Tm on the line it reached", "0 1 -1 0 300 100 Tm (A) Tj 0 -16 Td (B) Tj 0 1 -1 0 316 200 Tm (C) Tj", "\nA\nBC"},
+	// 0.1 - 16.2 is -16.099999999999998 in floating point, so the Tm below sits 3.6e-15 off the line
 	// the Td reached. That is the rounding of the line-matrix arithmetic, not a line move.
-	{"Tm on the line a Td reached, after rounding", "1 0 0 1 0 0.1 Tm (a) Tj 0 0.2 Td (b) Tj 1 0 0 1 50 0.3 Tm (c) Tj", "\na\nbc"},
+	{"Tm on the line a Td reached, after rounding", "1 0 0 1 0 0.1 Tm (a) Tj 0 -16.2 Td (b) Tj 1 0 0 1 50 -16.1 Tm (c) Tj", "\na\nbc"},
 	// Acrobat Distiller writes one origin to two decimals and the next with more. Both runs are one
-	// word on one line, 0.0003 units apart; a newline would split the word.
+	// word on one line, 0.0003 units apart; a separator would split the word.
 	{"a Tm rounded off the line stays on it", "9.96 0 0 9.96 78.21504 356.13276 Tm (Hum) Tj 8.04 0 0 8.04 85.41 356.13 Tm (an) Tj", "\nHuman"},
 	{"a Td of 0.05 stays on the line", "(INFORMA) Tj 46.1 0.05 Td (TION) Tj", "\nINFORMATION"},
-	{"a Td of 0.051 leaves it", "(a) Tj 0 0.051 Td (b) Tj", "\na\nb"},
-	{"a Tm 0.051 off the line leaves it", "1 0 0 1 72 700 Tm (a) Tj 1 0 0 1 80 700.051 Tm (b) Tj", "\na\nb"},
-	{"a superscript is set on its own line", "(word) Tj 0 3.5 Td (1) Tj 0 -3.5 Td (next) Tj", "\nword\n1\nnext"},
+	// 500.05 - 500 is 0.05000000000001137 in floating point.
+	{"a Td of 0.05 stays on the line after rounding", "1 0 0 1 72 500 Tm (a) Tj 10 0.05 Td (b) Tj", "\nab"},
+	{"a Td of 0.051 leaves the baseline: a space", "(a) Tj 0 0.051 Td (b) Tj", "\na b"},
+	{"a Tm 0.051 off the line leaves the baseline: a space", "1 0 0 1 72 700 Tm (a) Tj 1 0 0 1 80 700.051 Tm (b) Tj", "\na b"},
+
+	// Less than half the font size across the baseline is the same visual line: one space.
+	{"just under half the font size up: a space", "(a) Tj 0 5.49 Td (b) Tj", "\na b"},
+	{"half the font size up: a newline", "(a) Tj 0 5.5 Td (b) Tj", "\na\nb"},
+	{"just under half the font size down: a space", "(a) Tj 0 -5.49 Td (b) Tj", "\na b"},
+	{"half the font size down: a newline", "(a) Tj 0 -5.5 Td (b) Tj", "\na\nb"},
+	{"a superscript stays on its line, after a space", "(word) Tj 0 3.5 Td (1) Tj 0 -3.5 Td (next) Tj", "\nword 1 next"},
+	// A label and its value drawn as two runs, the value 0.3 units higher. Written as two lines of
+	// text, the value lost its label's credit (SSN 100 down to 60); see page_walk_scan_test.go.
+	{"a label drawn a little above its value", "(Employee SSN:) Tj 90 0.3 Td (" + testSSN + ") Tj", "\nEmployee SSN: " + testSSN},
+	{"a footnote mark raised with Td", "(Employee SSN " + testSSN + ") Tj 150 5 Td (1) Tj 8 -5 Td ( on file) Tj", "\nEmployee SSN " + testSSN + " 1 on file"},
+
+	// Runs, not operators: the moves between two runs are added up.
+	{"two small moves add up to a new line", "(a) Tj 0 3 Td 0 3 Td (b) Tj", "\na\nb"},
+	{"a move away and back with no text between writes nothing", "(a) Tj 0 -16 Td 0 16 Td (b) Tj", "\nab"},
+	{"an empty string is not a run", "(a) Tj 0 -16 Td () Tj 0 16 Td (b) Tj", "\nab"},
+	{"a jump to a block origin and a Td back to the line writes nothing", "1 0 0 1 72 700 Tm (a) Tj 1 0 0 1 72 750 Tm 40 -50 Td (b) Tj", "\nab"},
+
+	// A run's size is its Tf size scaled by its matrix, and the larger of the two runs is the measure.
+	{"the size in the matrix: under half", "/F1 1 Tf 12 0 0 12 72 720 Tm (a) Tj 0 0.49 Td (b) Tj", "\na b"},
+	{"the size in the matrix: half", "/F1 1 Tf 12 0 0 12 72 720 Tm (a) Tj 0 0.5 Td (b) Tj", "\na\nb"},
+	{"the size in the matrix: the tolerance stays in text space units", "/F1 1 Tf 12 0 0 12 72 720 Tm (a) Tj 0 0.04 Td (b) Tj", "\nab"},
+	{"a smaller mark measures against the line's size, up and down", "/F1 12 Tf (a) Tj /F1 7 Tf 0 5.9 Td (1) Tj /F1 12 Tf 0 -5.9 Td (b) Tj", "\na 1 b"},
+	{"a smaller mark, each size set after the move", "/F1 12 Tf (a) Tj 0 5.9 Td /F1 7 Tf (1) Tj 0 -5.9 Td /F1 12 Tf (b) Tj", "\na 1 b"},
+	{"a smaller mark set in the matrix", "/F1 1 Tf 12 0 0 12 72 720 Tm (a) Tj 7 0 0 7 90 725.9 Tm (1) Tj 12 0 0 12 100 720 Tm (b) Tj", "\na 1 b"},
+	{"a smaller run half the larger size away: a newline", "/F1 12 Tf (a) Tj /F1 6 Tf 0 -6 Td (b) Tj", "\na\nb"},
+	{"a larger run after a smaller one measures against the larger", "/F1 6 Tf (a) Tj /F1 12 Tf 0 -5.9 Td (b) Tj", "\na b"},
+	{"a size of 0: a newline", "/F1 0 Tf (a) Tj 0 0.3 Td (b) Tj", "\na\nb"},
+	{"a negative size measures as its absolute value", "/F1 -12 Tf (a) Tj 0 0.3 Td (b) Tj", "\na b"},
+	{"a negative size before a smaller one measures as its absolute value", "/F1 -12 Tf (a) Tj /F1 6 Tf 0 5.9 Td (b) Tj", "\na b"},
+	{"a negative size after a smaller one measures as its absolute value", "/F1 6 Tf (a) Tj /F1 -12 Tf 0 -5.9 Td (b) Tj", "\na b"},
+
+	// The text rise moves a run across its baseline as a Td would.
+	{"a footnote mark raised with Ts", "(Employee SSN " + testSSN + ") Tj 5 Ts (1) Tj 0 Ts ( on file) Tj", "\nEmployee SSN " + testSSN + " 1 on file"},
+	{"a rise of 0.05 writes nothing", "(a) Tj 0.05 Ts (b) Tj", "\nab"},
+	{"a rise of half the font size: a newline", "(a) Tj 5.5 Ts (b) Tj", "\na\nb"},
+	{"a rise that a move cancels writes nothing", "(a) Tj 0 3 Td -3 Ts (b) Tj", "\nab"},
+	{"a rise scales with the matrix: under half", "/F1 1 Tf 12 0 0 12 72 720 Tm (a) Tj 0.49 Ts (b) Tj", "\na b"},
+	{"a rise scales with the matrix: half", "/F1 1 Tf 12 0 0 12 72 720 Tm (a) Tj 0.5 Ts (b) Tj", "\na\nb"},
+	{"a rise is kept into the next text object", "5 Ts (a) Tj ET BT (b) Tj 0 Ts (c) Tj", "\na\nb c"},
 
 	// White space the page holds is never doubled or changed.
 	{"a space before a gap", "[(a ) -333 (b)] TJ", "\na b"},
@@ -159,6 +211,10 @@ var fontCases = []walkCase{
 	// GetPlainText writes T*'s "\n" through the current font, and a two-byte CMap decodes the single
 	// byte as U+FFFD. The walk keeps that rune and adds the newline after it.
 	{"T* in a two-byte font", "/F2 11 Tf 14 TL " + hex2("first") + " Tj T* " + hex2("second") + " Tj", "\nfirst\ufffd\nsecond"},
+	// T* asks for a newline whatever its leading, and a word gap after it does not turn that into a
+	// space. Only here can the two meet: in a one-byte font T*'s own "\n" is white space, and no
+	// separator is written next to it.
+	{"a gap after T* keeps its newline", "/F2 11 Tf 1 TL " + hex2("first") + " Tj T* [-333 " + hex2("second") + "] TJ", "\nfirst\ufffd\nsecond"},
 	{"font switches", "/F2 11 Tf " + hex2("one") + " Tj /F1 11 Tf (two) Tj /F2 11 Tf [" + hex2("three") +
 		" -400 " + hex2("four") + "] TJ /F1 11 Tf 0 -16 Td (five) Tj", "\nonetwothree four\nfive"},
 	{"a font the page does not define", "/F9 11 Tf (\xff\xfe) Tj [(a) -333 (b)] TJ", "\n\ufffd\ufffda b"},
@@ -310,6 +366,10 @@ func TestWalkSkipsMalformedLineOperators(t *testing.T) {
 		{"Tm with three", "(a) Tj 1 2 3 Tm (b) Tj", "\nab"},
 		{"Tm with a string", "(a) Tj 1 0 0 1 72 (x) Tm (b) Tj", "\nab"},
 		{"TL with a string, then T*", "(a) Tj (x) TL T* (b) Tj", "\na\nb"},
+		{"Ts with a name", "(a) Tj /X Ts (b) Tj", "\nab"},
+		{"Ts with two", "(a) Tj 5 5 Ts (b) Tj", "\nab"},
+		{"Ts with none", "(a) Tj Ts (b) Tj", "\nab"},
+		{"Tf with a name for its size", "(a) Tj /F1 /X Tf 0 0.3 Td (b) Tj", "\na b"},
 		{"a degenerate Tm", "0 0 0 0 72 700 Tm (a) Tj 0 0 0 0 150 700 Tm (b) Tj 0 0 0 0 150 684 Tm (c) Tj", "\nab\nc"},
 		{"numbers whose products overflow", "1" + strings.Repeat("0", 300) + ".0 0 0 1" + strings.Repeat("0", 300) +
 			".0 0 0 Tm (a) Tj 0 1" + strings.Repeat("0", 300) + ".0 Td (b) Tj 1 0 0 1 5 5 Tm (c) Tj", "\na\nb\nc"},
@@ -370,12 +430,62 @@ func TestColumnsKeepStreamOrder(t *testing.T) {
 	}
 }
 
+// wordLines are the words of wordsPlacedOneByOne's two lines: a name and a test card number, a phone
+// number and an SSN, all synthetic.
+var wordLines = [][]string{
+	append([]string{"Cardholder", "Jordan", "Rivera", "card"}, strings.Fields("4012 8888 8888 1881")...),
+	{"Phone", "206", "555", "0142", "SSN", testSSN},
+}
+
+// wordsPlacedOneByOne draws wordLines with a Tm for every word, as a text layer over a scan can be
+// written, 20 units from one line to the next. The baseline of word i is its line's plus
+// jitter[i % len(jitter)]. Each string is the word alone, or with a space after it if spaced.
+func wordsPlacedOneByOne(jitter []float64, spaced bool) string {
+	var b strings.Builder
+	b.WriteString("BT /F1 12 Tf ")
+	for line, words := range wordLines {
+		x := 72.0
+		for i, word := range words {
+			shown := word
+			if spaced {
+				shown += " "
+			}
+			fmt.Fprintf(&b, "1 0 0 1 %.2f %.2f Tm (%s) Tj ", x, 720-20*float64(line)+jitter[i%len(jitter)], shown)
+			x += float64(len(word)+1) * 0.56 * 12
+		}
+	}
+	b.WriteString("ET\n")
+	return b.String()
+}
+
+// TestWordsPlacedOneByOne: words whose baselines differ by up to 0.75 units (0.06 em) are one line of
+// words; on exactly one baseline they stay glued, as telling a word gap there needs glyph widths
+// (part A2 of #1113).
+func TestWordsPlacedOneByOne(t *testing.T) {
+	text := func(sep string) string {
+		var lines []string
+		for _, words := range wordLines {
+			lines = append(lines, strings.Join(words, sep))
+		}
+		return "\n" + strings.Join(lines, "\n")
+	}
+	jitter := []float64{0, 0.31, -0.22, 0.4, -0.35, 0.18}
+	got, err := walkPageText(firstPage(t, buildSinglePagePDF(wordsPlacedOneByOne(jitter, false))), true)
+	if want := text(" "); err != nil || got != want {
+		t.Errorf("baselines a little apart:\n  got  %q\n  want %q", got, want)
+	}
+	got, err = walkPageText(firstPage(t, buildSinglePagePDF(wordsPlacedOneByOne([]float64{0}, false))), true)
+	if want := text(""); err != nil || got != want {
+		t.Errorf("one baseline per line:\n  got  %q\n  want %q", got, want)
+	}
+}
+
 // issue1113PDF builds the issue's mkpdf.py pages: five lines of words set three ways. kerned is the TeX
 // idiom (TJ gaps of -333 and Td line moves), glyphs puts the spaces in the strings and moves with Td,
 // and control gives every line its own text object.
 func issue1113PDF(style string) []byte {
 	lines := [][]string{
-		{"Employee", "SSN", strings.Join([]string{"234", "56", "7801"}, "-"), "on", "file"},
+		{"Employee", "SSN", testSSN, "on", "file"},
 		{"Card", "4000", "1234", "5678", "9017", "charged"},
 		{"Phone", "+44", "20", "7946", "0958", "today"},
 		{"DOB", strings.Join([]string{"03", "14", "1985"}, "/"), "in", "Ohio"},

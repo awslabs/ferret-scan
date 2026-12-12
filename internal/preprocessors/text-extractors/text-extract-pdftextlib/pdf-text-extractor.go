@@ -443,8 +443,8 @@ func validateExtractionQuality(text string) bool {
 //
 // GetPlainText drops the word gaps a TJ array states and every line move, so a TeX-style page reads
 // as one glued run and reports nothing (#1113). walkPageText is GetPlainText's own operator switch,
-// in the same content-stream order, plus a space for a TJ gap and a newline for a line move; see
-// page_walk.go.
+// in the same content-stream order, plus a space for a TJ gap or for a run a little above or below
+// the one before it, and a newline for a run on another line; see page_walk.go.
 func extractPageText(p pdf.Page) (string, error) {
 	return walkPageText(p, true)
 }

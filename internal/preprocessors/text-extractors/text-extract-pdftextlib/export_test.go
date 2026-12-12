@@ -3,6 +3,10 @@
 
 package textextractpdftextlib
 
-// The #1113 pages, for the scan test of package textextractpdftextlib_test, which runs the whole
+// The #1113 pages, for the scan tests of package textextractpdftextlib_test, which run the whole
 // scanner and so cannot live in this package.
-var Issue1113PDFForTest = issue1113PDF
+var (
+	Issue1113PDFForTest        = issue1113PDF
+	SinglePagePDFForTest       = buildSinglePagePDF
+	WordsPlacedOneByOneForTest = wordsPlacedOneByOne
+)
