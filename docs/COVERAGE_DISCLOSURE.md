@@ -263,9 +263,9 @@ resources and the forms they draw.
 
 There is no PDF redactor, so `--enable-redaction` on a PDF writes no copy and names it under
 `VALUES LEFT IN CLEARTEXT` with the cause `no redactor for this file type`, as for any PDF finding.
-The count beside it counts the findings attributed to the file itself: a finding attributed to one
-of its pictures is not in it, and a PDF whose only findings are in its pictures is named on stderr
-(`redaction incomplete`) but not in that section.
+The count beside it includes the findings of its pictures, so a PDF whose only findings are in its
+pictures is named in that section, and `--fail-on-incomplete` exits 3. A picture's finding names its
+PDF by base name only, so two refused PDFs of one name in two folders each count the other's too.
 
 ### What `coverage cut short` covers in a video container
 
