@@ -6,6 +6,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"github.com/awslabs/ferret-scan/v2/internal/detector"
@@ -100,13 +101,10 @@ func toFormatterUnredacted(diags []parallel.FileDiagnostic, matches []detector.M
 		return nil
 	}
 
-	perFile := make(map[string]int, len(diags))
-	for i := range matches {
-		perFile[matches[i].Filename]++
-	}
+	counts := reportedValuesPerFile(diags, matches)
 
 	out := make([]formatters.UnredactedFile, 0, len(diags))
-	for _, d := range diags {
+	for i, d := range diags {
 		// A file with NO reported values is not an exposure this report can speak to.
 		//
 		// It happens when every finding for the file was suppressed: the redactor still
@@ -114,25 +112,85 @@ func toFormatterUnredacted(diags []parallel.FileDiagnostic, matches []detector.M
 		// produced a self-contradiction — "1 file not redacted, 0 values in cleartext" —
 		// and warned about a file whose findings the operator had explicitly accepted.
 		//
-		// Safe because the count and the diagnostic share one path space: the diagnostic's
-		// FilePath is the same string the matches carry as Filename (verified end to end —
-		// an unredactable PDF with three findings counts three). If that ever diverges,
-		// this would start hiding real exposures rather than dropping empty ones, which is
-		// why TestSuppressedFileIsNotReportedAsExposed pins BOTH directions.
-		if perFile[d.FilePath] == 0 {
+		// Safe only while every finding of the file is counted, its parts' included; see
+		// reportedValuesPerFile. A finding the count misses turns this into a way of hiding
+		// a real exposure, which is what it did for a PDF whose only finding was in one of
+		// its pictures (#1197). TestSuppressedFileIsNotReportedAsExposed pins both
+		// directions for the file's own findings, and TestPartFindingsAreCountedForTheirFile
+		// for its parts'.
+		if counts[i] == 0 {
 			continue
 		}
 		out = append(out, formatters.UnredactedFile{
 			Path:           d.FilePath,
 			Cause:          classifyRedaction(d.Err, d.Reason),
 			Detail:         scrubReportedValues(d.Reason, matches),
-			ReportedValues: perFile[d.FilePath],
+			ReportedValues: counts[i],
 		})
 	}
 	if len(out) == 0 {
 		return nil
 	}
 	return out
+}
+
+// partSeparator joins a container's base name to the name of the part a finding was read from:
+// "report.pdf -> page1-Im1.jpg", "deck.docx -> image1.jpg". It is the separator
+// preprocessors.RouterIntegrationHelper.CreateEmbeddedMediaPath writes, and
+// TestPartSeparatorIsTheOneTheReaderWrites holds the two together.
+const partSeparator = " -> "
+
+// reportedValuesPerFile counts, for each diagnostic, the reported values its file leaves in
+// cleartext: every finding of the file, its parts' included.
+//
+// A diagnostic means no redacted copy of the file was written, so every value the scan reported
+// for it is still in cleartext, wherever in the file the scan found it. Its findings reach this
+// function in two forms. A finding in the file's own text carries the file's path as its Filename,
+// the string the diagnostic carries. A finding in a part of the file (a picture a PDF stores, a
+// picture or an attached document in an Office file) carries the file's BASE NAME, the separator
+// and the part's name, and only that, so it is matched by its prefix. Counting the first form
+// alone left a PDF whose only finding was in one of its pictures out of the disclosure, and
+// --fail-on-incomplete exited 0 while stderr said the value was in cleartext (#1197).
+//
+// The base name is all a part finding says about its file (#1196), so two refused files with one
+// base name in two folders cannot be told apart by it, and a part finding of either is counted for
+// both. The prefix is tried at every separator in the name, because a file's own name can hold the
+// separator too, and the finding is counted for each refused file it can belong to. The count can
+// therefore be too high, never too low: too low is the direction that drops a file from the
+// disclosure and from the exit code.
+//
+// A finding whose Filename is a diagnostic's path is counted for that file alone, without the
+// prefix test.
+func reportedValuesPerFile(diags []parallel.FileDiagnostic, matches []detector.Match) []int {
+	counts := make([]int, len(diags))
+	byPath := make(map[string][]int, len(diags))
+	byBase := make(map[string][]int, len(diags))
+	for i, d := range diags {
+		byPath[d.FilePath] = append(byPath[d.FilePath], i)
+		base := filepath.Base(d.FilePath)
+		byBase[base] = append(byBase[base], i)
+	}
+	for i := range matches {
+		name := matches[i].Filename
+		if ids, ok := byPath[name]; ok {
+			for _, id := range ids {
+				counts[id]++
+			}
+			continue
+		}
+		// One base name per separator position, so a refused file is reached at most once here.
+		for from := 0; ; {
+			k := strings.Index(name[from:], partSeparator)
+			if k < 0 {
+				break
+			}
+			for _, id := range byBase[name[:from+k]] {
+				counts[id]++
+			}
+			from += k + len(partSeparator)
+		}
+	}
+	return counts
 }
 
 // scrubReportedValues removes any reported finding's text from a redactor's error
