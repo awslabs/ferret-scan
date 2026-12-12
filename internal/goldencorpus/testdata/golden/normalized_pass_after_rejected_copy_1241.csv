@@ -1,0 +1,4 @@
+Filename,Type,Confidence Level,Confidence %,Line Number,Text,Start Column,End Column
+<golden:normalized_pass_after_rejected_copy_1241>,SSN,HIGH,100.0,1,130–07–5728,21,36
+<golden:normalized_pass_after_rejected_copy_1241>,SSN,HIGH,100.0,3,131-07-5728,5,16
+<golden:normalized_pass_after_rejected_copy_1241>,PHONE,LOW,15.0,2,415–555–0172,30,46

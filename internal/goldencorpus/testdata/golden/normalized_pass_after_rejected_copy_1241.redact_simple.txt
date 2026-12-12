@@ -1,0 +1,8 @@
+=== REDACTED ===
+id 1130-07-5728 SSN [SSN-REDACTED]
+ticket ABC-415-555-0172 call [PHONE-REDACTED] now
+SSN [SSN-REDACTED] and id 1131–07–5728
+=== FINDINGS (sorted) ===
+type=PHONE line=2 conf=low match=415–555–0172
+type=SSN line=1 conf=high match=130–07–5728
+type=SSN line=3 conf=high match=131-07-5728

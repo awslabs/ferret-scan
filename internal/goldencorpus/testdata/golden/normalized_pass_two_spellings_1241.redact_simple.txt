@@ -1,0 +1,33 @@
+=== REDACTED ===
+SSN [SSN-REDACTED] and SSN [SSN-REDACTED]
+SSN [SSN-REDACTED] and SSN [SSN-REDACTED]
+SSN [SSN-REDACTED] and SSN [SSN-REDACTED]
+SSN [SSN-REDACTED] and SSN [SSN-REDACTED]
+SSN [SSN-REDACTED] and SSN [SSN-REDACTED]
+SSN [SSN-REDACTED] and SSN [SSN-REDACTED]
+Card [CREDIT-CARD-REDACTED] and card [CREDIT-CARD-REDACTED]
+call [PHONE-REDACTED] or [PHONE-REDACTED] now
+DOB [DATE_OF_BIRTH-REDACTED] and DOB [DATE_OF_BIRTH-REDACTED]
+SSN [SSN-REDACTED], SSN [SSN-REDACTED] and SSN [SSN-REDACTED]
+=== FINDINGS (sorted) ===
+type=DATE_OF_BIRTH line=9 conf=high match=03-14-1985
+type=DATE_OF_BIRTH line=9 conf=high match=03–14–1985
+type=PHONE line=8 conf=low match=415-555-0172
+type=PHONE line=8 conf=low match=415–555–0172
+type=SSN line=1 conf=high match=130-07-5728
+type=SSN line=1 conf=high match=130–07–5728
+type=SSN line=2 conf=high match=131-07-5728
+type=SSN line=2 conf=high match=131‑07‑5728
+type=SSN line=3 conf=high match=132-07-5728
+type=SSN line=3 conf=high match=132‒07‒5728
+type=SSN line=4 conf=high match=133-07-5728
+type=SSN line=4 conf=high match=133−07−5728
+type=SSN line=5 conf=high match=134-07-5728
+type=SSN line=5 conf=high match=１３４-０７-５７２８
+type=SSN line=6 conf=high match=135-07-5728
+type=SSN line=6 conf=high match=135​-07​-5728
+type=SSN line=10 conf=high match=136-07-5728
+type=SSN line=10 conf=high match=136–07–5728
+type=SSN line=10 conf=high match=１３６-０７-５７２８
+type=VISA line=7 conf=low match=4012 8888 8888 1881
+type=VISA line=7 conf=low match=4012 8888 8888 1881

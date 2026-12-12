@@ -1,0 +1,1317 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/refs/heads/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "SSN \nSSN 130-07-5728 and SSN 130–07–5728\n and SSN 130–07–5728"
+                  },
+                  "startLine": 1
+                },
+                "region": {
+                  "endColumn": 16,
+                  "snippet": {
+                    "text": "SSN 130-07-5728 and SSN 130–07–5728"
+                  },
+                  "startColumn": 5,
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:normalized_pass_two_spellings_1241> at line 1 (confidence: 100.0% - HIGH). Matched text: '130-07-5728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "50218303501833bd497fd1b1e95e8d40d1978593f062d8e7b9d0b7ddaab6c0bf"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 25,
+              "original_confidence": 100,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "SSN \nSSN 130-07-5728 and SSN 130–07–5728\n and SSN 130-07-5728"
+                  },
+                  "startLine": 1
+                },
+                "region": {
+                  "endColumn": 40,
+                  "snippet": {
+                    "text": "SSN 130-07-5728 and SSN 130–07–5728"
+                  },
+                  "startColumn": 25,
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:normalized_pass_two_spellings_1241> at line 1 (confidence: 100.0% - HIGH). Matched text: '130–07–5728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "1bd1f32d4fc08cf93cdb5b36a52f904e81bada42462af387e7c45389e9e82cee"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 40,
+              "original_confidence": 100,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "SSN \nSSN 131-07-5728 and SSN 131‑07‑5728\n and SSN 131‑07‑5728"
+                  },
+                  "startLine": 2
+                },
+                "region": {
+                  "endColumn": 16,
+                  "snippet": {
+                    "text": "SSN 131-07-5728 and SSN 131‑07‑5728"
+                  },
+                  "startColumn": 5,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:normalized_pass_two_spellings_1241> at line 2 (confidence: 100.0% - HIGH). Matched text: '131-07-5728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "893d166e90e039940ac908ba622b135a68f4df031cd44d50ca5cbe2fff239a19"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 25,
+              "original_confidence": 100,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "SSN \nSSN 131-07-5728 and SSN 131‑07‑5728\n and SSN 131-07-5728"
+                  },
+                  "startLine": 2
+                },
+                "region": {
+                  "endColumn": 40,
+                  "snippet": {
+                    "text": "SSN 131-07-5728 and SSN 131‑07‑5728"
+                  },
+                  "startColumn": 25,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:normalized_pass_two_spellings_1241> at line 2 (confidence: 100.0% - HIGH). Matched text: '131‑07‑5728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "4326c75ad9f453fb8daf91a247a2b3ac2a26b67d9a89ad9eef2dfef99de96d67"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 40,
+              "original_confidence": 100,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "SSN \nSSN 132-07-5728 and SSN 132‒07‒5728\n and SSN 132‒07‒5728"
+                  },
+                  "startLine": 3
+                },
+                "region": {
+                  "endColumn": 16,
+                  "snippet": {
+                    "text": "SSN 132-07-5728 and SSN 132‒07‒5728"
+                  },
+                  "startColumn": 5,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:normalized_pass_two_spellings_1241> at line 3 (confidence: 100.0% - HIGH). Matched text: '132-07-5728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "d5e4bb142c79279e3d6155c39173627bdf604a6fffbaecffdd70e67413af4128"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 25,
+              "original_confidence": 100,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "SSN \nSSN 132-07-5728 and SSN 132‒07‒5728\n and SSN 132-07-5728"
+                  },
+                  "startLine": 3
+                },
+                "region": {
+                  "endColumn": 40,
+                  "snippet": {
+                    "text": "SSN 132-07-5728 and SSN 132‒07‒5728"
+                  },
+                  "startColumn": 25,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:normalized_pass_two_spellings_1241> at line 3 (confidence: 100.0% - HIGH). Matched text: '132‒07‒5728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "e44bd22e1b69f8af2cbdd730fc1c0f67a2be6040d747c5cf8cceaea48fe3a997"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 40,
+              "original_confidence": 100,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "SSN \nSSN 133-07-5728 and SSN 133−07−5728\n and SSN 133−07−5728"
+                  },
+                  "startLine": 4
+                },
+                "region": {
+                  "endColumn": 16,
+                  "snippet": {
+                    "text": "SSN 133-07-5728 and SSN 133−07−5728"
+                  },
+                  "startColumn": 5,
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:normalized_pass_two_spellings_1241> at line 4 (confidence: 100.0% - HIGH). Matched text: '133-07-5728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "53ec4a094e3d17697c4e4a8587f51ac02b40bf8ef49111e7513bffbe65eb8c41"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 25,
+              "original_confidence": 100,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "SSN \nSSN 133-07-5728 and SSN 133−07−5728\n and SSN 133-07-5728"
+                  },
+                  "startLine": 4
+                },
+                "region": {
+                  "endColumn": 40,
+                  "snippet": {
+                    "text": "SSN 133-07-5728 and SSN 133−07−5728"
+                  },
+                  "startColumn": 25,
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:normalized_pass_two_spellings_1241> at line 4 (confidence: 100.0% - HIGH). Matched text: '133−07−5728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "74a23fefc58363b93e18c14ed49d9cfac21800779b5de62f3e65608620118ac7"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 40,
+              "original_confidence": 100,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "SSN \nSSN 134-07-5728 and SSN １３４-０７-５７２８\n and SSN １３４-０７-５７２８"
+                  },
+                  "startLine": 5
+                },
+                "region": {
+                  "endColumn": 16,
+                  "snippet": {
+                    "text": "SSN 134-07-5728 and SSN １３４-０７-５７２８"
+                  },
+                  "startColumn": 5,
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:normalized_pass_two_spellings_1241> at line 5 (confidence: 100.0% - HIGH). Matched text: '134-07-5728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "6b571a4cab285dda2aaf59ceb6c36965afe351df60277279679a09ade022021c"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 25,
+              "original_confidence": 100,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "SSN \nSSN 134-07-5728 and SSN １３４-０７-５７２８\n and SSN 134-07-5728"
+                  },
+                  "startLine": 5
+                },
+                "region": {
+                  "endColumn": 54,
+                  "snippet": {
+                    "text": "SSN 134-07-5728 and SSN １３４-０７-５７２８"
+                  },
+                  "startColumn": 25,
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:normalized_pass_two_spellings_1241> at line 5 (confidence: 100.0% - HIGH). Matched text: '１３４-０７-５７２８'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "c47869d8aae77c788b25de1617bfa208d7e86c7e245b78facd6c768b2067a09f"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 40,
+              "original_confidence": 100,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "SSN \nSSN 135-07-5728 and SSN 135​-07​-5728\n and SSN 135​-07​-5728"
+                  },
+                  "startLine": 6
+                },
+                "region": {
+                  "endColumn": 16,
+                  "snippet": {
+                    "text": "SSN 135-07-5728 and SSN 135​-07​-5728"
+                  },
+                  "startColumn": 5,
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:normalized_pass_two_spellings_1241> at line 6 (confidence: 100.0% - HIGH). Matched text: '135-07-5728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "3821c51b694002f690350a29a4004ea8112c229c6410dbe36e0cc4dc5d2b394d"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 25,
+              "original_confidence": 100,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "SSN \nSSN 135-07-5728 and SSN 135​-07​-5728\n and SSN 135-07-5728"
+                  },
+                  "startLine": 6
+                },
+                "region": {
+                  "endColumn": 42,
+                  "snippet": {
+                    "text": "SSN 135-07-5728 and SSN 135​-07​-5728"
+                  },
+                  "startColumn": 25,
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:normalized_pass_two_spellings_1241> at line 6 (confidence: 100.0% - HIGH). Matched text: '135​-07​-5728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "cead4468390f08e1c0fd751af42f75913e6f12330f04bc51b607b65a9eae1b18"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 40,
+              "original_confidence": 100,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "SSN \nSSN 136-07-5728, SSN 136–07–5728 and SSN １３６-０７-５７２８\n, SSN 136–07–5728 and SSN １３６-０７-５"
+                  },
+                  "startLine": 10
+                },
+                "region": {
+                  "endColumn": 16,
+                  "snippet": {
+                    "text": "SSN 136-07-5728, SSN 136–07–5728 and SSN １３６-０７-５７２８"
+                  },
+                  "startColumn": 5,
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:normalized_pass_two_spellings_1241> at line 10 (confidence: 100.0% - HIGH). Matched text: '136-07-5728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "f81b8c66756d7c5bf379ab8f41da96484b2b694e6704e6aa3b167445d82d266d"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 25,
+              "original_confidence": 100,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "SSN \nSSN 136-07-5728, SSN 136–07–5728 and SSN １３６-０７-５７２８\n, SSN 136-07-5728 and SSN 136-07-5728"
+                  },
+                  "startLine": 10
+                },
+                "region": {
+                  "endColumn": 37,
+                  "snippet": {
+                    "text": "SSN 136-07-5728, SSN 136–07–5728 and SSN １３６-０７-５７２８"
+                  },
+                  "startColumn": 22,
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:normalized_pass_two_spellings_1241> at line 10 (confidence: 100.0% - HIGH). Matched text: '136–07–5728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "8fe2c49cdfe0ae32784c6cca4c3886b685dc43982277cba91b73a6178be2f2c9"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 50,
+              "original_confidence": 100,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "SSN \nSSN 136-07-5728, SSN 136–07–5728 and SSN １３６-０７-５７２８\n, SSN 136-07-5728 and SSN 136-07-5728"
+                  },
+                  "startLine": 10
+                },
+                "region": {
+                  "endColumn": 75,
+                  "snippet": {
+                    "text": "SSN 136-07-5728, SSN 136–07–5728 and SSN １３６-０７-５７２８"
+                  },
+                  "startColumn": 46,
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:normalized_pass_two_spellings_1241> at line 10 (confidence: 100.0% - HIGH). Matched text: '１３６-０７-５７２８'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "f91994d672c0f3e4d3fa3ffbe3cbdc5769cb9cbfe00711c5bd5167cb2efa8c08"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 50,
+              "original_confidence": 100,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "DOB \nDOB 03-14-1985 and DOB 03–14–1985\n and DOB 03–14–1985"
+                  },
+                  "startLine": 9
+                },
+                "region": {
+                  "endColumn": 15,
+                  "snippet": {
+                    "text": "DOB 03-14-1985 and DOB 03–14–1985"
+                  },
+                  "startColumn": 5,
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Date of Birth Detected in <golden:normalized_pass_two_spellings_1241> at line 9 (confidence: 90.0% - HIGH). Matched text: '03-14-1985'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "b17d6fce9c3dd9c3da65b5589ffb4ffa6428f4aa501401ba49db8eb0d16ccf7e"
+          },
+          "properties": {
+            "confidence": 90,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 75,
+              "original_confidence": 90,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "not_test": true,
+                "plausible_year": true,
+                "valid_date": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "dob"
+            ],
+            "validator": "dob"
+          },
+          "rank": 75,
+          "ruleId": "DATE_OF_BIRTH"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "DOB 03-14-1985 and DOB \nDOB 03-14-1985 and DOB 03–14–1985"
+                  },
+                  "startLine": 9
+                },
+                "region": {
+                  "endColumn": 38,
+                  "snippet": {
+                    "text": "DOB 03-14-1985 and DOB 03–14–1985"
+                  },
+                  "startColumn": 24,
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Date of Birth Detected in <golden:normalized_pass_two_spellings_1241> at line 9 (confidence: 90.0% - HIGH). Matched text: '03–14–1985'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "de2f7ffcb2c4f2149df1f49cd162248de58f3387f85580011e6ec0e9491faf63"
+          },
+          "properties": {
+            "confidence": 90,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 75,
+              "original_confidence": 90,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "not_test": true,
+                "plausible_year": true,
+                "valid_date": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "dob"
+            ],
+            "validator": "dob"
+          },
+          "rank": 75,
+          "ruleId": "DATE_OF_BIRTH"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "call \ncall 415-555-0172 or 415–555–0172 now\n or 415–555–0172 now"
+                  },
+                  "startLine": 8
+                },
+                "region": {
+                  "endColumn": 18,
+                  "snippet": {
+                    "text": "call 415-555-0172 or 415–555–0172 now"
+                  },
+                  "startColumn": 6,
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Phone Number Detected in <golden:normalized_pass_two_spellings_1241> at line 8 (confidence: 15.0% - LOW). Matched text: '415-555-0172'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "d0955e76f6482cac800204c402ada7c7d45506699dcf00d07cc982948c53c4cd"
+          },
+          "properties": {
+            "confidence": 15,
+            "confidenceLevel": "LOW",
+            "metadata": {
+              "clean_number": "4155550172",
+              "confidence_adjustment": 0,
+              "confidence_ceiling": 15,
+              "context_impact": 15,
+              "country": "US/CA",
+              "format": "XXX-XXX-XXXX",
+              "original_confidence": 15,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "pattern_name": "US_Dashed",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_ssn_pattern": true,
+                "not_test_number": false,
+                "not_timestamp": true,
+                "reasonable_length": true,
+                "valid_country": true,
+                "valid_digits": true,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "call"
+            ],
+            "validator": "phone"
+          },
+          "rank": 32.5,
+          "ruleId": "PHONE"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "call 415-555-0172 or \ncall 415-555-0172 or 415–555–0172 now\n now"
+                  },
+                  "startLine": 8
+                },
+                "region": {
+                  "endColumn": 38,
+                  "snippet": {
+                    "text": "call 415-555-0172 or 415–555–0172 now"
+                  },
+                  "startColumn": 22,
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Phone Number Detected in <golden:normalized_pass_two_spellings_1241> at line 8 (confidence: 15.0% - LOW). Matched text: '415–555–0172'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "50713a1e10ae609c4630b54bd50818ad22df022e9b689c094a296927ede0710c"
+          },
+          "properties": {
+            "confidence": 15,
+            "confidenceLevel": "LOW",
+            "metadata": {
+              "clean_number": "4155550172",
+              "confidence_adjustment": 0,
+              "confidence_ceiling": 15,
+              "context_impact": 15,
+              "country": "US/CA",
+              "format": "XXX-XXX-XXXX",
+              "original_confidence": 15,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "pattern_name": "US_Dashed",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_ssn_pattern": true,
+                "not_test_number": false,
+                "not_timestamp": true,
+                "reasonable_length": true,
+                "valid_country": true,
+                "valid_digits": true,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "call"
+            ],
+            "validator": "phone"
+          },
+          "rank": 32.5,
+          "ruleId": "PHONE"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Card \nCard 4012 8888 8888 1881 and card 4012 8888 8888 1881\n and card 4012 8888 8888 18"
+                  },
+                  "startLine": 7
+                },
+                "region": {
+                  "endColumn": 25,
+                  "snippet": {
+                    "text": "Card 4012 8888 8888 1881 and card 4012 8888 8888 1881"
+                  },
+                  "startColumn": 6,
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Credit Card Number Detected in <golden:normalized_pass_two_spellings_1241> at line 7 (confidence: 15.0% - LOW). Matched text: '4012 8888 8888 1881'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "2fd79460597a9afec87247518825fe2bf2e2b77f73462575f378324a6a153817"
+          },
+          "properties": {
+            "confidence": 15,
+            "confidenceLevel": "LOW",
+            "metadata": {
+              "card_type": "VISA",
+              "confidence_adjustment": 0,
+              "confidence_ceiling": 15,
+              "context_impact": 15,
+              "original_confidence": 15,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "entropy": false,
+                "length": true,
+                "luhn": true,
+                "not_repeating": true,
+                "not_test": false,
+                "vendor": true
+              },
+              "validation_path": "document",
+              "vendor": "Visa"
+            },
+            "validator": "creditcard"
+          },
+          "rank": 57.5,
+          "ruleId": "VISA"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_two_spellings_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": " 4012 8888 8888 1881 and card \nCard 4012 8888 8888 1881 and card 4012 8888 8888 1881"
+                  },
+                  "startLine": 7
+                },
+                "region": {
+                  "endColumn": 57,
+                  "snippet": {
+                    "text": "Card 4012 8888 8888 1881 and card 4012 8888 8888 1881"
+                  },
+                  "startColumn": 35,
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Credit Card Number Detected in <golden:normalized_pass_two_spellings_1241> at line 7 (confidence: 15.0% - LOW). Matched text: '4012 8888 8888 1881'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "64b976dcf5a0931c33078324590c53a68d6d29a6ed2b4130c5ce225e36e9f403"
+          },
+          "properties": {
+            "confidence": 15,
+            "confidenceLevel": "LOW",
+            "metadata": {
+              "card_type": "VISA",
+              "confidence_adjustment": 0,
+              "confidence_ceiling": 15,
+              "context_impact": 15,
+              "original_confidence": 15,
+              "original_file": "<golden:normalized_pass_two_spellings_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "entropy": false,
+                "length": true,
+                "luhn": true,
+                "not_repeating": true,
+                "not_test": false,
+                "vendor": true
+              },
+              "validation_path": "document",
+              "vendor": "Visa"
+            },
+            "validator": "creditcard"
+          },
+          "rank": 57.5,
+          "ruleId": "VISA"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "informationUri": "https://github.com/awslabs/ferret-scan",
+          "name": "Ferret Scan",
+          "rules": [
+            {
+              "fullDescription": {
+                "text": "A date of birth was detected in the scanned content. A date of birth is a common identity-verification factor and, combined with a name, is frequently enough to pass a knowledge-based authentication check."
+              },
+              "help": {
+                "text": "Remove the date of birth or replace it with a synthetic one. Judge severity by what sits beside it: a date alone is weak, while a date next to a name or an account number is a usable identity-verification pair. Note that a date of birth has a very small search space, so hashing or truncating one does not make it private."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#date_of_birth",
+              "id": "DATE_OF_BIRTH",
+              "shortDescription": {
+                "text": "Date of Birth Detected"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "A phone number was detected in the scanned content. Phone numbers can be considered personally identifiable information (PII) depending on context and jurisdiction."
+              },
+              "help": {
+                "text": "Phone numbers may be considered PII under various privacy regulations. Evaluate whether this phone number should be present in the code. If it's for testing purposes, use clearly fake numbers (e.g., 555-0100 to 555-0199 in North America). For production use, store phone numbers in secure configuration systems with appropriate access controls."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#phone",
+              "id": "PHONE",
+              "shortDescription": {
+                "text": "Phone Number Detected"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "A Social Security Number (SSN) pattern was detected in the scanned content. SSNs are highly sensitive personally identifiable information (PII) that must be protected under various regulations."
+              },
+              "help": {
+                "text": "Social Security Numbers are protected under numerous regulations including GDPR, HIPAA, and various state privacy laws. SSNs should never be stored in source code, configuration files, or logs. Remove this SSN immediately and ensure it is stored in a secure, encrypted system with appropriate access controls. Consider implementing tokenization or other data protection mechanisms."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#ssn",
+              "id": "SSN",
+              "shortDescription": {
+                "text": "Social Security Number Detected"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "A credit card number pattern was detected in the scanned content. Credit card numbers are sensitive financial information that must be protected under PCI DSS and other regulations."
+              },
+              "help": {
+                "text": "Credit card numbers must be protected according to PCI DSS requirements. They should never be stored in source code, logs, or unencrypted databases. Remove this credit card number immediately and ensure any payment processing uses PCI-compliant systems. Consider using tokenization services provided by payment processors. A number a payment processor or card network publishes as a test card (Adyen, Authorize.Net, Braintree, Checkout.com, Square and Stripe test-card pages) is still reported and redacted, but is capped at 15 (LOW) however the line around it reads; a real card one digit away from a published number keeps its score."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#visa",
+              "id": "VISA",
+              "shortDescription": {
+                "text": "Credit Card Number Detected"
+              }
+            }
+          ],
+          "semanticVersion": "0.0.0-development",
+          "version": "0.0.0-development"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

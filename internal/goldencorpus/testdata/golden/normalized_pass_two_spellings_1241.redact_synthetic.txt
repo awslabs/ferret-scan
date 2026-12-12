@@ -1,0 +1,33 @@
+=== REDACTED ===
+SSN 666-32-6395 and SSN 666-32-6395
+SSN 000-57-1721 and SSN 000-57-1721
+SSN 981-30-2152 and SSN 981-30-2152
+SSN 973-39-4028 and SSN 973-39-4028
+SSN 000-15-5460 and SSN 000-15-5460
+SSN 947-41-0137 and SSN 947-41-0137
+Card 4012 1084 4681 2554 and card 4012 1084 4681 2554
+call 555-349-3000 or 555-349-3000 now
+DOB tpeUVPgHat and DOB tpeUVPgHat
+SSN 954-13-0196, SSN 954-13-0196 and SSN 954-13-0196
+=== FINDINGS (sorted) ===
+type=DATE_OF_BIRTH line=9 conf=90.00 match=03-14-1985
+type=DATE_OF_BIRTH line=9 conf=90.00 match=03–14–1985
+type=PHONE line=8 conf=15.00 match=415-555-0172
+type=PHONE line=8 conf=15.00 match=415–555–0172
+type=SSN line=1 conf=100.00 match=130-07-5728
+type=SSN line=1 conf=100.00 match=130–07–5728
+type=SSN line=2 conf=100.00 match=131-07-5728
+type=SSN line=2 conf=100.00 match=131‑07‑5728
+type=SSN line=3 conf=100.00 match=132-07-5728
+type=SSN line=3 conf=100.00 match=132‒07‒5728
+type=SSN line=4 conf=100.00 match=133-07-5728
+type=SSN line=4 conf=100.00 match=133−07−5728
+type=SSN line=5 conf=100.00 match=134-07-5728
+type=SSN line=5 conf=100.00 match=１３４-０７-５７２８
+type=SSN line=6 conf=100.00 match=135-07-5728
+type=SSN line=6 conf=100.00 match=135​-07​-5728
+type=SSN line=10 conf=100.00 match=136-07-5728
+type=SSN line=10 conf=100.00 match=136–07–5728
+type=SSN line=10 conf=100.00 match=１３６-０７-５７２８
+type=VISA line=7 conf=15.00 match=4012 8888 8888 1881
+type=VISA line=7 conf=15.00 match=4012 8888 8888 1881
