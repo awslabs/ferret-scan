@@ -62,8 +62,8 @@ func TestIssue1113PagesReportTheControlsFindings(t *testing.T) {
 // TestRunsOnOneVisualLineReportAsTheirControl: pages whose runs sit on one visual line, a little
 // above or below each other, report what the same text with its spaces in the strings reports. With
 // such a move written as a new line, as an earlier version of the walk did, the label-and-value page
-// reported SSN 60 and the published pre-commit hook let it through, where main reports SSN 100 and
-// blocks it, and the page of words placed one by one reported 1 finding against its control's 4.
+// reported SSN 60 and the published hook's arguments exited 0 on it, where main reports SSN 100 and
+// they exit 1, and the page of words placed one by one reported 1 finding against its control's 4.
 func TestRunsOnOneVisualLineReportAsTheirControl(t *testing.T) {
 	ssn := strings.Join([]string{"234", "56", "7801"}, "-")
 	page := func(ops string) []byte {
