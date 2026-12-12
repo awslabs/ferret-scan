@@ -248,12 +248,12 @@ type pageWalker struct {
 // that the operators and the run's place ask for goes in first, unless the text on either side of it
 // is already white space.
 func (w *pageWalker) show(s string) {
-	// The library decodes a whole string at once. With a CMap that maps a code to several
-	// characters, a short string can decode to much more text than it holds, so the string is not
-	// decoded when what it can decode to is past what the page may still write. Every other
-	// encoding writes at most three bytes for a byte, and the check after the string is enough.
-	if w.width > 3 && int64(len(s))*int64(w.width) > int64(w.textLimit-w.buf.Len()) {
-		panic(limitError("more than %d bytes of text", w.textLimit))
+	// The library decodes a whole string at once, so a string that could decode to more than
+	// maxStringText is not decoded. With a CMap that maps a code to several characters a short
+	// string can decode to much more text than it holds; any other encoding writes at most three
+	// bytes for a byte.
+	if int64(len(s))*int64(w.width) > maxStringText {
+		panic(limitError("a string that can decode to more than %d bytes of text", maxStringText))
 	}
 	decoded := w.enc.Decode(s)
 	if decoded == "" {

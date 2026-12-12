@@ -323,15 +323,22 @@ func TestPageTextLargerThanItsLimitIsNotRead(t *testing.T) {
 	wantNotRead(t, got, err, "bytes of text")
 }
 
-// textPagesPDF is a PDF of n pages, each one string of size letters.
+// textPagesPDF is a PDF of n pages, each size letters in strings of 64 KiB.
 func textPagesPDF(n, size int) []byte {
 	bodies := []string{"<< /Type /Catalog /Pages 2 0 R >>", "", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"}
 	var kids []string
 	for i := 0; i < n; i++ {
+		letter := string(rune('a' + i))
+		var b strings.Builder
+		b.WriteString("BT /F1 11 Tf ")
+		for left := size; left > 0; left -= 64 << 10 {
+			b.WriteString("(" + strings.Repeat(letter, min(left, 64<<10)) + ") Tj\n")
+		}
+		b.WriteString("ET")
 		kids = append(kids, fmt.Sprintf("%d 0 R", 4+2*i))
 		bodies = append(bodies,
 			fmt.Sprintf("<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 3 0 R >> >> /Contents %d 0 R >>", 5+2*i),
-			streamBody("BT /F1 11 Tf ("+strings.Repeat(string(rune('a'+i)), size)+") Tj ET", true))
+			streamBody(b.String(), true))
 	}
 	bodies[1] = fmt.Sprintf("<< /Type /Pages /Kids [%s] /Count %d >>", strings.Join(kids, " "), n)
 	return pdfObjects(bodies...)
@@ -370,11 +377,11 @@ func TestDocumentTextIsSharedByItsPages(t *testing.T) {
 	}
 }
 
-// TestCMapThatExpandsIsNotDecodedPastTheLimit: with a CMap that maps one code to many characters,
-// a string that can decode past what the page may still write is not decoded at all, and one that
-// cannot is read.
-func TestCMapThatExpandsIsNotDecodedPastTheLimit(t *testing.T) {
-	const limit, units = 1 << 20, 1000
+// TestStringThatCanDecodePastTheLimitIsNotDecoded: a string that could decode to more than
+// maxStringText is not decoded at all, and one that cannot is read. With a CMap that maps one code to
+// 1,000 letters, a string of a few thousand codes is that string.
+func TestStringThatCanDecodePastTheLimitIsNotDecoded(t *testing.T) {
+	const units = 1000
 	cm := "/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n" +
 		"1 begincodespacerange <00> <FF> endcodespacerange\n" +
 		"1 beginbfchar\n<01> <" + strings.Repeat("0041", units) + ">\nendbfchar\nendcmap\nend\nend\n"
@@ -382,23 +389,34 @@ func TestCMapThatExpandsIsNotDecodedPastTheLimit(t *testing.T) {
 	show := func(codes int) pdf.Page {
 		return firstPage(t, pagesPDF(font, false, []string{"BT /F2 11 Tf <" + strings.Repeat("01", codes) + "> Tj ET"}, streamBody(cm, false)))
 	}
+	width := units + 2 // the bytes of one code's letters, and the two a bfrange could add
 
-	at := limit / (units + 2)
-	got, err := walkPage(show(at), true, limit)
+	at := maxStringText / width
+	got, err := walkPageText(show(at), true)
 	if err != nil || len(got) != 1+at*units {
 		t.Errorf("%d codes: %d bytes, error %v; want %d bytes", at, len(got), err, 1+at*units)
 	}
 
-	p := show(limit/units + 1)
+	p := show(at + 1)
 	var before, after runtime.MemStats
 	runtime.GC()
 	runtime.ReadMemStats(&before)
-	got, err = walkPage(p, true, limit)
+	got, err = walkPageText(p, true)
 	runtime.ReadMemStats(&after)
-	wantNotRead(t, got, err, "bytes of text")
-	if grew := after.TotalAlloc - before.TotalAlloc; grew > limit {
+	wantNotRead(t, got, err, "can decode to more than")
+	if grew := after.TotalAlloc - before.TotalAlloc; grew > maxStringText {
 		t.Errorf("the walk allocated %d bytes before it stopped; the string was decoded", grew)
 	}
+
+	// A string of a one-byte encoding writes at most three bytes for a byte.
+	plain := func(n int) pdf.Page {
+		return firstPage(t, pagesPDF("", true, []string{"BT /F1 11 Tf (" + strings.Repeat("a", n) + ") Tj ET"}))
+	}
+	if got, err := walkPageText(plain(maxStringText/3), true); err != nil || len(got) != 1+maxStringText/3 {
+		t.Errorf("a string of %d bytes: %d bytes, error %v", maxStringText/3, len(got), err)
+	}
+	got, err = walkPageText(plain(maxStringText/3+1), true)
+	wantNotRead(t, got, err, "can decode to more than")
 }
 
 // type0Font is a Type0 font whose ToUnicode CMap is object ref.

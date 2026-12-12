@@ -128,6 +128,12 @@ const (
 	// and a 4 KB one through a CMap that maps one code to many characters. A page of a real document
 	// holds some KB; the share of a page of a 50-page document is 655 KB.
 	maxDocumentText = 32 << 20
+
+	// maxStringText is the most text one string may decode to. The library decodes a string at
+	// once and holds several bytes for each byte of the text: 586 MB for one string a CMap decodes
+	// to 33 MB, which a 1 KB file holds. A string that could decode to more is not decoded; a real
+	// string holds some KB.
+	maxStringText = 4 << 20
 )
 
 // errReadLimit is the kind of every error the bounds report, so a check can tell a bound from a

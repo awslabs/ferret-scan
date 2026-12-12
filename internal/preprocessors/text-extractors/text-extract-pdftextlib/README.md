@@ -78,6 +78,7 @@ whole, any other token ends with its stream. A page is read up to these limits:
 | decoded content of one page | 64 MiB | the page is not read |
 | values held between two operators | 1,048,576 | the page is not read |
 | text the pages of one document write | 32 MiB together; each page its share, 32 MiB divided by the pages read | the page is not read |
+| text one string could decode to (three bytes a byte; more through a CMap that maps a code to several characters) | 4 MiB | the string is not decoded and the page is not read |
 | arrays and dictionaries inside one another | 1,000 levels | the deeper part is skipped, as it holds no text the reader shows; the page is read |
 | one font's ToUnicode CMap | 4 MiB | the page is not read |
 | the ToUnicode CMaps one page reads | 16 MiB | the page is not read |
@@ -89,8 +90,8 @@ whole, any other token ends with its stream. A page is read up to these limits:
 | page tree entries looked at to find one page | 65,536 | the page is not read |
 
 A page that is not read is counted as a page that could not be read: the scan says so, none of its
-text is scanned, and `--fail-on-incomplete` exits non-zero. A string whose CMap could decode it to
-more text than the page may still write is not decoded. The first 50 pages of a document are read.
+text is scanned, and `--fail-on-incomplete` exits non-zero. The first 50 pages of a document are
+read.
 
 ## Limitations
 
