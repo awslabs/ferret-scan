@@ -83,8 +83,9 @@ const (
 	maxContentBytes = 64 << 20
 
 	// maxNesting is how many arrays and dictionaries one value may hold inside one another before
-	// the rest of it is skipped (skipNested): it is read on a goroutine's stack, about 560 bytes a
-	// level, and a few million levels end the process. Real content holds a few levels at most.
+	// the rest of it is skipped (skipNested): a value is read on a goroutine's stack, one call of
+	// readObject and one of readArray a level (368 bytes a level in the library's reader), and five
+	// million levels end the process. Real content holds a few levels at most.
 	maxNesting = 1000
 
 	// maxHeldValues is how many values one page may hold between two operators: the operands and
@@ -94,8 +95,8 @@ const (
 	maxHeldValues = 1 << 20
 
 	// maxCMapBytes is the decoded size of one font's ToUnicode CMap. The library keeps a CMap in
-	// memory, about 10 bytes for each byte of it: 96 MB for a CMap of 9.2 MiB, 884 MB for 92 MiB. A
-	// complete CMap of a CJK font, 65,536 codes, is about 1 MiB; the largest of the 264 files
+	// memory, about 10 bytes for each byte of it: 96 MB for a CMap of 9.2 MB, 884 MB for 92 MB. A
+	// CMap that lists 65,536 two-byte codes one by one is about 0.9 MB; the largest of the 264 files
 	// measured holds 6 KB.
 	maxCMapBytes = 4 << 20
 
