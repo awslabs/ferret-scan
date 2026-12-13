@@ -1,0 +1,4 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH            FILE
+------------------------------------------------------------------------------------------
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     3:28 Wq7rT2mLz9vKx4pB application.properties
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     4:13 Wq7rT2mLz9vKx4pB application.properties

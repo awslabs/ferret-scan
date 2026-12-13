@@ -39,7 +39,7 @@ type positionFile struct {
 var positionFiles = []positionFile{
 	{".env", "APP_ENV=staging\n", "DB_PASSWORD=", "HIGH"},
 	{"config.yaml", "db:\n  host: db.internal\n", "  password: ", "HIGH"},
-	{"deploy.sh", "#!/bin/sh\nset -e\n", "export DB_PASSWORD=", "MEDIUM"},
+	{"deploy.sh", "#!/bin/sh\nset -e\n", "export DB_PASSWORD=", "HIGH"},
 }
 
 // expectedAtPosition is what the rules of literalValueEnd say a value of verdictPW with glue byte g
@@ -195,7 +195,7 @@ func TestIssue1268VerifierRows(t *testing.T) {
 		{"p20", ".env", "DB_PASSWORD=" + pw[:7] + ";" + pw[7:], []string{pw[:7] + ";" + pw[7:]}, "HIGH"},
 		{"p21", ".env", "DB_PASSWORD=" + pw[:7] + "," + pw[7:], []string{pw[:7] + "," + pw[7:]}, "HIGH"},
 		{"p22", "config.yaml", "db:\n  password: " + pw[:7] + "#" + pw[7:], []string{pw[:7] + "#" + pw[7:]}, "HIGH"},
-		{"p23", "deploy.sh", "#!/bin/sh\nexport DB_PASSWORD=" + pw[:7] + "#" + pw[7:], []string{pw[:7] + "#" + pw[7:]}, "MEDIUM"},
+		{"p23", "deploy.sh", "#!/bin/sh\nexport DB_PASSWORD=" + pw[:7] + "#" + pw[7:], []string{pw[:7] + "#" + pw[7:]}, "HIGH"},
 		{"q09", ".env", "PASSWORD=" + pw[:7] + "," + pw[7:], []string{pw[:7] + "," + pw[7:]}, "HIGH"},
 		// The four rows decided by the rules: nine bytes, a seven-byte word or seven digits before a
 		// value, seven bytes and `#old`. Each holds a real value of eight bytes or more, so each is

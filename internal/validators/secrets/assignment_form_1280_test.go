@@ -1,0 +1,262 @@
+// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+package secrets
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/awslabs/ferret-scan/v2/internal/context"
+)
+
+// Tests for #1280, step 2: a password written after `export`, `ENV` or `ARG`, as a YAML list item or
+// under a dotted or hyphenated key, got no point from the document type (that is decided once per file
+// from the share of plain `key=value` lines), so it stood at 85 MEDIUM and the commit hook let it
+// through. The candidate's own line now adds the same 15 points. See assignmentFormBoost.
+//
+// Every value is made up and every line is assembled with join1280, so that no line of this file holds
+// an assignment the scanner reports.
+
+func join1280(parts ...string) string { return strings.Join(parts, "") }
+
+var pw1280 = join1280("Wq7r", "T2mL", "z9vK", "x4pB")
+
+// finding1280 is a SECRETS finding as the tests pin it.
+type finding1280 struct {
+	text   string
+	conf   float64
+	boosts bool // validation_checks["assignment_form_boost"]
+}
+
+func scan1280(t *testing.T, content, path string) []finding1280 {
+	t.Helper()
+	ms, err := NewValidator().ValidateContent(content, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []finding1280
+	for _, m := range ms {
+		checks, _ := m.Metadata["validation_checks"].(map[string]bool)
+		out = append(out, finding1280{m.Text, m.Confidence, checks["assignment_form_boost"]})
+	}
+	return out
+}
+
+// script1280 puts line among commands, so that the file is no `Configuration` document.
+func script1280(line string) string {
+	return "#!/bin/sh\nset -e\n" + line + "\ncd /srv/app\n./migrate\n./run\n"
+}
+
+// Acceptance point 6: each form, in a file whose other lines are commands, is HIGH with the whole value.
+func TestAssignmentFormsReachHigh(t *testing.T) {
+	key := join1280("DB_", "PASSWORD")
+	dockerfile := func(l string) string { return "FROM alpine:3.20\nRUN apk add curl\n" + l + "\nCMD [\"/run\"]\n" }
+	rows := []struct{ name, path, content string }{
+		{"export", "deploy.sh", script1280("export " + key + "=" + pw1280)},
+		{"export double quoted", "deploy.sh", script1280("export " + key + `="` + pw1280 + `"`)},
+		{"export single quoted", "deploy.sh", script1280("export " + key + "='" + pw1280 + "'")},
+		{"export in .env", ".env", "export APP=shop\nexport " + key + "=" + pw1280 + "\n"},
+		{"export flag", "deploy.sh", script1280("export -n " + key + "=" + pw1280)},
+		{"declare -x", "deploy.sh", script1280("declare -x " + key + "=" + pw1280)},
+		{"typeset", "deploy.sh", script1280("typeset -x " + key + "=" + pw1280)},
+		{"readonly", "deploy.sh", script1280("readonly " + key + "=" + pw1280)},
+		{"local -r", "deploy.sh", script1280("local -r " + key + "=" + pw1280)},
+		{"upper case export", "deploy.sh", script1280("EXPORT " + key + "=" + pw1280)},
+		{"ENV", "Dockerfile", dockerfile("ENV " + key + "=" + pw1280)},
+		{"ENV after another assignment", "Dockerfile", dockerfile("ENV A=1 " + key + "=" + pw1280)},
+		{"lower case env", "Dockerfile", dockerfile("env " + key + "=" + pw1280)},
+		{"ARG", "Dockerfile", dockerfile("ARG " + key + "=" + pw1280)},
+		{"set", "run.bat", "@echo off\r\nset " + key + "=" + pw1280 + "\r\ncd C:\\app\r\nrun.exe\r\n"},
+		{"SET", "run.bat", "@echo off\r\nSET " + key + "=" + pw1280 + "\r\ncd C:\\app\r\nrun.exe\r\n"},
+		{"dotted key, properties", "application.properties", "server.port=8080\n" + join1280("spring.datasource.", "password") + "=" + pw1280 + "\n"},
+		{"dotted key, yaml", "application.yml", join1280("spring.datasource.", "password") + ": " + pw1280 + "\n"},
+		{"dotted key among commands", "deploy.sh", script1280(join1280("spring.datasource.", "password") + "=" + pw1280)},
+		{"hyphenated key", "settings.ini", join1280("db-", "password") + "=" + pw1280 + "\n"},
+		{"list item with = ", "docker-compose.yml", "services:\n  db:\n    image: mysql:8\n    environment:\n      - " + join1280("MYSQL_", "PASSWORD") + "=" + pw1280 + "\n"},
+		{"list item among commands", "deploy.sh", script1280("- " + key + "=" + pw1280)},
+		{"list item with colon", "notes.txt", "steps:\n- run\n- " + join1280("pass", "word") + ": " + pw1280 + "\n"},
+	}
+	for _, r := range rows {
+		t.Run(r.name, func(t *testing.T) {
+			got := scan1280(t, r.content, r.path)
+			var whole *finding1280
+			for i := range got {
+				if got[i].text == pw1280 {
+					whole = &got[i]
+				}
+			}
+			if whole == nil {
+				t.Fatalf("no finding with the whole value: %+v", got)
+			}
+			if whole.conf < 90 {
+				t.Errorf("confidence %v, want HIGH (90 or more): %+v", whole.conf, got)
+			}
+		})
+	}
+}
+
+// What the boost leaves alone: a plain line among commands (step 3 of the issue, a change of its own),
+// commands and sentences that merely hold an assignment, comments, and a document that already earned
+// its points.
+func TestAssignmentFormBoostDecoys(t *testing.T) {
+	key := join1280("DB_", "PASSWORD")
+	rows := []struct{ name, path, content string }{
+		{"plain line among commands", "deploy.sh", script1280(key + "=" + pw1280)},
+		{"command flag", "deploy.sh", script1280("mysql --" + join1280("pass", "word") + "=" + pw1280 + " -u root app")},
+		{"assignment after a command", "deploy.sh", script1280("cd /srv/app; " + key + "=" + pw1280)},
+		{"word export inside a sentence", "notes.txt", "We export " + join1280("pass", "word") + "=" + pw1280 + " to the vault\n"},
+		{"echo export", "deploy.sh", script1280("echo export " + key + "=" + pw1280)},
+		{"comment", "deploy.sh", script1280("# export " + key + "=" + pw1280)},
+		{"semicolon after the word", "deploy.sh", script1280("export; " + key + "=" + pw1280)},
+		{"sentence with a title case word", "notes.txt", "Set " + join1280("pass", "word") + "=" + pw1280 + " in the config\n"},
+		{"flag form of a log line", "app.log", "2026-01-01 12:00:00 login user=bob " + join1280("pass", "word") + "=" + pw1280 + " ok\n"},
+	}
+	for _, r := range rows {
+		t.Run(r.name, func(t *testing.T) {
+			for _, f := range scan1280(t, r.content, r.path) {
+				if f.boosts {
+					t.Errorf("%+v carries the assignment-form boost", f)
+				}
+				if f.conf >= 90 && f.text == pw1280 {
+					t.Errorf("the whole value is HIGH (%v); it was MEDIUM before and must stay", f.conf)
+				}
+			}
+		})
+	}
+}
+
+// A line that holds the form but no secret keyword has no candidate to boost, and a prefix word
+// without an assignment is no assignment.
+func TestAssignmentFormWithoutKeywordOrAssignment(t *testing.T) {
+	for _, line := range []string{
+		"export PATH=/usr/local/bin",
+		"export APP_NAME=shop",
+		"ARG VERSION=1.2.3",
+		"set -e",
+		"export " + join1280("DB_", "PASSWORD"),
+		"ENV " + join1280("DB_", "PASSWORD") + " " + pw1280, // the old form with no `=`
+	} {
+		for _, f := range scan1280(t, script1280(line), "deploy.sh") {
+			t.Errorf("%q: unexpected finding %+v", line, f)
+		}
+	}
+}
+
+// Acceptance point 3: a source file scores as it did. The same lines under a source extension carry no
+// boost and none is HIGH.
+func TestAssignmentFormBoostSkipsSourceFiles(t *testing.T) {
+	key := join1280("DB_", "PASSWORD")
+	lines := []string{
+		"export " + key + "=" + pw1280,
+		join1280("spring.datasource.", "password") + "=" + pw1280,
+		"- " + key + "=" + pw1280,
+		"ENV " + key + "=" + pw1280,
+	}
+	for _, ext := range []string{"go", "py", "js", "ts", "java", "rb", "php", "cs", "rs", "kt", "scala", "swift", "c", "cpp", "lua", "pl"} {
+		for _, l := range lines {
+			content := "// head\nfoo()\nbar()\n" + l + "\nbaz()\n"
+			for _, f := range scan1280(t, content, "x/file."+ext) {
+				if f.boosts {
+					t.Errorf(".%s %q: boosted %+v", ext, l, f)
+				}
+				if f.conf >= 90 {
+					t.Errorf(".%s %q: HIGH %+v", ext, l, f)
+				}
+			}
+		}
+	}
+	// The same line in a shell script is boosted, so the check above is not vacuous.
+	got := scan1280(t, "// head\nfoo()\nbar()\n"+lines[0]+"\nbaz()\n", "x/file.sh")
+	if len(got) == 0 || !got[0].boosts {
+		t.Errorf("a .sh file must get the boost: %+v", got)
+	}
+}
+
+// A document typed Configuration, Code or JSON has its own points; the boost is never added on top.
+func TestAssignmentFormBoostIsNotAddedTwice(t *testing.T) {
+	key := join1280("DB_", "PASSWORD")
+	// Plain lines make the document Configuration: the export line scores as the plain one beside it.
+	conf := "A=1\nB=2\nC=3\nexport " + key + "=" + pw1280 + "\n"
+	for _, f := range scan1280(t, conf, "settings.env") {
+		if f.boosts {
+			t.Errorf("a Configuration document must not also get the boost: %+v", f)
+		}
+	}
+}
+
+// A list item whose only keyword is the key above it (a block sequence) is not a candidate the line
+// can label: it keeps its score.
+func TestAssignmentFormBoostNeedsTheLinesOwnKeyword(t *testing.T) {
+	content := "#!/bin/sh\ncd /srv/app\n./run\n" + join1280("pass", "words") + ":\n  - " + pw1280 + "\n"
+	for _, f := range scan1280(t, content, "deploy.sh") {
+		if f.boosts {
+			t.Errorf("a list item with no keyword of its own was boosted: %+v", f)
+		}
+	}
+}
+
+// The boost is one of the +15 a Configuration document adds, so it takes the same part of the cap on
+// stacked positive points, and a candidate that was already HIGH does not exceed 100.
+func TestAssignmentFormBoostBounds(t *testing.T) {
+	key := join1280("DB_", "PASSWORD")
+	content := "#!/bin/sh\n# production deploy\nexport " + key + "=" + pw1280 + "\n./run\n"
+	for _, f := range scan1280(t, content, "prod/deploy.sh") {
+		if f.conf > 100 {
+			t.Errorf("confidence above 100: %+v", f)
+		}
+	}
+}
+
+// assignmentFormBoost decides from the document type, the file, the line's own keyword and the line's
+// shape; each input is pinned alone, on a line that holds the form and a keyword.
+func TestAssignmentFormBoostDecision(t *testing.T) {
+	v := NewValidator()
+	line := "export " + join1280("DB_", "PASSWORD") + "=" + pw1280
+	ins := func(docType string) context.ContextInsights { return context.ContextInsights{DocumentType: docType} }
+	cases := []struct {
+		name, line, path, docType string
+		kw                        lineKeywordState
+		want                      float64
+	}{
+		{"unknown type, script", line, "deploy.sh", "Unknown", lineKeywordPresent, 15},
+		{"log type", line, "deploy.sh", "Log", lineKeywordPresent, 15},
+		{"no path", line, "", "Unknown", lineKeywordPresent, 15},
+		{"Configuration", line, "deploy.sh", "Configuration", lineKeywordPresent, 0},
+		{"Code", line, "deploy.sh", "Code", lineKeywordPresent, 0},
+		{"JSON", line, "deploy.sh", "JSON", lineKeywordPresent, 0},
+		{"source file", line, "x/main.go", "Unknown", lineKeywordPresent, 0},
+		{"source file upper case", line, "X/MAIN.PY", "Unknown", lineKeywordPresent, 0},
+		{"no keyword", line, "deploy.sh", "Unknown", lineKeywordAbsent, 0},
+		{"keyword not decided", line, "deploy.sh", "Unknown", lineKeywordUnknown, 0},
+		{"plain line", join1280("DB_", "PASSWORD") + "=" + pw1280, "deploy.sh", "Unknown", lineKeywordPresent, 0},
+		{"joined stem only", "export " + join1280("API", "KEY") + "=" + pw1280, "deploy.sh", "Unknown", lineKeywordAbsent, 15},
+	}
+	for _, c := range cases {
+		if got := v.assignmentFormBoost(c.line, c.path, ins(c.docType), c.kw); got != c.want {
+			t.Errorf("%s: boost %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// The boost is exactly the 15 points of a Configuration document. A value that scores under 85 shows
+// it: a command substitution is 70 on a plain line among commands and 85 after `export`, as it is 85
+// in a Configuration document. (A value that is 85 or more reaches 100 either way.)
+func TestAssignmentFormBoostIsFifteenPoints(t *testing.T) {
+	val := `"$(vault read -field=` + join1280("pass", "word") + ` secret/db)"`
+	conf := func(line string) float64 {
+		got := scan1280(t, script1280(line), "deploy.sh")
+		if len(got) != 1 {
+			t.Fatalf("%q: findings %+v, want one", line, got)
+		}
+		return got[0].conf
+	}
+	key := join1280("DB_", "PASSWORD")
+	plain, boosted := conf(key+"="+val), conf("export "+key+"="+val)
+	if boosted-plain != 15 {
+		t.Errorf("export line %v, plain line %v: the difference is %v, want 15", boosted, plain, boosted-plain)
+	}
+	if boosted >= 90 {
+		t.Errorf("a command substitution must not become HIGH: %v", boosted)
+	}
+}

@@ -1,0 +1,124 @@
+results:
+    - text: Wq7rT2mLz9vKx4pB
+      line_number: 3
+      start_column: 20
+      end_column: 36
+      type: API_KEY_OR_SECRET
+      confidence: 100
+      confidence_level: HIGH
+      filename: deploy.sh
+      validator: secrets
+      metadata:
+        confidence_adjustment: 0
+        detection_method: keyword_pattern
+        environment_type: unknown
+        original_confidence: 100
+        secret_type: API_KEY_OR_SECRET
+        source: preprocessed_content
+        validation_checks:
+            assignment_form_boost: true
+            has_entropy: true
+            min_length: true
+            not_common_word: true
+            not_test_data: true
+            specific_pattern: false
+            valid_format: true
+        validation_path: document
+    - text: Wq7rT2mLz9vKx4pB
+      line_number: 4
+      start_column: 22
+      end_column: 38
+      type: API_KEY_OR_SECRET
+      confidence: 100
+      confidence_level: HIGH
+      filename: deploy.sh
+      validator: secrets
+      metadata:
+        confidence_adjustment: 0
+        detection_method: keyword_pattern
+        environment_type: unknown
+        original_confidence: 100
+        secret_type: API_KEY_OR_SECRET
+        source: preprocessed_content
+        validation_checks:
+            assignment_form_boost: true
+            has_entropy: true
+            min_length: true
+            not_common_word: true
+            not_test_data: true
+            specific_pattern: false
+            valid_format: true
+        validation_path: document
+    - text: Wq7rT2mLz9vKx4pB
+      line_number: 7
+      start_column: 23
+      end_column: 39
+      type: API_KEY_OR_SECRET
+      confidence: 100
+      confidence_level: HIGH
+      filename: deploy.sh
+      validator: secrets
+      metadata:
+        confidence_adjustment: 0
+        detection_method: keyword_pattern
+        environment_type: unknown
+        original_confidence: 100
+        secret_type: API_KEY_OR_SECRET
+        source: preprocessed_content
+        validation_checks:
+            assignment_form_boost: true
+            has_entropy: true
+            min_length: true
+            not_common_word: true
+            not_test_data: true
+            specific_pattern: false
+            valid_format: true
+        validation_path: document
+    - text: Wq7rT2mLz9vKx4pB
+      line_number: 8
+      start_column: 22
+      end_column: 38
+      type: API_KEY_OR_SECRET
+      confidence: 85
+      confidence_level: MEDIUM
+      filename: deploy.sh
+      validator: secrets
+      metadata:
+        confidence_adjustment: 0
+        detection_method: keyword_pattern
+        environment_type: unknown
+        original_confidence: 85
+        secret_type: API_KEY_OR_SECRET
+        source: preprocessed_content
+        validation_checks:
+            has_entropy: true
+            min_length: true
+            not_common_word: true
+            not_test_data: true
+            specific_pattern: false
+            valid_format: true
+        validation_path: document
+    - text: Wq7rT2mLz9vKx4pB
+      line_number: 9
+      start_column: 18
+      end_column: 34
+      type: API_KEY_OR_SECRET
+      confidence: 85
+      confidence_level: MEDIUM
+      filename: deploy.sh
+      validator: secrets
+      metadata:
+        confidence_adjustment: 0
+        detection_method: keyword_pattern
+        environment_type: unknown
+        original_confidence: 85
+        secret_type: API_KEY_OR_SECRET
+        source: preprocessed_content
+        validation_checks:
+            has_entropy: true
+            min_length: true
+            not_common_word: true
+            not_test_data: true
+            specific_pattern: false
+            valid_format: true
+        validation_path: document

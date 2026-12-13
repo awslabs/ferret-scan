@@ -2765,6 +2765,28 @@ func normalizePlaceholder(s string) string {
 	return strings.ReplaceAll(strings.ToLower(s), "-", "_")
 }
 
+// assignmentFormBoost is the 15 points of a Configuration document (#1280) for the candidates of a
+// line that is an assignment DetectStructure does not count (context.AssignmentFormLine) and holds a
+// secret keyword of its own, or 0. A line whose only keyword is its governing key's (a list item under
+// `passwords:`) is left as it is. Source files are left as they are, and so is a document whose type
+// already adds something.
+func (v *Validator) assignmentFormBoost(line, originalPath string, insights context.ContextInsights, ownKw lineKeywordState) float64 {
+	switch insights.DocumentType {
+	case "Configuration", "Code", "JSON":
+		return 0
+	}
+	if ownKw != lineKeywordPresent && !lineHasJoinedStem(line) {
+		return 0
+	}
+	if context.IsSourcePath(originalPath) || !context.AssignmentFormLine(line) {
+		return 0
+	}
+	return assignmentFormBoostPoints
+}
+
+// assignmentFormBoostPoints equals the points a Configuration document adds.
+const assignmentFormBoostPoints = 15.0
+
 // processScopedCandidates is a unified method for processing both entropy and
 // keyword matches. This eliminates code duplication between the two detection
 // methods; each candidate carries the detection path it came from, so both can
@@ -2790,6 +2812,7 @@ func (v *Validator) processScopedCandidates(matches []scopedCandidate, line stri
 	// line, so computing it per candidate made the scan quadratic in the number of
 	// candidates on one line. See lineKeywordState for the measurement.
 	lineKw := v.lineHasAnyPositiveKeyword(line)
+	ownKw := lineKw
 	if lineKw != lineKeywordPresent && govKeyLine != "" {
 		if govKw := v.lineHasAnyPositiveKeyword(govKeyLine); govKw == lineKeywordPresent {
 			lineKw = govKw
@@ -2806,6 +2829,9 @@ func (v *Validator) processScopedCandidates(matches []scopedCandidate, line stri
 	// candidate that needs it, so a line with no candidate, or one a positive keyword already
 	// corroborates, pays nothing for it.
 	joined := lineKeywordUnknown
+	// The boost of an assignment form (#1280), decided once per line, and only where it can matter:
+	// the document type added nothing and the file is not a source file.
+	formBoost := v.assignmentFormBoost(line, originalPath, contextInsights, ownKw)
 	// Whether the #753 gate parses this file; see nonLiteralValue's expressions rule.
 	gatedSource := sourceLanguageFor(originalPath) != langNone
 
@@ -2850,7 +2876,7 @@ func (v *Validator) processScopedCandidates(matches []scopedCandidate, line stri
 		// always originates from this exact line, so this is behavior-preserving
 		// and additionally avoids the latent first-occurrence bug where a
 		// duplicated token resolves to a different line's context.
-		confidence, reported, checks := v.calculateEnhancedConfidenceWithCacheAndEnvAndLine(match, content, line, candKw, contextInsights, isShellScript, envType, cand.structural, docAdj)
+		confidence, reported, checks := v.calculateEnhancedConfidenceWithCacheAndEnvAndLine(match, content, line, candKw, contextInsights, isShellScript, envType, cand.structural, docAdj, formBoost)
 
 		// Skip matches with 0% confidence - they are false positives
 		if confidence <= 0 {
@@ -2880,7 +2906,7 @@ func (v *Validator) processScopedCandidates(matches []scopedCandidate, line stri
 			var grownConf float64
 			if cand.grownEnd > cand.end && secretType == genericSecretType {
 				grownEnd = cand.grownEnd
-				grownConf = v.grownConfidence(line[cand.start:cand.grownEnd], confidence, ceiling, checks, content, line, candKw, contextInsights, isShellScript, envType, cand, docAdj)
+				grownConf = v.grownConfidence(line[cand.start:cand.grownEnd], confidence, ceiling, checks, content, line, candKw, contextInsights, isShellScript, envType, cand, docAdj, formBoost)
 			}
 			results = append(results, spannedMatch{
 				start: cand.start, end: cand.end,
@@ -3155,7 +3181,7 @@ func (v *Validator) calculateEnhancedConfidenceWithCache(match, fullContent stri
 // nearby-keyword check (those matches are always specific_pattern=true), so it
 // passes an empty line hint.
 func (v *Validator) calculateEnhancedConfidenceWithCacheAndEnv(match, fullContent string, contextInsights context.ContextInsights, isShellScript bool, envType string) (float64, map[string]bool) {
-	confidence, _, checks := v.calculateEnhancedConfidenceWithCacheAndEnvAndLine(match, fullContent, "", lineKeywordUnknown, contextInsights, isShellScript, envType, false, 0)
+	confidence, _, checks := v.calculateEnhancedConfidenceWithCacheAndEnvAndLine(match, fullContent, "", lineKeywordUnknown, contextInsights, isShellScript, envType, false, 0, 0)
 	return confidence, checks
 }
 
@@ -3183,7 +3209,7 @@ func (v *Validator) calculateEnhancedConfidenceWithCacheAndEnv(match, fullConten
 // keyword path's > 60 dropped `password = summer2024` from a TSV cell (60) that main reported.
 // Both values are sums of integers, so adding docAdj last gives the same bits as adding it first
 // did.
-func (v *Validator) calculateEnhancedConfidenceWithCacheAndEnvAndLine(match, fullContent, lineHint string, lineKw lineKeywordState, contextInsights context.ContextInsights, isShellScript bool, envType string, structural bool, docAdj float64) (float64, float64, map[string]bool) {
+func (v *Validator) calculateEnhancedConfidenceWithCacheAndEnvAndLine(match, fullContent, lineHint string, lineKw lineKeywordState, contextInsights context.ContextInsights, isShellScript bool, envType string, structural bool, docAdj, formBoost float64) (float64, float64, map[string]bool) {
 	// Start with base confidence calculation
 	confidence, checks := v.CalculateConfidence(match)
 
@@ -3270,6 +3296,17 @@ func (v *Validator) calculateEnhancedConfidenceWithCacheAndEnvAndLine(match, ful
 		// Configuration above (#849).
 		ctxDelta += 12.0
 		checks["structured_config_boost"] = true
+	}
+
+	// The same points for an assignment that DetectStructure does not count (#1280): the document
+	// type is decided once per file from the share of its lines that are `key=value`, so a password
+	// written `export K=v`, `ENV K=v`, `- K=v` or `a.b.password=v` stood at 85 whatever the file was.
+	// formBoost is non-zero only for a candidate whose own line is such an assignment and holds a
+	// secret keyword, in a file that is not a source file, and in a document whose type added nothing
+	// (assignmentFormBoost), so no finding gets the points twice.
+	if formBoost > 0 {
+		ctxDelta += formBoost
+		checks["assignment_form_boost"] = true
 	}
 
 	// For generic matches (no specific typed pattern like AWS/JWT/GitHub), clamp
