@@ -627,6 +627,7 @@ func TestKeywordStemCoversEveryPattern(t *testing.T) {
 		"literalValueSpanEnd":        "lengthens an unquoted or literalUnquotedPatterns match through a glued #, ; or , (#1268)",
 		"gluedPiecesArePlain":        "a filter on a value lengthened through a glued #, ; or , (#1268)",
 		"literalHeadOK":              "a filter on a literalUnquotedPatterns match (#1268)",
+		"expansionWordCandidates":    "narrows an unquotedPatterns or literalUnquotedPatterns match whose key is the parameter of a ${NAME:-word} expansion to the word, inside the match's own line (#1282)",
 		"append":                     "builtin",
 		"len":                        "builtin",
 	}

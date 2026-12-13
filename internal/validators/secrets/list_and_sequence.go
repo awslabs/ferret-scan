@@ -376,25 +376,34 @@ func (v *Validator) findListTailSecrets(line string) []collectionSecretCandidate
 	// walked holds every separator a tail walk has passed on this line. Allocated on the first walk:
 	// most lines have no head followed by a separator and should not pay for a map.
 	var walked map[int]struct{}
+	// #1282: the `${` of the line and their closing braces, found for the first head that needs them.
+	var braces expansionBraces
 
 	for _, pattern := range v.unquotedPatterns {
 		for _, m := range pattern.FindAllStringSubmatchIndex(line, -1) {
 			if len(m) < 4 || m[2] < 0 || m[3]-m[2] < 8 {
 				continue
 			}
-			// The first element must itself look like a credential. Without this a prose line
-			// that merely contains a keyword would open the tail scan.
-			if !plausibleUnquotedSecret(line[m[2]:m[3]]) {
-				continue
+			// #1282: a head whose key is the parameter of a `${NAME:-word}` expansion walks the list of
+			// the word, which ends at the expansion's closing brace, from the word's first byte; a word
+			// that is a reference or a message has no list. See expansion_word.go.
+			region, head := line, m[2]
+			if r, start, ok := expansionListRegion(line, m, &braces); ok {
+				region, head = r, start
 			}
 			// A separator must come immediately after the captured value, with nothing between.
-			if m[3] >= len(line) || !isListSeparator(line[m[3]]) {
+			if m[3] >= len(region) || m[3] <= head || !isListSeparator(region[m[3]]) {
+				continue
+			}
+			// The first element must itself look like a credential. Without this a prose line
+			// that merely contains a keyword would open the tail scan.
+			if !plausibleUnquotedSecret(region[head:m[3]]) {
 				continue
 			}
 			if walked == nil {
 				walked = make(map[int]struct{})
 			}
-			out = appendListTail(out, line, m[3], walked)
+			out = appendListTail(out, region, m[3], walked)
 		}
 	}
 

@@ -813,3 +813,15 @@ stated cost: a password made only of such pieces (`Pass1#Word2`) is not reported
 
 A `$` as the first byte is left as it was: in a shell script, a Dockerfile and a `.env` file read by
 Compose `$NAME` is a reference to another variable, whatever the name looks like.
+
+## The word of a `${NAME:-word}` expansion (#1282)
+
+A key that is the parameter of an expansion (`${` or a Makefile's `$${` directly before the name, the `:`
+directly after it) is no assignment: the value is the expansion's word, up to its closing brace, and the
+word is judged by the rules of a plain assignment (#1282, `expansion_word.go`). So
+`${DB_PASSWORD:-$POSTGRES_PASSWORD}`, `${TOKEN:-$(read_token)}`, a message after `:?`, a placeholder and a
+rooted path report nothing, as `DB_PASSWORD=$POSTGRES_PASSWORD` does, and a literal word is reported as
+the word alone, so the redacted copy keeps the operator and every brace. A nested default is judged by its
+innermost word, to 8 levels (`expansionDepthMax`; a deeper one keeps the reading it had before), and `$$`
+after `${` is Compose's literal `$`, part of the word. An expansion that does not close on its line keeps
+the reading it had before.
