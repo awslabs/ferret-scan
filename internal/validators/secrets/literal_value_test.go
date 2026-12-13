@@ -43,11 +43,21 @@ func findings1268(t *testing.T, v *Validator, content, path string) map[string]f
 	return out
 }
 
-// candidateTexts returns the text of each candidate, sorted.
-func candidateTexts(cs []candidate) []string {
+// grownTo returns where c's value ends as it is reported: its grownEnd when the value runs on,
+// else its end.
+func grownTo(c candidate) int {
+	if c.grownEnd > c.end {
+		return c.grownEnd
+	}
+	return c.end
+}
+
+// candidateTexts returns the text each candidate on line is reported with (grown to grownEnd),
+// sorted.
+func candidateTexts(line string, cs []candidate) []string {
 	out := make([]string, 0, len(cs))
 	for _, c := range cs {
-		out = append(out, c.text)
+		out = append(out, line[c.start:grownTo(c)])
 	}
 	slices.Sort(out)
 	return slices.Compact(out)
@@ -188,9 +198,9 @@ func TestIssue1268DecoysKeepTheirCandidates(t *testing.T) {
 		"PASSWORD=;" + a,
 	}
 	for _, line := range lines {
-		cut := candidateTexts(v.keywordCandidatesFor(line, grammarCutAtSeparator))
+		cut := candidateTexts(line, v.keywordCandidatesFor(line, grammarCutAtSeparator))
 		for _, g := range []unquotedValueGrammar{grammarConfigLiteral, grammarShellWord} {
-			if got := candidateTexts(v.keywordCandidatesFor(line, g)); !slices.Equal(got, cut) {
+			if got := candidateTexts(line, v.keywordCandidatesFor(line, g)); !slices.Equal(got, cut) {
 				t.Errorf("%s: %q gives %q, want %q as under the cut", g, line, got, cut)
 			}
 		}
@@ -211,7 +221,7 @@ func TestIssue1268DecoysKeepTheirCandidates(t *testing.T) {
 			t.Fatalf("%s reads with %s, want the cut", c.path, g)
 		}
 		for _, line := range strings.Split(c.content, "\n") {
-			if got, want := candidateTexts(v.findKeywordSecretsFor(line, unquotedValueGrammarFor(c.path))), candidateTexts(v.findKeywordSecrets(line)); !slices.Equal(got, want) {
+			if got, want := candidateTexts(line, v.findKeywordSecretsFor(line, unquotedValueGrammarFor(c.path))), candidateTexts(line, v.findKeywordSecrets(line)); !slices.Equal(got, want) {
 				t.Errorf("%s: %q gives %q, want %q", c.path, line, got, want)
 			}
 		}
@@ -255,7 +265,7 @@ func TestIssue1268LiteralValueRules(t *testing.T) {
 		{"eight bytes with a glued #", "PASSWORD=" + join1268("Wq7#", "rT2m"), grammarConfigLiteral, []string{join1268("Wq7#", "rT2m")}},
 	}
 	for _, c := range cases {
-		got := candidateTexts(v.keywordCandidatesFor(c.line, c.g))
+		got := candidateTexts(c.line, v.keywordCandidatesFor(c.line, c.g))
 		want := slices.Clone(c.want)
 		slices.Sort(want)
 		if len(got) == 0 && len(want) == 0 {
@@ -286,7 +296,7 @@ func TestIssue1268NeverDropsAHead(t *testing.T) {
 		for _, c := range v.keywordCandidatesFor(line, grammarCutAtSeparator) {
 			kept := slices.ContainsFunc(cfg, func(d candidate) bool { return d.start == c.start && d.end >= c.end })
 			if !kept {
-				t.Errorf("%q: the cut's candidate %q is lost under the config grammar (got %q)", line, c.text, candidateTexts(cfg))
+				t.Errorf("%q: the cut's candidate %q is lost under the config grammar (got %q)", line, c.text, candidateTexts(line, cfg))
 			}
 		}
 	}
@@ -298,7 +308,7 @@ func TestIssue1268LengtheningIsBounded(t *testing.T) {
 	v := NewValidator()
 	a := join1268("Abc1", "2345xyz")
 	long := "API_KEY=" + a + "#" + strings.Repeat("Z9", literalValueMax)
-	if got := candidateTexts(v.keywordCandidatesFor(long, grammarConfigLiteral)); !slices.Equal(got, []string{a}) {
+	if got := candidateTexts(long, v.keywordCandidatesFor(long, grammarConfigLiteral)); !slices.Equal(got, []string{a}) {
 		t.Errorf("a glued run longer than literalValueMax gives %q, want the head %q as before", got, a)
 	}
 	const heads = 2000
@@ -306,10 +316,10 @@ func TestIssue1268LengtheningIsBounded(t *testing.T) {
 	total := 0
 	cands := v.keywordCandidatesFor(line, grammarConfigLiteral)
 	for _, c := range cands {
-		if c.end-c.start > literalValueMax {
-			t.Fatalf("a candidate of %d bytes, over literalValueMax", c.end-c.start)
+		if n := grownTo(c) - c.start; n > literalValueMax {
+			t.Fatalf("a candidate of %d bytes, over literalValueMax", n)
 		}
-		total += c.end - c.start
+		total += grownTo(c) - c.start
 	}
 	if len(cands) < heads/2 || total > heads*literalValueMax {
 		t.Errorf("%d heads gave %d candidates holding %d bytes; want at least %d candidates and at most %d bytes", heads, len(cands), total, heads/2, heads*literalValueMax)
@@ -317,13 +327,18 @@ func TestIssue1268LengtheningIsBounded(t *testing.T) {
 }
 
 func TestGluedPiecesArePlain(t *testing.T) {
-	plain := []string{"admin,user,guest", "read,write", "Mon,Tue,Wed", "1234,5678", "v1.2.3,v2.0.0", "changeme#todo", "ADMIN#USER", "********#****", "Required;Optional"}
+	plain := []string{"admin,user,guest", "read,write", "Mon,Tue,Wed", "1234,5678", "v1.2.3,v2.0.0", "changeme#todo", "ADMIN#USER", "********#****", "Required;Optional",
+		// A short word with a number is an identifier (#1268, round 2): algorithm, scheme and scope
+		// names under a secret key, and the stated cost, a password made only of such pieces.
+		"sha256,pbkdf2,bcrypt", "Bearer,Basic,Digest2", "scope1,scope2,scope3", "user1,user2,user3", "md5,sha256", "hs256,rs256", "jwt,oauth2", "Pass1#Word2"}
 	for _, s := range plain {
 		if !gluedPiecesArePlain(s) {
 			t.Errorf("gluedPiecesArePlain(%q) = false, want true", s)
 		}
 	}
-	notPlain := []string{join1268("Wq7#", "rT2mLz9vKx4pB"), join1268("tk7#", "rT2mLz9"), "abc,Def6x", "camelCase#x", join1268("**********", "#vKx4pB")}
+	notPlain := []string{join1268("Wq7#", "rT2mLz9vKx4pB"), join1268("tk7#", "rT2mLz9"), "abc,Def6x", "camelCase#x", join1268("**********", "#vKx4pB"),
+		// A word with a number of eight bytes or more is the shape of a password the cut reports.
+		join1268("Pass1", "#Summer2024"), join1268("test", ",test1234"), join1268("P@ss", ",w0rd#1"), join1268("Wq7", ",rT2mLz9vKx4pB")}
 	for _, s := range notPlain {
 		if gluedPiecesArePlain(s) {
 			t.Errorf("gluedPiecesArePlain(%q) = true, want false", s)

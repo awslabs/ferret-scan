@@ -7,6 +7,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/awslabs/ferret-scan/v2/internal/context"
+	"github.com/awslabs/ferret-scan/v2/internal/detector"
 )
 
 // An unquoted value that holds `#`, `;` or `,` (#1268).
@@ -26,11 +29,30 @@ import (
 // with no space before it as an ordinary byte. So in those files the value runs on through a `#`,
 // `;` or `,` that is glued to more value bytes, under the rules of literalValueEnd.
 //
-// The rules are chosen by the file's name (unquotedValueGrammarFor), never by the value, and they
-// only ever lengthen a value the patterns found, or add one they could not find because its first
-// eight bytes held one of the three. Every other file -- program text, JSON, markup, and any input
-// whose type is not known -- keeps the value exactly as the patterns capture it, so its findings,
-// their text and their suppression hashes are unchanged.
+// The rules are chosen by the file's name (unquotedValueGrammarFor), never by the value. Every
+// other file -- program text, JSON, markup, and any input whose type is not known -- keeps the value
+// exactly as the patterns capture it, so its findings, their text and their suppression hashes are
+// unchanged.
+//
+// THE VERDICT STAYS THE HEAD'S. In such a file a value can only grow, in two ways:
+//
+//   - A head the patterns matched (`Wq7rT2mLz9` above) is judged exactly as under the cut: its
+//     type, its filters, its ceilings, its confidence and its arbitration against the line's other
+//     paths are all decided on the head's own bytes and span. Only afterwards does a generic finding
+//     whose value runs on report the whole value, with its text, columns and redacted span grown
+//     (growLiteralValues), at the head's confidence or the whole value's when that is higher and
+//     the head carries no judgement of what it is (grownConfidence). A head the cut drops stays
+//     dropped; a head another path types (a GitHub, Stripe or Slack token, a JWT, the AWS secret
+//     key path) keeps its span, and the glued tail stays in the redacted copy, as under the cut,
+//     because such a token has a fixed grammar and the tail is not part of it.
+//   - A value the cut has no verdict on -- glued in its first eight bytes, or whose part before
+//     the first glued byte is no candidate of its own (a word, digits) -- is judged whole, apart from
+//     the line's other candidates, and added only where it overlaps no reported finding
+//     (appendLiteralValues).
+//
+// So a finding the cut reports is still reported, at the same start, with the same type and a
+// confidence that is not lower, and no value is reported twice. A grown finding is also not grown
+// over another reported finding: two keys in one run (`pwd=<v1>#x/pwd=<v2>`) keep the cut.
 
 // unquotedValueGrammar says how an unquoted value ends at a `#`, `;` or `,` glued to more value bytes.
 type unquotedValueGrammar uint8
@@ -241,12 +263,14 @@ func startsSpacedKey(line string, i int) bool {
 }
 
 // gluedPiecesArePlain reports whether every piece of v between its `#`, `;` and `,` bytes is plain:
-// a word (letters only, all lower case, all upper case, or sentence case) or a piece with no letter
-// at all (a number, a version, a date). Such a value is a list, a comment or prose glued together --
-// `admin,user,guest`, `read,write`, `value#comment`, `1.2.3,4.5.6` -- not a credential, which
-// carries mixed case or a digit in at least one piece. It is asked only of a value that holds one of
-// the three bytes, which no value reported before #1268 did, so it removes no existing finding.
-// The stated cost: a passphrase of plain words joined by `#`, `;` or `,` is not reported, as before.
+// a word (letters only, all lower case, all upper case, or sentence case), such a word followed by a
+// number when the piece is shorter than minUnquotedValue, or a piece with no letter at all (a
+// number, a version, a date). Such a value is a list, a comment or prose glued together --
+// `admin,user,guest`, `read,write`, `value#comment`, `1.2.3,4.5.6`, `sha256,pbkdf2,bcrypt`,
+// `Bearer,Basic,Digest2` -- not a credential, which carries mixed case, a symbol or a digit inside a
+// piece, or a piece the cut would report on its own (`Summer2024`). It is asked only of a value the
+// cut has no verdict on, so it removes no existing finding. The stated cost: a password whose every
+// piece is a word, or a short word with a number (`Pass1#Word2`), is not reported, as before.
 func gluedPiecesArePlain(v string) bool {
 	plain := true
 	for piece := range strings.FieldsFuncSeq(v, func(r rune) bool { return r == '#' || r == ';' || r == ',' }) {
@@ -258,20 +282,16 @@ func gluedPiecesArePlain(v string) bool {
 	return plain
 }
 
-// isPlainPiece reports whether p is an ASCII word in one case (or sentence case), or holds no ASCII
-// letter.
+// isPlainPiece reports whether p holds no ASCII letter, is a version (`v1.2.3`), is a plain word
+// (isPlainWord), or is a plain word followed by digits and shorter than minUnquotedValue: an
+// identifier such as `sha256`, `scope1`, `oauth2` or `Digest2`. A word with a number of
+// minUnquotedValue bytes or more (`Summer2024`, `test1234`) is the shape of a password the cut
+// reports on its own, so it is not plain.
 func isPlainPiece(p string) bool {
-	var lower, upper, other, letters int
+	letters := 0
 	for i := 0; i < len(p); i++ {
-		switch b := p[i]; {
-		case b >= 'a' && b <= 'z':
-			lower++
+		if b := p[i]; b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' {
 			letters++
-		case b >= 'A' && b <= 'Z':
-			upper++
-			letters++
-		default:
-			other++
 		}
 	}
 	switch {
@@ -279,13 +299,33 @@ func isPlainPiece(p string) bool {
 		return true
 	case letters == 1 && (p[0] == 'v' || p[0] == 'V') && len(p) > 1:
 		return true // a version: v1.2.3
-	case other > 0:
-		return false
-	case upper == 0 || lower == 0:
-		return true
 	}
-	return upper == 1 && p[0] >= 'A' && p[0] <= 'Z'
+	word := strings.TrimRight(p, "0123456789")
+	if len(word) < len(p) && len(p) >= minUnquotedValue {
+		return false
+	}
+	return isPlainWord(word)
 }
+
+// isPlainWord reports whether w is ASCII letters only, all lower case, all upper case, or sentence
+// case (one upper-case letter first, lower case after it).
+func isPlainWord(w string) bool {
+	var lower, upper int
+	for i := 0; i < len(w); i++ {
+		switch b := w[i]; {
+		case b >= 'a' && b <= 'z':
+			lower++
+		case b >= 'A' && b <= 'Z':
+			upper++
+		default:
+			return false
+		}
+	}
+	return upper == 0 || lower == 0 || upper == 1 && w[0] >= 'A' && w[0] <= 'Z'
+}
+
+// minUnquotedValue is the shortest value the unquoted patterns report: a first byte and seven more.
+const minUnquotedValue = 8
 
 // compileLiteralUnquotedPatterns builds, per keyword of secretAssignmentKeywords, the unquoted
 // assignment pattern with a value that may also hold a `#`, `;` or `,` followed by a value byte.
@@ -327,4 +367,117 @@ func literalHeadOK(line string, keyStart, start, headEnd int) bool {
 // literal patterns find nothing the unquoted ones do not.
 func lineHasValueGlue(line string) bool {
 	return strings.ContainsAny(line, "#;,")
+}
+
+// grownConfidence is the confidence a generic head whose value runs on to whole is reported at:
+// head, the confidence its own scoring gave it, raised to the whole value's when that is higher.
+//
+// The whole value scores higher when the head scored low only for being a short piece of low
+// entropy (`Tr0ub4dor` 75, `Tr0ub4dor;3xyzQ` 100). It scores lower when the glued tail is
+// repetitive or long (`<v>#----`, `<v>#` and 90 bytes: entropy under 3.0, or over 100 bytes), and
+// then the head's confidence stands: a tail never lowers a verdict. Never above the head's ceiling
+// or the whole value's own (valueCeiling), and not raised at all when scoring lowered the head for
+// what it is (headJudgedItself): a glued tail must not lift a verdict on what the value is.
+func (v *Validator) grownConfidence(whole string, head, headCeiling float64, headChecks map[string]bool, content, line string, candKw lineKeywordState, insights context.ContextInsights, isShellScript bool, envType string, cand scopedCandidate, docAdj float64) float64 {
+	if headJudgedItself(headChecks) {
+		return head
+	}
+	conf, _, wholeChecks := v.calculateEnhancedConfidenceWithCacheAndEnvAndLine(whole, content, line, candKw, insights, isShellScript, envType, cand.structural, docAdj)
+	if c := v.valueCeiling(genericSecretType, whole, line, candKw, cand, wholeChecks); c > 0 && conf > c {
+		conf = c
+	}
+	if headCeiling > 0 && conf > headCeiling {
+		conf = headCeiling
+	}
+	return max(head, conf)
+}
+
+// headJudgedItself reports whether scoring lowered a head's confidence for what it is rather than
+// for its entropy: a common word or a test word that dominates it (not_common_word, not_test_data),
+// a listed test or placeholder value (global_test_pattern), a variable name in a shell script
+// (shell_variable_penalty), or a published example (not_published_example). Each reads the head's
+// own bytes, and a glued tail can make the whole value escape it (`DB_PASSWORD_FILE` is dominated by
+// a common word, `DB_PASSWORD_FILE#x` is not), so such a head keeps its own confidence.
+func headJudgedItself(checks map[string]bool) bool {
+	if !checks["not_common_word"] || !checks["not_test_data"] || checks["global_test_pattern"] || checks["shell_variable_penalty"] {
+		return true
+	}
+	notExample, present := checks["not_published_example"]
+	return present && !notExample
+}
+
+// growLiteralValues reports, for each generic keyword finding whose value runs on (grownEnd), the
+// whole value: its text, span and context grow to grownEnd, and its confidence to grownConf when
+// that is higher. It runs after every path of the line has reported and been arbitrated on the
+// head's span, so it changes no type, adds and removes no finding, and lowers no confidence. A
+// finding that another path typed in the meantime (mergeBySpanKeepStrongest's AWS secret key) is
+// not generic any more and keeps its span. A value is not grown over another reported finding:
+// two keys in one run (`pwd=<v1>#x/pwd=<v2>`) keep the head the cut reports.
+func growLiteralValues(results []spannedMatch, line string) []spannedMatch {
+	for i := range results {
+		r := &results[i]
+		if r.grownEnd <= r.end || r.match.Type != genericSecretType || overlapsReported(results, i, r.end, r.grownEnd) {
+			continue
+		}
+		r.end = r.grownEnd
+		r.match.Text = line[r.start:r.end]
+		r.match.Context = detector.LineContext(line, r.start, r.end)
+		if r.grownConf > r.match.Confidence {
+			r.match.Confidence = r.grownConf
+		}
+	}
+	return results
+}
+
+// overlapsReported reports whether any finding of results but results[self] (self < 0: any)
+// covers a byte of line[start:end].
+func overlapsReported(results []spannedMatch, self, start, end int) bool {
+	for j := range results {
+		if j != self && results[j].start < end && results[j].end > start {
+			return true
+		}
+	}
+	return false
+}
+
+// splitExtraCandidates returns the candidates that are not extra, and the extra ones (#1268). A line
+// with no extra candidate returns cands as it is and allocates nothing.
+func splitExtraCandidates(cands []candidate) (base, extras []candidate) {
+	n := 0
+	for i := range cands {
+		if cands[i].extra {
+			n++
+		}
+	}
+	if n == 0 {
+		return cands, nil
+	}
+	base = make([]candidate, 0, len(cands)-n)
+	extras = make([]candidate, 0, n)
+	for _, c := range cands {
+		if c.extra {
+			extras = append(extras, c)
+		} else {
+			base = append(base, c)
+		}
+	}
+	return base, extras
+}
+
+// appendLiteralValues scores the line's extra candidates (#1268), the values the cut has no verdict
+// on, as keyword candidates on their own, and appends each one that overlaps no reported finding.
+// Scored apart from the line's other candidates, so they change nothing the other paths decide, and
+// appended last, so a finding the cut reports is never replaced or hidden by one: a value that
+// overlaps one keeps the cut's reading.
+func (v *Validator) appendLiteralValues(results []spannedMatch, extras []candidate, line string, lineNum int, originalPath, content string, insights context.ContextInsights, lineHasShellVars bool, envType string, isShellScript bool, govKeyLine string) []spannedMatch {
+	cands := make([]scopedCandidate, 0, len(extras))
+	for _, c := range extras {
+		cands = append(cands, scopedCandidate{candidate: c, method: "keyword_pattern", threshold: 60})
+	}
+	for _, r := range v.processScopedCandidates(dedupeScopedBySpan(cands), line, lineNum, originalPath, content, insights, lineHasShellVars, envType, isShellScript, govKeyLine) {
+		if !overlapsReported(results, -1, r.start, r.end) {
+			results = append(results, r)
+		}
+	}
+	return results
 }
