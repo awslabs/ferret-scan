@@ -90,6 +90,9 @@ func TestHexBytesReadInTheirCodePage(t *testing.T) {
 		// A font set inside a group ends with it, and \plain returns to the default font.
 		{"font scoped by its group", "{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Arial;}{\\f1\\fcharset204 Arial Cyr;}}\\f0 " +
 			"{\\f1 \\'c8}\\'c8 \\f1\\'c8\\plain\\'c8\\par}", "\u0418\u00c8 \u0418\n\u00c8"},
+		// \plain returns to the default font \deffN names, whose code page is not the document's.
+		{"default font in another code page", "{\\rtf1\\ansi\\ansicpg1252\\deff1{\\fonttbl{\\f0 Arial;}{\\f1\\fcharset204 Arial Cyr;}}" +
+			"\\f0 \\'c8\\plain\\'c8\\par}", "\u00c8\n\u0418"},
 		// A code page this reader does not know reads as 1252.
 		{"unknown code page", "{\\rtf1\\ansi\\ansicpg9999 \\'80\\par}", "\u20ac"},
 		{"no code page", "{\\rtf1\\ansi \\'e9\\'96\\par}", "\u00e9\u2013"},
@@ -110,6 +113,7 @@ func TestDoubleByteCharactersKeepTheirPairsTogether(t *testing.T) {
 		`\f1 \'83A\'83\\X`:                  "\uFFFD\uFFFDX",             // a trail byte written as itself, and as \\
 		`\f1 \'93 x`:                        "\uFFFD x",                  // a lead byte with no trail byte
 		`\f1 \'b1`:                          "\uFFFD",                    // single-byte katakana
+		`\f1 \'b1A\'df5`:                    "\uFFFDA\uFFFD5",            // katakana is no lead byte: the letter after it stays
 		`\f1 AB12`:                          "AB12",                      // ASCII is ASCII
 	} {
 		if got := text1276(t, doc1276(1252, 0, body)).Text; got != want {
@@ -132,6 +136,7 @@ func TestRawHighBytesReadInTheirCodePage(t *testing.T) {
 		"shift-jis, brace":    {"\\f1 \x84{\x84}\x84\\ ok", "\uFFFD\uFFFD\uFFFD ok"},
 		"undefined, dropped":  {"a\x81b", "ab"},
 		"lead byte, no trail": {"\\f1 x\x84 y", "x\uFFFD y"},
+		"raw katakana":        {"\\f1 \xb1A\xdf5", "\uFFFDA\uFFFD5"},
 	} {
 		doc := "{\\rtf1\\ansi\\ansicpg1252{\\fonttbl{\\f0 Calibri;}{\\f1\\fcharset128 MS Gothic;}{\\f2\\fcharset204 Arial Cyr;}}" +
 			"\\pard\\f0 " + c.body + "\\par}"
@@ -178,9 +183,9 @@ func TestAUnicodeEscapeSpanCoversItsFallback(t *testing.T) {
 // Every span of the new characters round-trips: equal lengths mean equal bytes, and a span whose lengths
 // differ points at an escape. A tab is a separator and maps to nothing.
 func TestSpansOfSpecialCharactersPointAtTheirEscapes(t *testing.T) {
-	doc := doc1276(1251, 204, `A\~B\_C\emdash D\endash E\rquote F\tab G\'c8H\u8212?I`)
+	doc := doc1276(1251, 204, `A\~B\_C\emdash D\endash E\rquote F\tab G\'c8H\u8212?I\lquote J\ldblquote K\rdblquote L\bullet M\enspace N`)
 	tc := text1276(t, doc)
-	if tc.Text != "A B\u2011C\u2014D\u2013E\u2019F\tG\u0418H\u2014I" {
+	if tc.Text != "A B\u2011C\u2014D\u2013E\u2019F\tG\u0418H\u2014I\u2018J\u201CK\u201DL\u2022M N" {
 		t.Fatalf("read %q", tc.Text)
 	}
 	for i, sp := range tc.Spans {
@@ -191,9 +196,67 @@ func TestSpansOfSpecialCharactersPointAtTheirEscapes(t *testing.T) {
 		if len(out) != len(src) && !strings.HasPrefix(src, `\`) {
 			t.Errorf("span %d: %q from %q, which is not an escape", i, out, src)
 		}
-		if strings.Contains(out, "\t") {
-			t.Errorf("span %d maps the tab: %q from %q", i, out, src)
+	}
+	// Every character has a span, not only the spans that exist point at the right place: the line is
+	// one window SourceRanges can map. A character emitted with no span is a gap, and a value across it
+	// cannot be placed by the redactor, which then refuses the whole file. That is how the tab shipped
+	// unmapped in the first head of #1287.
+	assertEveryLineMaps(t, tc)
+}
+
+// assertEveryLineMaps fails when a line of the reader's text holds a character with no source span.
+// Line breaks are separators with no span of their own, by design (see parse), so the text is checked
+// one line at a time.
+func assertEveryLineMaps(t *testing.T, tc *TextContent) {
+	t.Helper()
+	start := 0
+	for _, line := range strings.SplitAfter(tc.Text, "\n") {
+		end := start + len(strings.TrimSuffix(line, "\n"))
+		if end > start && SourceRanges(tc.Spans, start, end) == nil {
+			t.Errorf("line %q has a character with no source span; spans %v", tc.Text[start:end], tc.Spans)
 		}
+		start += len(line)
+	}
+}
+
+// A tab is mapped to its control word: the delimiter space with it, and nothing of a control word or a
+// brace after it. A value across it is then placed by the redactor as a whole (internal/redactors/rtf
+// pins the copy), and a value that ends before it or starts after it leaves it alone.
+func TestATabMapsToItsControlWord(t *testing.T) {
+	for name, c := range map[string]struct{ body, text, src string }{
+		"with its delimiter":      {`Deborah\tab Castillo`, "Deborah\tCastillo", `\tab `},
+		"before a control word":   {`Deborah\tab\b0 Castillo`, "Deborah\tCastillo", `\tab`},
+		"at the end of its group": {`{\b Deborah\tab}Castillo`, "Deborah\tCastillo", `\tab`},
+		"two in a row":            {`Deborah\tab\tab Castillo`, "Deborah\t\tCastillo", `\tab`},
+	} {
+		doc := doc1276(1252, 0, c.body)
+		tc := text1276(t, doc)
+		if tc.Text != c.text {
+			t.Errorf("%s: read %q, want %q", name, tc.Text, c.text)
+			continue
+		}
+		assertEveryLineMaps(t, tc)
+		tab := strings.Index(tc.Text, "\t")
+		ranges := SourceRanges(tc.Spans, tab, tab+1)
+		if len(ranges) != 1 || doc[ranges[0][0]:ranges[0][1]] != c.src {
+			t.Errorf("%s: the tab maps to %v, want exactly %q", name, ranges, c.src)
+		}
+		// The words beside it map to themselves alone.
+		for _, w := range []string{"Deborah", "Castillo"} {
+			at := strings.Index(tc.Text, w)
+			var got strings.Builder
+			for _, r := range SourceRanges(tc.Spans, at, at+len(w)) {
+				got.WriteString(doc[r[0]:r[1]])
+			}
+			if got.String() != w {
+				t.Errorf("%s: %q maps to %q", name, w, got.String())
+			}
+		}
+	}
+	// A tab at the start or the end of the text is trimmed, and its span with it.
+	tc := text1276(t, doc1276(1252, 0, `\tab Employee SSN\tab`))
+	if tc.Text != "Employee SSN" || len(tc.Spans) != 1 {
+		t.Errorf("read %q with spans %v", tc.Text, tc.Spans)
 	}
 }
 
@@ -235,10 +298,19 @@ func TestAnUnclosedSkippedGroupDoesNotTakeTheBodyWithIt(t *testing.T) {
 // A well-formed file is read once, as before: a paragraph mark inside a skipped group of a file that
 // closes every group does not end the skip.
 func TestAParagraphMarkInAClosedSkippedGroupIsStillSkipped(t *testing.T) {
-	doc := "{\\rtf1\\ansi{\\info{\\doccomm A comment\\par Jane Doe wrote it}{\\title Quarterly}}\\pard Body text.\\par}"
-	tc := text1276(t, doc)
+	const props = "{\\rtf1\\ansi{\\info{\\doccomm A comment\\par Jane Doe wrote it}{\\title Quarterly}}\\pard Body text.\\par"
+	tc := text1276(t, props+"}")
 	if tc.Text != "Body text." || tc.ExtractionWarning != "" {
 		t.Errorf("read %q with note %q", tc.Text, tc.ExtractionWarning)
+	}
+	// The same document with a \bin picture whose count runs past the end of the file. It ends inside
+	// groups because of the picture, which skipBinary discloses, not because a '}' is missing, so the
+	// paragraph mark in the closed properties group says nothing: no second pass, which would read the
+	// comment's second line as body text.
+	tc = text1276(t, props+"{\\pict\\jpegblip\\bin100000 \x00\x01\x02}")
+	if tc.Text != "Body text." || strings.Count(tc.ExtractionWarning, "rtf: ") != 1 ||
+		!strings.Contains(tc.ExtractionWarning, "declared more bytes") {
+		t.Errorf("a blob past the end: read %q with note %q", tc.Text, tc.ExtractionWarning)
 	}
 }
 
@@ -320,5 +392,27 @@ func TestDeepNestingIsBounded(t *testing.T) {
 	deep := "{\\rtf1\\ansi " + strings.Repeat("{", maxGroupStates+10) + "{\\info x}y" + strings.Repeat("}", maxGroupStates+10) + "z\\par}"
 	if tc := text1276(t, deep); tc.Text != "yz" || tc.ExtractionWarning != "" {
 		t.Errorf("past the bound: read %q with note %q", tc.Text, tc.ExtractionWarning)
+	}
+}
+
+// A group past the bound saves no state, so closing it restores none: the states of the groups below
+// the bound stay in step with their depth. Popping one at every '}' drains the saved states early and
+// hands a shallow group the state of the group outside it.
+func TestStatesBelowTheBoundSurviveDeepNesting(t *testing.T) {
+	const n = maxGroupStates + 76
+	// A group below the bound sets \uc2; 1,100 groups open and close inside it; its own \uN then still
+	// has a two-character fallback.
+	doc := "{\\rtf1\\ansi{\\uc2 " + strings.Repeat("{", n) + "x" + strings.Repeat("}", n) + " Ren\\u233\\'e9\\'e9 Dubois}\\par}"
+	if tc := text1276(t, doc); tc.Text != "x Ren\u00e9 Dubois" || tc.ExtractionWarning != "" {
+		t.Errorf("read %q with note %q", tc.Text, tc.ExtractionWarning)
+	}
+	// \uc2 and a font set past the bound end where the group at the bound ends: the body after the
+	// groups is read with \uc1 again, so the space after the fallback stays (the reviewer's
+	// r-g06-deep.rtf).
+	doc = "{\\rtf1\\ansi\\ansicpg1252\\deff0{\\fonttbl{\\f0\\fnil\\fcharset0 Calibri;}{\\f1\\fnil\\fcharset128 MS Mincho;}}" +
+		"\\pard\\f0\\fs22 Start. " + strings.Repeat("{", 1050) + "\\uc2\\f1 " + strings.Repeat("{", 50) + "x" +
+		strings.Repeat("}", 1100) + " Ren\\u233\\'e9 Dubois\\'92s file\\par}"
+	if tc := text1276(t, doc); tc.Text != "Start. x Ren\u00e9 Dubois\u2019s file" || tc.ExtractionWarning != "" {
+		t.Errorf("read %q with note %q", tc.Text, tc.ExtractionWarning)
 	}
 }

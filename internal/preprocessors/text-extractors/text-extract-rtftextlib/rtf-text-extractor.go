@@ -243,7 +243,8 @@ var skippedDestinations = map[string]bool{
 // and as the specification asks ("A tab (character value 9) should be treated as a \tab control
 // word"). As a line break it put a label and its value on two lines, and the value lost the label's
 // boost: `Employee SSN:\tab ` and a number gave SSN 60 MEDIUM where the .docx and .txt twins gave 100
-// HIGH (#1276). A cell still ends a line, as a cell's paragraph does in the .docx reader.
+// HIGH (#1276). It is mapped to its control word (see parse). A cell still ends a line, as a cell's
+// paragraph does in the .docx reader.
 var breakingWords = map[string]bool{
 	"par": true, "line": true, "cell": true, "row": true, "sect": true, "page": true,
 	"nestcell": true, "nestrow": true, "lastrow": true,
@@ -612,9 +613,12 @@ func parseOnce(s string, readOn bool) (text string, warnings []string, spans []S
 					cur.uc = v
 				}
 			case word == "tab":
-				// A tab, unmapped like the other separators: it is a control word, not content.
-				flush()
-				out.WriteByte('\t')
+				// A tab, with a span over its control word and its delimiter, as the special
+				// characters have. Unlike a line break it can sit inside a reported value, since the
+				// checks match across white space: a first name, \tab and a last name are one
+				// PERSON_NAME, as in the .docx and .txt twins. Unmapped, that value's window had a gap,
+				// the redactor could not place it, and the whole file was refused (#1276).
+				emit("\t", escStart, next)
 			case specialWords[word] != "":
 				emit(specialWords[word], escStart, next)
 			case word == "f" || word == "deff":

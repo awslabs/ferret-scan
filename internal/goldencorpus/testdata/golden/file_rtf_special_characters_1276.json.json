@@ -83,6 +83,86 @@
       "text": "517–48–2096",
       "type": "SSN",
       "validator": "ssn"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 29,
+      "filename": "special.rtf",
+      "line_number": 4,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 25,
+        "original_confidence": 100,
+        "original_file": "special.rtf",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "digits": true,
+          "format": true,
+          "not_common_pattern": true,
+          "not_repeating": true,
+          "not_sequential": true,
+          "not_test_number": true,
+          "valid_area": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 18,
+      "text": "498-62-7315",
+      "type": "SSN",
+      "validator": "ssn"
+    },
+    {
+      "confidence": 90,
+      "confidence_level": "HIGH",
+      "end_column": 17,
+      "filename": "special.rtf",
+      "line_number": 4,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 0,
+        "context_keywords": null,
+        "cultural_context": [
+          "tabular",
+          "database"
+        ],
+        "name_components": {
+          "Cultural": [
+            "tabular",
+            "database"
+          ],
+          "FirstName": "Deborah",
+          "FullName": "Deborah\tCastillo",
+          "LastName": "Castillo",
+          "MiddleName": "",
+          "Pattern": "tab_separated_name",
+          "Suffix": "",
+          "Title": ""
+        },
+        "original_confidence": 90,
+        "pattern": "tab_separated_name",
+        "pattern_priority": 2,
+        "validation_checks": {
+          "both_names_known": true,
+          "has_known_name_component": true,
+          "has_middle_name": false,
+          "has_suffix": false,
+          "has_title": false,
+          "known_first_name": true,
+          "known_last_name": true,
+          "not_business_name": true,
+          "not_technical_term": true,
+          "not_test_data": true,
+          "proper_case": true,
+          "reasonable_length": true,
+          "valid_pattern": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 1,
+      "text": "Deborah\tCastillo",
+      "type": "PERSON_NAME",
+      "validator": "PERSON_NAME"
     }
   ]
 }

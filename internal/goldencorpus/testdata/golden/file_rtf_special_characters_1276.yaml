@@ -71,3 +71,72 @@ results:
             not_test_number: true
             valid_area: true
         validation_path: document
+    - text: 498-62-7315
+      line_number: 4
+      start_column: 18
+      end_column: 29
+      type: SSN
+      confidence: 100
+      confidence_level: HIGH
+      filename: special.rtf
+      validator: ssn
+      metadata:
+        confidence_adjustment: 0
+        context_impact: 25
+        original_confidence: 100
+        original_file: special.rtf
+        source: preprocessed_content
+        validation_checks:
+            digits: true
+            format: true
+            not_common_pattern: true
+            not_repeating: true
+            not_sequential: true
+            not_test_number: true
+            valid_area: true
+        validation_path: document
+    - text: "Deborah\tCastillo"
+      line_number: 4
+      start_column: 1
+      end_column: 17
+      type: PERSON_NAME
+      confidence: 90
+      confidence_level: HIGH
+      filename: special.rtf
+      validator: PERSON_NAME
+      metadata:
+        confidence_adjustment: 0
+        context_impact: 0
+        context_keywords: []
+        cultural_context:
+            - tabular
+            - database
+        name_components:
+            fullname: "Deborah\tCastillo"
+            title: ""
+            firstname: Deborah
+            middlename: ""
+            lastname: Castillo
+            suffix: ""
+            pattern: tab_separated_name
+            cultural:
+                - tabular
+                - database
+        original_confidence: 90
+        pattern: tab_separated_name
+        pattern_priority: 2
+        validation_checks:
+            both_names_known: true
+            has_known_name_component: true
+            has_middle_name: false
+            has_suffix: false
+            has_title: false
+            known_first_name: true
+            known_last_name: true
+            not_business_name: true
+            not_technical_term: true
+            not_test_data: true
+            proper_case: true
+            reasonable_length: true
+            valid_pattern: true
+        validation_path: document

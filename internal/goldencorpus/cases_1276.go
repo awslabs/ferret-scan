@@ -23,6 +23,7 @@ func rtfWordPad1276(paragraphs ...string) []byte {
 func init() {
 	first := strings.Join([]string{"517", "48", "2096"}, "-")
 	second := strings.Join([]string{"524", "71", "9036"}, "-")
+	third := strings.Join([]string{"498", "62", "7315"}, "-")
 	FileCases = append(FileCases,
 		FileCase{
 			Name: "file_rtf_special_characters_1276",
@@ -31,13 +32,17 @@ func init() {
 				"SSN with code page 1252 en dashes (\\'96). The reader deleted the em dash, so the SSN glued to the " +
 				"next word and was not reported; it read the tab as a line break, so the first SSN lost its label " +
 				"and fell to 60 MEDIUM; and it read \\'96 as a control character, so the second spelling was not " +
-				"reported and stayed in a redacted copy. All three are now reported at 100 HIGH.",
-			Checks:   []string{"SSN"},
+				"reported and stayed in a redacted copy. All three are now reported at 100 HIGH. The last line is a " +
+				"list typed with tab stops: a first name, \\tab, a last name is one PERSON_NAME, as in the .docx and " +
+				"text twins, and the redaction has to remove the tab with it; with the tab unmapped the whole file " +
+				"was refused.",
+			Checks:   []string{"SSN", "PERSON_NAME"},
 			Filename: "special.rtf",
 			Content: rtfWordPad1276(
 				"Employee SSN:\\tab "+first,
 				"Employee SSN "+second+"\\emdash on file since May.",
-				"Second copy: SSN "+strings.ReplaceAll(first, "-", "\\'96")+" on file."),
+				"Second copy: SSN "+strings.ReplaceAll(first, "-", "\\'96")+" on file.",
+				"Deborah\\tab Castillo\\tab "+third),
 			EnablePreprocessors: true,
 		},
 	)
