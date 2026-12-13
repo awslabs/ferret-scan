@@ -1,0 +1,5 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH       FILE
+-------------------------------------------------------------------------------------
+[HIGH  ] ssn          SSN                   100.00% line     1:15 517-48-2096 special.rtf
+[HIGH  ] ssn          SSN                   100.00% line     2:14 524-71-9036 special.rtf
+[HIGH  ] ssn          SSN                   100.00% line     3:18 517–48–2096 special.rtf
