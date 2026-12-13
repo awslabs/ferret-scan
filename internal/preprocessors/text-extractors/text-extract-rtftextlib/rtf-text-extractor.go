@@ -224,8 +224,41 @@ var skippedDestinations = map[string]bool{
 	"themedata": true, "colorschememapping": true, "latentstyles": true,
 	"datastore": true, "mmathPr": true, "template": true, "xmlnstbl": true,
 	"filetbl": true, "revtbl": true, "protusertbl": true, "upr": true,
-	"bkmkstart": true, "bkmkend": true, "field": true, "fldinst": true,
+	"bkmkstart": true, "bkmkend": true, "fldinst": true,
+	// sp is a shape property ({\sp{\sn name}{\sv value}}): read only by the every-group mode.
+	"sp": true,
 }
+
+// everyGroupSkipped are the destinations the every-group mode (ExtractEveryGroup) still skips: pictures,
+// embedded objects and the other groups whose content is hex or binary data, not character data.
+var everyGroupSkipped = map[string]bool{
+	"pict": true, "object": true, "objdata": true, "datafield": true, "themedata": true,
+	"colorschememapping": true, "datastore": true, "blipuid": true, "wgrffmtfilter": true, "panose": true,
+}
+
+// readThrough are the destinations marked \* that this reader reads although the specification lets a
+// reader skip them: a shape (its text is the text box, #1270) and a comment.
+var readThrough = map[string]bool{"shpinst": true, "annotation": true}
+
+// generatedFields are the fields whose result is text the producer generated (a page number, a date, a
+// table of contents that repeats the headings of the body), so it is not read (#1270).
+var generatedFields = map[string]bool{
+	"PAGE": true, "NUMPAGES": true, "SECTIONPAGES": true, "PAGEREF": true, "DATE": true, "TIME": true,
+	"CREATEDATE": true, "SAVEDATE": true, "PRINTDATE": true, "EDITTIME": true, "TOC": true,
+}
+
+// frame is a group the reader keeps a note about until its '}': a field (drop says whether its result
+// is generated text), a shape (read says that its \shpinst was read, so its Word 95 copy \shprslt is
+// not), or a block (a comment or the text of a shape, which are set off from the text around them).
+type frame struct {
+	depth int
+	kind  byte // 'f' field, 's' shape, 'b' block
+	flag  bool
+}
+
+// maxFrames bounds the notes kept. Groups nested deeper keep none, which reads their text as a plain
+// group would be read.
+const maxFrames = 1024
 
 // breakingWords are control words that end a run of text and therefore emit whitespace.
 //
@@ -262,7 +295,7 @@ var paragraphWords = map[string]bool{
 // holdsParagraphs are the skipped destinations whose content can hold a paragraph mark: a field's
 // result, an object's result and the \upr pair of a Unicode and an ANSI rendering. A group marked \*
 // can be anything, so it is never read on from either.
-var holdsParagraphs = map[string]bool{"field": true, "object": true, "upr": true, "*": true}
+var holdsParagraphs = map[string]bool{"fldrslt": true, "object": true, "upr": true, "*": true}
 
 // groupState is the formatting state the reader needs, saved at '{' and restored at its '}', as the
 // specification scopes it: \ucN, the number of fallback characters after a \uN ("On exiting the group,
@@ -309,13 +342,29 @@ func ExtractFromBytes(name string, data []byte) (*TextContent, error) {
 		// Reported, not refused. See TextContent.NotRTF.
 		return &TextContent{NotRTF: true}, nil
 	}
-	out, warnings, spans := parse(string(data))
+	return extractFromBytes(data, false), nil
+}
+
+// ExtractEveryGroup reads the character data of every group of an RTF document except a picture, an
+// embedded object and the other hex or binary data: field instructions, the Word 95 copy of a text
+// box, the properties, the font table and the style sheet included (#1270). It is for a check that a
+// value is gone from a document, which has to look where the scan does not. A document that is not
+// RTF gives an empty text.
+func ExtractEveryGroup(data []byte) string {
+	if len(data) > maxRTFBytes || !HasSignature(data) {
+		return ""
+	}
+	return extractFromBytes(data, true).Text
+}
+
+func extractFromBytes(data []byte, every bool) *TextContent {
+	out, warnings, spans := parse(string(data), every)
 	tc := &TextContent{Text: out, Format: "Rich Text Format", Spans: spans}
 	if len(warnings) > 0 {
 		tc.ExtractionWarning = strings.Join(warnings, "; ")
 		tc.ExtractionCause = coverage.CauseCutShort
 	}
-	return tc, nil
+	return tc
 }
 
 // HasSignature reports whether data begins with the signature the specification requires, `{\rtf`,
@@ -353,10 +402,10 @@ func HasSignature(data []byte) bool {
 // a paragraph mark inside a destination that cannot hold one shows where the group was meant to end.
 // So when the first pass ends with a group open and saw such a mark, a second pass reads on from the
 // mark. A well-formed file closes every group and is read once, exactly as before.
-func parse(s string) (string, []string, []Span) {
-	text, warnings, spans, retry := parseOnce(s, false)
+func parse(s string, every bool) (string, []string, []Span) {
+	text, warnings, spans, retry := parseOnce(s, false, every)
 	if retry {
-		text, warnings, spans, _ = parseOnce(s, true)
+		text, warnings, spans, _ = parseOnce(s, true, every)
 	}
 	return text, warnings, spans
 }
@@ -364,7 +413,7 @@ func parse(s string) (string, []string, []Span) {
 // parseOnce is one pass of parse. With readOn, a paragraph mark inside a skipped destination that
 // cannot hold one ends the skip. retry reports that the input ends with a group open and that such a
 // mark was seen, so a pass with readOn would read text this one skipped.
-func parseOnce(s string, readOn bool) (text string, warnings []string, spans []Span, retry bool) {
+func parseOnce(s string, readOn, every bool) (text string, warnings []string, spans []Span, retry bool) {
 	var (
 		out       strings.Builder
 		depth     int
@@ -389,6 +438,10 @@ func parseOnce(s string, readOn bool) (text string, warnings []string, spans []S
 		defining = -1
 		markSeen bool // a paragraph mark inside a skipped destination that cannot hold one
 		readOnAt bool // this pass read on from such a mark
+		// frames are the notes about the fields, shapes and blocks being read (see frame).
+		frames []frame
+		// fontDepth is the depth of the font table when the every-group mode reads it, else -1.
+		fontDepth = -1
 	)
 	out.Grow(len(s) / 2)
 
@@ -483,6 +536,21 @@ func parseOnce(s string, readOn bool) (text string, warnings []string, spans []S
 		}
 	}
 
+	// push notes a group, up to the bound.
+	push := func(f frame) {
+		if len(frames) < maxFrames {
+			frames = append(frames, f)
+		}
+	}
+
+	// noteInstruction reads the first word of the field instruction that starts at j and notes, on the
+	// field it belongs to, whether its result is generated text.
+	noteInstruction := func(s string, j int) {
+		if n := len(frames); n > 0 && frames[n-1].kind == 'f' && frames[n-1].depth == depth-1 {
+			frames[n-1].flag = generatedFields[instructionWord(s, j)]
+		}
+	}
+
 	for i < len(s) {
 		c := s[i]
 
@@ -497,6 +565,15 @@ func parseOnce(s string, readOn bool) (text string, warnings []string, spans []S
 		case '}':
 			if skipDepth >= 0 && depth == skipDepth {
 				skipDepth = -1
+			}
+			if fontDepth == depth {
+				fontDepth = -1
+			}
+			for n := len(frames); n > 0 && frames[n-1].depth >= depth; n-- {
+				if frames[n-1].kind == 'b' && frames[n-1].depth == depth {
+					pendingBreak = true // the end of a comment or of a text box
+				}
+				frames = frames[:n-1]
 			}
 			if depth > 0 {
 				if depth <= maxGroupStates && len(saved) > 0 {
@@ -527,11 +604,18 @@ func parseOnce(s string, readOn bool) (text string, warnings []string, spans []S
 				continue
 			}
 
+			if fontDepth >= 0 && hasParam {
+				fontTable(word, param)
+			}
+
 			if skipDepth >= 0 {
 				// The font table is skipped, but read: its entries say which code page a font's
 				// bytes are in.
 				if skipWord == "fonttbl" && hasParam {
 					fontTable(word, param)
+				}
+				if word == "fldinst" && !every {
+					noteInstruction(s, next)
 				}
 				// A paragraph mark inside a destination that cannot hold one: the destination was
 				// not closed where it was meant to end (#1264). The first pass notes it; a second
@@ -547,6 +631,9 @@ func parseOnce(s string, readOn bool) (text string, warnings []string, spans []S
 			}
 
 			switch {
+			case isIgnorableMarker(s, next-1) && readsThrough(s, next, every):
+				// A group marked \* that this reader reads (a shape, a comment) or, in the every-group
+				// mode, any group but a picture and the like: its words are read as they come.
 			case isIgnorableMarker(s, next-1):
 				// \* marks the NEXT destination ignorable. The specification says a reader that
 				// does not understand a destination must skip it, so this is the safe default and
@@ -634,9 +721,36 @@ func parseOnce(s string, readOn bool) (text string, warnings []string, spans []S
 						docPage = cp
 					}
 				}
-			case skippedDestinations[word]:
+			case every && word == "fonttbl":
+				fontDepth, defining = depth, -1
+			case word == "fldinst" && !every:
+				noteInstruction(s, next)
+				skipDepth, skipWord, defining = depth, word, -1
+			case (!every && skippedDestinations[word]) || (every && everyGroupSkipped[word]):
 				// Skip this destination and everything nested in it.
 				skipDepth, skipWord, defining = depth, word, -1
+			case !every && word == "field":
+				push(frame{depth: depth, kind: 'f'})
+			case !every && word == "shp":
+				push(frame{depth: depth, kind: 's'})
+			case !every && word == "shpinst":
+				if n := len(frames); n > 0 && frames[n-1].kind == 's' && frames[n-1].depth == depth-1 {
+					frames[n-1].flag = true
+				}
+			case !every && word == "shprslt":
+				// The Word 6 and 95 copy of a shape whose text was read from \shptxt: reading it too
+				// reported the text twice.
+				if n := len(frames); n > 0 && frames[n-1].kind == 's' && frames[n-1].depth == depth-1 && frames[n-1].flag {
+					skipDepth, skipWord = depth, word
+				}
+			case !every && word == "fldrslt":
+				if n := len(frames); n > 0 && frames[n-1].kind == 'f' && frames[n-1].depth == depth-1 && frames[n-1].flag {
+					skipDepth, skipWord = depth, word // generated text: a page number, a date, a table of contents
+				}
+			case word == "shptxt" || word == "annotation":
+				// The text of a text box and of a comment is set off from the text around it.
+				push(frame{depth: depth, kind: 'b'})
+				pendingBreak = true
 			case breakingWords[word]:
 				if word == "plain" {
 					cur.font = deff // \plain returns to the default character formatting
@@ -715,6 +829,47 @@ func parseOnce(s string, readOn bool) (text string, warnings []string, spans []S
 	spans = shiftSpans(spans, lead, len(trimmed))
 
 	return trimmed, warnings, spans, retry
+}
+
+// readsThrough reports whether the group marked \* whose destination word starts at j is read: a shape
+// or a comment, and in the every-group mode every group but the ones of everyGroupSkipped.
+func readsThrough(s string, j int, every bool) bool {
+	if j >= len(s) || s[j] != '\\' {
+		return every
+	}
+	word, _, _, _ := readControl(s, j)
+	if every {
+		return !everyGroupSkipped[word]
+	}
+	return readThrough[word]
+}
+
+// instructionWord returns the first word of the field instruction that starts at j, upper case: the
+// name of the field type (PAGE, HYPERLINK, MERGEFIELD). Control words, groups and white space before it
+// are passed over. It reads at most a few hundred bytes.
+func instructionWord(s string, j int) string {
+	end := j + 512
+	if end > len(s) {
+		end = len(s)
+	}
+	for j < end {
+		switch c := s[j]; {
+		case c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '{':
+			j++
+		case c == '}':
+			return ""
+		case c == '\\':
+			_, _, _, next := readControl(s, j)
+			j = next
+		default:
+			k := j
+			for k < end && s[k] != ' ' && s[k] != '\\' && s[k] != '{' && s[k] != '}' && s[k] != '\r' && s[k] != '\n' {
+				k++
+			}
+			return strings.ToUpper(s[j:k])
+		}
+	}
+	return ""
 }
 
 // dbcsTrail returns the trail byte of a double-byte character whose lead byte was a \'hh ending at
