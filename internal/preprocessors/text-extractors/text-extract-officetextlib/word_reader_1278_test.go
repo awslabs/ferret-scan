@@ -224,3 +224,47 @@ func TestDrawingSpaceNeverStartsOrEndsALineInAHeader(t *testing.T) {
 		t.Errorf("text = %q", tc.Text)
 	}
 }
+
+// A deleted field instruction (inside w:del) is a text element: an address in it is read.
+func TestDeletedFieldInstructionIsRead(t *testing.T) {
+	text := readDocx(t, `<w:p>`+run("Kept ")+`<w:del><w:r><w:delInstrText> MAILTO margaret.thompson@example.com </w:delInstrText></w:r></w:del></w:p>`)
+	if !strings.Contains(text, "margaret.thompson@example.com") {
+		t.Errorf("a deleted field instruction is not read: %q", text)
+	}
+}
+
+// An empty <w:t/> holds no text and must not open a text element: the numbers of the drawing that
+// follows it are not read.
+func TestEmptyTextElementDoesNotOpenText(t *testing.T) {
+	text := readDocx(t, `<w:p><w:r><w:t/></w:r>`+floating+`<w:r><w:t xml:space="preserve">`+`</w:t></w:r></w:p>`+
+		`<w:p><w:r><w:t xml:space="preserve"/></w:r>`+floating+run("After.")+`</w:p>`)
+	for _, n := range []string{"2857500", "190500"} {
+		if strings.Contains(text, n) {
+			t.Errorf("the drawing's number %s is read after an empty text element: %q", n, text)
+		}
+	}
+	if !strings.Contains(text, "After.") {
+		t.Errorf("text = %q", text)
+	}
+}
+
+// A spreadsheet's comments part is read with every element's character data: the author's name is in
+// <author>, which is not a text element. The Word filter must not be applied to it.
+func TestSpreadsheetCommentAuthorIsStillRead(t *testing.T) {
+	comments := xmlDecl + `<comments xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><authors><author>Margaret Thompson</author></authors>` +
+		`<commentList><comment ref="A1" authorId="0"><text><r><t>Check this row.</t></r></text></comment></commentList></comments>`
+	p := writeZip(t, t.TempDir(), "c.xlsx", []part{
+		{"xl/workbook.xml", xmlDecl + `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheets><sheet name="S" sheetId="1" r:id="rId1" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/></sheets></workbook>`},
+		{"xl/worksheets/sheet1.xml", xmlDecl + `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData/></worksheet>`},
+		{"xl/comments1.xml", comments},
+	})
+	tc, err := ExtractText(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Margaret Thompson", "Check this row."} {
+		if !strings.Contains(tc.Text, want) {
+			t.Errorf("%q is not read from the comments part: %q", want, tc.Text)
+		}
+	}
+}
