@@ -526,8 +526,8 @@ func expansionGuardValues(k int) []string {
 // match per expansion, closed, never closed and holding a list, where a closing brace found by
 // scanning forward from each word would cost the rest of the line per match. Bound and assertion
 // rules are the list guard's (listGuardMaxGrowthRatio, not asserted under -race); the exact
-// candidates are asserted always, and under -race only at the base size, which keeps the 1 MiB line
-// out of the race build.
+// candidates are asserted always, and under -race on lines a sixteenth of the base size, which keeps
+// the race build's suite within its timeout.
 //
 // Measured on linux/amd64 (this host, 2026-12-13): 3.95x to 4.01x for every shape.
 func TestIssue1282ExpansionStepIsLinear(t *testing.T) {
@@ -653,16 +653,22 @@ func TestIssue1282ExpansionStepIsLinear(t *testing.T) {
 	for _, tgt := range targets {
 		t.Run(tgt.name, func(t *testing.T) {
 			v := NewValidator()
-			base := tgt.build(tgt.base)
-			if len(base) < listGuardMinBaseLineBytes {
-				t.Fatalf("base line is %d bytes, under %d", len(base), listGuardMinBaseLineBytes)
-			}
 			if raceEnabled {
-				if err := tgt.want(tgt.base, base, v.keywordCandidatesFor(base, grammarConfigLiteral)); err != nil {
-					t.Errorf("%s at %d: %v", tgt.name, tgt.base, err)
+				// The race build runs the package's whole suite under one ten-minute timeout, and the
+				// detector multiplies this guard's cost by 10 to 20 (the 256 KiB line alone took 20 s).
+				// It checks the exact candidates of each shape on a line a sixteenth of the base size,
+				// which keeps the step under the detector, and measures nothing.
+				k := tgt.base / 16
+				line := tgt.build(k)
+				if err := tgt.want(k, line, v.keywordCandidatesFor(line, grammarConfigLiteral)); err != nil {
+					t.Errorf("%s at %d: %v", tgt.name, k, err)
 				}
 				t.Logf("%s: growth ratio NOT measured — %s", tgt.name, listGuardRatioNotAssertableUnderRace())
 				return
+			}
+			base := tgt.build(tgt.base)
+			if len(base) < listGuardMinBaseLineBytes {
+				t.Fatalf("base line is %d bytes, under %d", len(base), listGuardMinBaseLineBytes)
 			}
 			big := tgt.build(4 * tgt.base)
 			pairs := perfguard.DefaultPairs
