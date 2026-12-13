@@ -5,6 +5,7 @@ package scan
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"unicode/utf8"
 )
@@ -112,5 +113,74 @@ func TestRedactTextKeepsTheByteOrderMarkOfValidUTF8(t *testing.T) {
 	}
 	if want := "\uFEFFSSN [SSN-REDACTED] on file, caf\u00e9\n"; red.Text != want {
 		t.Errorf("Text = %q, want %q", red.Text, want)
+	}
+}
+
+// A finding a caller built from the raw bytes of its input, before ScanText read them: its rendered
+// summary is not in the text, so the redactor restores the finding's own line (FullLine) and masks
+// it. FullLine is then raw bytes and has to be read the way the text is, or the line is not found and
+// is left in the clear.
+func TestRedactTextReadsTheRawFullLineOfABoundedFinding(t *testing.T) {
+	const summary = "Copyright (c) 2026 Acme Corporation [+2 more matches on line]"
+	for _, c := range []struct{ name, in, want string }{
+		{"Latin-1",
+			"Header\nCopyright (c) 2026 Acme Corporation, Caf\xe9 Zo\xeb CONFIDENTIAL\nEnd caf\xe9\n",
+			"Header\n[INTELLECTUAL_PROPERTY-REDACTED]\nEnd caf\u00e9\n"},
+		{"UTF-8 with a stray byte",
+			"Header, caf\u00e9 cr\u00e8me\nCopyright (c) 2026 Acme \xff Corporation CONFIDENTIAL\nEnd, na\u00efve \u00fcber\n",
+			"Header, caf\u00e9 cr\u00e8me\n[INTELLECTUAL_PROPERTY-REDACTED]\nEnd, na\u00efve \u00fcber\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			line := strings.Split(c.in, "\n")[1]
+			f := Finding{Type: "INTELLECTUAL_PROPERTY", LineNumber: 2, Text: summary, FullLine: line}
+			red, err := RedactText(c.in, []Finding{f}, StrategySimple)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !utf8.ValidString(red.Text) || red.Count != 1 {
+				t.Errorf("Count %d, valid %v: %q", red.Count, utf8.ValidString(red.Text), red.Text)
+			}
+			if red.Text != c.want {
+				t.Errorf("Text = %q, want %q", red.Text, c.want)
+			}
+			if f.FullLine != line {
+				t.Errorf("the caller's finding was changed: %q", f.FullLine)
+			}
+		})
+	}
+}
+
+// A consolidated finding whose members' texts are pieces of the raw input: the members are what the
+// redactor masks, so each is read the way the text is. The cluster's own text is a summary that is
+// not in the text.
+func TestRedactTextReadsTheRawTextOfEachClusterMember(t *testing.T) {
+	for _, c := range []struct{ name, in, want string }{
+		{"Latin-1",
+			"Handles: @jos\xe9 and @ana\xed on file\ncaf\xe9\n",
+			"Handles: [SOCIAL-MEDIA-REDACTED] and [SOCIAL-MEDIA-REDACTED] on file\ncaf\u00e9\n"},
+		{"UTF-8 with a stray byte",
+			"Handles: @a\xffb and @c\xfed on file, caf\u00e9 cr\u00e8me\n",
+			"Handles: [SOCIAL-MEDIA-REDACTED] and [SOCIAL-MEDIA-REDACTED] on file, caf\u00e9 cr\u00e8me\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			members := map[string][]string{"Latin-1": {"@jos\xe9", "@ana\xed"}, "UTF-8 with a stray byte": {"@a\xffb", "@c\xfed"}}[c.name]
+			f := Finding{Type: "SOCIAL_MEDIA_CLUSTER", LineNumber: 1, Text: "[2 handles]"}
+			for _, m := range members {
+				f.ClusterMembers = append(f.ClusterMembers, Finding{Type: "SOCIAL_MEDIA", LineNumber: 1, Text: m})
+			}
+			red, err := RedactText(c.in, []Finding{f}, StrategySimple)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !utf8.ValidString(red.Text) || red.Count != 2 {
+				t.Errorf("Count %d, valid %v: %q", red.Count, utf8.ValidString(red.Text), red.Text)
+			}
+			if red.Text != c.want {
+				t.Errorf("Text = %q, want %q", red.Text, c.want)
+			}
+			if f.ClusterMembers[0].Text != members[0] {
+				t.Errorf("the caller's member was changed: %q", f.ClusterMembers[0].Text)
+			}
+		})
 	}
 }

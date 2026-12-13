@@ -31,9 +31,17 @@
   are not valid UTF-8 and get a copy), and a UTF-8 file with one bad byte after them came back with
   every non-ASCII character encoded twice, both at exit 0 with no note. A file and the redacted
   stream of `--stdin` keep such bytes: every byte outside a masked value comes back as it went in.
-  The two library entries, `Result.Redacted` of `pkg/redact` and the `Text` of `pkg/scan.RedactText`,
-  return valid UTF-8 for every input, as they always have: the text as the checks read it, with its
-  values masked. A single-byte text (Latin-1, Windows-1252) comes back as its letters, not as U+FFFD,
-  and in any other text each byte that is not valid UTF-8 is one U+FFFD (a run of three is three,
-  where `pkg/redact` wrote one for the run). A caller who needs its own bytes back has them, and can
-  mask them at the findings it holds, or redact a file or standard input with the CLI.
+  The two library entries now return valid UTF-8 for every input: `pkg/redact` always did (one
+  U+FFFD for a run of such bytes), while `pkg/scan.RedactText` handed the input's own bytes back with
+  its values masked, and the context fields of a `ScanText` finding could hold them. What they
+  return is the text as the checks read it, with its values masked. A single-byte text (Latin-1,
+  Windows-1252) comes back as its letters, not as U+FFFD, and in any other text each byte that is
+  not valid UTF-8 is one U+FFFD (a run of three is three, where `pkg/redact` wrote one for the run).
+  A caller who needs its own bytes back has them, and can mask them at the findings it holds, or
+  redact a file or standard input with the CLI.
+  ⚠ A program that reads a Latin-1 file, calls `ScanText` and `pkg/scan.RedactText` and writes the
+  result back now gets a UTF-8 file, and a stray byte comes back as U+FFFD (three bytes) where it
+  came back as the byte; the name in that file is now found and masked. A byte order mark in front
+  of text that is not valid UTF-8 is dropped, as `pkg/redact` always did. To get a file back byte
+  for byte, redact it with the CLI (`--file` or `--stdin`), which writes every byte outside a masked
+  value back as it came in.
