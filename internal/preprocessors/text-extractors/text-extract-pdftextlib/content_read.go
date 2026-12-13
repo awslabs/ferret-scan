@@ -79,15 +79,15 @@ import (
 // measured, nor any real page those numbers describe, comes near one.
 const (
 	// maxContentBytes is the decoded size of one page's content streams together. Reading content
-	// costs time and no memory: 2.9 s for 160 MiB of path operators, 28.6 s for 1.6 GiB, which a
-	// 2.4 MB file holds. At the limit a page costs about 1.2 s. The largest page of the 264 public
-	// PDFs (the first 50 pages of each) holds 3.05 MB.
+	// costs time and no memory: 2.9 s for 160 MiB of path operators, 28.6 s for 1.6 GiB. At the
+	// limit a page costs about 1.2 s. The largest page of the 264 public PDFs (the first 50 pages
+	// of each) holds 3.05 MB.
 	maxContentBytes = 64 << 20
 
 	// maxNesting is how many arrays and dictionaries one value may hold inside one another before
-	// the rest of it is skipped (skipNested): a value is read on a goroutine's stack, one call of
-	// readObject and one of readArray a level (368 bytes a level in the library's reader), and five
-	// million levels end the process. Real content holds a few levels at most.
+	// the rest of it is skipped (skipNested). A value is read on a goroutine's stack, one call of
+	// readObject and one of readArray a level, so the stack a value takes stays under maxNesting
+	// levels. Real content holds a few levels at most.
 	maxNesting = 1000
 
 	// maxHeldValues is how many values one page may hold between two operators: the operands and
@@ -120,22 +120,20 @@ const (
 	maxDictsBegun = 8
 
 	// maxPredictorColumns is the largest /Columns of a stream with a PNG predictor that is read: the
-	// library allocates two rows before it reads one, 204 MB for 100 MiB columns, and a 700-byte
-	// file can ask for gigabytes. A row of a real stream is a few thousand bytes.
+	// library allocates two rows before it reads one, 204 MB for rows of 100 MiB. A row of a real
+	// stream is a few thousand bytes.
 	maxPredictorColumns = 8 << 20
 
 	// maxDocumentText is how many bytes of text the pages of one document may write together. Each
 	// page may write its share, maxDocumentText divided by the pages read, so what is read does not
 	// depend on the order the pages are read in. Text is held in memory, about 5 bytes for each byte
-	// of it: 459 MB for 80 MiB of text on one page, 3.9 GB for 800 MiB, which a 2.3 MB file holds,
-	// and a 4 KB one through a CMap that maps one code to many characters. A page of a real document
-	// holds some KB; the share of a page of a 50-page document is 655 KB.
+	// of it: 459 MB for 80 MiB of text on one page, 3.9 GB for 800 MiB. A page of a real document
+	// holds some KB; the share of a page of a 50-page document is 655 KiB.
 	maxDocumentText = 32 << 20
 
 	// maxStringText is the most text one string may decode to. The library decodes a string at
 	// once and holds several bytes for each byte of the text: 586 MB for one string a CMap decodes
-	// to 33 MB, which a 1 KB file holds. A string that could decode to more is not decoded; a real
-	// string holds some KB.
+	// to 33 MB. A string that could decode to more is not decoded; a real string holds some KB.
 	maxStringText = 4 << 20
 
 	// maxTokenBytes is the longest token, a string or a name or a keyword, that is read. A token is
