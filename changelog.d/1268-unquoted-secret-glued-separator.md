@@ -11,9 +11,10 @@
   ends the command). A `;` or `,` before the next `key=` pair, a `$NAME` reference or another
   credential of a list still ends the value, so connection strings and `KEY=<v1>,<v2>` lists report
   what they did. Program text, JSON, markup, prose and input with no file name are unchanged. A value
-  reports at the confidence the same value gets without the glued byte: HIGH (100) in a `.env`, `.ini`
-  or `.yaml`, MEDIUM (85) in a `.properties`, a shell script or a `Dockerfile`, where the hook blocks
-  neither ([#1268](https://github.com/awslabs/ferret-scan/issues/1268)).
+  reports at the confidence the same value gets without the glued byte: HIGH (100) on a line such as
+  `DB_PASSWORD=<v>` or `password: <v>`, MEDIUM (85) on `export DB_PASSWORD=<v>`, `ENV DB_PASSWORD=<v>`
+  or `db.password=<v>`, which the hook does not block
+  ([#1268](https://github.com/awslabs/ferret-scan/issues/1268)).
   ⚠ A commit that passed the hook can now be blocked by a password the scanner did not see before,
   and a finding whose reported text grows gets a new suppression hash: a rule written for the shorter
   text no longer matches it and has to be regenerated.
