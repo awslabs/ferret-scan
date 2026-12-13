@@ -15,6 +15,16 @@
 # dispatch, scan the whole tree. The push scan runs after the merge, so it cannot stop one; it is how
 # a validator change that newly flags a file no pull request touched shows up on main.
 #
+# A push to main that fails the gate ONLY because a suppressed line moved is repaired by the workflow
+# itself (#1235, option 2): the job `repair-ledger` runs scripts/ledger-repair.sh, which commits the
+# re-anchored ledger, and the job `main-verdict` decides the run's colour. Two pull requests that are
+# each green can turn main red together because a ledger rule is tied to its line; nothing runs the
+# checks again when the base moves before the merge. Who may write, when, and what is in the job
+# `repair-ledger` and the script's header; docs/testing/SELF_SCAN.md ("Main repairs a moved rule") is
+# the guide. On a push the scan job does not fail by itself: its scan and gate steps carry
+# `continue-on-error` for the push event only, and `main-verdict` fails the run unless the gate
+# passed or the repair committed.
+#
 # GATE_MODE (block | report, set in `env:` below) decides what the last step does with HIGH findings:
 #
 #   block   an unsuppressed HIGH finding fails the check. This repository blocks on HIGH since #927.
@@ -79,10 +89,16 @@ jobs:
     name: Sensitive Data Detection
     runs-on: ubuntu-24.04
 
-    # Read-only on the repository; pull-requests: write is for the results comment.
+    # Read-only on the repository; pull-requests: write is for the results comment. This job never
+    # writes to the repository, on any event.
     permissions:
       contents: read
       pull-requests: write
+
+    # The gate step's own outcome (success or failure, before continue-on-error), for the two jobs
+    # below. A step that did not run has the outcome 'skipped'.
+    outputs:
+      gate: ${{ steps.gate.outcome }}
 
     steps:
       - name: Checkout code
@@ -169,6 +185,9 @@ jobs:
       # vulnerability scanners).
       - name: Run Ferret Scan on changed files
         if: steps.scope.outputs.scope == 'changed-files' && steps.changed-files.outputs.has_files == 'true'
+        # A push to main only: the failure is decided by the jobs below (repair, then verdict). A
+        # pull request, a dispatch and every other event fail here, as before.
+        continue-on-error: ${{ github.event_name == 'push' }}
         env:
           FERRET_BIN: bin/ferret-scan
         run: |
@@ -183,6 +202,9 @@ jobs:
 
       - name: Run Ferret Scan on full repository
         if: steps.scope.outputs.scope == 'full-repository'
+        # A push to main only: the failure is decided by the jobs below (repair, then verdict). A
+        # pull request, a dispatch and every other event fail here, as before.
+        continue-on-error: ${{ github.event_name == 'push' }}
         env:
           FERRET_BIN: bin/ferret-scan
         run: |
@@ -318,10 +340,13 @@ jobs:
           retention-days: 30
 
       - name: Gate on scan result and high confidence findings
+        id: gate
         # Runs after every scan, failed or not, and when no scan ran: then it passes only if the
         # changed-files step found the change empty, so a scan skipped for any other reason fails
         # here rather than leaving nothing to check.
         if: always()
+        # A push to main only, as above: this step still fails, and `outputs.gate` says so.
+        continue-on-error: ${{ github.event_name == 'push' }}
         env:
           SCAN_RAN: ${{ env.scan_ran }}
           SELF_SCAN_OUT: ${{ env.self_scan_out }}
@@ -415,3 +440,78 @@ jobs:
             echo "A new HIGH finding is one of three decisions (a real value, a detector false positive, a fixture): see [docs/testing/SELF_SCAN.md]($docs)."
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$fail"
+
+  # The only job that can write to the repository. It exists for one event: a push to main of
+  # awslabs/ferret-scan (a pull request, a fork's included, a dispatch and every other ref skip it, so
+  # no job of those runs holds contents: write). It runs only when the scan job finished and its gate
+  # step failed. scripts/ledger-repair.sh decides again, on the commit it will commit on, whether the
+  # failure is only a moved suppressed line; its header lists the conditions, and each has a test in
+  # scripts/selfscan/ledger_repair_test.go. The token is the workflow's own, given to the script as
+  # LEDGER_REPAIR_TOKEN and passed by the script to git alone, never to the build or the scan. The
+  # commit carries [skip ci], and a push made with this token starts no workflow either.
+  repair-ledger:
+    name: Repair a moved ledger rule (push to main)
+    needs: ferret-scan
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.repository == 'awslabs/ferret-scan' &&
+      needs.ferret-scan.result == 'success' &&
+      needs.ferret-scan.outputs.gate == 'failure'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the commit that was scanned
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          # Full history: the rename pairing of --regenerate reads it, and the script moves to a newer
+          # main by fetch if main moved while it ran.
+          fetch-depth: 0
+          # The token is not left in .git/config: the script hands it to the git commands that need it.
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: '.go-version'
+
+      - name: Repair the ledger when only suppressed lines moved
+        # GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_REPOSITORY and GITHUB_SHA are the runner's own and
+        # are not set here: the script checks them (its event guard) as the runner states them.
+        env:
+          LEDGER_REPAIR_TOKEN: ${{ github.token }}
+        run: scripts/ledger-repair.sh
+
+  # The colour of a push to main. A green push shows nothing here (the job is skipped). The run is
+  # red unless the scan job's gate passed, or the gate failed and the repair committed (or found a
+  # newer main already green).
+  main-verdict:
+    name: Self-scan verdict (push to main)
+    needs: [ferret-scan, repair-ledger]
+    if: >-
+      always() &&
+      github.event_name == 'push' &&
+      (needs.ferret-scan.result != 'success' || needs.ferret-scan.outputs.gate != 'success')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Decide the run
+        env:
+          SCAN_RESULT: ${{ needs.ferret-scan.result }}
+          GATE: ${{ needs.ferret-scan.outputs.gate }}
+          REPAIR_RESULT: ${{ needs.repair-ledger.result }}
+        run: |
+          # Passes only when the scan job itself finished and its gate step failed and the repair job
+          # succeeded. Anything else (the scan job failed or was cancelled, the gate was skipped or
+          # cancelled, the repair was refused, skipped or cancelled) fails the run.
+          if [ "$SCAN_RESULT" = success ] && [ "$GATE" = failure ] && [ "$REPAIR_RESULT" = success ]; then
+            echo "Self-scan gate: failed on the pushed commit and repaired by the ledger repair job (see its summary)"
+            echo "**Self-scan verdict**: the gate failed on the pushed commit and the ledger repair job repaired it. See docs/testing/SELF_SCAN.md, \"Main repairs a moved rule\"." >>"$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::error title=self-scan::the gate on the pushed commit failed and was not repaired (scan job: $SCAN_RESULT, gate step: ${GATE:-none}, repair job: $REPAIR_RESULT)"
+          echo "**Self-scan verdict**: failed (scan job \`$SCAN_RESULT\`, gate step \`${GATE:-none}\`, repair job \`$REPAIR_RESULT\`). See docs/testing/SELF_SCAN.md." >>"$GITHUB_STEP_SUMMARY"
+          exit 1
