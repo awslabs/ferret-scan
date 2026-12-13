@@ -11,6 +11,6 @@
   corpus one of 22 workbooks (`poi--Tables.xlsx`) changes, from two reported values left in
   `xl/sharedStrings.xml` to none, and the other 271 copies are byte for byte the same
   ([#1277](https://github.com/awslabs/ferret-scan/issues/1277)).
-
-  ⚠️ A workbook in which cells were rewritten across a boundary and another sheet cannot be parsed is now refused (`could not locate ... reported
-  value(s)`) where a copy that kept the text was written before.
+  ⚠️ A workbook in which cells were rewritten across a boundary and another sheet cannot be parsed
+  is now refused (`could not locate ... reported value(s)`) where a copy that kept the text was
+  written before.
