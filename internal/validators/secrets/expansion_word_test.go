@@ -57,12 +57,17 @@ func findings1282(t *testing.T, v *Validator, content, path string) []finding128
 	return out
 }
 
-// The issue's three tables, its table "More lines, one per file", the forms it lists as reporting
-// nothing, and acceptance point 4: each row with its finding, band and text. A row of tables 1 and 2
+// The issue's four tables, its table "More lines, one per file", the forms it lists as reporting
+// nothing, and acceptance point 5: each row with its finding, band and text. A row of tables 1 and 2
 // that reports nothing also writes no redacted copy and lets ferret-scan run with the published hook's
 // arguments exit 0, since SECRETS is its only finding.
 func TestIssue1282Tables(t *testing.T) {
 	v := NewValidator()
+	// x assembles the keys of rows that keep the patterns' reading, so that no line of this file holds
+	// what those rows report.
+	x := strings.NewReplacer("@DBPW", join1282("DB_", "PASSWORD"), "@PGPW", join1282("POSTGRES_", "PASSWORD"),
+		"@FBPW", join1282("FALLBACK_", "PASSWORD"), "@APW", join1282("A_", "PASSWORD"), "@BPW", join1282("B_", "PASSWORD"),
+		"@ST", join1282("SESSION_", "TOKEN")).Replace
 	pw := pw1282
 	env := "APP_ENV=staging\n"
 	compose := "services:\n  app:\n    image: app:3\n    environment:\n"
@@ -130,9 +135,16 @@ func TestIssue1282Tables(t *testing.T) {
 		// More words that start with a reference or a command, or are a message.
 		{"nothing", "n10/.env", env + "DB_PASSWORD=${DB_PASSWORD:-`read_secret_db_password`}\n", nil},
 		{"nothing", "n11/.env", env + "DB_PASSWORD=${DB_PASSWORD:-${POSTGRES_PASSWORD:?missing}}\n", nil},
-		{"nothing", "n12/.env", env + "DB_PASSWORD=${DB_PASSWORD:-${POSTGRES_PASSWORD}" + pw + "}\n", nil},
 		{"nothing", "n13/.env", env + "DB_PASSWORD=${DB_PASSWORD:-<your-password>}\n", nil},
-		// Acceptance 4: outside an expansion nothing changes.
+		// 4. The word starts with a reference and goes on: the patterns' reading, as before #1282, with
+		// the operator and the brace in the text (rule 3). The first three hold the password; the last
+		// is a script's process id and holds none, and stays MEDIUM.
+		{"4", "suffix/.env", x(env + "@DBPW=${@DBPW:-${@PGPW:-" + pw + "}_dev}\n"), high(x("-${@PGPW:-" + pw + "}_dev}"))},
+		{"4", "prefixed/.env", env + "DB_PASSWORD=${DB_PASSWORD:-${ENV_NAME}" + pw + "}\n", high("-${ENV_NAME}" + pw + "}")},
+		{"4", "command-then/.env", env + "DB_PASSWORD=${DB_PASSWORD:-$(hostname)" + pw + "}\n", high("-$(hostname)" + pw + "}")},
+		{"4", "pid/entrypoint.sh", x(sh + `@ST="${@ST:-$$-$RANDOM-session}"` + "\nexec app\n"), medium(x("-$$-$RANDOM-session}"))},
+		{"4", "n12/.env", x(env + "@DBPW=${@DBPW:-${@PGPW}" + pw + "}\n"), high(x("-${@PGPW}" + pw + "}"))},
+		// Acceptance 5: outside an expansion nothing changes.
 		{"plain", "p01/.env", env + "DB_PASSWORD=-" + pw + "\n", high("-" + pw)},
 		{"plain", "p02/.env", env + "DB_PASSWORD=?" + pw + "\n", high("?" + pw)},
 		{"plain", "p03/.env", env + "DB_PASSWORD=+" + pw + "\n", high("+" + pw)},
@@ -177,6 +189,58 @@ func TestIssue1282WordIsJudgedAsItsPlainForm(t *testing.T) {
 			t.Errorf("%s: %q reports %v, its plain form %q reports %v", p.path, p.expansion, got, p.plain, want)
 		}
 	}
+
+	// #1268's position table, so the two readings cannot drift apart again: the first glued `#`, `;`
+	// or `,` after each of the first twelve bytes, glued runs at the same positions, and the list values
+	// of TestIssue1268ListRuleOnlyWhereTheTailReports, each in a `.env`, a `config.yaml` and a shell
+	// script (positionFiles). `${DB_PASSWORD:-<value>}` reports what `<value>` after the same key
+	// reports: the same texts, at the same confidence, at the same offset from the value's first byte.
+	var values []string
+	for k := 0; k < 12; k++ {
+		for _, glue := range []string{"#", ";", ",", "#;", ";;", ",,", "#,", "##", ";#", ",#", ",;"} {
+			values = append(values, verdictPW[:k]+glue+verdictPW[k:])
+		}
+	}
+	a, b := join1268("Abc1", "2345xyz"), join1268("Def6", "7890uvw")
+	values = append(values, a+","+b, a+",,"+b, a+";;"+b, a+",ab,"+b, a+"#x,"+b, a+"#,"+b, "Ab#"+a[2:]+","+b, "ab,,"+b)
+	// The values of TestIssue1268VerifierRows: eight and nine bytes with a glued byte, a word or digits
+	// before a value, a glued `#old`, under eight bytes, plain pieces.
+	vp := verdictPW
+	values = append(values, vp[:7]+"#L", vp[:3]+"#"+vp[3:7], join1268("exam", "ple#")+vp, join1268("sam", "ple#")+vp,
+		join1268("exam", "ples#")+vp, join1268("123", "4567,")+vp, join1268("123", "456,")+vp, vp[:7]+"#old",
+		vp[:8]+"#old", vp[:7]+"#", join1268("user", "123#user456"), join1268("exam", "ple#old"))
+	for _, f := range positionFiles {
+		for _, value := range values {
+			plainLine := f.assign + value
+			wordPrefix := f.assign + "${DB_PASSWORD:-"
+			got := wordFindings1282(t, v, f.path, f.before, wordPrefix+value+"}", len(wordPrefix))
+			want := wordFindings1282(t, v, f.path, f.before, plainLine, len(f.assign))
+			if !slices.Equal(got, want) {
+				t.Errorf("%s: %q reports %v, its plain form %q reports %v", f.path, wordPrefix+value+"}", got, plainLine, want)
+			}
+		}
+	}
+}
+
+// valueFinding1282 is a finding as the position comparison pins it: its text, its confidence and its
+// offset from the first byte of the value it was found in.
+type valueFinding1282 struct {
+	text string
+	conf float64
+	at   int
+}
+
+// wordFindings1282 scans before+line as path and returns its findings on line's own line, each with
+// its offset from line[valueAt], sorted by offset.
+func wordFindings1282(t *testing.T, v *Validator, path, before, line string, valueAt int) []valueFinding1282 {
+	t.Helper()
+	ms := scan1268(t, v, before+line+"\n", path, unquotedValueGrammarFor(path))
+	out := make([]valueFinding1282, 0, len(ms))
+	for _, m := range ms {
+		out = append(out, valueFinding1282{m.Text, m.Confidence, m.StartColumn - 1 - valueAt})
+	}
+	slices.SortFunc(out, func(x, y valueFinding1282) int { return x.at - y.at })
+	return out
 }
 
 // The finding covers the word alone: the operator and every closing brace stay outside its span,
@@ -215,21 +279,11 @@ func TestIssue1282WordSpanKeepsOperatorAndBraces(t *testing.T) {
 	}
 }
 
-// A word that holds a glued `#`, `;` or `,` (#1268) is judged as the same value after `KEY=` is, in an
-// environment file wherever the byte stands, and no finding runs past the closing brace: a word
-// holding a list reports its members as `KEY=<v1>,<v2>` does, the last one without the brace. In a
-// script a `;` ends the word, and in a file whose unquoted values are cut at the three bytes (JSON
-// here) the part before the byte is the word.
-//
-// Two positions differ from the plain form, both because of the literal patterns' eight-byte window
-// (compileLiteralUnquotedPatterns), whose last byte may not be one of the three:
-//
-//   - The byte at the word's eighth position (i == 7): the plain value matches neither pattern set and
-//     reports nothing, while the word, whose operator made the part before the byte eight bytes long,
-//     was reported before #1282 and is reported whole now.
-//   - The byte at the word's seventh position (i == 6): with the operator it is the eighth byte of the
-//     value after the `:`, so no pattern matches the key at all and the word reports nothing, as
-//     before #1282. Not asserted here: a window that took the byte would report it.
+// A word that holds a glued `#`, `;` or `,` (#1268) reports what the same value after `KEY=` reports,
+// wherever the byte stands (TestIssue1282WordIsJudgedAsItsPlainForm compares the two at every position
+// of #1268's position table), and no finding runs past the closing brace: a word holding a list
+// reports its members, the last one without the brace. In a script a `;` ends the word, and in a file
+// whose unquoted values are cut at the three bytes (JSON here) the part before the byte is the word.
 func TestIssue1282GluedWord(t *testing.T) {
 	v := NewValidator()
 	pw := pw1282
@@ -243,16 +297,7 @@ func TestIssue1282GluedWord(t *testing.T) {
 					t.Errorf(".env %q reports %v, past the closing brace", line, f)
 				}
 			}
-			var want []finding1282
-			switch i {
-			case 6:
-				continue
-			case 7:
-				want = []finding1282{{word, "HIGH"}}
-			default:
-				want = findings1282(t, v, "DB_PASSWORD="+word+"\n", ".env")
-			}
-			if !slices.Equal(got, want) {
+			if want := findings1282(t, v, "DB_PASSWORD="+word+"\n", ".env"); !slices.Equal(got, want) || len(got) == 0 {
 				t.Errorf(".env %q reports %v, want %v", line, got, want)
 			}
 		}
@@ -277,24 +322,157 @@ func TestIssue1282GluedWord(t *testing.T) {
 }
 
 // The two traps of the issue's prototype, at the candidate level: the inner password of a nested
-// default and Compose's `$$` literal each become the line's one candidate, under every grammar.
+// default and Compose's `$$` literal each become the line's one candidate, under every grammar. In a
+// shell script `$$` is the process id, a reference, so a word that starts with it and goes on keeps
+// the patterns' reading there, with the operator and the brace (rule 3), and is still a candidate.
 func TestIssue1282NestedAndDollarWordsAreTheCandidate(t *testing.T) {
 	v := NewValidator()
 	pw := pw1282
+	dollar := "- DB_PASSWORD=${DB_PASSWORD:-$$" + pw + "}"
 	rows := []struct{ line, want string }{
 		{"DB_PASSWORD=${DB_PASSWORD:-${POSTGRES_PASSWORD:-" + pw + "}}", pw},
 		{"DB_PASSWORD=${DB_PASSWORD:-${FALLBACK:-" + pw + "}}", pw},
 		{"DB_PASSWORD=${DB_PASSWORD:-${FALLBACK-" + pw + "}}", pw},
 		{"DB_PASSWORD=${DB_PASSWORD:-${A:-${B:-${C:-" + pw + "}}}}", pw},
 		{"spring.datasource.password=${DB_PASSWORD:${FALLBACK_PASSWORD:" + pw + "}}", pw},
-		{"- DB_PASSWORD=${DB_PASSWORD:-$$" + pw + "}", "$$" + pw},
+		{dollar, "$$" + pw},
 		{"\tDB_PASSWORD=$${DB_PASSWORD:-$${POSTGRES_PASSWORD:-" + pw + "}} ./run", pw},
 	}
 	for _, g := range []unquotedValueGrammar{grammarCutAtSeparator, grammarConfigLiteral, grammarShellWord} {
 		for _, r := range rows {
-			if got := candidateTexts(r.line, v.keywordCandidatesFor(r.line, g)); !slices.Equal(got, []string{r.want}) {
-				t.Errorf("grammar %s: %q has candidates %q, want exactly %q", g, r.line, got, r.want)
+			want := r.want
+			if g == grammarShellWord && r.line == dollar {
+				want = "-$$" + pw + "}"
 			}
+			if got := candidateTexts(r.line, v.keywordCandidatesFor(r.line, g)); !slices.Equal(got, []string{want}) {
+				t.Errorf("grammar %s: %q has candidates %q, want exactly %q", g, r.line, got, want)
+			}
+		}
+	}
+}
+
+// Rules 2 and 3 of the issue: a word is dropped only when it is a reference and nothing else, up to
+// the closing brace. A word that starts with a reference and goes on, a command the step cannot read
+// to its end, and a reference with a value glued after the brace keep the patterns' reading, as
+// before #1282 (the text with the operator and the brace). Each row was measured against the base
+// build (`c41b0745`); "as before" rows report what it reports. The verifier's rows of round 2 are
+// marked j.
+func TestIssue1282ReferenceIsDroppedOnlyWhole(t *testing.T) {
+	v := NewValidator()
+	// x assembles the keys of rows that keep the patterns' reading, so that no line of this file holds
+	// what those rows report.
+	x := strings.NewReplacer("@DBPW", join1282("DB_", "PASSWORD"), "@PGPW", join1282("POSTGRES_", "PASSWORD"),
+		"@FBPW", join1282("FALLBACK_", "PASSWORD"), "@APW", join1282("A_", "PASSWORD"), "@BPW", join1282("B_", "PASSWORD"),
+		"@ST", join1282("SESSION_", "TOKEN")).Replace
+	pw, k1 := join1282("Hn4v", "Q8zL", "p2Xk", "7mRt"), join1282("Jd5t", "W9cG", "m3Vr", "8nPy")
+	env := "APP_ENV=staging\n"
+	sh := "#!/bin/sh\n"
+	compose := "services:\n  app:\n    image: app:3\n    environment:\n"
+	high := func(texts ...string) []finding1282 {
+		out := make([]finding1282, 0, len(texts))
+		for _, x := range texts {
+			out = append(out, finding1282{x, "HIGH"})
+		}
+		slices.SortFunc(out, func(a, b finding1282) int { return strings.Compare(a.text, b.text) })
+		return out
+	}
+	medium := func(text string) []finding1282 { return []finding1282{{text, "MEDIUM"}} }
+	nest := func(n int) string {
+		var sb strings.Builder
+		for i := 0; i < n; i++ {
+			fmt.Fprintf(&sb, "${P%d_PASSWORD:-", i)
+		}
+		return sb.String() + pw + strings.Repeat("}", n)
+	}
+	rows := []struct {
+		id, path, content string
+		want              []finding1282
+	}{
+		// The verifier's rows.
+		{"j01", ".env", x(env + "@DBPW=${@DBPW:-${@PGPW:-" + pw + "}x}\n"), high(x("-${@PGPW:-" + pw + "}x}"))},
+		{"j02", ".env", x(env + "@DBPW=${@DBPW:-${@PGPW:-" + pw + "}_dev}\n"), high(x("-${@PGPW:-" + pw + "}_dev}"))},
+		{"j03", ".env", x(env + "@DBPW=${@DBPW:-$PREFIX${@PGPW:-" + pw + "}}\n"), high(x("-$PREFIX${@PGPW:-" + pw + "}}"))},
+		{"j04", ".env", env + "DB_PASSWORD=${DB_PASSWORD:-${ENV_NAME}" + pw + "}\n", high("-${ENV_NAME}" + pw + "}")},
+		{"j05", ".env", env + "DB_PASSWORD=${DB_PASSWORD:-$(hostname)" + pw + "}\n", high("-$(hostname)" + pw + "}")},
+		// Ten levels: deeper than expansionDepthMax, the patterns' reading of the outer match (90 HIGH).
+		{"j06", ".env", env + "DB_PASSWORD=" + nest(10) + "\n", high(nest(10)[len("${P0_PASSWORD:"):])},
+		{"j07", ".env", env + "DB_PASSWORD=" + nest(8) + "\n", high(pw)},
+		{"j08", ".env", env + "DB_PASSWORD=${DB_PASSWORD:-" + pw + "\n", high("-" + pw)},
+		{"j12", ".env", env + "DATABASE_URL=${DATABASE_URL:-postgres://app:${DB_PASSWORD:-" + pw + "}@db:5432/app}\n", high(pw)},
+		{"j13", ".env", env + "A=${DB_PASSWORD:-" + pw + "} B=${API_TOKEN:-" + k1 + "}\n", high(pw, k1)},
+		// A stated cost: the word of `:?` is a message.
+		{"j16", ".env", env + "DB_PASSWORD=${DB_PASSWORD:?" + pw + "}\n", nil},
+		// In a shell script `$$` is the process id: the patterns' reading, MEDIUM as before.
+		{"j19", "entrypoint.sh", x(sh + `@ST="${@ST:-$$-$RANDOM-session}"` + "\nexec app\n"), medium(x("-$$-$RANDOM-session}"))},
+		// A stated cost: the tail glued after the brace of a judged word stays in the copy.
+		{"j20", ".env", env + "DB_PASSWORD=${DB_PASSWORD:-" + pw[:8] + "}" + pw[8:] + "\n", high(pw[:8])},
+		{"j26", ".env", env + "DB_PASSWORD=${DB_PASSWORD:-" + pw[:6] + "#" + pw[6:] + "}\n", high(pw[:6] + "#" + pw[6:])},
+		// Whole references: dropped. A command substitution's end is found over its blanks, quotes
+		// and nested levels (commandSubstitutionEnd).
+		{"cmd-blank", ".env", env + "DB_PASSWORD=${DB_PASSWORD:-$(_readaccountconf_mutable DB_PASSWORD)}\n", nil},
+		{"cmd-quoted", ".env", env + "DB_PASSWORD=${DB_PASSWORD:-$(printf '%s' \")\")}\n", nil},
+		{"cmd-arith", ".env", env + "DB_PASSWORD=${DB_PASSWORD:-$((RANDOM_PASSWORD_SEED * 7))}\n", nil},
+		{"backtick", ".env", env + "DB_PASSWORD=${DB_PASSWORD:-`read_secret_value db`}\n", nil},
+		{"indirect", ".env", env + "DB_PASSWORD=${DB_PASSWORD:-${!FALLBACK_PASSWORD}}\n", nil},
+		{"inner-ref", ".env", env + "DB_PASSWORD=${DB_PASSWORD:-${FALLBACK_PASSWORD:-$POSTGRES_PASSWORD}}\n", nil},
+		{"make-cmd", "Makefile", "run:\n\tDB_PASSWORD=$${DB_PASSWORD:-$$(read_secret_value db)} ./run\n", nil},
+		{"url-tail", ".env", env + "URL=postgres://app:${DB_PASSWORD:-$POSTGRES_PASSWORD}@db:5432/app\n", nil},
+		// A reference that goes on, or a command not read to its end: as before.
+		{"cmd-then", ".env", x(env + "@DBPW=${@DBPW:-$(read_secret_value)" + pw + "}\n"), high(x("-$(read_secret_value)" + pw + "}"))},
+		{"cmd-open-quote", ".env", env + "DB_PASSWORD=${DB_PASSWORD:-$(read_secret_value \"x)}\n", high("-$(read_secret_value")},
+		{"backtick-then", ".env", x(env + "@DBPW=${@DBPW:-`read_secret_value`" + pw + "}\n"), high(x("-`read_secret_value`" + pw + "}"))},
+		{"pattern-op", ".env", x(env + "@DBPW=${@DBPW:-${@FBPW#prefix}}\n"), high(x("-${@FBPW#prefix}}"))},
+		{"ref-path", ".env", x(env + "@DBPW=${@DBPW:-$@PGPW/" + pw + "}\n"), high(x("-$@PGPW/" + pw + "}"))},
+		{"positional", ".env", env + "DB_PASSWORD=${DB_PASSWORD:-$1" + pw + "}\n", high("-$1" + pw + "}")},
+		// Glued after the closing brace: a value or another expansion keeps the patterns' reading; a
+		// list after the brace is walked as before.
+		{"tail-value", ".env", env + "DB_PASSWORD=${DB_PASSWORD:-$POSTGRES_PASSWORD}" + pw + "\n", high("-$POSTGRES_PASSWORD}" + pw)},
+		{"tail-expansion", ".env", x(env + "X=${@APW:-$@PGPW}${@BPW:-" + pw + "}\n"), high(x("-$@PGPW}${@BPW:-" + pw + "}"))},
+		{"tail-word-expansion", ".env", env + "X=${A_PASSWORD:-" + k1 + "}${B_PASSWORD:-" + pw + "}\n", high("-" + k1 + "}${B_PASSWORD:-" + pw + "}")},
+		{"tail-list", ".env", env + "DB_PASSWORD=${DB_PASSWORD:-$POSTGRES_PASSWORD}," + pw + "\n", high(pw)},
+		{"tail-list-word", ".env", env + "API_KEYS=${API_KEY:-" + k1 + "}," + pw + "\n", high(k1, pw)},
+		// `$$` by file: the process id in a script and a Dockerfile, Compose's literal elsewhere.
+		{"pid-alone", "entrypoint.sh", sh + `SESSION_TOKEN="${SESSION_TOKEN:-$$}"` + "\nexec app\n", nil},
+		{"pid-then", "entrypoint.sh", sh + `DB_PASSWORD="${DB_PASSWORD:-$$` + pw + `}"` + "\nexec app\n", high("-$$" + pw + "}")},
+		{"pid-dockerfile", "Dockerfile", "FROM alpine:3.20\nENV DB_PASSWORD=${DB_PASSWORD:-$$" + pw + "}\n", medium("-$$" + pw + "}")},
+		{"pid-bash", "start.bash", x("#!/bin/bash\n" + `@ST="${@ST:-$$-$RANDOM-session}"` + "\nexec app\n"), medium(x("-$$-$RANDOM-session}"))},
+		{"literal-env", ".env", env + "DB_PASSWORD=${DB_PASSWORD:-$$" + pw + "}\n", high("$$" + pw)},
+		{"literal-compose", "docker-compose.yml", compose + "      - DB_PASSWORD=${DB_PASSWORD:-$$" + pw + "}\n", high("$$" + pw)},
+		{"literal-txt", "notes.txt", "DB_PASSWORD=${DB_PASSWORD:-$$" + pw + "}\n", high("$$" + pw)},
+	}
+	for _, r := range rows {
+		got := findings1282(t, v, r.content, r.path)
+		want := slices.Clone(r.want)
+		slices.SortFunc(want, func(a, b finding1282) int { return strings.Compare(a.text+a.band, b.text+b.band) })
+		if !slices.Equal(got, want) {
+			t.Errorf("%s (%s): reports %v, want %v", r.id, r.path, got, want)
+		}
+	}
+}
+
+// commandSubstitutionEnd finds the `)` of `$(...)` over blanks, quotes, escapes and nested levels,
+// within the word and the bound, and gives -1 where a string or a level does not close there.
+func TestIssue1282CommandSubstitutionEnd(t *testing.T) {
+	cases := []struct {
+		word string
+		want int // the index of the closing `)` in word, or -1
+	}{
+		{"$(_readaccountconf_mutable NAME)", 31},
+		{`$(< "$PGPASSWORD_FILE")`, 22},
+		{`$(printf '%s' ")")`, 17},
+		{`$(echo "$(inner)")`, 17},
+		{`$(a $(b) c)`, 10},
+		{`$(echo \))`, 9},
+		{"$(echo `date`)", 13},
+		{"$((1 + 2))", 9},
+		{`$(echo "x)`, -1},
+		{`$(echo 'x)`, -1},
+		{`$(echo (x)`, -1},
+		{"$(" + strings.Repeat("x", expansionScanMax) + ")", -1},
+	}
+	for _, c := range cases {
+		if got := commandSubstitutionEnd(c.word, 1, len(c.word)); got != c.want {
+			t.Errorf("commandSubstitutionEnd(%q) = %d, want %d", c.word, got, c.want)
 		}
 	}
 }
@@ -419,6 +597,31 @@ func TestIssue1282ExpansionStepIsLinear(t *testing.T) {
 				}
 				if got := candidateTexts(line, cs); !slices.Equal(got, sortedCopy(want)) {
 					return fmt.Errorf("%d candidates, want the %d operators and words", len(got), k)
+				}
+				return nil
+			},
+		},
+		{
+			// Every key's word is a command substitution that holds all the keys after it, so a scan for
+			// the end of each command that did not stop at expansionScanMax would cost the rest of the
+			// line per key. The innermost commands end within the bound and are dropped; every outer
+			// one keeps the patterns' reading.
+			name: "commands sharing a line", base: 1000,
+			build: func(k int) string {
+				return strings.Repeat("${A_PASSWORD:-$(read_account_conf ", k) + strings.Repeat(")}", k)
+			},
+			want: func(k int, line string, cs []candidate) error {
+				resolved := 0 // the words of length 21+37d whose `)` is within the bound of their `(`
+				for d := 0; 19+37*d < expansionScanMax; d++ {
+					resolved++
+				}
+				if len(cs) != k-resolved {
+					return fmt.Errorf("%d candidates, want %d", len(cs), k-resolved)
+				}
+				for _, c := range cs {
+					if c.text != "-$(read_account_conf" {
+						return fmt.Errorf("candidate %q, want the patterns' reading", c.text)
+					}
 				}
 				return nil
 			},

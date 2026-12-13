@@ -372,6 +372,12 @@ func appendCollectionElements(out []collectionSecretCandidate, region string, ba
 //     passed stops there: everything after it was emitted by that walk. That holds whichever order
 //     the patterns find their heads in, which is pattern order and not line order.
 func (v *Validator) findListTailSecrets(line string) []collectionSecretCandidate {
+	return v.findListTailSecretsFor(line, grammarCutAtSeparator)
+}
+
+// findListTailSecretsFor is findListTailSecrets in a file of grammar, which says whether `$$` in an
+// expansion's word is a shell script's process id (#1282, expansion_word.go).
+func (v *Validator) findListTailSecretsFor(line string, grammar unquotedValueGrammar) []collectionSecretCandidate {
 	var out []collectionSecretCandidate
 	// walked holds every separator a tail walk has passed on this line. Allocated on the first walk:
 	// most lines have no head followed by a separator and should not pay for a map.
@@ -386,10 +392,13 @@ func (v *Validator) findListTailSecrets(line string) []collectionSecretCandidate
 			}
 			// #1282: a head whose key is the parameter of a `${NAME:-word}` expansion walks the list of
 			// the word, which ends at the expansion's closing brace, from the word's first byte; a word
-			// that is a reference or a message has no list. See expansion_word.go.
+			// that is a reference or a message has no list. What the match reads after the closing
+			// brace (`${A:-<v1>},<v2>`) is walked as before. See expansion_word.go.
 			region, head := line, m[2]
-			if r, start, ok := expansionListRegion(line, m, &braces); ok {
-				region, head = r, start
+			if r, start, outerClose, ok := expansionListRegion(line, m, grammar, &braces); ok {
+				if m[3] <= outerClose {
+					region, head = r, start
+				}
 			}
 			// A separator must come immediately after the captured value, with nothing between.
 			if m[3] >= len(region) || m[3] <= head || !isListSeparator(region[m[3]]) {

@@ -2025,7 +2025,7 @@ func (v *Validator) keywordCandidatesFor(line string, grammar unquotedValueGramm
 	for _, c := range v.findCollectionSecrets(line) {
 		matches = append(matches, candidate{text: c.text, start: c.start, end: c.end, gateable: true})
 	}
-	for _, c := range v.findListTailSecrets(line) {
+	for _, c := range v.findListTailSecretsFor(line, grammar) {
 		matches = append(matches, candidate{text: c.text, start: c.start, end: c.end, gateable: true})
 	}
 

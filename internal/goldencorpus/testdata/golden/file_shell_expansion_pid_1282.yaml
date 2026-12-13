@@ -1,0 +1,26 @@
+results:
+    - text: -$$-$RANDOM-session}
+      line_number: 2
+      start_column: 32
+      end_column: 52
+      type: API_KEY_OR_SECRET
+      confidence: 75
+      confidence_level: MEDIUM
+      filename: entrypoint.sh
+      validator: secrets
+      metadata:
+        confidence_adjustment: 0
+        detection_method: keyword_pattern
+        environment_type: unknown
+        original_confidence: 75
+        secret_type: API_KEY_OR_SECRET
+        source: preprocessed_content
+        validation_checks:
+            config_file_boost: true
+            has_entropy: false
+            min_length: true
+            not_common_word: true
+            not_test_data: true
+            specific_pattern: false
+            valid_format: true
+        validation_path: document

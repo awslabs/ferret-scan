@@ -26,11 +26,17 @@ import (
 //     and the `:` the pattern took as its delimiter follows the name directly (expansionKey).
 //   - The word is what follows the operator (`-`, `=`, `+`, or none, Spring's `${NAME:default}`) up
 //     to the `}` that closes the expansion (expansionBraces).
-//   - No word is judged for `:?` (the word is an error message), or when the word starts with a
-//     reference: `$` and a name character, `${`, `$(`, a backtick, and after `$${` also `$$`. A word
-//     that is itself an expansion with a word (`${A:-${B:-<pw>}}`) is judged by that inner word,
-//     whatever the inner name is. `$$` after `${` is Compose's literal dollar sign, not a reference,
-//     so `${A:-$$<pw>}` is judged with the `$$` as the first two bytes of the value.
+//   - No word is judged for `:?` (the word is an error message), or when the word is a reference and
+//     nothing else, up to the closing brace: `$NAME`, `${NAME}`, `$(command)` and a backtick command
+//     (commandSubstitutionEnd, backtickEnd), an inner expansion whose own word is not judged, after
+//     `$${` also `$$NAME`, and in a shell script `$$`, the process id. A word that is itself an
+//     expansion with a word (`${A:-${B:-<pw>}}`) is judged by that inner word, whatever the inner name
+//     is. Outside a shell script `$$` is Compose's literal dollar sign, so `${A:-$$<pw>}` is judged
+//     with the `$$` as the first two bytes of the value.
+//   - A word that starts with a reference and goes on (`${ENV}<pw>`, `$(hostname)<pw>`,
+//     `${B:-<pw>}_dev`, a script's `$$-$RANDOM`), and a reference with a value glued after the
+//     closing brace (`${A:-$X}<pw>`), keep the patterns' reading, as before #1282: they hold bytes that
+//     are not a reference, and the step does not account for them.
 //   - Any other word is judged by the value rules of a plain assignment (plainValueCandidates), on
 //     the line cut at the closing brace: the same value class, the same length floor, the same
 //     filters, and in a configuration file or a script the same lengthening through a glued `#`, `;`
@@ -49,8 +55,13 @@ import (
 // candidate, and dropping it loses the password; here the outer match is narrowed to the inner word.
 //
 // What it does not change: a match whose key is not such a parameter (`DB_PASSWORD=-<pw>` and
-// `DB_PASSWORD=-$<pw>}` keep their reading), an expansion with no closing brace on its line, and a
-// word nested deeper than expansionDepthMax, which keep the patterns' reading, as before.
+// `DB_PASSWORD=-$<pw>}` keep their reading), an expansion with no closing brace on its line, a word
+// nested deeper than expansionDepthMax, and every word the step cannot account for whole, which keep
+// the patterns' reading, as before.
+//
+// Two stated costs. The word of `:?` is a message and is never reported, so `${DB_PASSWORD:?<pw>}`
+// reports nothing. And a tail glued after the closing brace of a judged word is not part of the word:
+// `${DB_PASSWORD:-<8 bytes>}<tail>` reports the word, and the tail stays in the redacted copy.
 
 // expansionDepthMax is the deepest nesting of `${A:-${B:-...}}` that expansionWordCandidates follows
 // into an inner word. A deeper word keeps the patterns' reading of the outer match (reported with
@@ -150,30 +161,70 @@ func isExpansionOperator(b byte) bool {
 type expansionWordState uint8
 
 const (
-	// wordUnresolved: the expansion is not closed on this line, or the word is nested deeper than
-	// expansionDepthMax. The match keeps the patterns' reading.
+	// wordUnresolved: the step cannot account for the word whole, and the match keeps the patterns'
+	// reading. The expansion is not closed on this line, the word is nested deeper than
+	// expansionDepthMax, or it starts with a reference and goes on (#1282 rule 3): `${B}<v>`,
+	// `$(cmd)<v>`, `${B:-<v>}_dev`, a shell script's `$$-$RANDOM`.
 	wordUnresolved expansionWordState = iota
-	// wordNone: nothing to judge. The word is empty, a message (`:?`), or starts with a reference.
+	// wordNone: nothing to judge. The word is empty, a message (`:?`), or a reference and nothing
+	// else: `$NAME`, `${NAME}`, `$(command)` or a backtick command closed at the end of the word, an
+	// inner expansion whose own word is not judged, after `$${` also `$$NAME`, and in a shell script
+	// `$$`.
 	wordNone
 	// wordValue: the word line[ws:we] is judged as a plain value.
 	wordValue
 )
 
+// expansionWord is what resolveExpansionWord found for one expansion: the word line[ws:we] it is
+// judged by (the expansion's own, or an inner one's), the `}` that closes the outer expansion
+// (outerClose), and whether the word starts with Compose's literal `$$` (dollar).
+type expansionWord struct {
+	ws, we, outerClose int
+	dollar             bool
+	state              expansionWordState
+}
+
+// expansionScanMax bounds the bytes a command substitution or a backtick command is read for its
+// end, so that a line holding many keys whose words share one long command costs its length times a
+// constant. A command that does not end within it leaves its word alone (wordUnresolved), with the
+// patterns' reading. The commands of real defaults are a few dozen bytes
+// (`$(_readaccountconf_mutable NAME)`).
+const expansionScanMax = 512
+
 // resolveExpansionWord follows the expansion whose `{` is at line[brace] and whose name ends at the
 // `:` at line[colon] to the word it is judged by: its own, or, when its word is itself an expansion
-// with a word, that inner word, to at most expansionDepthMax levels. dollar reports a word that starts
-// with Compose's literal `$$`.
-func resolveExpansionWord(line string, braces *expansionBraces, brace, colon int) (ws, we int, dollar bool, state expansionWordState) {
+// with a word, that inner word, to at most expansionDepthMax levels. grammar says whether the file is
+// a shell script, where `$$` is the process id; elsewhere it is Compose's literal `$`.
+func resolveExpansionWord(line string, braces *expansionBraces, brace, colon int, grammar unquotedValueGrammar) expansionWord {
 	// `$${` is a Makefile's escaped `${`: there `$$` is the shell's `$`, so `$$NAME` is a reference.
 	makeEscaped := brace >= 2 && line[brace-2] == '$'
+	outerClose := braces.closeOf(line, brace)
+	unresolved := expansionWord{state: wordUnresolved}
+	none := expansionWord{outerClose: outerClose, state: wordNone}
+	if outerClose < 0 {
+		return unresolved
+	}
+	// What is glued after the closing brace is no part of the word, but the patterns' match read it,
+	// and a key inside it got no match of its own. So the step keeps the patterns' reading when
+	// another expansion or reference is glued there (`${A_PASSWORD:-<v1>}${B_PASSWORD:-<v2>}`), and,
+	// for a word it would drop, when a name or value byte is (`${DB_PASSWORD:-$X}<v>`): dropping the
+	// match would leave those bytes unreported. A tail that starts with other punctuation (the rest of
+	// a URL, `}@db:5432/app`, a Markdown backtick) is no such case; after a judged word it stays in the
+	// redacted copy, a stated cost.
+	switch c := byteAt(line, outerClose+1, len(line)); {
+	case c == '$':
+		return unresolved
+	case isNameStart(c) || c >= '0' && c <= '9':
+		none = unresolved
+	}
 	nameEnd := colon
 	for depth := 0; ; depth++ {
-		we = braces.closeOf(line, brace)
+		we := braces.closeOf(line, brace)
 		if we < 0 || depth > expansionDepthMax {
-			return 0, 0, false, wordUnresolved
+			return unresolved
 		}
 		var op byte
-		ws = nameEnd + 1
+		ws := nameEnd + 1
 		switch c := line[nameEnd]; {
 		case c == ':':
 			if ws < we && isExpansionOperator(line[ws]) {
@@ -186,88 +237,226 @@ func resolveExpansionWord(line string, braces *expansionBraces, brace, colon int
 					ws++
 				}
 			}
+		case nameEnd == we:
+			return none // an inner `${B}`: a reference
 		case depth > 0 && isExpansionOperator(c):
 			op = c // an inner `${B-word}`: the forms without a colon
 		default:
-			return 0, 0, false, wordNone // `${B}`, `${B#x}`, `${B/x/y}`: a reference with no word
+			return unresolved // `${B#x}`, `${B/x/y}`, `${B[0]}`: a reference the step does not read
 		}
 		if op == '?' || ws >= we {
-			return 0, 0, false, wordNone
+			return none // a message, or an empty word
 		}
-		switch {
-		case line[ws] == '`':
-			return 0, 0, false, wordNone // a command
-		case line[ws] != '$':
-			return ws, we, false, wordValue
+		if line[ws] == '`' {
+			if e := backtickEnd(line, ws, we); e == we-1 {
+				return none // a command, the whole word
+			}
+			return unresolved
 		}
-		// A word that starts with `$`: an inner expansion, Compose's literal `$$`, or a reference.
+		if line[ws] != '$' {
+			return expansionWord{ws: ws, we: we, outerClose: outerClose, state: wordValue}
+		}
+		// A word that starts with `$`: a reference, an inner expansion, a command, or Compose's literal
+		// `$$`. Each is the whole word or not; what goes on after a reference keeps the patterns'
+		// reading.
 		inner := -1
-		switch {
-		case ws+1 < we && line[ws+1] == '{':
+		switch b := byteAt(line, ws+1, we); {
+		case b == '{':
 			inner = ws + 1
-		case makeEscaped && ws+2 < we && line[ws+1] == '$' && line[ws+2] == '{':
-			inner = ws + 2
-		case !makeEscaped && ws+1 < we && line[ws+1] == '$':
-			return ws, we, true, wordValue
+		case b == '(':
+			if commandSubstitutionEnd(line, ws+1, we) == we-1 {
+				return none
+			}
+			return unresolved
+		case isNameStart(b):
+			if nameRunEnd(line, ws+1, we) == we {
+				return none // `$NAME`
+			}
+			return unresolved
+		case b >= '0' && b <= '9' || b == '@' || b == '*' || b == '#' || b == '?' || b == '-' || b == '!':
+			if ws+2 == we {
+				return none // `$1`, `$@`, `$?`: a special parameter
+			}
+			return unresolved
+		case b == '$' && makeEscaped:
+			// After `$${`, `$$` is make's `$`: `$$NAME`, `$${...}` and `$$(...)` are the shell's.
+			switch c := byteAt(line, ws+2, we); {
+			case c == '{':
+				inner = ws + 2
+			case c == '(':
+				if commandSubstitutionEnd(line, ws+2, we) == we-1 {
+					return none
+				}
+				return unresolved
+			case isNameStart(c):
+				if nameRunEnd(line, ws+2, we) == we {
+					return none // `$$NAME`
+				}
+				return unresolved
+			default:
+				return unresolved
+			}
+		case b == '$' && grammar == grammarShellWord:
+			// In a shell script `$$` is the process id.
+			if ws+2 == we {
+				return none
+			}
+			return unresolved
+		case b == '$':
+			// Compose's literal `$`: the word is a literal that starts with a `$`.
+			return expansionWord{ws: ws, we: we, outerClose: outerClose, dollar: true, state: wordValue}
 		default:
-			return 0, 0, false, wordNone // `$NAME`, `$(cmd)`, `$1`, and after `$${` `$$NAME`
+			return unresolved // a `$` the step does not read
 		}
-		// Judged by the inner word only when the inner expansion is the whole word: `${B}x` is a
-		// reference followed by more, and a word that starts with a reference is not judged.
+		// An inner expansion: judged by its own word only when it is the whole word. `${B}x` and
+		// `${B:-<v>}_dev` are a reference followed by more.
 		if braces.closeOf(line, inner) != we-1 {
-			return 0, 0, false, wordNone
+			return unresolved
 		}
 		ne := inner + 1
+		if c := byteAt(line, ne, we); c == '!' || c == '#' {
+			// `${!B}` (indirect) and `${#B}` (length): a reference when the name runs to the brace.
+			if e := nameRunEnd(line, ne+1, we); e > ne+1 && e == we-1 {
+				return none
+			}
+			return unresolved
+		}
 		for ne < we && isShellNameByte(line[ne]) {
 			ne++
 		}
 		if ne == inner+1 {
-			return 0, 0, false, wordNone // `${!B}`, `${#B}`: no name of its own
+			return unresolved
 		}
 		brace, nameEnd = inner, ne
 	}
 }
 
+// byteAt returns line[i] when i < end, and 0 otherwise.
+func byteAt(line string, i, end int) byte {
+	if i < end {
+		return line[i]
+	}
+	return 0
+}
+
+// isNameStart reports whether b may start a shell variable name: [A-Za-z_].
+func isNameStart(b byte) bool {
+	return b == '_' || (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')
+}
+
+// nameRunEnd returns the end of the run of shell name bytes ([A-Za-z0-9_]) that starts at line[i],
+// within line[:end].
+func nameRunEnd(line string, i, end int) int {
+	for i < end {
+		if b := line[i]; b != '_' && (b < '0' || b > '9') && (b < 'a' || b > 'z') && (b < 'A' || b > 'Z') {
+			break
+		}
+		i++
+	}
+	return i
+}
+
+// commandSubstitutionEnd returns the index of the `)` that closes the command substitution whose
+// `(` is at line[open], read within line[:end] and at most expansionScanMax bytes, or -1. It reads
+// the command as a shell does for this question: a `(` opens and a `)` closes a level, a backslash
+// escapes the next byte, and a single-quoted, a double-quoted or a backtick string is passed over
+// whole (a `\` escapes inside the double-quoted and the backtick one), so the blank of
+// `$(_readaccountconf_mutable NAME)` and the quotes of `$(< "$FILE")` are read as part of the
+// command. A string or a level that does not close within the bound gives -1: the caller then leaves
+// the word alone.
+func commandSubstitutionEnd(line string, open, end int) int {
+	limit := min(end, open+expansionScanMax)
+	depth := 0
+	for i := open; i < limit; i++ {
+		switch line[i] {
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth == 0 {
+				return i
+			}
+		case '\\':
+			i++
+		case '\'':
+			j := strings.IndexByte(line[i+1:limit], '\'')
+			if j < 0 {
+				return -1
+			}
+			i += j + 1
+		case '"', '`':
+			j := quotedEnd(line, i, limit)
+			if j < 0 {
+				return -1
+			}
+			i = j
+		}
+	}
+	return -1
+}
+
+// quotedEnd returns the index of the quote that closes the double-quoted or backtick string whose
+// opening quote is at line[open], within line[:limit], with a `\` escaping the next byte, or -1.
+func quotedEnd(line string, open, limit int) int {
+	q := line[open]
+	for i := open + 1; i < limit; i++ {
+		switch line[i] {
+		case '\\':
+			i++
+		case q:
+			return i
+		}
+	}
+	return -1
+}
+
+// backtickEnd returns the index of the backtick that closes the command whose opening backtick is at
+// line[open], within line[:end] and at most expansionScanMax bytes, or -1.
+func backtickEnd(line string, open, end int) int {
+	return quotedEnd(line, open, min(end, open+expansionScanMax))
+}
+
 // expansionWordCandidates is #1282's step for one match m of an unquoted or a literal pattern. When
-// m's key is the parameter of an expansion (expansionKey) whose word resolveExpansionWord can resolve,
-// it returns the candidates of that word, judged as a plain value (plainValueCandidates), and true:
-// none for a reference, a command, a message or a word the value rules reject. Otherwise it returns
-// false, and m is read as the patterns read it.
+// m's key is the parameter of an expansion (expansionKey) whose word resolveExpansionWord accounts
+// for, it returns the candidates of that word, judged as a plain value (plainValueCandidates), and
+// true: none for a reference, a command, a message or a word the value rules reject. Otherwise it
+// returns false, and m is read as the patterns read it.
 func expansionWordCandidates(line string, m []int, grammar unquotedValueGrammar, braces *expansionBraces) ([]candidate, bool) {
 	brace, colon, ok := expansionKey(line, m)
 	if !ok {
 		return nil, false
 	}
-	ws, we, dollar, state := resolveExpansionWord(line, braces, brace, colon)
-	switch state {
+	w := resolveExpansionWord(line, braces, brace, colon, grammar)
+	switch w.state {
 	case wordUnresolved:
 		return nil, false
 	case wordNone:
 		return nil, true
 	}
-	return plainValueCandidates(line[:we], ws, grammar, dollar), true
+	return plainValueCandidates(line[:w.we], w.ws, grammar, w.dollar), true
 }
 
 // expansionListRegion is #1282's step for the list-tail walk (findListTailSecrets), for one match m
 // of the unquoted patterns. When m's key is the parameter of an expansion whose word resolves, it
-// returns true and the line cut at the word's closing brace with the index the word starts at, so
-// that a word holding a list (`${API_KEYS:-<v1>,<v2>}`) is walked as `API_KEYS=<v1>,<v2>` is and its
-// last member stops at the brace; or true and "" for a word that is not judged (a reference, a
-// command, a message), which has no list. Otherwise it returns false, and the walk reads the line as
-// before.
-func expansionListRegion(line string, m []int, braces *expansionBraces) (region string, start int, ok bool) {
+// returns ok and the word's own list: the line cut at the word's closing brace, with the index the
+// word starts at (a word holding a list, `${API_KEYS:-<v1>,<v2>}`, is walked as `API_KEYS=<v1>,<v2>`
+// is, and its last member stops at the brace), or "" for a word that is not judged (a reference, a
+// command, a message), which has no list. outerClose is the `}` that closes the expansion: what the
+// match reads after it is walked as the patterns' reading walks it. Otherwise ok is false, and the
+// walk reads the line as before.
+func expansionListRegion(line string, m []int, grammar unquotedValueGrammar, braces *expansionBraces) (region string, start, outerClose int, ok bool) {
 	brace, colon, isKey := expansionKey(line, m)
 	if !isKey {
-		return "", 0, false
+		return "", 0, 0, false
 	}
-	ws, we, _, state := resolveExpansionWord(line, braces, brace, colon)
-	switch state {
+	w := resolveExpansionWord(line, braces, brace, colon, grammar)
+	switch w.state {
 	case wordUnresolved:
-		return "", 0, false
+		return "", 0, 0, false
 	case wordNone:
-		return "", 0, true
+		return "", 0, w.outerClose, true
 	}
-	return line[:we], ws, true
+	return line[:w.we], w.ws, w.outerClose, true
 }
 
 // plainValueCandidates returns the candidates a plain assignment gets for a value that starts at
@@ -313,11 +502,11 @@ func plainValueCandidates(line string, start int, grammar unquotedValueGrammar, 
 	}
 	// The literal patterns' case (#1268): a value whose first eight bytes hold a `#`, `;` or `,` glued
 	// to more of it, in a file whose unquoted right-hand side is a literal, judged whole. The same
-	// filters as their loop in keywordCandidatesFor, with one difference: their eight-byte window also
-	// asks that its last byte is none of the three, so a plain value glued exactly at its eighth byte
-	// (`DB_PASSWORD=Wq7rT2m#Lz9vKx4pB`) is matched by neither pattern set. A word does not inherit that
-	// gap: under the patterns' reading `${DB_PASSWORD:-Wq7rT2m#Lz9vKx4pB}` was reported (the operator
-	// made the part before the `#` eight bytes long), and the word must not lose it.
+	// filters as their loop in keywordCandidatesFor. Their two windows (literalWindow and
+	// eighthByteWindow) together take any eight bytes with no blank and no quote after a first byte of
+	// the value class, and a value that grows to eight bytes or more holds none in its first eight, so
+	// the windows need no test of their own here. TestIssue1282WordIsJudgedAsItsPlainForm holds the
+	// word to the plain form at every position of #1268's position table.
 	if grammar == grammarCutAtSeparator || dollar || end >= len(line) || !isValueGlue(line[end]) {
 		return nil
 	}

@@ -608,6 +608,7 @@ func TestKeywordStemCoversEveryPattern(t *testing.T) {
 		"pluralUnquotedPatterns":     "checked above",
 		"findCollectionSecrets":      "anchored on listOpenerPatterns, checked above",
 		"findListTailSecrets":        "anchored on unquotedPatterns, checked above",
+		"findListTailSecretsFor":     "findListTailSecrets in a file's grammar (#1282): anchored on unquotedPatterns, checked above",
 		"plausibleUnquotedSecret":    "a filter",
 		"isQueryKeyByte":             "a filter",
 		"queryParamSeparator":        "splits an unquoted match",

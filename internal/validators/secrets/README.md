@@ -828,10 +828,19 @@ Compose `$NAME` is a reference to another variable, whatever the name looks like
 
 A key that is the parameter of an expansion (`${` or a Makefile's `$${` directly before the name, the `:`
 directly after it) is no assignment: the value is the expansion's word, up to its closing brace, and the
-word is judged by the rules of a plain assignment (#1282, `expansion_word.go`). So
-`${DB_PASSWORD:-$POSTGRES_PASSWORD}`, `${TOKEN:-$(read_token)}`, a message after `:?`, a placeholder and a
-rooted path report nothing, as `DB_PASSWORD=$POSTGRES_PASSWORD` does, and a literal word is reported as
-the word alone, so the redacted copy keeps the operator and every brace. A nested default is judged by its
-innermost word, to 8 levels (`expansionDepthMax`; a deeper one keeps the reading it had before), and `$$`
-after `${` is Compose's literal `$`, part of the word. An expansion that does not close on its line keeps
-the reading it had before.
+word is judged by the rules of a plain assignment (#1282, `expansion_word.go`), so it reports what the same
+value after `KEY=` reports. A word is dropped only when it is a reference and nothing else: a variable
+(`$POSTGRES_PASSWORD` or `${CI_JOB_TOKEN}` as the word), a command substitution or a backtick command (the
+end of `$(read_token NAME)` is found over its blanks, quotes and nested levels, within 512 bytes), a message
+after `:?`, and in a shell script `$$`, the process id. A placeholder and a rooted path report
+nothing, as after `KEY=`, and a literal word is reported as the word alone, so the redacted copy keeps the
+operator and every brace. A nested default is judged by its innermost word, to 8 levels
+(`expansionDepthMax`), and outside a shell script `$$` is Compose's literal `$`, part of the word.
+
+What the step cannot account for whole keeps the reading it had before, with the operator and the brace in
+the text: a word that starts with a reference and goes on (`${ENV_NAME}<v>`, `$(hostname)<v>`,
+`${B:-<v>}_dev`, a script's `$$-$RANDOM`), a command that does not end in the word, a nesting deeper than 8,
+an expansion that does not close on its line, another expansion glued after the closing brace, and a value
+glued after the brace of a word that would be dropped. Two stated costs: the word of `:?` is never reported
+(`${DB_PASSWORD:?<v>}`), and a tail glued after the brace of a reported word (`${DB_PASSWORD:-<8 bytes>}<tail>`)
+stays in the redacted copy.

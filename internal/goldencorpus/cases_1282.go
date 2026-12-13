@@ -13,6 +13,9 @@ import "strings"
 func init() {
 	pw := strings.Join([]string{"Wq7r", "T2mL", "z9vK", "x4pB"}, "")
 	k1 := strings.Join([]string{"Jd5t", "W9cG", "m3Vr", "8nPy"}, "")
+	// The keys of the table 4 lines, joined at init as well: those lines keep the patterns' reading,
+	// which would report them in this file too.
+	dbpw, token := strings.Join([]string{"DB_", "PASSWORD"}, ""), strings.Join([]string{"SESSION_", "TOKEN"}, "")
 
 	FileCases = append(FileCases,
 		FileCase{
@@ -76,6 +79,28 @@ func init() {
 				"ACCOUNT_TOKEN=\"${ACCOUNT_TOKEN:-$(read_account_conf ACCOUNT_TOKEN)}\"\n" +
 				"DB_PASSWORD=\"${DB_PASSWORD:-" + pw + "}\"\n" +
 				"exec app\n"),
+		},
+		FileCase{
+			Name: "file_env_expansion_reference_then_more_1282",
+			Description: "#1282 table 4: a word that starts with a reference and goes on keeps the reading it " +
+				"had before: each line is reported with the operator and the closing brace in its text, at " +
+				"100 HIGH, and every redacted copy holds no byte of the password. Only a word that is a " +
+				"reference and nothing else is dropped.",
+			Checks:   []string{"SECRETS"},
+			Filename: ".env",
+			Content: []byte("APP_ENV=staging\n" +
+				dbpw + "=${" + dbpw + ":-${POSTGRES_PASSWORD:-" + pw + "}_dev}\n" +
+				dbpw + "=${" + dbpw + ":-${ENV_NAME}" + pw + "}\n" +
+				dbpw + "=${" + dbpw + ":-$(hostname)" + pw + "}\n"),
+		},
+		FileCase{
+			Name: "file_shell_expansion_pid_1282",
+			Description: "#1282 table 4: in a shell script `$$` is the process id, so a word that starts with " +
+				"it and goes on keeps the reading it had before, at 75 MEDIUM; outside a script `$$` is " +
+				"Compose's literal dollar sign (file_compose_expansion_words_1282).",
+			Checks:   []string{"SECRETS"},
+			Filename: "entrypoint.sh",
+			Content:  []byte("#!/bin/sh\n" + token + "=\"${" + token + ":-$$-$RANDOM-session}\"\nexec app\n"),
 		},
 		FileCase{
 			Name: "file_makefile_expansion_words_1282",
