@@ -260,3 +260,51 @@ func TestAssignmentFormBoostIsFifteenPoints(t *testing.T) {
 		t.Errorf("a command substitution must not become HIGH: %v", boosted)
 	}
 }
+
+// A value that runs on through a glued `#` is reported whole, at the confidence grownConfidence gives
+// the whole value, and that score gets the points of the form too: the head alone scores 85 under the
+// points and the whole value 100 (#1271's grown span, #1280).
+func TestAssignmentFormBoostReachesAGrownValue(t *testing.T) {
+	key := join1280("DB_", "PASSWORD")
+	value := join1280("Tr0ub4dor", "#abc")
+	rows := []struct{ name, path, content string }{
+		{"export", "deploy.sh", script1280("export " + key + "=" + value)},
+		{"export quoted", "deploy.sh", script1280("export " + key + `="` + value + `"`)},
+		{"ENV", "Dockerfile", "FROM alpine:3.20\nRUN apk add curl\nENV " + key + "=" + value + "\nCMD [\"/run\"]\n"},
+	}
+	for _, r := range rows {
+		t.Run(r.name, func(t *testing.T) {
+			got := scan1280(t, r.content, r.path)
+			if len(got) != 1 || got[0].text != value {
+				t.Fatalf("findings %+v, want the whole value %q alone", got, value)
+			}
+			if got[0].conf < 90 || !got[0].boosts {
+				t.Errorf("the grown value reports %v (boost %v), want HIGH with the boost", got[0].conf, got[0].boosts)
+			}
+		})
+	}
+}
+
+// A list item whose keyword is on the key above it, not on its own line, keeps the score it has
+// without #1280: the governing key labels the value for the scoring of the candidate, but the points
+// are for a line that carries its own keyword.
+func TestAssignmentFormBoostIgnoresTheGoverningKey(t *testing.T) {
+	for _, head := range []string{join1280("api_", "keys:"), join1280("pass", "words:"), join1280("tok", "ens:")} {
+		for _, row := range []struct {
+			item string
+			want float64
+		}{
+			{"  - name=" + pw1280, 85},
+			{"  - value: " + pw1280, 70},
+		} {
+			content := "#!/bin/sh\nset -e\ncd /srv\n./migrate\n./run\n" + head + "\n" + row.item + "\n"
+			got := scan1280(t, content, "deploy.sh")
+			if len(got) != 1 {
+				t.Fatalf("%q %q: findings %+v, want one", head, row.item, got)
+			}
+			if got[0].boosts || got[0].conf != row.want {
+				t.Errorf("%q %q: confidence %v (boost %v), want %v with no boost", head, row.item, got[0].conf, got[0].boosts, row.want)
+			}
+		}
+	}
+}
