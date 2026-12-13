@@ -16,7 +16,7 @@ import (
 )
 
 // The limit on the text of one workbook has to hold inside a worksheet, not only between worksheets,
-// and a workbook cut at the limit has to say so. These tests build their workbooks in memory and
+// and a workbook cut at the limit has to say so. These tests build their workbooks as byte slices and
 // lower the limit, so none of them allocates more than a few megabytes.
 
 // setSpreadsheetTextLimit lowers the limit for one test. The tests of this package do not run in
