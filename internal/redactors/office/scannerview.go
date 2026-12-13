@@ -248,7 +248,7 @@ func (or *OfficeRedactor) closeBoundarySpans(
 		return targets[i] < targets[j]
 	})
 
-	rewritten := rewriteAcrossBoundaries(contents, name, docType, targets, repl, strategy != redactors.RedactionSimple)
+	rewritten, sstLeft := rewriteAcrossBoundariesDetail(contents, name, docType, targets, repl, strategy != redactors.RedactionSimple)
 
 	var mappings []redactors.RedactionMapping
 	for _, u := range unlocated {
@@ -290,9 +290,18 @@ func (or *OfficeRedactor) closeBoundarySpans(
 		hits = survivingValues(text, values)
 	}
 
-	residue := make([]detector.Match, 0, len(hits))
+	residue := make([]detector.Match, 0, len(hits)+len(sstLeft))
+	seen := make(map[string]bool, len(hits)+len(sstLeft))
 	for _, i := range hits {
 		residue = append(residue, byText[values[i]])
+		seen[values[i]] = true
+	}
+	// A shared string a rewritten cell left behind and that could not be settled (#1277): no cell points
+	// to it, so the scanner's reader does not see it, and it is checked here instead.
+	for _, v := range sstLeft {
+		if !seen[v] {
+			residue = append(residue, byText[v])
+		}
 	}
 	return residue, mappings, nil
 }
