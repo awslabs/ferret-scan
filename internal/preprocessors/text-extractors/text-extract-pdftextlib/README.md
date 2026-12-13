@@ -77,12 +77,12 @@ whole, any other token ends with its stream. A page is read up to these limits:
 |---|---|---|
 | decoded content of one page | 64 MiB | the page is not read |
 | one token: a string, a name or a keyword | 4 MiB | the page is not read |
-| values held between two operators | 1,048,576 | the page is not read |
+| values held between two operators | 524,288 | the page is not read |
 | text the pages of one document write | 32 MiB together; each page its share, 32 MiB divided by the pages read | the page is not read |
 | text one string could decode to (three bytes a byte; more through a CMap that maps a code to several characters) | 4 MiB | the string is not decoded and the page is not read |
 | arrays and dictionaries inside one another | 1,000 levels | the deeper part is skipped, as it holds no text the reader shows; the page is read |
 | one font's ToUnicode CMap | 4 MiB | the page is not read |
-| the ToUnicode CMaps one page reads | 16 MiB | the page is not read |
+| the ToUnicode CMaps one page reads | 8 MiB | the page is not read |
 | one font's `/Differences` array | 65,536 entries | the page is not read |
 | the `/Differences` arrays one page reads | 262,144 entries | the page is not read |
 | dictionaries opened with `begin` | 8 | the page is not read |

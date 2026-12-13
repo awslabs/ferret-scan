@@ -72,9 +72,11 @@ import (
 // reported as not read: its text is not returned in part.
 //
 // Each limit is set where the work it refuses stops being cheap. The costs below were measured on
-// the reader alone (one page, this package's ExtractText, one process on a 16-core host) with the
-// limit removed. None of the 264 public PDFs measured, nor any real page those numbers describe,
-// comes near one.
+// the reader alone (this package's ExtractText, one process on a 16-core host) with the limit
+// removed. A document reads maxPageReaders pages at a time, so a limit on what one page may hold
+// in memory is set for that many pages at once: 50 pages each at the values and CMap limits peak
+// at about 300 and 400 MB. None of the 264 public PDFs measured, nor any real page those numbers
+// describe, comes near one.
 const (
 	// maxContentBytes is the decoded size of one page's content streams together. Reading content
 	// costs time and no memory: 2.9 s for 160 MiB of path operators, 28.6 s for 1.6 GiB, which a
@@ -90,9 +92,9 @@ const (
 
 	// maxHeldValues is how many values one page may hold between two operators: the operands and
 	// the elements of the arrays and dictionaries among them. They are held until the operator, at
-	// about 50 bytes each: 122 MB for 2.6 million, 1.5 GB for 26 million. The longest TJ array in
-	// real text is a line of a few hundred.
-	maxHeldValues = 1 << 20
+	// about 58 bytes each: 122 MB for 2.6 million, 1.5 GB for 26 million; 50 pages of a million
+	// each peaked at 540 MB. The longest TJ array in real text is a line of a few hundred.
+	maxHeldValues = 1 << 19
 
 	// maxCMapBytes is the decoded size of one font's ToUnicode CMap. The library keeps a CMap in
 	// memory, about 10 bytes for each byte of it: 96 MB for a CMap of 9.2 MB, 884 MB for 92 MB. A
@@ -102,8 +104,8 @@ const (
 
 	// maxPageCMapBytes is the decoded size of all the CMaps one page reads: each font name reads its
 	// CMap once, and the CMaps are kept for the page. 384 MB for 80 names of a 0.9 MiB CMap, 3.6 GB
-	// for 800.
-	maxPageCMapBytes = 16 << 20
+	// for 800; 50 pages of 14.7 MB of CMaps each peaked at 821 MB.
+	maxPageCMapBytes = 8 << 20
 
 	// maxDifferences is the length of one font's /Differences array, and maxPageDifferences their
 	// length over the fonts of one page. Each byte value a font shows is decoded once, by a walk of
