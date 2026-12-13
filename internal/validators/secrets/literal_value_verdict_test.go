@@ -258,6 +258,55 @@ func TestGrowLiteralValuesKeepsTypesAndOthers(t *testing.T) {
 	}
 }
 
+// Of two extra values that overlap, the first in byte order is added; none is added over a finding
+// the line already reports.
+func TestAppendLiteralValuesNeverOverlaps(t *testing.T) {
+	v := NewValidator()
+	value := join1268("Wq7#", "rT2mLz9vKx4pB")
+	line := "DB_PASSWORD" + "=" + value
+	start := len(line) - len(value)
+	extras := []candidate{
+		{text: value[4:], start: start + 4, end: len(line), gateable: true, extra: true},
+		{text: value, start: start, end: len(line), gateable: true, extra: true},
+	}
+	insights := v.contextAnalyzer.AnalyzeContext(line, ".env")
+	add := func(results []spannedMatch, extras []candidate) []spannedMatch {
+		return v.appendLiteralValues(results, extras, line, 0, ".env", line, insights, false, v.detectEnvironmentType(line), false, "")
+	}
+	got := add(nil, extras)
+	if len(got) != 1 || got[0].start != start || got[0].match.Text != value {
+		t.Errorf("two overlapping extras gave %d findings %v, want the first in byte order, %q", len(got), got, value)
+	}
+	reported := []spannedMatch{{start: start + 4, end: start + 8, match: detector.Match{Type: genericSecretType, Text: value[4:8]}}}
+	if got := add(reported, extras[1:]); len(got) != 1 {
+		t.Errorf("an extra was added over a reported finding: %v", got)
+	}
+}
+
+// spanIndex.covers answers as a scan of every span would, on spans that overlap, nest and repeat.
+func TestSpanIndexCoversAsAScanDoes(t *testing.T) {
+	r := &gateRand{x: 1268}
+	for round := 0; round < 200; round++ {
+		results := make([]spannedMatch, r.intn(12))
+		for i := range results {
+			start := r.intn(40)
+			results[i] = spannedMatch{start: start, end: start + 1 + r.intn(10)}
+		}
+		x := newSpanIndex(results)
+		for start := 0; start < 52; start++ {
+			for end := start + 1; end <= 52; end++ {
+				want := false
+				for _, s := range results {
+					want = want || s.start < end && s.end > start
+				}
+				if got := x.covers(start, end); got != want {
+					t.Fatalf("spans %v: covers(%d, %d) = %v, want %v", results, start, end, got, want)
+				}
+			}
+		}
+	}
+}
+
 // grownConfidence raises the head's confidence to the whole value's only within both values'
 // ceilings and only when the head was not scored for what it is, and never lowers it.
 func TestGrownConfidence(t *testing.T) {

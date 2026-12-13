@@ -6,6 +6,8 @@ package secrets
 import (
 	"path/filepath"
 	"regexp"
+	"slices"
+	"sort"
 	"strings"
 
 	"github.com/awslabs/ferret-scan/v2/internal/context"
@@ -413,10 +415,20 @@ func headJudgedItself(checks map[string]bool) bool {
 // finding that another path typed in the meantime (mergeBySpanKeepStrongest's AWS secret key) is
 // not generic any more and keeps its span. A value is not grown over another reported finding:
 // two keys in one run (`pwd=<v1>#x/pwd=<v2>`) keep the head the cut reports.
+//
+// The spans a value may not grow over are the line's findings before any grows, so the outcome does
+// not depend on their order. A value grows only to the right of its own span and not into another
+// finding's, so two findings that did not overlap before still do not. O(n log n) for the n
+// findings of a line that has a value to grow, and one pass otherwise.
 func growLiteralValues(results []spannedMatch, line string) []spannedMatch {
+	if !slices.ContainsFunc(results, growsFurther) {
+		return results
+	}
+	taken := newSpanIndex(results)
 	for i := range results {
 		r := &results[i]
-		if r.grownEnd <= r.end || r.match.Type != genericSecretType || overlapsReported(results, i, r.end, r.grownEnd) {
+		// The finding's own span ends at r.end, so it never covers a byte of [r.end, r.grownEnd).
+		if !growsFurther(*r) || taken.covers(r.end, r.grownEnd) {
 			continue
 		}
 		r.end = r.grownEnd
@@ -429,15 +441,40 @@ func growLiteralValues(results []spannedMatch, line string) []spannedMatch {
 	return results
 }
 
-// overlapsReported reports whether any finding of results but results[self] (self < 0: any)
-// covers a byte of line[start:end].
-func overlapsReported(results []spannedMatch, self, start, end int) bool {
-	for j := range results {
-		if j != self && results[j].start < end && results[j].end > start {
-			return true
+// growsFurther reports whether r is a generic finding whose value runs on past its span.
+func growsFurther(r spannedMatch) bool {
+	return r.grownEnd > r.end && r.match.Type == genericSecretType
+}
+
+// spanIndex answers whether any of a fixed set of spans covers a byte of [start, end), in
+// O(log n) per question: the spans sorted by start, and the largest end among the first k of them.
+type spanIndex struct {
+	starts  []int
+	maxEnds []int
+}
+
+func newSpanIndex(results []spannedMatch) spanIndex {
+	spans := make([][2]int, len(results))
+	for i, r := range results {
+		spans[i] = [2]int{r.start, r.end}
+	}
+	sort.Slice(spans, func(i, j int) bool { return spans[i][0] < spans[j][0] })
+	x := spanIndex{starts: make([]int, len(spans)), maxEnds: make([]int, len(spans))}
+	for i, s := range spans {
+		x.starts[i] = s[0]
+		x.maxEnds[i] = s[1]
+		if i > 0 {
+			x.maxEnds[i] = max(x.maxEnds[i], x.maxEnds[i-1])
 		}
 	}
-	return false
+	return x
+}
+
+// covers reports whether a span of the index covers a byte of [start, end): one that starts before
+// end and ends after start.
+func (x spanIndex) covers(start, end int) bool {
+	k := sort.SearchInts(x.starts, end) // the spans that start before end
+	return k > 0 && x.maxEnds[k-1] > start
 }
 
 // splitExtraCandidates returns the candidates that are not extra, and the extra ones (#1268). A line
@@ -474,10 +511,21 @@ func (v *Validator) appendLiteralValues(results []spannedMatch, extras []candida
 	for _, c := range extras {
 		cands = append(cands, scopedCandidate{candidate: c, method: "keyword_pattern", threshold: 60})
 	}
-	for _, r := range v.processScopedCandidates(dedupeScopedBySpan(cands), line, lineNum, originalPath, content, insights, lineHasShellVars, envType, isShellScript, govKeyLine) {
-		if !overlapsReported(results, -1, r.start, r.end) {
-			results = append(results, r)
+	scored := v.processScopedCandidates(dedupeScopedBySpan(cands), line, lineNum, originalPath, content, insights, lineHasShellVars, envType, isShellScript, govKeyLine)
+	if len(scored) == 0 {
+		return results
+	}
+	// In byte order, so an extra that overlaps one appended before it is the later one, and is
+	// skipped by comparing its start with the furthest end appended so far.
+	taken := newSpanIndex(results)
+	sort.SliceStable(scored, func(i, j int) bool { return scored[i].start < scored[j].start })
+	appendedEnd := -1
+	for _, r := range scored {
+		if taken.covers(r.start, r.end) || r.start < appendedEnd {
+			continue
 		}
+		results = append(results, r)
+		appendedEnd = max(appendedEnd, r.end)
 	}
 	return results
 }
