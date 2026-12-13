@@ -322,9 +322,10 @@ func TestIssue1282GluedWord(t *testing.T) {
 }
 
 // The two traps of the issue's prototype, at the candidate level: the inner password of a nested
-// default and Compose's `$$` literal each become the line's one candidate, under every grammar. In a
-// shell script `$$` is the process id, a reference, so a word that starts with it and goes on keeps
-// the patterns' reading there, with the operator and the brace (rule 3), and is still a candidate.
+// default and Compose's `$$` literal each become the line's one candidate, under every grammar.
+// Outside a configuration file `$$` is the process id, a reference, so a word that starts with it and
+// goes on keeps the patterns' reading there, with the operator and the brace (rule 3), and is still a
+// candidate.
 func TestIssue1282NestedAndDollarWordsAreTheCandidate(t *testing.T) {
 	v := NewValidator()
 	pw := pw1282
@@ -341,7 +342,7 @@ func TestIssue1282NestedAndDollarWordsAreTheCandidate(t *testing.T) {
 	for _, g := range []unquotedValueGrammar{grammarCutAtSeparator, grammarConfigLiteral, grammarShellWord} {
 		for _, r := range rows {
 			want := r.want
-			if g == grammarShellWord && r.line == dollar {
+			if g != grammarConfigLiteral && r.line == dollar {
 				want = "-$$" + pw + "}"
 			}
 			if got := candidateTexts(r.line, v.keywordCandidatesFor(r.line, g)); !slices.Equal(got, []string{want}) {
@@ -431,14 +432,17 @@ func TestIssue1282ReferenceIsDroppedOnlyWhole(t *testing.T) {
 		{"tail-word-expansion", ".env", env + "X=${A_PASSWORD:-" + k1 + "}${B_PASSWORD:-" + pw + "}\n", high("-" + k1 + "}${B_PASSWORD:-" + pw + "}")},
 		{"tail-list", ".env", env + "DB_PASSWORD=${DB_PASSWORD:-$POSTGRES_PASSWORD}," + pw + "\n", high(pw)},
 		{"tail-list-word", ".env", env + "API_KEYS=${API_KEY:-" + k1 + "}," + pw + "\n", high(k1, pw)},
-		// `$$` by file: the process id in a script and a Dockerfile, Compose's literal elsewhere.
+		// `$$` by file: Compose's literal in a configuration file, the process id everywhere else.
 		{"pid-alone", "entrypoint.sh", sh + `SESSION_TOKEN="${SESSION_TOKEN:-$$}"` + "\nexec app\n", nil},
 		{"pid-then", "entrypoint.sh", sh + `DB_PASSWORD="${DB_PASSWORD:-$$` + pw + `}"` + "\nexec app\n", high("-$$" + pw + "}")},
 		{"pid-dockerfile", "Dockerfile", "FROM alpine:3.20\nENV DB_PASSWORD=${DB_PASSWORD:-$$" + pw + "}\n", medium("-$$" + pw + "}")},
 		{"pid-bash", "start.bash", x("#!/bin/bash\n" + `@ST="${@ST:-$$-$RANDOM-session}"` + "\nexec app\n"), medium(x("-$$-$RANDOM-session}"))},
 		{"literal-env", ".env", env + "DB_PASSWORD=${DB_PASSWORD:-$$" + pw + "}\n", high("$$" + pw)},
 		{"literal-compose", "docker-compose.yml", compose + "      - DB_PASSWORD=${DB_PASSWORD:-$$" + pw + "}\n", high("$$" + pw)},
-		{"literal-txt", "notes.txt", "DB_PASSWORD=${DB_PASSWORD:-$$" + pw + "}\n", high("$$" + pw)},
+		// A file whose name does not say: `$$` is the process id, as in a script named `entrypoint`.
+		{"pid-txt", "notes.txt", x("@DBPW=${@DBPW:-$$" + pw + "}\n"), high(x("-$$" + pw + "}"))},
+		{"pid-no-extension", "docker-entrypoint", x(sh + `@ST="${@ST:-$$-$RANDOM-session}"` + "\nexec app\n"), medium(x("-$$-$RANDOM-session}"))},
+		{"pid-json", "task.json", x(`{"command": "export @ST=${@ST:-$$-$RANDOM-session}; run"}` + "\n"), medium(x("-$$-$RANDOM-session}"))},
 	}
 	for _, r := range rows {
 		got := findings1282(t, v, r.content, r.path)

@@ -376,7 +376,7 @@ func (v *Validator) findListTailSecrets(line string) []collectionSecretCandidate
 }
 
 // findListTailSecretsFor is findListTailSecrets in a file of grammar, which says whether `$$` in an
-// expansion's word is a shell script's process id (#1282, expansion_word.go).
+// expansion's word is Compose's literal `$` or the process id (#1282, expansion_word.go).
 func (v *Validator) findListTailSecretsFor(line string, grammar unquotedValueGrammar) []collectionSecretCandidate {
 	var out []collectionSecretCandidate
 	// walked holds every separator a tail walk has passed on this line. Allocated on the first walk:

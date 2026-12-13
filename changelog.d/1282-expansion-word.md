@@ -13,8 +13,10 @@
   `${DB_PASSWORD:<pw>}`), in the band it had. The mask then covers the word alone, and the redacted
   copy keeps the operator and every closing brace (`${DB_PASSWORD:-[API_KEY_OR_SECRET-REDACTED]}`),
   so the copy of a script still parses. A word that starts with a reference and goes on
-  (`${ENV_NAME}<pw>`, `$(hostname)<pw>`, `${B:-<pw>}_dev`) keeps the reading it had, and in a shell
-  script `$$` is the process id (`${SESSION_TOKEN:-$$-$RANDOM-session}` stays 75 MEDIUM). On 6,510
+  (`${ENV_NAME}<pw>`, `$(hostname)<pw>`, `${B:-<pw>}_dev`) keeps the reading it had. `$$` is Compose's
+  literal dollar sign only in a configuration file (`.env`, YAML, properties, INI); in a shell script,
+  a Dockerfile and a file whose name does not say, it is the process id
+  (`${SESSION_TOKEN:-$$-$RANDOM-session}` stays 75 MEDIUM). On 6,510
   configuration files, scripts and Dockerfiles from 25 public repositories, 319 findings go (174
   HIGH, 145 MEDIUM, in 210 files), none of them a credential, and 70 files are no longer blocked by
   the hook's profile. One literal word goes (`-invalid}`: the word `invalid` is too short), and one

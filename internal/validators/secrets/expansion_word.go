@@ -29,12 +29,14 @@ import (
 //   - No word is judged for `:?` (the word is an error message), or when the word is a reference and
 //     nothing else, up to the closing brace: `$NAME`, `${NAME}`, `$(command)` and a backtick command
 //     (commandSubstitutionEnd, backtickEnd), an inner expansion whose own word is not judged, after
-//     `$${` also `$$NAME`, and in a shell script `$$`, the process id. A word that is itself an
-//     expansion with a word (`${A:-${B:-<pw>}}`) is judged by that inner word, whatever the inner name
-//     is. Outside a shell script `$$` is Compose's literal dollar sign, so `${A:-$$<pw>}` is judged
-//     with the `$$` as the first two bytes of the value.
+//     `$${` also `$$NAME`, and `$$`, the process id. A word that is itself an expansion with a word
+//     (`${A:-${B:-<pw>}}`) is judged by that inner word, whatever the inner name is. In a file whose
+//     name says it is a configuration file (an environment file, YAML, properties, INI) `$$` is
+//     Compose's literal dollar sign, so `${A:-$$<pw>}` is judged with the `$$` as the first two bytes
+//     of the value; in a shell script, a Dockerfile and a file whose name does not say, it is the
+//     process id.
 //   - A word that starts with a reference and goes on (`${ENV}<pw>`, `$(hostname)<pw>`,
-//     `${B:-<pw>}_dev`, a script's `$$-$RANDOM`), and a reference with a value glued after the
+//     `${B:-<pw>}_dev`, a process id's `$$-$RANDOM`), and a reference with a value glued after the
 //     closing brace (`${A:-$X}<pw>`), keep the patterns' reading, as before #1282: they hold bytes that
 //     are not a reference, and the step does not account for them.
 //   - Any other word is judged by the value rules of a plain assignment (plainValueCandidates), on
@@ -164,12 +166,12 @@ const (
 	// wordUnresolved: the step cannot account for the word whole, and the match keeps the patterns'
 	// reading. The expansion is not closed on this line, the word is nested deeper than
 	// expansionDepthMax, or it starts with a reference and goes on (#1282 rule 3): `${B}<v>`,
-	// `$(cmd)<v>`, `${B:-<v>}_dev`, a shell script's `$$-$RANDOM`.
+	// `$(cmd)<v>`, `${B:-<v>}_dev`, a process id's `$$-$RANDOM`.
 	wordUnresolved expansionWordState = iota
 	// wordNone: nothing to judge. The word is empty, a message (`:?`), or a reference and nothing
 	// else: `$NAME`, `${NAME}`, `$(command)` or a backtick command closed at the end of the word, an
-	// inner expansion whose own word is not judged, after `$${` also `$$NAME`, and in a shell script
-	// `$$`.
+	// inner expansion whose own word is not judged, after `$${` also `$$NAME`, and outside a
+	// configuration file `$$`.
 	wordNone
 	// wordValue: the word line[ws:we] is judged as a plain value.
 	wordValue
@@ -194,7 +196,7 @@ const expansionScanMax = 512
 // resolveExpansionWord follows the expansion whose `{` is at line[brace] and whose name ends at the
 // `:` at line[colon] to the word it is judged by: its own, or, when its word is itself an expansion
 // with a word, that inner word, to at most expansionDepthMax levels. grammar says whether the file is
-// a shell script, where `$$` is the process id; elsewhere it is Compose's literal `$`.
+// a configuration file, where `$$` is Compose's literal `$`; elsewhere it is the process id.
 func resolveExpansionWord(line string, braces *expansionBraces, brace, colon int, grammar unquotedValueGrammar) expansionWord {
 	// `$${` is a Makefile's escaped `${`: there `$$` is the shell's `$`, so `$$NAME` is a reference.
 	makeEscaped := brace >= 2 && line[brace-2] == '$'
@@ -296,14 +298,17 @@ func resolveExpansionWord(line string, braces *expansionBraces, brace, colon int
 			default:
 				return unresolved
 			}
-		case b == '$' && grammar == grammarShellWord:
-			// In a shell script `$$` is the process id.
+		case b == '$' && grammar != grammarConfigLiteral:
+			// `$$` is the process id in a shell script, a Dockerfile, and any file whose name does not
+			// say it is a configuration file: a script is often named `entrypoint` or
+			// `docker-entrypoint`, and a `$$` there must not read as a literal.
 			if ws+2 == we {
 				return none
 			}
 			return unresolved
 		case b == '$':
-			// Compose's literal `$`: the word is a literal that starts with a `$`.
+			// Compose's literal `$`, in the files Compose and the other configuration formats read
+			// (an environment file, YAML, properties, INI): the word is a literal that starts with a `$`.
 			return expansionWord{ws: ws, we: we, outerClose: outerClose, dollar: true, state: wordValue}
 		default:
 			return unresolved // a `$` the step does not read
