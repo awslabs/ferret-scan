@@ -1,0 +1,4 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH            FILE
+------------------------------------------------------------------------------------------
+[HIGH  ] ssn          SSN                   100.00% line     3:29 517-48-2096      merge.rtf
+[HIGH  ] PERSON_NAME  PERSON_NAME            92.00% line      2:6 Deborah Castillo merge.rtf
