@@ -12,7 +12,9 @@
   (`\fcharsetN` or `\cpgN` in the font table) or of the document (`\ansicpgN`), else 1252, instead of
   as Latin-1, so `\'96` is an en dash and `\'99` a trademark sign; the four double-byte code pages
   keep a lead byte and its trail byte together and read the pair as U+FFFD. `\ucN` now ends with its
-  group, and a `\uN` escape's fallback is redacted with it. Public corpus, 17 RTF files: no finding
+  group, and a `\uN` escape's fallback is redacted with it. A value that holds one of these
+  characters, a tab included (a first name, `\tab` and a last name are one `PERSON_NAME`, as in the
+  `.docx` and `.txt` twins), is redacted with it. Public corpus, 17 RTF files: no finding
   added or lost, but 58 of their 59 findings move to another line or column in the 4 files that hold
   tabs, so 58 of the 59 suppression rules generated for them stop matching. 588 RTF files from the
   LibreOffice, Tika and pandoc test suites: 4 `INTELLECTUAL_PROPERTY` HIGH added (a `\'99`), 2
