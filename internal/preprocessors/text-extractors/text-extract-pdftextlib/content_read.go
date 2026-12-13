@@ -71,10 +71,10 @@ import (
 // Each limit is many times what the real files measured hold, and a page that reaches one is
 // reported as not read: its text is not returned in part.
 //
-// Each limit is set where the work it refuses stops being cheap, measured on the reader alone (one
-// page, this package's ExtractText, one process on an idle 16-core host): the costs below are those
-// of a page at ten times the limit with the limit removed. None of the 264 public PDFs measured, nor
-// any real page those numbers describe, comes near one.
+// Each limit is set where the work it refuses stops being cheap. The costs below were measured on
+// the reader alone (one page, this package's ExtractText, one process on a 16-core host) with the
+// limit removed. None of the 264 public PDFs measured, nor any real page those numbers describe,
+// comes near one.
 const (
 	// maxContentBytes is the decoded size of one page's content streams together. Reading content
 	// costs time and no memory: 2.9 s for 160 MiB of path operators, 28.6 s for 1.6 GiB, which a
