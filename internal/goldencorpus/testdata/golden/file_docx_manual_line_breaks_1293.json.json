@@ -1,0 +1,147 @@
+{
+  "results": [
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 17,
+      "filename": "line-breaks.docx",
+      "line_number": 1,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 13,
+        "context_keywords": null,
+        "cultural_context": [
+          "western",
+          "english",
+          "european"
+        ],
+        "name_components": {
+          "Cultural": [
+            "western",
+            "english",
+            "european"
+          ],
+          "FirstName": "Deborah",
+          "FullName": "Deborah Castillo",
+          "LastName": "Castillo",
+          "MiddleName": "",
+          "Pattern": "basic_western_name",
+          "Suffix": "",
+          "Title": ""
+        },
+        "original_confidence": 100,
+        "pattern": "basic_western_name",
+        "pattern_priority": 5,
+        "validation_checks": {
+          "both_names_known": true,
+          "has_known_name_component": true,
+          "has_middle_name": false,
+          "has_suffix": false,
+          "has_title": false,
+          "known_first_name": true,
+          "known_last_name": true,
+          "not_business_name": true,
+          "not_technical_term": true,
+          "not_test_data": true,
+          "proper_case": true,
+          "reasonable_length": true,
+          "valid_pattern": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 1,
+      "text": "Deborah Castillo",
+      "type": "PERSON_NAME",
+      "validator": "PERSON_NAME"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 16,
+      "filename": "line-breaks.docx",
+      "line_number": 4,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 25,
+        "original_confidence": 100,
+        "original_file": "line-breaks.docx",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "digits": true,
+          "format": true,
+          "not_common_pattern": true,
+          "not_repeating": true,
+          "not_sequential": true,
+          "not_test_number": true,
+          "valid_area": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 5,
+      "text": "498-62-7315",
+      "type": "SSN",
+      "validator": "ssn"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 26,
+      "filename": "line-breaks.docx",
+      "line_number": 9,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 45,
+        "original_confidence": 100,
+        "original_file": "line-breaks.docx",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "digits": true,
+          "format": true,
+          "not_common_pattern": true,
+          "not_repeating": true,
+          "not_sequential": true,
+          "not_test_number": true,
+          "valid_area": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 15,
+      "text": "524-71-9036",
+      "type": "SSN",
+      "validator": "ssn"
+    },
+    {
+      "confidence": 53,
+      "confidence_level": "LOW",
+      "end_column": 32,
+      "filename": "line-breaks.docx",
+      "line_number": 6,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": -12,
+        "domain": "example.com",
+        "email_provider": "BUSINESS",
+        "original_confidence": 53,
+        "original_file": "line-breaks.docx",
+        "source": "preprocessed_content",
+        "tld": "com",
+        "username": "d.castillo",
+        "validation_checks": {
+          "business_pattern": true,
+          "no_consecutive_dots": true,
+          "not_test_email": false,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": true,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 10,
+      "text": "d.castillo@example.com",
+      "type": "BUSINESS",
+      "validator": "email"
+    }
+  ]
+}

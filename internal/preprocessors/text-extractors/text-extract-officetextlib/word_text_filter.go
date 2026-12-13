@@ -26,6 +26,9 @@ import "strings"
 // written only between two pieces of text on one line: not at the start or the end of a line, not
 // next to a space, and not across a paragraph, a cell, a tab or a break.
 //
+// A manual line break (w:br of any type, w:cr) is written as a line break (#1293), so that the text on
+// the two sides of a break is two lines, as it is on the page.
+//
 // One pass, linear in the part.
 func keepWordText(xml string) string {
 	var out strings.Builder
@@ -97,6 +100,12 @@ func keepWordText(xml string) string {
 			continue
 		}
 		out.WriteString(tag)
+		// A manual line break (w:br of any type, w:cr) ends the line, as a paragraph does (#1293). The
+		// newline stands outside any text element, where the rules that follow read it as a line break.
+		// w:softHyphen and w:lastRenderedPageBreak stay nothing.
+		if (name == "br" || name == "cr") && !closing && !inText {
+			out.WriteByte('\n')
+		}
 		switch name {
 		case "t", "delText", "instrText", "delInstrText":
 			if closing || selfClosing {
