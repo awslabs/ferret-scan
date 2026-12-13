@@ -61,3 +61,13 @@ func TestTabStopListIsDroppedByTheFilterAndNothingElse(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+// An empty list (<w:tabs/>) opens nothing: a tab character after it, in the same paragraph or a later
+// one, is still a tab.
+func TestAnEmptyTabStopListDoesNotSwallowTheTabsAfterIt(t *testing.T) {
+	text := readDocx(t, `<w:p><w:pPr><w:tabs/></w:pPr>`+run("Employee SSN:")+`<w:r><w:tab/></w:r>`+run("234-56-7801")+`</w:p>`+
+		`<w:p>`+run("Card:")+`<w:r><w:tab/></w:r>`+run("x")+`</w:p>`)
+	if got, want := lineList(text), []string{"Employee SSN:\t234-56-7801", "Card:\tx"}; strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("lines = %q, want %q", got, want)
+	}
+}
