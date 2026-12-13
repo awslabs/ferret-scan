@@ -147,7 +147,7 @@ func TestATableOfContentsIsNotReadAndTheHeadingIs(t *testing.T) {
 func TestATextBoxIsReadOnce(t *testing.T) {
 	box := "{\\shp{\\*\\shpinst\\shpleft0\\shptop0{\\sp{\\sn shapeType}{\\sv 202}}{\\sp{\\sn gtextUnicode}{\\sv HiddenArt}}" +
 		"{\\shptxt " + para1270 + "Number " + ssn1270 + " is on file.\\par}}{\\shprslt{\\*\\do\\dobxcolumn\\dptxbx" +
-		"{\\dptxbxtext " + para1270 + "Number " + ssn1270 + " is on file.\\par}\\dpx0}}}"
+		"{\\dptxbxtext " + para1270 + "Number " + ssn1270 + " is on file.\\par}\\dpx0}" + para1270 + "Copy of the box " + ssn1270 + ".\\par}}"
 	tc := read1270(t, para1270+"Note.\\par\r\n"+box+para1270+"End.\\par\r\n")
 	if want := "Note.\nNumber " + ssn1270 + " is on file.\nEnd."; tc.Text != want {
 		t.Errorf("read %q, want %q", tc.Text, want)
@@ -250,7 +250,7 @@ func TestDeepFieldNestingIsBounded(t *testing.T) {
 		runtime.ReadMemStats(&after)
 		alloc := after.TotalAlloc - before.TotalAlloc
 		t.Logf("%s: %d bytes in, %d allocated", name, len(doc), alloc)
-		if limit := uint64(len(doc)) * 8; alloc > limit {
+		if limit := uint64(len(doc)) * 5 / 2; alloc > limit {
 			t.Errorf("%s: %d bytes allocated for %d bytes, bound %d", name, alloc, len(doc), limit)
 		}
 	}
@@ -276,5 +276,38 @@ func TestTheNewTextHasSpans(t *testing.T) {
 	}
 	if n := strings.Count(tc.Text, ssn1270); n != 3 {
 		t.Errorf("read the value %d times in %q, want 3", n, tc.Text)
+	}
+}
+
+// A comment is set off from the text before it also when it has no paragraph of its own.
+func TestACommentWithoutAParagraphIsSetOff(t *testing.T) {
+	got := read1270(t, para1270+"before{\\*\\annotation inside}after\\par").Text
+	if got != "before\ninside\nafter" {
+		t.Errorf("read %q", got)
+	}
+}
+
+// A \fldrslt that is not directly in a field is read as any group is: it belongs to no instruction, so
+// nothing says its text is generated. The notes of a field are gone with its group.
+func TestAStrayFieldResultIsRead(t *testing.T) {
+	body := para1270 + "{\\field{\\*\\fldinst PAGE}{\\fldrslt 1}{note {\\fldrslt Inner}}}|{\\fldrslt After}|" +
+		"{\\field{\\*\\fldinst PAGE}{\\fldrslt 2}}{\\fldrslt Later}\\par"
+	if got := read1270(t, body).Text; got != "note Inner|After|Later" {
+		t.Errorf("read %q, want %q", got, "note Inner|After|Later")
+	}
+}
+
+// A paragraph mark inside the result of a generated field does not read as an unclosed group: a table of
+// contents holds paragraphs, and a file that lost its last '}' is read on from a mark only in a group that
+// cannot hold one (#1264).
+func TestAGeneratedResultWithParagraphsDoesNotReadOn(t *testing.T) {
+	toc := fld1270(" TOC ", "Heading One\\par Heading Two\\par")
+	doc := head1270 + para1270 + "Body.\\par " + toc + para1270 + "End.\\par" // the last '}' is missing
+	tc, err := ExtractFromBytes("t.rtf", []byte(doc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tc.Text != "Body.\nEnd." {
+		t.Errorf("read %q, want %q", tc.Text, "Body.\nEnd.")
 	}
 }
