@@ -788,11 +788,28 @@ A glued `;` or `,` still ends the value when what follows opens the next pair (`
 `--flag=`, or a connection-string key with a space such as `Initial Catalog=`), when it cannot start
 a value (`$NAME`, `${NAME}`, `<placeholder>`, a bracket), and when it separates a list of
 credentials: the value so far could be reported on its own and so could a later element, so
-`KEY=<v1>,<v2>` still reports two values. A value is never lengthened past 512 bytes, and one made
-only of plain pieces (single-case or sentence-case words, numbers, versions: `admin,user,guest`,
-`value#comment`) is not a new candidate. A head that reported before keeps reporting, whole or
-lengthened. A URL's query or fragment parameter is read as before, since a `#` there opens the
-fragment. The patterns themselves are unchanged, so every other file reports exactly what it did.
+`KEY=<v1>,<v2>` still reports two values. A value is never lengthened past 512 bytes. A URL's query
+or fragment parameter is read as before, since a `#` there opens the fragment. The patterns
+themselves are unchanged, so every other file reports exactly what it did.
+
+**The verdict is the head's.** The part of the value the patterns matched, the head, is judged
+exactly as before: its type, its filters, its ceilings, its confidence and its arbitration against
+the line's other paths are all decided on the head's own bytes and span. Only then does a generic
+finding whose value runs on report the whole value: its text, columns and redacted span grow, and
+its confidence is the head's, or the whole value's when that is higher, within both values'
+ceilings, unless the head was scored down for what it is (a dominating common or test word, a
+listed placeholder, a variable name, a published example). So a finding reported before keeps its
+type and is never lowered by a repetitive or long tail; a head the cut drops (`your-password-here`)
+stays dropped; a token another path types (GitHub, Stripe, Slack, a JWT, the AWS secret-key path)
+keeps its own span, and the glued tail stays in the copy as before, because such a token has a fixed
+grammar; and a value is not grown over another finding on its line.
+
+A value the cut has no verdict on, glued in its first eight bytes or whose part before the first
+glued byte is a word or digits, is scored apart from the line's other candidates and added only where
+it overlaps no finding. It is no candidate when every piece is plain: a single-case or sentence-case
+word, such a word with a number when the piece is shorter than 8 bytes (`sha256`, `scope1`,
+`Digest2`), a version or a number: `admin,user,guest`, `value#comment`, `Bearer,Basic,Digest2`. The
+stated cost: a password made only of such pieces (`Pass1#Word2`) is not reported, as before.
 
 A `$` as the first byte is left as it was: in a shell script, a Dockerfile and a `.env` file read by
 Compose `$NAME` is a reference to another variable, whatever the name looks like.

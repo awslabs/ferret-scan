@@ -138,6 +138,8 @@ func verdictRows() []verdictRow {
 		{id: "a05", path: "app.properties", kv: [][3]string{{"password", "=", join1268("Wq7", ",rT2mLz9vKx4pB")}},
 			want: []verdictFinding{generic(join1268("Wq7", ",rT2mLz9vKx4pB"))}},
 		env("j13", "PASSWORD", join1268("test", ",test1234"), generic(join1268("test", ",test1234"))),
+		// The part before the glued byte is a word, no candidate of its own: the whole value is new.
+		env("j14", "PASSWORD", join1268("abcdefgh", "#Xk9Lq2Zp7Wm"), generic(join1268("abcdefgh", "#Xk9Lq2Zp7Wm"))),
 	}
 	return rows
 }

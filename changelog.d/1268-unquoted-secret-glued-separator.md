@@ -10,11 +10,14 @@
   (all three bytes), and shell scripts, `Dockerfile` and `Containerfile` (`#` and `,`; a `;` there
   ends the command). A `;` or `,` before the next `key=` pair, a `$NAME` reference or another
   credential of a list still ends the value, so connection strings and `KEY=<v1>,<v2>` lists report
-  what they did. Program text, JSON, markup, prose and input with no file name are unchanged. A value
-  reports at the confidence the same value gets without the glued byte: HIGH (100) on a line such as
-  `DB_PASSWORD=<v>` or `password: <v>`, MEDIUM (85) on `export DB_PASSWORD=<v>`, `ENV DB_PASSWORD=<v>`
-  or `db.password=<v>`, which the hook does not block
-  ([#1268](https://github.com/awslabs/ferret-scan/issues/1268)).
-  ⚠ A commit that passed the hook can now be blocked by a password the scanner did not see before,
-  and a finding whose reported text grows gets a new suppression hash: a rule written for the shorter
-  text no longer matches it and has to be regenerated.
+  what they did, and a list of short identifiers (`sha256,pbkdf2,bcrypt`) is no new finding. A
+  finding reported before keeps its type, its ceilings and at least its confidence; only its text
+  and the span the redactor masks grow. A token another check types (GitHub, Stripe, Slack, a JWT,
+  the AWS secret key) keeps its own span, so a tail glued to it stays in the copy as before, and a
+  placeholder that was dropped stays dropped. Program text, JSON, markup, prose and input with no
+  file name are unchanged ([#1268](https://github.com/awslabs/ferret-scan/issues/1268)).
+  ⚠ A commit that passed the hook can now be blocked: by a password the scanner did not see before,
+  or by one that was MEDIUM only because the piece before the glued byte was short and is HIGH as a
+  whole (`Tr0ub4dor;3xyzQ` goes from 75 to 100). A finding whose reported text grows gets a new
+  suppression hash: a rule written for the shorter text no longer matches it and has to be
+  regenerated.
