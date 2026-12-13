@@ -278,8 +278,9 @@ func extractDocxText(files []*zip.File, content *TextContent) (*TextContent, err
 		rawDoc.Write(part)
 	}
 
-	// First, remove all XML tags that aren't text content
-	cleanedXML := rawDoc.String()
+	// First, remove all XML tags that aren't text content, and the character data of every element
+	// that is not a text element: a floating drawing's position and size numbers (#1278).
+	cleanedXML := keepWordText(rawDoc.String())
 
 	// Handle table cells and tabs - preserve tabular structure
 	// Convert table cell boundaries to tabs
@@ -291,7 +292,9 @@ func extractDocxText(files []*zip.File, content *TextContent) (*TextContent, err
 	cleanedXML = regexp.MustCompile(`<w:tr[^>]*>|</w:tr>`).ReplaceAllString(cleanedXML, "")
 
 	// Handle paragraphs - preserve line breaks
-	cleanedXML = regexp.MustCompile(`<w:p[^>]*>|</w:p>`).ReplaceAllString(cleanedXML, "\n")
+	// The paragraph element and nothing else: <w:p[^>]*> also matched w:proofErr, w:position,
+	// w:permStart, w:placeholder and w:ptab, which stand inside a line of text (#1279).
+	cleanedXML = wordParagraphRe.ReplaceAllString(cleanedXML, "\n")
 
 	// Extract form field content
 	formFieldRe := regexp.MustCompile(`<w:fldSimple[^>]*w:instr="[^"]*"[^>]*>(.*?)</w:fldSimple>`)
@@ -311,7 +314,7 @@ func extractDocxText(files []*zip.File, content *TextContent) (*TextContent, err
 	cleanedXML = textInputRe.ReplaceAllString(cleanedXML, "[FORM_INSTR:$1]")
 
 	// Handle tab characters explicitly
-	cleanedXML = regexp.MustCompile(`<w:tab[^>]*/?>`).ReplaceAllString(cleanedXML, "\t")
+	cleanedXML = wordTabRe.ReplaceAllString(cleanedXML, "\t")
 
 	// Remove all remaining XML tags
 	cleanedXML = regexp.MustCompile(`<[^>]*>`).ReplaceAllString(cleanedXML, "")
@@ -341,7 +344,7 @@ func extractDocxText(files []*zip.File, content *TextContent) (*TextContent, err
 		if allText.Len() > MaxTotalTextBytes {
 			break
 		}
-		headerText, err := extractWordXMLText(headerFile)
+		headerText, err := extractWordXMLText(headerFile, true)
 		if err == nil && headerText != "" {
 			allText.WriteString("--- HEADER ---\n")
 			allText.WriteString(headerText)
@@ -360,7 +363,7 @@ func extractDocxText(files []*zip.File, content *TextContent) (*TextContent, err
 		if allText.Len() > MaxTotalTextBytes {
 			break
 		}
-		annotationText, err := extractWordXMLText(annotationFile)
+		annotationText, err := extractWordXMLText(annotationFile, true)
 		if err == nil && annotationText != "" {
 			allText.WriteString("\n\n--- ANNOTATIONS ---\n")
 			allText.WriteString(annotationText)
@@ -373,7 +376,7 @@ func extractDocxText(files []*zip.File, content *TextContent) (*TextContent, err
 		if allText.Len() > MaxTotalTextBytes {
 			break
 		}
-		footerText, err := extractWordXMLText(footerFile)
+		footerText, err := extractWordXMLText(footerFile, true)
 		if err == nil && footerText != "" {
 			allText.WriteString("\n\n--- FOOTER ---\n")
 			allText.WriteString(footerText)
@@ -499,7 +502,7 @@ func extractXlsxText(files []*zip.File, content *TextContent) (*TextContent, err
 		// extractWordXMLText is named for Word but is a generic XML-to-text strip: its w:p, w:tab and
 		// fldSimple rules simply do not match here, and what remains — remove every tag, decode
 		// entities, collapse whitespace — is exactly what a comments part needs.
-		commentText, err := extractWordXMLText(commentFile)
+		commentText, err := extractWordXMLText(commentFile, false)
 		if err == nil && commentText != "" {
 			allText.WriteString("--- COMMENTS ---\n")
 			allText.WriteString(commentText)
@@ -1277,8 +1280,16 @@ func extractOdfMeta(file *zip.File, content *TextContent) {
 	}
 }
 
-// extractWordXMLText extracts text from Word XML files (headers/footers)
-func extractWordXMLText(file *zip.File) (string, error) {
+// wordParagraphRe matches the paragraph element w:p, as a start tag, an empty tag or an end tag, and
+// no other element whose name starts with "w:p".
+var wordParagraphRe = regexp.MustCompile(`<w:p(?:\s[^>]*)?/?>|</w:p>`)
+
+// wordTabRe matches a tab character: w:tab and the absolute position tab w:ptab.
+var wordTabRe = regexp.MustCompile(`<w:p?tab[^>]*/?>`)
+
+// extractWordXMLText extracts text from Word XML files (headers/footers). wordPart is true for a part
+// of a Word document and false for the comments part of a spreadsheet.
+func extractWordXMLText(file *zip.File, wordPart bool) (string, error) {
 	rc, err := file.Open()
 	if err != nil {
 		return "", err
@@ -1292,7 +1303,12 @@ func extractWordXMLText(file *zip.File) (string, error) {
 
 	// Apply same cleaning as main document
 	cleanedXML := string(docContent)
-	cleanedXML = regexp.MustCompile(`<w:p[^>]*>|</w:p>`).ReplaceAllString(cleanedXML, "\n")
+	if wordPart {
+		// A Word part: text elements only (#1278). A spreadsheet's comments part is read with every
+		// element's character data, as before: its author names are in <author>.
+		cleanedXML = keepWordText(cleanedXML)
+	}
+	cleanedXML = wordParagraphRe.ReplaceAllString(cleanedXML, "\n")
 
 	// Extract form fields from headers/footers
 	formFieldRe := regexp.MustCompile(`<w:fldSimple[^>]*w:instr="[^"]*"[^>]*>(.*?)</w:fldSimple>`)
@@ -1306,7 +1322,7 @@ func extractWordXMLText(file *zip.File) (string, error) {
 	// to the replacement string, not to the inserted capture.
 	cleanedXML = formFieldRe.ReplaceAllString(cleanedXML, "[FORM:$1]")
 
-	cleanedXML = regexp.MustCompile(`<w:tab[^>]*/?>`).ReplaceAllString(cleanedXML, "\t")
+	cleanedXML = wordTabRe.ReplaceAllString(cleanedXML, "\t")
 	cleanedXML = regexp.MustCompile(`<[^>]*>`).ReplaceAllString(cleanedXML, "")
 
 	cleanedXML = decodeXMLEntities(cleanedXML)
