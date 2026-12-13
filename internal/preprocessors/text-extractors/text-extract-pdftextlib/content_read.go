@@ -74,9 +74,9 @@ import (
 // Each limit is set where the work it refuses stops being cheap. The costs below were measured on
 // the reader alone (this package's ExtractText, one process on a 16-core host) with the limit
 // removed. A document reads maxPageReaders pages at a time, so a limit on what one page may hold
-// in memory is set for that many pages at once: 50 pages each at the values and CMap limits peak
-// at about 300 and 400 MB. None of the 264 public PDFs measured, nor any real page those numbers
-// describe, comes near one.
+// in memory is set for that many pages at once: 50 pages each at the values limit peaked at
+// 293 MB, and 50 pages each at the CMap limit of a page at 443 MB. None of the 264 public PDFs
+// measured, nor any real page those numbers describe, comes near one.
 const (
 	// maxContentBytes is the decoded size of one page's content streams together. Reading content
 	// costs time and no memory: 2.9 s for 160 MiB of path operators, 28.6 s for 1.6 GiB, which a
