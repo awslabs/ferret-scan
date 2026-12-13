@@ -344,3 +344,78 @@ func TestManyOrphanedSharedStringsAreAllSettled(t *testing.T) {
 		t.Errorf("%d reported entries are still in the table, first %q", len(left), left[0])
 	}
 }
+
+// sstSmallWorkbook is a one-sheet workbook with the given table body and sheet rows.
+func sstSmallWorkbook(sst, rows string, matches []detector.Match) spanFixture {
+	return spanFixture{
+		ext: ".xlsx",
+		parts: [][2]string{
+			{"[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
+				`<Default Extension="xml" ContentType="application/xml"/></Types>`},
+			{"xl/sharedStrings.xml", `<?xml version="1.0" encoding="UTF-8"?><sst ` + spanSheetNS + `>` + sst + `</sst>`},
+			{"xl/worksheets/sheet1.xml", `<?xml version="1.0" encoding="UTF-8"?><worksheet ` + spanSheetNS + `><sheetData>` + rows + `</sheetData></worksheet>`},
+		},
+		matches: matches,
+	}
+}
+
+// TestAnEntryThatKeepsMarkupCharactersIsWrittenEscaped: the cell keeps text with "&" and "<" after the
+// reported value, so the entry that is settled holds them and must be written escaped, or the table stops
+// parsing and every later entry is lost.
+func TestAnEntryThatKeepsMarkupCharactersIsWrittenEscaped(t *testing.T) {
+	const kept = " (R&D <lead>)"
+	f := sstSmallWorkbook(
+		`<si><t>`+sstFirst+`</t></si><si><t>`+sstLast+`(R&amp;D &lt;lead&gt;)</t></si><si><t>After</t></si>`,
+		`<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row><row r="2"><c r="A2" t="s"><v>2</v></c></row>`,
+		[]detector.Match{{Text: sstFirst + "\t" + sstLast, Type: "PERSON_NAME", Confidence: 90, LineNumber: 1, Validator: "PERSON_NAME"}},
+	)
+	in := f.write(t)
+	if read := scannerReads(t, in); !strings.Contains(read, sstNames) {
+		t.Fatalf("the scanner does not read the value out of the fixture: %q", read)
+	}
+	out := filepath.Join(t.TempDir(), "out.xlsx")
+	if _, err := NewOfficeRedactor(nil, nil).RedactDocument(in, out, f.matches, redactors.RedactionSimple); err != nil {
+		t.Fatalf("RedactDocument refused: %v", err)
+	}
+	got := sstEntries(t, out) // fails when the table no longer parses
+	if len(got) != 3 || got[2] != "After" {
+		t.Fatalf("entries = %q, want three with the last untouched", got)
+	}
+	if strings.Contains(got[1], sstLast) {
+		t.Errorf("entry 1 still holds %q", sstLast)
+	}
+	if got[1] != "(R&D <lead>)" {
+		t.Errorf("entry 1 = %q, want the text the cell kept, read back unescaped", got[1])
+	}
+	if raw := zipPart(t, out, "xl/sharedStrings.xml"); !strings.Contains(raw, "R&amp;D &lt;lead&gt;") {
+		t.Errorf("the entry is not written escaped:\n%s", raw)
+	}
+}
+
+// TestACellThatIsNotASharedStringDoesNotSettleEntryZero: the cells rewritten here are inline strings and
+// numbers, and entry 0 of the table is shown by no cell. It is not theirs, so the table stays byte for byte.
+func TestACellThatIsNotASharedStringDoesNotSettleEntryZero(t *testing.T) {
+	f := sstSmallWorkbook(
+		`<si><t>Unused</t></si>`,
+		`<row r="1"><c r="A1" t="inlineStr"><is><t>`+sstFirst+`</t></is></c><c r="B1" t="inlineStr"><is><t>`+sstLast+`</t></is></c></row>`+
+			`<row r="2"><c r="A2"><v>600</v></c><c r="B2"><v>600</v></c><c r="C2"><v>1250</v></c></row>`,
+		[]detector.Match{
+			{Text: sstNames, Type: "PERSON_NAME", Confidence: 90, LineNumber: 1, Validator: "PERSON_NAME"},
+			{Text: "600\t600\t1250", Type: "PHONE", Confidence: 85, LineNumber: 2, Validator: "phone"},
+		},
+	)
+	in := f.write(t)
+	out := filepath.Join(t.TempDir(), "out.xlsx")
+	if _, err := NewOfficeRedactor(nil, nil).RedactDocument(in, out, f.matches, redactors.RedactionSimple); err != nil {
+		t.Fatalf("RedactDocument refused: %v", err)
+	}
+	if got, want := zipPart(t, out, "xl/sharedStrings.xml"), f.parts[1][1]; got != want {
+		t.Errorf("the table changed although no rewritten cell is a shared string:\n got %s\nwant %s", got, want)
+	}
+	sheet := zipPart(t, out, "xl/worksheets/sheet1.xml")
+	for _, gone := range []string{sstFirst, sstLast, ">600<", ">1250<"} {
+		if strings.Contains(sheet, gone) {
+			t.Errorf("the sheet still holds %q:\n%s", gone, sheet)
+		}
+	}
+}
