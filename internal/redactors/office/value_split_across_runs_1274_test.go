@@ -221,12 +221,50 @@ func xlsx1274(paragraphs [][]piece1274) [][2]string {
 	}
 }
 
+// odt1274 is an OpenDocument text, one paragraph per entry, a bold piece a text:span; with meta.xml naming
+// initialCreator when set.
+func odt1274(paragraphs [][]piece1274, initialCreator string) [][2]string {
+	const o = "urn:oasis:names:tc:opendocument:xmlns:"
+	var body strings.Builder
+	for _, para := range paragraphs {
+		body.WriteString("<text:p>")
+		for _, p := range para {
+			if p.bold {
+				body.WriteString(`<text:span text:style-name="T1">` + esc1274(p.text) + `</text:span>`)
+			} else {
+				body.WriteString(esc1274(p.text))
+			}
+		}
+		body.WriteString("</text:p>")
+	}
+	parts := [][2]string{
+		{"mimetype", "application/vnd.oasis.opendocument.text"},
+		{"META-INF/manifest.xml", `<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="` + o +
+			`manifest:1.0" manifest:version="1.2"><manifest:file-entry manifest:full-path="/" ` +
+			`manifest:media-type="application/vnd.oasis.opendocument.text"/><manifest:file-entry manifest:full-path="content.xml" ` +
+			`manifest:media-type="text/xml"/></manifest:manifest>`},
+		{"content.xml", `<?xml version="1.0" encoding="UTF-8"?><office:document-content xmlns:office="` + o + `office:1.0" ` +
+			`xmlns:text="` + o + `text:1.0" office:version="1.2"><office:body><office:text>` + body.String() +
+			`</office:text></office:body></office:document-content>`},
+	}
+	if initialCreator != "" {
+		parts = append(parts, [2]string{"meta.xml", `<?xml version="1.0" encoding="UTF-8"?><office:document-meta xmlns:office="` +
+			o + `office:1.0" xmlns:meta="` + o + `meta:1.0" office:version="1.2"><office:meta><meta:initial-creator>` +
+			esc1274(initialCreator) + `</meta:initial-creator></office:meta></office:document-meta>`})
+	}
+	return parts
+}
+
 func writePkg1274(t *testing.T, dir, name string, parts [][2]string) string {
 	t.Helper()
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
 	for _, p := range parts {
-		w, err := zw.CreateHeader(&zip.FileHeader{Name: p[0], Method: zip.Deflate})
+		method := zip.Deflate
+		if p[0] == "mimetype" {
+			method = zip.Store // OpenDocument stores its media type uncompressed
+		}
+		w, err := zw.CreateHeader(&zip.FileHeader{Name: p[0], Method: method})
 		if err != nil {
 			t.Fatalf("creating %s: %v", p[0], err)
 		}
@@ -350,6 +388,11 @@ func splitRows1274() []row1274 {
 		{"name-split-author-first-word.docx", docx1274(nameSplit, "", false, author1274),
 			[]detector.Match{nameMatch1274(1), authorMatch1274()}, []string{name1274, "Whitfield"}, []string{author1274}},
 		{"name-split-author-first-word.pptx", pptx1274([][]piece1274{pieces1274(nameLine1274, "Whitfield")}, author1274),
+			[]detector.Match{nameMatch1274(1), authorMatch1274()}, []string{name1274, "Whitfield"}, []string{author1274}},
+		// Not in the issue's tables: the same row as OpenDocument text, the second piece a text:span and the
+		// author meta:initial-creator. #914's boundary pass does not rescue it, because by then the author is
+		// rewritten inside the first piece and the scanner no longer reads the name.
+		{"name-split-author-first-word.odt", odt1274([][]piece1274{pieces1274(nameLine1274, "Whitfield")}, author1274),
 			[]detector.Match{nameMatch1274(1), authorMatch1274()}, []string{name1274, "Whitfield"}, []string{author1274}},
 		// Refused: the value once whole and once split, in one part.
 		{"ssn-whole-and-split.docx", docx1274(whole1274+split1274, "", false, ""),
@@ -490,6 +533,10 @@ func TestCleanControlsStayClean1274(t *testing.T) {
 		{row1274{"line-split-in-word.docx", docx1274(wp1274(wsplit1274(line1274, "rine Surveys")...), "", false, ""),
 			[]detector.Match{lineMatch1274()}, []string{line1274, "Calloway Ma"}, nil}, false},
 		{row1274{"line-split-after-space.pptx", pptx1274([][]piece1274{pieces1274(line1274, "Surveys")}, ""),
+			[]detector.Match{lineMatch1274()}, []string{line1274, "Calloway Marine"}, nil}, false},
+		{row1274{"ssn-whole-and-split.odt", odt1274([][]piece1274{{{ssnLine1274, false}}, pieces1274(ssnLine1274, "6-7801")}, ""),
+			ssnMatches1274(1, 2), []string{ssn1274}, []string{"234-5", "6-7801"}}, false},
+		{row1274{"line-split-after-space.odt", odt1274([][]piece1274{pieces1274(line1274, "Surveys")}, ""),
 			[]detector.Match{lineMatch1274()}, []string{line1274, "Calloway Marine"}, nil}, false},
 	}
 	for _, c := range controls {
