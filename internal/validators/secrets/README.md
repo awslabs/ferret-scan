@@ -776,7 +776,8 @@ value treat a glued `#`, and `.env`, properties, INI and YAML a glued `;` or `,`
 value.
 
 `literal_value.go` reads the file's name (`unquotedValueGrammarFor`) and, in such a file, lets the
-value run on through a `#`, `;` or `,` glued to more value bytes (`literalValueEnd`):
+value run on through a `#`, `;` or `,` glued to more value bytes, or through a run of them (`#;`,
+`,,`), at any position from the second byte on (`literalValueEnd`):
 
 | file | a glued `#` | a glued `;` | a glued `,` |
 |---|---|---|---|
@@ -787,10 +788,19 @@ value run on through a `#`, `;` or `,` glued to more value bytes (`literalValueE
 A glued `;` or `,` still ends the value when what follows opens the next pair (`key=`, `key:`,
 `--flag=`, or a connection-string key with a space such as `Initial Catalog=`), when it cannot start
 a value (`$NAME`, `${NAME}`, `<placeholder>`, a bracket), and when it separates a list of
-credentials: the value so far could be reported on its own and so could a later element, so
-`KEY=<v1>,<v2>` still reports two values. A value is never lengthened past 512 bytes. A URL's query
-or fragment parameter is read as before, since a `#` there opens the fragment. The patterns
-themselves are unchanged, so every other file reports exactly what it did.
+credentials where the list-tail walk reports the next one: right after the head the unquoted
+patterns matched, the head could be reported on its own and so could a later element, so
+`KEY=<v1>,<v2>` and `KEY=<v1>,,<v2>` still report two values. Anywhere else (`KEY=<v1>#x,<v2>`) the
+value runs on, rather than leave a member nothing reports in the copy. A value is never lengthened
+past 512 bytes. A URL's query or fragment parameter is read as before, since a `#` there opens the
+fragment. The patterns themselves are unchanged, so every other file reports exactly what it did.
+
+A value the unquoted patterns cannot match, because a `#`, `;` or `,` comes within its first eight
+bytes, is found by a second set of patterns, two windows of exactly eight bytes per keyword: one
+whose eighth byte is a value byte and one whose eighth byte is one of the three (round 3: a value
+glued exactly at its eighth byte, `DB_PASSWORD=Hn4vQ8z#Lp2Xk7mRt`, was matched by neither). Each
+window is its own pattern with its own scan, so a match takes no more than eight bytes of value and
+an assignment glued after a short value (`A_PASSWORD=Hn4vQ8z;B_PASSWORD=<v>`) is still found.
 
 **The verdict is the head's.** The part of the value the patterns matched, the head, is judged
 exactly as before: its type, its filters, its ceilings, its confidence and its arbitration against

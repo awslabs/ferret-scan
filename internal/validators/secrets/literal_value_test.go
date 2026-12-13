@@ -311,6 +311,11 @@ func TestIssue1268LengtheningIsBounded(t *testing.T) {
 	if got := candidateTexts(long, v.keywordCandidatesFor(long, grammarConfigLiteral)); !slices.Equal(got, []string{a}) {
 		t.Errorf("a glued run longer than literalValueMax gives %q, want the head %q as before", got, a)
 	}
+	// A run of glued bytes that reaches the bound keeps the head too (#1268, round 3).
+	runToBound := "API_KEY=" + a + strings.Repeat("#", literalValueMax-len(a)) + "Z9Z9"
+	if got := candidateTexts(runToBound, v.keywordCandidatesFor(runToBound, grammarConfigLiteral)); !slices.Equal(got, []string{a}) {
+		t.Errorf("a glued run that reaches literalValueMax gives %q, want the head %q", got, a)
+	}
 	const heads = 2000
 	line := strings.Repeat("pwd="+a+"#x/", heads)
 	total := 0
