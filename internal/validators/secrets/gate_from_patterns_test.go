@@ -448,7 +448,13 @@ func TestEveryGatedPatternsShortestMatchIsAdmitted(t *testing.T) {
 		if strings.ContainsRune(line, 'ſ') {
 			folded++
 		}
-		if len(candidatesUnderEveryGrammar(v, line)) > 0 {
+		// An eighth-byte window's shortest match ends at its glued byte, and the value it finds runs
+		// on over the value byte after it (#1268), so that line is asked with one more value byte.
+		probe := line
+		if strings.HasSuffix(from[line], eighthByteWindow+")") {
+			probe += valueRunes[:1]
+		}
+		if len(candidatesUnderEveryGrammar(v, probe)) > 0 {
 			withCandidate++
 		}
 		if !v.containsSecretIndicators(line) {

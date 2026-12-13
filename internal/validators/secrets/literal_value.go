@@ -136,10 +136,10 @@ func isValueGlue(b byte) bool {
 
 // literalValueEnd returns where an unquoted value that starts at line[start] really ends, given
 // that the patterns' value class stopped at line[end]. Under grammarCutAtSeparator that is end.
-// Otherwise the value runs on through each `#`, `;` or `,` at line[end] that is glued to another
-// value byte (isUnquotedValueByte), over the run of value bytes after it, and stops at the first
-// one that is not glued (white space, a quote, the end of the line or another of the three after
-// it) or that the rules below keep as a separator:
+// Otherwise the value runs on through each run of `#`, `;` and `,` at line[end] -- one byte, or
+// several (`#;`, `,,`) -- that is glued to another value byte (isUnquotedValueByte), over the run of
+// value bytes after it, and stops at the first run that is not glued (white space, a quote or the end
+// of the line after it) or that the rules below keep as a separator:
 //
 //   - A `#` never separates: with no space before it, it is not a comment in these formats.
 //   - A `;` separates in a shell script or a Dockerfile, where it ends the command.
@@ -149,25 +149,35 @@ func isValueGlue(b byte) bool {
 //   - A `;` or `,` separates when what follows could not start a value (isUnquotedValueFirstByte):
 //     a `$NAME` or `${NAME}` reference, a `<placeholder>`, or a bracketed `(...)`, `[...]` or
 //     `{...}`. That is a list member of its own kind, as the list-tail walk reads it.
-//   - A `;` or `,` separates a list of credentials: when the value so far could be reported on its
-//     own and so could an element after the separator, in the same run of value bytes
-//     (listMemberValue, the filter the list-tail walk reports a member with). So
-//     `KEY=<v1>,<v2>` and `KEY=<v1>,PLACEHOLDER,<v2>` report <v1> and <v2> as before
-//     (findListTailSecrets), while `KEY=<v>,ab` and `KEY=ab,<v>` are one value: `ab` is no
-//     credential of its own, and it was either left in a redacted copy or hid the whole value.
+//   - A `;` or `,` separates a list of credentials where the list-tail walk reports the next one:
+//     right after a head the unquoted patterns matched, when the run is only `;` and `,` bytes, the
+//     head could be reported on its own and so could an element after the run (listMemberValue, the
+//     filter the walk reports a member with; findListTailSecrets starts at such a head). So
+//     `KEY=<v1>,<v2>`, `KEY=<v1>,,<v2>` and `KEY=<v1>,PLACEHOLDER,<v2>` report <v1> and <v2> as
+//     before, while `KEY=<v>,ab` and `KEY=ab,<v>` are one value: `ab` is no credential of its own,
+//     and it was either left in a redacted copy or hid the whole value. Anywhere else, after a glued
+//     `#` or within a value the patterns did not see whole (`KEY=<v1>#x,<v2>`, `KEY=Ab#<v1>,<v2>`),
+//     nothing reports the next element, so the value runs on over it rather than leave it in the
+//     copy.
 //
 // Linear in the line: the value never grows past literalValueMax bytes from its start, so every
 // head on a line costs at most that much however many heads share one run of value bytes
-// (`pwd=<v>#x/pwd=<v>#x/...`), the key test reads a bounded prefix, and the elements after the first
-// `;` or `,` are judged once per head, within the same bound (lastListMember).
+// (`pwd=<v>#x/pwd=<v>#x/...`), the key test reads a bounded prefix, and the elements after the head
+// are judged once per head, within the same bound (lastListMember).
 func literalValueEnd(line string, start, end int, g unquotedValueGrammar) int {
 	if g == grammarCutAtSeparator {
 		return end
 	}
 	limit := min(len(line), start+literalValueMax)
-	lastMember := -2 // not computed yet
-	for end+1 < limit && isValueGlue(line[end]) && isUnquotedValueByte(line[end+1]) {
-		sep, next := line[end], end+1
+	headEnd := end
+	for end < limit && isValueGlue(line[end]) {
+		next := end + 1 // the first byte after the run of glue bytes
+		for next < limit && isValueGlue(line[next]) {
+			next++
+		}
+		if next >= limit || !isUnquotedValueByte(line[next]) {
+			break
+		}
 		stop := next + 1
 		for stop < limit && isUnquotedValueByte(line[stop]) {
 			stop++
@@ -175,20 +185,17 @@ func literalValueEnd(line string, start, end int, g unquotedValueGrammar) int {
 		if stop == limit && limit < len(line) && isUnquotedValueByte(line[limit]) {
 			break // the run goes on past the bound: keep what was taken, as before #1268
 		}
-		if sep != '#' {
-			if sep == ';' && g == grammarShellWord {
+		if run := line[end:next]; strings.ContainsAny(run, ";,") {
+			if g == grammarShellWord && strings.IndexByte(run, ';') >= 0 {
 				break
 			}
 			if !isUnquotedValueFirstByte(line[next]) || startsListAssignment(line, next) || startsSpacedKey(line, next) {
 				break
 			}
-			if listMemberValue(line[start:end]) {
-				if lastMember == -2 {
-					lastMember = lastListMember(line[:limit], end)
-				}
-				if lastMember >= next {
-					break
-				}
+			// The list rule, at the head only. lastListMember finds no member after a run that starts
+			// with a `#` or holds one, as the list-tail walk does not start or ends there.
+			if end == headEnd && listMemberValue(line[start:end]) && lastListMember(line[:limit], end) >= next {
+				break
 			}
 		}
 		end = stop
@@ -198,14 +205,19 @@ func literalValueEnd(line string, start, end int, g unquotedValueGrammar) int {
 
 // lastListMember returns the start of the last element after the separator line[sep] that the
 // list-tail walk would report (appendListTail), or -1. It walks as that walk does on a run with no
-// white space or quote in it: an element is the run of value bytes after a `;` or `,`, and the walk
-// stops at an element the head could not start with or that opens the next pair, and at any byte
-// after an element that is not a `;` or `,`. So a member it counts is one that is reported on its
-// own, and a value is never kept short for a member nothing reports.
+// white space or quote in it: an element is the run of value bytes after a `;` or `,`, an empty
+// element (`,,`) is a hole it passes over, and the walk stops at an element the head could not start
+// with or that opens the next pair, and at any byte after an element that is not a `;` or `,`. So a
+// member it counts is one that is reported on its own, and a value is never kept short for a member
+// nothing reports.
 func lastListMember(line string, sep int) int {
 	last := -1
 	for sep < len(line) && (line[sep] == ';' || line[sep] == ',') {
 		elem := sep + 1
+		if elem < len(line) && (line[elem] == ';' || line[elem] == ',') {
+			sep = elem // an empty element
+			continue
+		}
 		if elem >= len(line) || !isUnquotedValueFirstByte(line[elem]) || startsListAssignment(line, elem) {
 			break
 		}
@@ -338,19 +350,36 @@ const minUnquotedValue = 8
 //
 // The value is exactly eight bytes: the unquoted patterns' first-byte class, so `$VAR`, `${VAR}`,
 // `<placeholder>`, `(call)` and `[list]` stay what they were and a `#`, `;` or `,` straight after the
-// delimiter still is no value; then six bytes that are not white space or a quote; then a value
+// delimiter still is no value; then six bytes that are not white space or a quote; then an eighth
 // byte. keywordCandidatesFor finds where the value really ends (literalValueSpanEnd). Taking no more
 // than eight bytes means a match consumes at most the start of the next assignment glued to it, so
 // FindAll still finds the next one, and the shortest match is the unquoted patterns'.
+//
+// Two windows per keyword, run as separate patterns: literalWindow, whose eighth byte is a value
+// byte, and eighthByteWindow, whose eighth byte is a `#`, `;` or `,` (#1268, round 3: a value glued
+// exactly at its eighth byte, `DB_PASSWORD=Hn4vQ8z#Lp2Xk7mRt`, was matched by neither these nor the
+// unquoted patterns). One window that took either eighth byte would match at more keys and, by
+// consuming the eight bytes there, skip a later key of the same stem that starts inside them
+// (`pwd=a;pwd=b#<v>`), which literalWindow finds. As separate patterns each keeps its own scan: what
+// literalWindow finds is unchanged, and eighthByteWindow only adds. Its match ends at the glued byte
+// itself, so an assignment glued after it (`A_PASSWORD=Hn4vQ8z;B_PASSWORD=<v>`) starts where the scan
+// goes on.
 func compileLiteralUnquotedPatterns() []*regexp.Regexp {
-	patterns := make([]*regexp.Regexp, 0, len(secretAssignmentKeywords))
-	for _, keyword := range secretAssignmentKeywords {
-		patterns = append(patterns, regexp.MustCompile(
-			`(?i)`+keyword+`\s*[=:]\s*([^\s"\';,#<${(\[][^\s"\']{6}[^\s"\';,#])`,
-		))
+	patterns := make([]*regexp.Regexp, 0, 2*len(secretAssignmentKeywords))
+	for _, window := range []string{literalWindow, eighthByteWindow} {
+		for _, keyword := range secretAssignmentKeywords {
+			patterns = append(patterns, regexp.MustCompile(`(?i)`+keyword+`\s*[=:]\s*(`+window+`)`))
+		}
 	}
 	return patterns
 }
+
+// The two eight-byte value windows of compileLiteralUnquotedPatterns. They differ in the eighth byte
+// only: a value byte, or one of the three.
+const (
+	literalWindow    = `[^\s"\';,#<${(\[][^\s"\']{6}[^\s"\';,#]`
+	eighthByteWindow = `[^\s"\';,#<${(\[][^\s"\']{6}[;,#]`
+)
 
 // literalHeadOK reports whether a literalUnquotedPatterns match whose key starts at line[keyStart]
 // and whose value line[start:headEnd] runs up to its first `#`, `;` or `,` is an assignment of a
