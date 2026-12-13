@@ -846,3 +846,18 @@ than 8, an expansion that does not close on its line, another expansion glued af
 a value glued after the brace of a word that would be dropped. Two stated costs: the word of `:?` is never
 reported (`${DB_PASSWORD:?<v>}`), and a tail glued after the brace of a reported word
 (`${DB_PASSWORD:-<8 bytes>}<tail>`) stays in the redacted copy.
+
+## A list under a plural key (#1281)
+
+A plural key (`API_KEYS=`, `tokens:`, `client_secrets:`: a stem followed by an `s`, read by patterns of its
+own since #749) reported the first member of a list only: `API_KEYS=<k1>,<k2>` reported `<k1>`, and the
+redacted copy kept `<k2>`, while `API_KEY=<k1>,<k2>` reported both. A plural head now starts the list-tail
+walk a singular head starts (`findListTailSecrets`), with the same filter on the head and the same element
+grammar, so the walk ends where it ends after a singular key: at the next pair, a `$NAME` reference, a
+bracket, prose after a space. The plural heads are the matches the plural patterns already found on the
+line, so no pattern runs twice. A plural key that is the parameter of an expansion is no key either, and
+its word is judged as a singular key's word is (#1282): `${API_KEYS:-<k1>,<k2>}` reports `<k1>` and
+`<k2>`, and the copy keeps the operator and the brace. Two things stay as they were: a plural key's value
+does not run on through a glued `#`, `;` or `,` in a configuration file or a script, as a singular key's
+value does (#1268), so `API_KEYS=<k1>#x,<k2>` reports `<k1>` and the copy keeps `#x,<k2>`; and a key whose
+stem the patterns do not know (`KEYS=`, `SECRET_KEY_FALLBACKS=`) is not read.

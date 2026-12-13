@@ -1,0 +1,15 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH            FILE
+------------------------------------------------------------------------------------------
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     2:10 Wq7rT2mLz9vKx4pB .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     2:27 Xy8sU3nMa0wLy5qC .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line      3:8 Wq7rT2mLz9vKx4pB .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     3:25 Xy8sU3nMa0wLy5qC .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     3:42 Zk9qV4oNb1xMz6rD .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     4:11 Wq7rT2mLz9vKx4pB .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     4:28 Xy8sU3nMa0wLy5qC .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     5:13 Wq7rT2mLz9vKx4pB .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     5:31 Xy8sU3nMa0wLy5qC .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     6:22 Wq7rT2mLz9vKx4pB .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     6:39 Xy8sU3nMa0wLy5qC .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     7:16 Zk9qV4oNb1xMz6rD .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     8:13 Zk9qV4oNb1xMz6rD .env
