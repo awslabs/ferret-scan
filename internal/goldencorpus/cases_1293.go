@@ -11,6 +11,7 @@ import "strings"
 
 func init() {
 	const br = `</w:t><w:br/><w:t xml:space="preserve">`
+	name := strings.Join([]string{"Deborah", "Castillo"}, " ")
 	first := strings.Join([]string{"498", "62", "7315"}, "-")
 	second := strings.Join([]string{"524", "71", "9036"}, "-")
 	FileCases = append(FileCases,
@@ -24,7 +25,7 @@ func init() {
 			Checks:   []string{"SSN", "PERSON_NAME", "EMAIL"},
 			Filename: "line-breaks.docx",
 			Content: BuildDOCXWithRawRuns("Jane Analyst", "Ops Reviewer", []string{
-				"Deborah Castillo" + br + "1420 Wexford Lane" + br + "Springfield, IL 62704" + br + "SSN " + first,
+				name + br + "1420 Wexford Lane" + br + "Springfield, IL 62704" + br + "SSN " + first,
 				"Contact: d.castillo@example.com" + br + "Next line of the note.",
 				"Employee SSN: " + second + br + "Last line of the note.",
 			}),
