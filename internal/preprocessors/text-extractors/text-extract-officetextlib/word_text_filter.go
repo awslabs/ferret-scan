@@ -31,6 +31,7 @@ func keepWordText(xml string) string {
 	var out strings.Builder
 	out.Grow(len(xml))
 	inText := false
+	inTabs := false  // inside a paragraph's tab-stop list (w:tabs): its w:tab entries are not tabs (#1293)
 	pending := false // a drawing ended and no text has followed it yet
 	var last byte    // the last byte of text written on this line; 0 at the start of a line
 	i := 0
@@ -81,11 +82,22 @@ func keepWordText(xml string) string {
 		}
 		tag := xml[i : i+end+1]
 		i += end + 1
-		out.WriteString(tag)
 
 		closing := len(tag) > 1 && tag[1] == '/'
 		selfClosing := len(tag) > 2 && tag[len(tag)-2] == '/'
-		switch wordTagLocalName(tag) {
+		name := wordTagLocalName(tag)
+		// A tab-stop list is layout, not characters: w:tabs and the w:tab entries inside it are dropped,
+		// so that the tab rule that follows sees only the tab characters (#1293). They change nothing
+		// else: no text stands inside them.
+		if name == "tabs" {
+			inTabs = !closing && !selfClosing
+			continue
+		}
+		if name == "tab" && inTabs {
+			continue
+		}
+		out.WriteString(tag)
+		switch name {
 		case "t", "delText", "instrText", "delInstrText":
 			if closing || selfClosing {
 				inText = false
