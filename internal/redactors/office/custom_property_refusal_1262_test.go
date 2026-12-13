@@ -116,6 +116,7 @@ func TestUnplacedCustomPropertiesAreTheOnesThePartDoesNotHold(t *testing.T) {
 		`<property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="2" name="Records:Owner"><vt:lpwstr>Tobias Achterberg</vt:lpwstr></property>` +
 		`<property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="3" name="Client"><vt:lpwstr>Okonkwo &amp; Brandt Holdings</vt:lpwstr></property>` +
 		`<property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="4" name="Notes"><vt:lpwstr>first line` + "\n" + `second line</vt:lpwstr></property>` +
+		`<property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="5" name="Site"><vt:lpwstr>Harbour <!-- wing -->office annex</vt:lpwstr></property>` +
 		`</Properties>`
 	contents := &OfficeZipContents{Files: map[string][]byte{"docProps/Custom.xml": []byte(part)}, Order: []string{"docProps/Custom.xml"}}
 
@@ -124,6 +125,10 @@ func TestUnplacedCustomPropertiesAreTheOnesThePartDoesNotHold(t *testing.T) {
 		customFinding(path, "Custom_Client: Okonkwo & Brandt Holdings"),
 		customFinding(path, "Custom_Notes: second line"),
 		customFinding(path, "Custom_Again: Tobias Achterberg"), // the same text twice
+		// A comment inside the element: the reader joins the two runs of character data, so the value
+		// is only in the joined view of the part. Asking the run-by-run view alone would refuse a
+		// document the redactor rewrites.
+		customFinding(path, "Custom_Site: Harbour office annex"),
 	}
 	if got := unplacedCustomProperties(contents, path, placed); len(got) != 0 {
 		t.Errorf("findings the part holds were returned: %v", got)

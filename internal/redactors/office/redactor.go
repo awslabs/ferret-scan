@@ -1473,8 +1473,8 @@ func parentPartResidue(contents *OfficeZipContents, matches []detector.Match) []
 }
 
 // customPropertiesPart is the part an OOXML document's custom properties are read from. The reader
-// looks it up ignoring case and takes the first entry of that name, and so does
-// unplacedCustomProperties.
+// looks it up ignoring case and takes the first entry of that name; unplacedCustomProperties asks the
+// one content the redactor keeps under it (the last), so two such entries that differ are refused.
 const customPropertiesPart = "docProps/custom.xml"
 
 // ownCustomPropertyFinding reports whether m is a CUSTOM_PROPERTY finding the METADATA check raised
