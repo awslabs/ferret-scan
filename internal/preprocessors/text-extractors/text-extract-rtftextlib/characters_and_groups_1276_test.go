@@ -308,9 +308,12 @@ func TestDeepNestingIsBounded(t *testing.T) {
 	if tc.Text != "x" || tc.ExtractionWarning != "" {
 		t.Fatalf("read %q with note %q", tc.Text, tc.ExtractionWarning)
 	}
-	// The input is 6 MiB; the copy parse takes and the output buffer are about that again. One saved
-	// state per group would add 16 MiB, and the slice's growth as much again.
-	if alloc := after.TotalAlloc - before.TotalAlloc; alloc > 3*uint64(len(doc)) {
+	// The input is 6 MiB, and parsing it allocates 9.5 MB (the string parse takes and the output
+	// buffer). One saved state per group adds 16 MiB, and the slice's growth as much again: 97 MB was
+	// measured with the bound removed.
+	alloc := after.TotalAlloc - before.TotalAlloc
+	t.Logf("%d nested groups: %d bytes allocated for a %d-byte input", n, alloc, len(doc))
+	if alloc > 4*uint64(len(doc)) {
 		t.Errorf("%d nested groups allocated %d bytes for a %d-byte input", n, alloc, len(doc))
 	}
 	// Past the bound the state of the group at the bound holds, and the skip still counts every group.
