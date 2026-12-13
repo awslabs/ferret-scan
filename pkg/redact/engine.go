@@ -224,6 +224,13 @@ func (e *Engine) Close() error {
 // its Redacted may still hold sensitive values in clear; it exists for the
 // caller that wants to log the audit record or retry, never for release. Before
 // #770 every one of these returned the input unredacted with a nil error.
+//
+// Redacted is valid UTF-8 for every input. Text that is not valid UTF-8 is read as the CLI reads a
+// file or standard input holding the same bytes, and Redacted is that text with its values masked:
+// mostly single-byte text (Windows-125x, ISO-8859-x) as the letters its bytes stand for, anything
+// else as UTF-8 with each byte that is not valid UTF-8 one U+FFFD (a run of three is three). It is
+// not the input's own bytes: the CLI writes a file and standard input back byte for byte, and a
+// caller who needs that does the same on its own bytes, with the findings this returns.
 func (e *Engine) Redact(ctx context.Context, req Request) (*Result, error) {
 	if e.closed.Load() {
 		return nil, ErrEngineClosed
@@ -236,13 +243,14 @@ func (e *Engine) Redact(ctx context.Context, req Request) (*Result, error) {
 	// expects and gives the same output for "this string written to
 	// stdin" vs "this string passed to the public API".
 	//
-	// Text that is not valid UTF-8 is read as mostly single-byte text,
-	// byte for byte, or as UTF-8 with each byte that is not valid UTF-8 one
-	// U+FFFD, and Redacted is written back in it: the input with its values
-	// masked and every other byte as it was. This used to replace each RUN
-	// of such bytes with one U+FFFD, so a Latin-1 name lost its accents and
-	// was not found, and Redacted differed from the input outside the
-	// values (#1255).
+	// Redacted is a Go string and is valid UTF-8 for every input. Text that is
+	// not valid UTF-8 is read as the checks read it, and Redacted is that text
+	// with its values masked: mostly single-byte text (Windows-125x,
+	// ISO-8859-x) as the letters its bytes stand for, anything else as UTF-8
+	// with each byte that is not valid UTF-8 one U+FFFD. A file and standard
+	// input are different: the CLI writes those back byte for byte. This used
+	// to replace each RUN of such bytes with one U+FFFD, so a Latin-1 name
+	// lost its accents and was not found (#1255).
 	text := req.Text
 	if text == "" {
 		return nil, ErrEmptyText
@@ -254,8 +262,7 @@ func (e *Engine) Redact(ctx context.Context, req Request) (*Result, error) {
 	if strings.IndexByte(text, 0) >= 0 {
 		return nil, fmt.Errorf("redact: input contains NUL bytes (binary content not supported)")
 	}
-	input := text
-	text, decoding := preprocessors.DecodeString(text)
+	text, _ = preprocessors.DecodeString(text)
 
 	label := req.Label
 	if label == "" {
@@ -290,7 +297,7 @@ func (e *Engine) Redact(ctx context.Context, req Request) (*Result, error) {
 	// audit record can still be logged.
 	if cerr := ctx.Err(); cerr != nil {
 		return &Result{
-			Redacted:         input,
+			Redacted:         text,
 			Incomplete:       true,
 			IncompleteReason: cerr.Error(),
 			auditInputs: auditInputs{
@@ -299,7 +306,7 @@ func (e *Engine) Redact(ctx context.Context, req Request) (*Result, error) {
 				suppressedByT:    map[string]int{},
 				strategy:         strategy,
 				inputBytes:       len(req.Text),
-				redactedBytes:    len(input),
+				redactedBytes:    len(text),
 				duration:         time.Since(startTime),
 				timestamp:        time.Now().UTC(),
 				incomplete:       true,
@@ -347,15 +354,10 @@ func (e *Engine) Redact(ctx context.Context, req Request) (*Result, error) {
 	// here: the matches it did make are applied, and the text comes back WITH an
 	// error wrapping ErrIncomplete, never on its own.
 	internalStrategy := mapStrategy(strategy)
-	work, writeBack, err := plaintextredactor.EscapeForRedaction(text, decoding, unsuppressed)
+	redacted, err := redactStringSafely(e.redactor, text, unsuppressed, internalStrategy, e.syntheticScope)
 	if err != nil {
 		return nil, fmt.Errorf("redact: redaction failed: %w", err)
 	}
-	redacted, err := redactStringSafely(e.redactor, work, unsuppressed, internalStrategy, e.syntheticScope)
-	if err != nil {
-		return nil, fmt.Errorf("redact: redaction failed: %w", err)
-	}
-	redacted = string(writeBack.Encode(redacted))
 
 	duration := time.Since(startTime)
 

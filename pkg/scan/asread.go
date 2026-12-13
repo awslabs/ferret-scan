@@ -10,34 +10,40 @@ import (
 	plaintextredactor "github.com/awslabs/ferret-scan/v2/internal/redactors/plaintext"
 )
 
-// redactAsRead redacts text as ScanText reads it and returns the redaction in text's own bytes.
+// readAsText returns text as ScanText reads it, always valid UTF-8, and how it was read. Text that is
+// already valid UTF-8 comes back as it is, a byte order mark included, as it always has.
+func readAsText(text string) (string, preprocessors.TextDecoding) {
+	decoded, decoding := preprocessors.DecodeString(text)
+	switch decoding.Encoding {
+	case preprocessors.EncodingUTF8, preprocessors.EncodingUTF8BOM, preprocessors.EncodingUnknown:
+		if decoding.Replaced() == 0 {
+			return text, decoding // valid UTF-8: nothing was changed but a byte order mark
+		}
+	}
+	return decoded, decoding
+}
+
+// redactAsRead redacts text as ScanText reads it and returns the redaction as that text: valid UTF-8
+// for every input.
 //
-// ScanText reads text that is not valid UTF-8 the way the CLI reads a file or standard input
-// (preprocessors.DecodeString): a single-byte text byte for byte, UTF-8 with each byte that is not
-// valid UTF-8 as one U+FFFD. Its findings are substrings of THAT text, so this reads text the same
-// way to find them, and writes the result back the way the CLI writes a redacted copy: every byte
-// outside the masked values as it was in text, a byte that is not valid UTF-8 included. Valid UTF-8
-// with no byte order mark is redacted as it is, as it always was.
+// ScanText reads text that is not valid UTF-8 the way the CLI reads a file or standard input holding
+// the same bytes (preprocessors.DecodeString): a single-byte text as its letters, UTF-8 with each byte
+// that is not valid UTF-8 as one U+FFFD. Its findings are substrings of THAT text, so this reads text
+// the same way to find them and returns the masked text, not the input's bytes. The CLI writes a file
+// and standard input back byte for byte, because the copy is a file; a Go string a library returns is
+// valid UTF-8, and a caller who needs the bytes of its own input has them (#1255).
 //
 // A finding whose text is not valid UTF-8, a substring of the raw text as a caller may have taken it
 // before ScanText read text this way, is read the same way first, so it is found too.
 func redactAsRead(redactor *plaintextredactor.PlainTextRedactor, text string, matches []detector.Match, strategy redactors.RedactionStrategy) (string, []redactors.RedactionMapping, error) {
-	decoded, decoding := preprocessors.DecodeString(text)
-	if decoding.Encoding == preprocessors.EncodingUTF8 && decoding.Replaced() == 0 {
-		return redactor.RedactString(text, matches, strategy) // valid UTF-8, no byte order mark
+	read, decoding := readAsText(text)
+	if read == text {
+		return redactor.RedactString(text, matches, strategy)
 	}
 	for i := range matches {
 		readMatchAs(&matches[i], decoding)
 	}
-	work, writeBack, err := plaintextredactor.EscapeForRedaction(decoded, decoding, matches)
-	if err != nil {
-		return "", nil, err
-	}
-	redacted, mappings, err := redactor.RedactString(work, matches, strategy)
-	if err != nil {
-		return "", nil, err
-	}
-	return string(writeBack.Encode(redacted)), mappings, nil
+	return redactor.RedactString(read, matches, strategy)
 }
 
 // readMatchAs reads each text field of m, and of the cluster members it carries, as decoding

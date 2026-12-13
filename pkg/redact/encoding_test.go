@@ -11,9 +11,10 @@ import (
 )
 
 // Engine.Redact reads text that is not valid UTF-8 as the CLI reads standard input holding the same
-// bytes, and Redacted is the input with its values masked and every other byte as it was (#1255). It
-// used to replace each run of such bytes with one U+FFFD. Values are synthetic.
-func TestRedactWritesEveryByteOutsideTheValuesBack(t *testing.T) {
+// bytes, and Redacted is that text with its values masked: valid UTF-8, one U+FFFD for each byte that
+// is not valid UTF-8 and a single-byte text as its letters (#1255). It used to replace each run of
+// such bytes with one U+FFFD. Values are synthetic.
+func TestRedactReadsTextAsStdinDoesAndReturnsValidUTF8(t *testing.T) {
 	eng, err := NewEngine(EngineOptions{})
 	if err != nil {
 		t.Fatal(err)
@@ -24,15 +25,15 @@ func TestRedactWritesEveryByteOutsideTheValuesBack(t *testing.T) {
 		name, in, want, found string
 	}{
 		{"one stray byte before an SSN with en dashes",
-			"a\xffb SSN 130\u201307\u20135728 on file\n", "a\xffb SSN [SSN-REDACTED] on file\n", "SSN"},
-		{"a run of five bytes, kept as five",
+			"a\xffb SSN 130\u201307\u20135728 on file\n", "a\uFFFDb SSN [SSN-REDACTED] on file\n", "SSN"},
+		{"a run of five bytes, five U+FFFD",
 			"a\xff\xfe\xff\xfe\xffb SSN 130\u201307\u20135728 on file, caf\u00e9 cr\u00e8me br\u00fbl\u00e9e na\u00efve\n",
-			"a\xff\xfe\xff\xfe\xffb SSN [SSN-REDACTED] on file, caf\u00e9 cr\u00e8me br\u00fbl\u00e9e na\u00efve\n", "SSN"},
+			"a\uFFFD\uFFFD\uFFFD\uFFFD\uFFFDb SSN [SSN-REDACTED] on file, caf\u00e9 cr\u00e8me br\u00fbl\u00e9e na\u00efve\n", "SSN"},
 		{"a cut character, then a letter",
-			"a\xe2\x80b SSN 130\u201307\u20135728 on file\n", "a\xe2\x80b SSN [SSN-REDACTED] on file\n", "SSN"},
+			"a\xe2\x80b SSN 130\u201307\u20135728 on file\n", "a\uFFFD\uFFFDb SSN [SSN-REDACTED] on file\n", "SSN"},
 		{"Latin-1 text: the name is found and its letters kept outside it",
 			"Attending physician: Dr. Jos\xe9 Garc\xeda signed\ncaf\xe9 \xa350\n",
-			"Attending physician: [PERSON-NAME-REDACTED] signed\ncaf\xe9 \xa350\n", "PERSON_NAME"},
+			"Attending physician: [PERSON-NAME-REDACTED] signed\ncaf\u00e9 \u00a350\n", "PERSON_NAME"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -57,7 +58,7 @@ func TestRedactWritesEveryByteOutsideTheValuesBack(t *testing.T) {
 	}
 }
 
-func TestRedactOnADoneContextReturnsTheInputAsItWas(t *testing.T) {
+func TestRedactOnADoneContextReturnsTheTextAsRead(t *testing.T) {
 	eng, err := NewEngine(EngineOptions{})
 	if err != nil {
 		t.Fatal(err)
@@ -70,7 +71,7 @@ func TestRedactOnADoneContextReturnsTheInputAsItWas(t *testing.T) {
 	if err == nil || res == nil || !res.Incomplete {
 		t.Fatalf("want an incomplete result and an error, got %v, %v", res, err)
 	}
-	if res.Redacted != in {
-		t.Errorf("Redacted = %q, want the input as it was", res.Redacted)
+	if want := "a\uFFFDb SSN 130\u201307\u20135728 on file\n"; res.Redacted != want {
+		t.Errorf("Redacted = %q, want %q", res.Redacted, want)
 	}
 }

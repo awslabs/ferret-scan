@@ -38,6 +38,10 @@ With `--enable-redaction`, the redacted stream is written back in the input's ow
 byte outside a masked value is the byte that came in, a single-byte letter or a damaged byte
 included. The one exception is the BOM of step 2, which the stream does not repeat.
 
+The Go library is different: `pkg/redact` (`Engine.Redact`) and `pkg/scan.RedactText` return a Go string that is
+valid UTF-8 for every input. It is the text as the scan read it, with its values masked: a single-byte text as its
+letters, anything else with each byte that is not valid UTF-8 as one U+FFFD.
+
 Stdin content is always treated as **plain text**. Binary documents (PDF, Office, images) must be written to a file and scanned with `--file <path>`.
 
 ## Output policy

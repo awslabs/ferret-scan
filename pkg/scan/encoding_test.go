@@ -102,9 +102,14 @@ func TestScanTextReadsTextAsTheFilePathDoes(t *testing.T) {
 func TestRedactTextReadsTextAsScanTextDoes(t *testing.T) {
 	// A second byte that is not valid UTF-8 on a line of its own, with two accented letters beside it
 	// so a UTF-8 text stays mostly UTF-8 (two more characters for one more byte) and a single-byte one
-	// stays single-byte. Either way the line must come back as it went in.
+	// stays single-byte. Either way the line comes back as ScanText read it, valid UTF-8: U+FFFD for the
+	// byte in a UTF-8 text, the letter of the same number in a single-byte one.
 	const trailing = "trailing \xfe stays, caf\u00e9 cr\u00e8me\n"
 	for name, text := range libraryTexts {
+		wantTrailing := "trailing \uFFFD stays, caf\u00e9 cr\u00e8me\n"
+		if name == "a Latin-1 name" {
+			wantTrailing = "trailing \u00fe stays, caf\u00c3\u00a9 cr\u00c3\u00a8me\n" // the UTF-8 letters after Latin-1 text are read byte for byte, as the CLI reads the file
+		}
 		text := text + trailing
 		t.Run(name, func(t *testing.T) {
 			res, err := ScanText(context.Background(), text, TextOptions{DisableConfigDiscovery: true})
@@ -122,8 +127,11 @@ func TestRedactTextReadsTextAsScanTextDoes(t *testing.T) {
 				if red.Count == 0 {
 					t.Errorf("%v: nothing was replaced", strategy)
 				}
-				if !strings.HasSuffix(red.Text, trailing) {
-					t.Errorf("%v: the line with no finding was not written back as it was: %q", strategy, red.Text)
+				if !utf8.ValidString(red.Text) {
+					t.Errorf("%v: the redacted text is not valid UTF-8: %q", strategy, red.Text)
+				}
+				if !strings.HasSuffix(red.Text, wantTrailing) {
+					t.Errorf("%v: the line with no finding is not the text as read: %q", strategy, red.Text)
 				}
 				if strategy != StrategySimple {
 					continue // format_preserving keeps an SSN's last four, by design
@@ -143,7 +151,7 @@ func TestRedactTextReadsTextAsScanTextDoes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if red.Count != 1 || strings.Contains(red.Text, "Garc") || !strings.HasPrefix(red.Text, "Employee ") {
+	if red.Count != 1 || strings.Contains(red.Text, "Garc") || red.Text != "Employee [PERSON-NAME-REDACTED] on file\n" {
 		t.Errorf("a raw-byte finding of a single-byte text: Count %d, %q", red.Count, red.Text)
 	}
 }

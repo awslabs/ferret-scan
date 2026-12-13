@@ -55,6 +55,13 @@ type Redacted struct {
 //
 // Only findings whose Text field is non-empty can be redacted (they must contain
 // the matched substring to locate it in the source text).
+//
+// The returned text is valid UTF-8 for every input. Text that is not valid UTF-8 is read as ScanText
+// reads it (see ScanText) and the result is that text with its values masked: a single-byte text as
+// its letters, anything else with each byte that is not valid UTF-8 as one U+FFFD. It is not the
+// input's own bytes. The CLI writes a file and standard input back byte for byte; a caller of this
+// function who needs the bytes of its own input has them, and can mask them at the offsets of the
+// findings it holds.
 func RedactText(text string, findings []Finding, strategy RedactStrategy) (*Redacted, error) {
 	// An out-of-range strategy is a caller bug and is refused before anything is
 	// rewritten; it used to be mapped to format_preserving silently (#772).
@@ -62,7 +69,8 @@ func RedactText(text string, findings []Finding, strategy RedactStrategy) (*Reda
 		return nil, fmt.Errorf("scan: invalid RedactStrategy %d (use StrategySimple, StrategyFormatPreserving or StrategySynthetic)", int(strategy))
 	}
 	if len(findings) == 0 {
-		return &Redacted{Text: text, Count: 0}, nil
+		read, _ := readAsText(text)
+		return &Redacted{Text: read, Count: 0}, nil
 	}
 
 	// Convert public findings to internal matches (the redactor's input type).
@@ -164,7 +172,8 @@ func RedactText(text string, findings []Finding, strategy RedactStrategy) (*Reda
 	}
 
 	if len(matches) == 0 {
-		return &Redacted{Text: text, Count: 0}, nil
+		read, _ := readAsText(text)
+		return &Redacted{Text: read, Count: 0}, nil
 	}
 
 	// Use the plaintext redactor (stateless, no output-manager needed for

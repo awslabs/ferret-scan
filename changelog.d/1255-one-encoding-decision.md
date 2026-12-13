@@ -29,7 +29,11 @@
   again on the file's first 512 bytes: a Latin-1 or Windows-1252 file whose first 512 bytes are
   ASCII came back as UTF-8, its bytes above 127 doubled (6 of the 8 public corpus text files that
   are not valid UTF-8 and get a copy), and a UTF-8 file with one bad byte after them came back with
-  every non-ASCII character encoded twice, both at exit 0 with no note. The redacted stream of
-  `--stdin` and the `Redacted` text of `pkg/redact` and `pkg/scan.RedactText` keep such bytes as
-  well, where they wrote U+FFFD; for input that is not valid UTF-8 that text is therefore not valid
-  UTF-8 either.
+  every non-ASCII character encoded twice, both at exit 0 with no note. A file and the redacted
+  stream of `--stdin` keep such bytes: every byte outside a masked value comes back as it went in.
+  The two library entries, `Result.Redacted` of `pkg/redact` and the `Text` of `pkg/scan.RedactText`,
+  return valid UTF-8 for every input, as they always have: the text as the checks read it, with its
+  values masked. A single-byte text (Latin-1, Windows-1252) comes back as its letters, not as U+FFFD,
+  and in any other text each byte that is not valid UTF-8 is one U+FFFD (a run of three is three,
+  where `pkg/redact` wrote one for the run). A caller who needs its own bytes back has them, and can
+  mask them at the findings it holds, or redact a file or standard input with the CLI.
