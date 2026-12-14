@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ferret-scan" tests="1" failures="1" errors="0" time="0.000">
+  <testsuite name="security-scan" tests="1" failures="1" errors="0" time="0.000">
+    <testcase name="&lt;golden:normalized_pass_after_rejected_copy_1241&gt;" classname="security-scan" time="0.001">
+      <failure message="3 security findings detected" type="SECURITY_FINDINGS">Line 1, column 21: SSN detected with 100.0% confidence (HIGH)&#xA;Match: 130–07–5728&#xA;Validator: ssn&#xA;Line 3, column 5: SSN detected with 100.0% confidence (HIGH)&#xA;Match: 131-07-5728&#xA;Validator: ssn&#xA;Line 2, column 30: PHONE detected with 15.0% confidence (LOW)&#xA;Match: 415–555–0172&#xA;Validator: phone</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
