@@ -1,0 +1,11 @@
+=== REDACTED ===
+Visit 203.******** today, DOB ********
+DOB ********, seen from 203.********
+Card ************1881 expires 12/27, backup ************1881
+Visit 203.******** and 10.******** today, DOB ********
+=== FINDINGS (sorted) ===
+type=DATE_OF_BIRTH line=1 conf=high match=12.19.85
+type=DATE_OF_BIRTH line=2 conf=high match=12.19.85
+type=DATE_OF_BIRTH line=4 conf=high match=12.19.85
+type=VISA line=3 conf=low match=4012888888881881
+type=VISA line=3 conf=low match=4012888888881881

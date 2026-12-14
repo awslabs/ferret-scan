@@ -1,0 +1,160 @@
+{
+  "remediations": [],
+  "scan": {
+    "analyzer": {
+      "id": "ferret-scan",
+      "name": "Ferret Scan",
+      "url": "https://github.com/awslabs/ferret-scan",
+      "vendor": {
+        "name": "Amazon Web Services"
+      },
+      "version": "0.0.0-development"
+    },
+    "end_time": "<TIMESTAMP>",
+    "scanner": {
+      "id": "ferret-scan",
+      "name": "Ferret Scan",
+      "url": "https://github.com/awslabs/ferret-scan",
+      "vendor": {
+        "name": "Amazon Web Services"
+      },
+      "version": "0.0.0-development"
+    },
+    "start_time": "<TIMESTAMP>",
+    "status": "success",
+    "type": "sast"
+  },
+  "version": "15.0.4",
+  "vulnerabilities": [
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected bank account identifier in this file.\n\n**Location:** arn_fields.txt (line 2)\n**Confidence:** HIGH (100.0%)\n**Detected by:** bank_account validator\n\n**Context:**\n```\nrouting arn:aws:iam::021000021:role/x and the routing number is 021000021\n```\n\n**Additional Information:**\n- context_impact: 30\n\n**Remediation:**\nRemove bank account, routing, IBAN or SWIFT/BIC values. Use a documented test value in fixtures, and store real payment details in a payments vault.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "ABA_ROUTING"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "bank_account"
+        }
+      ],
+      "location": {
+        "end_line": 2,
+        "file": "arn_fields.txt",
+        "start_line": 2
+      },
+      "message": "Bank account identifier detected: [HIDDEN] (confidence: HIGH)",
+      "name": "Bank Account Identifier Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected medical or healthcare identifier in this file.\n\n**Location:** arn_fields.txt (line 4)\n**Confidence:** HIGH (100.0%)\n**Detected by:** medicalid validator\n\n**Context:**\n```\nuser arn:aws:iam::123456789012:user/1245319599 is provider NPI 1245319599\n```\n\n**Additional Information:**\n- context_impact: 20\n\n**Remediation:**\nRemove patient identifiers (MRN, Medicare MBI, NHS or CHI number, insurance member ID) or replace them with synthetic values, and confirm the record's handling requirements. A DEA number is also a prescribing credential. An NPI is published publicly and is usually safe alone.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "NPI"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "medicalid"
+        }
+      ],
+      "location": {
+        "end_line": 4,
+        "file": "arn_fields.txt",
+        "start_line": 4
+      },
+      "message": "Medical or healthcare identifier detected: [HIDDEN] (confidence: HIGH)",
+      "name": "Medical Identifier Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected bank account identifier in this file.\n\n**Location:** arn_fields.txt (line 1)\n**Confidence:** HIGH (100.0%)\n**Detected by:** bank_account validator\n\n**Context:**\n```\nrole arn:aws:iam::987654321098:role/payroll pays to bank account number 987654321098\n```\n\n**Additional Information:**\n- context_impact: 40\n\n**Remediation:**\nRemove bank account, routing, IBAN or SWIFT/BIC values. Use a documented test value in fixtures, and store real payment details in a payments vault.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "US_BANK_ACCOUNT"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "bank_account"
+        }
+      ],
+      "location": {
+        "end_line": 1,
+        "file": "arn_fields.txt",
+        "start_line": 1
+      },
+      "message": "Bank account identifier detected: [HIDDEN] (confidence: HIGH)",
+      "name": "Bank Account Identifier Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected bank account identifier in this file.\n\n**Location:** arn_fields.txt (line 5)\n**Confidence:** HIGH (100.0%)\n**Detected by:** bank_account validator\n\n**Context:**\n```\nrole arn:aws:iam::987654321098:role/a arn:aws:iam::987654321098:role/b bank account 987654321098\n```\n\n**Additional Information:**\n- context_impact: 30\n\n**Remediation:**\nRemove bank account, routing, IBAN or SWIFT/BIC values. Use a documented test value in fixtures, and store real payment details in a payments vault.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "US_BANK_ACCOUNT"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "bank_account"
+        }
+      ],
+      "location": {
+        "end_line": 5,
+        "file": "arn_fields.txt",
+        "start_line": 5
+      },
+      "message": "Bank account identifier detected: [HIDDEN] (confidence: HIGH)",
+      "name": "Bank Account Identifier Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected vehicle identification number in this file.\n\n**Location:** arn_fields.txt (line 3)\n**Confidence:** HIGH (100.0%)\n**Detected by:** vin validator\n\n**Context:**\n```\ninstance arn:aws:ec2:us-east-1:123456789012:instance/1HGCM82633A004352 belongs to VIN 1HGCM82633A004352\n```\n\n**Additional Information:**\n- context_impact: 25\n- manufacturer: Honda\n- source: preprocessed_content\n\n**Remediation:**\nRemove Vehicle Identification Numbers from code and documentation. VINs can be used to identify vehicle owners and their personal information.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "VIN"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "vin"
+        }
+      ],
+      "location": {
+        "end_line": 3,
+        "file": "arn_fields.txt",
+        "start_line": 3
+      },
+      "message": "Vehicle Identification Number detected: [HIDDEN] (confidence: HIGH)",
+      "name": "Vehicle Identification Number Detected",
+      "severity": "Critical"
+    }
+  ]
+}

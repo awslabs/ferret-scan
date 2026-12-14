@@ -1,0 +1,6 @@
+Filename,Type,Confidence Level,Confidence %,Line Number,Text,Start Column,End Column
+arn_fields.txt,ABA_ROUTING,HIGH,100.0,2,021000021,65,74
+arn_fields.txt,NPI,HIGH,100.0,4,1245319599,64,74
+arn_fields.txt,US_BANK_ACCOUNT,HIGH,100.0,1,987654321098,73,85
+arn_fields.txt,US_BANK_ACCOUNT,HIGH,100.0,5,987654321098,85,97
+arn_fields.txt,VIN,HIGH,100.0,3,1HGCM82633A004352,87,104
