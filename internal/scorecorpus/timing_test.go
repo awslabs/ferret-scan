@@ -114,6 +114,14 @@ func TestScorerScalesLinearly(t *testing.T) {
 // It logs the per-layer cost so a PR body can quote it, and only fails on an
 // absurd regression (a 60s budget against a measured ~5s), because a tight
 // wall-clock bound on shared CI hardware is a flake, not a signal.
+//
+// The budget is asserted only without the race detector (#1234). CI's main suite
+// runs every package under -race, several at a time, and there one windows-latest
+// run read 65.1s: 0.65s in the validator layer, which writes nothing, and 64.4s in
+// the three layers that write files. Under -race the layers still run and are
+// logged. The budget is asserted by go-test.yml's "Complexity guards (no race
+// detector)" step, which runs this test with -v on all three runners, one package
+// at a time, and by `make score`.
 func TestCorpusRunsInReasonableTime(t *testing.T) {
 	if testing.Short() {
 		t.Skip("timing smoke check; skipped under -short")
@@ -147,6 +155,11 @@ func TestCorpusRunsInReasonableTime(t *testing.T) {
 	t.Logf("  %-28s %6.2fs", "TOTAL (in-process layers)", total)
 
 	const budget = 60.0
+	if raceEnabled {
+		t.Logf("  budget %.0fs not asserted: the race detector is on (#1234)", budget)
+		return
+	}
+	t.Logf("  budget %.0fs asserted, margin %.2fx", budget, budget/total)
 	if total > budget {
 		t.Errorf("the whole corpus took %.1fs, over the %.0fs budget. `make score` has to "+
 			"be cheap enough to run on every change or it will not be run at all.", total, budget)
