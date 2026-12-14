@@ -1,0 +1,25 @@
+results:
+    - text: 536-48-2173
+      line_number: 1
+      start_column: 64
+      end_column: 75
+      type: SSN
+      confidence: 100
+      confidence_level: HIGH
+      filename: early.rtf
+      validator: ssn
+      metadata:
+        confidence_adjustment: 0
+        context_impact: 50
+        original_confidence: 100
+        original_file: early.rtf
+        source: preprocessed_content
+        validation_checks:
+            digits: true
+            format: true
+            not_common_pattern: true
+            not_repeating: true
+            not_sequential: true
+            not_test_number: true
+            valid_area: true
+        validation_path: document

@@ -1,0 +1,23 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH               FILE
+---------------------------------------------------------------------------------------------
+[HIGH  ] ssn          SSN                   100.00% line      1:5 130-07-5728         <golden:normalized_pass_two_spellings_1241>
+[HIGH  ] ssn          SSN                   100.00% line     1:25 130–07–5728         <golden:normalized_pass_two_spellings_1241>
+[HIGH  ] ssn          SSN                   100.00% line      2:5 131-07-5728         <golden:normalized_pass_two_spellings_1241>
+[HIGH  ] ssn          SSN                   100.00% line     2:25 131‑07‑5728         <golden:normalized_pass_two_spellings_1241>
+[HIGH  ] ssn          SSN                   100.00% line      3:5 132-07-5728         <golden:normalized_pass_two_spellings_1241>
+[HIGH  ] ssn          SSN                   100.00% line     3:25 132‒07‒5728         <golden:normalized_pass_two_spellings_1241>
+[HIGH  ] ssn          SSN                   100.00% line      4:5 133-07-5728         <golden:normalized_pass_two_spellings_1241>
+[HIGH  ] ssn          SSN                   100.00% line     4:25 133−07−5728         <golden:normalized_pass_two_spellings_1241>
+[HIGH  ] ssn          SSN                   100.00% line      5:5 134-07-5728         <golden:normalized_pass_two_spellings_1241>
+[HIGH  ] ssn          SSN                   100.00% line     5:25 １３４-０７-５７２８         <golden:normalized_pass_two_spellings_1241>
+[HIGH  ] ssn          SSN                   100.00% line      6:5 135-07-5728         <golden:normalized_pass_two_spellings_1241>
+[HIGH  ] ssn          SSN                   100.00% line     6:25 135​-07​-5728       <golden:normalized_pass_two_spellings_1241>
+[HIGH  ] ssn          SSN                   100.00% line     10:5 136-07-5728         <golden:normalized_pass_two_spellings_1241>
+[HIGH  ] ssn          SSN                   100.00% line    10:22 136–07–5728         <golden:normalized_pass_two_spellings_1241>
+[HIGH  ] ssn          SSN                   100.00% line    10:46 １３６-０７-５７２８         <golden:normalized_pass_two_spellings_1241>
+[HIGH  ] dob          DATE_OF_BIRTH          90.00% line      9:5 03-14-1985          <golden:normalized_pass_two_spellings_1241>
+[HIGH  ] dob          DATE_OF_BIRTH          90.00% line     9:24 03–14–1985          <golden:normalized_pass_two_spellings_1241>
+[LOW   ] phone        PHONE                  15.00% line      8:6 415-555-0172        <golden:normalized_pass_two_spellings_1241>
+[LOW   ] phone        PHONE                  15.00% line     8:22 415–555–0172        <golden:normalized_pass_two_spellings_1241>
+[LOW   ] creditcard   VISA                   15.00% line      7:6 4012 8888 8888 1881 <golden:normalized_pass_two_spellings_1241>
+[LOW   ] creditcard   VISA                   15.00% line     7:35 4012 8888 8888 1881 <golden:normalized_pass_two_spellings_1241>

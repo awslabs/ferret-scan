@@ -54,29 +54,6 @@ func TestPlainTextRedactorAccessors(t *testing.T) {
 	}
 }
 
-func TestReadFileHead(t *testing.T) {
-	p := filepath.Join(t.TempDir(), "f")
-	if err := os.WriteFile(p, []byte("0123456789"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if got, err := readFileHead(p, 4); err != nil || string(got) != "0123" {
-		t.Errorf("readFileHead(4) = %q, %v", got, err)
-	}
-	if got, err := readFileHead(p, 100); err != nil || string(got) != "0123456789" {
-		t.Errorf("readFileHead(100) = %q, %v; want the whole file", got, err)
-	}
-	empty := filepath.Join(t.TempDir(), "empty")
-	if err := os.WriteFile(empty, nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if got, err := readFileHead(empty, 8); err == nil {
-		t.Errorf("an empty file must report EOF, got %q", got)
-	}
-	if _, err := readFileHead(filepath.Join(t.TempDir(), "missing"), 8); err == nil {
-		t.Error("a missing file must be an error")
-	}
-}
-
 func TestRedactStringRemovesTheValueUnderEveryStrategy(t *testing.T) {
 	content := "name: Jane\nmail: " + accessorSecret + "\nend\n"
 	r := NewPlainTextRedactor(nil, nil)

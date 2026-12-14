@@ -206,9 +206,9 @@ with `--fail-on-incomplete`); see the notes under [Document Type Support](#docum
 >
 > A finding in a picture the PDF stores (attributed `file.pdf -> page1-Im1.jpg`,
 > [#1197](https://github.com/awslabs/ferret-scan/issues/1197)) is left in cleartext the same way,
-> but it is not counted under `VALUES LEFT IN CLEARTEXT`, which counts the findings attributed to
-> the file itself. A PDF whose only findings are in its pictures is therefore named on stderr and
-> not in that section, and `--fail-on-incomplete` does not raise its exit code to `3`.
+> and it is counted under `VALUES LEFT IN CLEARTEXT` with the file's other findings. A PDF whose
+> only findings are in its pictures is therefore named in that section as well as on stderr, and
+> `--fail-on-incomplete` raises its exit code to `3`.
 >
 > **Note on the exit code for a refusal**: by default a run that leaves values in cleartext
 > still exits `0`, with the refusal disclosed on the console and in the structured output.
