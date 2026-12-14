@@ -1,0 +1,5 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH                          FILE
+--------------------------------------------------------------------------------------------------------
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     2:27 -${POSTGRES_PASSWORD:-Wq7rT... .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     3:27 -${ENV_NAME}Wq7rT2mLz9vKx4pB}  .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     4:27 -$(hostname)Wq7rT2mLz9vKx4pB}  .env

@@ -1,0 +1,56 @@
+{
+  "remediations": [],
+  "scan": {
+    "analyzer": {
+      "id": "ferret-scan",
+      "name": "Ferret Scan",
+      "url": "https://github.com/awslabs/ferret-scan",
+      "vendor": {
+        "name": "Amazon Web Services"
+      },
+      "version": "0.0.0-development"
+    },
+    "end_time": "<TIMESTAMP>",
+    "scanner": {
+      "id": "ferret-scan",
+      "name": "Ferret Scan",
+      "url": "https://github.com/awslabs/ferret-scan",
+      "vendor": {
+        "name": "Amazon Web Services"
+      },
+      "version": "0.0.0-development"
+    },
+    "start_time": "<TIMESTAMP>",
+    "status": "success",
+    "type": "sast"
+  },
+  "version": "15.0.4",
+  "vulnerabilities": [
+    {
+      "category": "sast",
+      "confidence": "Medium",
+      "description": "Ferret Scan detected secret or api key in this file.\n\n**Location:** entrypoint.sh (line 2)\n**Confidence:** MEDIUM (75.0%)\n**Detected by:** secrets validator\n\n**Context:**\n```\nSESSION_TOKEN=\"${SESSION_TOKEN:-$$-$RANDOM-session}\"\n```\n\n**Additional Information:**\n- source: preprocessed_content\n\n**Remediation:**\nTreat the value as compromised: rotate or revoke the credential first, then remove it from the file. Deleting the text does not undo the exposure. Store the replacement in a secret manager or an environment variable, never in source or logs.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "API_KEY_OR_SECRET"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "secrets"
+        }
+      ],
+      "location": {
+        "end_line": 2,
+        "file": "entrypoint.sh",
+        "start_line": 2
+      },
+      "message": "Secret or API key detected: [HIDDEN] (confidence: MEDIUM)",
+      "name": "Secret/API Key Detected",
+      "severity": "High"
+    }
+  ]
+}

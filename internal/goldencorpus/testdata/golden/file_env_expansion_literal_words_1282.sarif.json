@@ -1,0 +1,386 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/refs/heads/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "originalUriBaseIds": {
+        "%SRCROOT%": {
+          "uri": "file://<TMPDIR>/"
+        }
+      },
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".env",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "DB_PASSWORD=${DB_PASSWORD:-\nDB_PASSWORD=${DB_PASSWORD:-Wq7rT2mLz9vKx4pB}\n}"
+                  },
+                  "startLine": 2
+                },
+                "region": {
+                  "endColumn": 44,
+                  "snippet": {
+                    "text": "DB_PASSWORD=${DB_PASSWORD:-Wq7rT2mLz9vKx4pB}"
+                  },
+                  "startColumn": 28,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Secret or API Key Detected in .env at line 2 (confidence: 100.0% - HIGH). Matched text: 'Wq7rT2mLz9vKx4pB'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "20313d708ec7c505af09d670e4f31398d2bb70b51f0ae434f72e3a53e7fed90c"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "detection_method": "keyword_pattern",
+              "environment_type": "development",
+              "original_confidence": 100,
+              "secret_type": "API_KEY_OR_SECRET",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "config_file_boost": true,
+                "has_entropy": true,
+                "min_length": true,
+                "not_common_word": true,
+                "not_test_data": true,
+                "specific_pattern": false,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "secrets"
+          },
+          "rank": 95,
+          "ruleId": "API_KEY_OR_SECRET"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".env",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "DB_PASSWORD=${DB_PASSWORD:=\nDB_PASSWORD=${DB_PASSWORD:=Wq7rT2mLz9vKx4pB}\n}"
+                  },
+                  "startLine": 3
+                },
+                "region": {
+                  "endColumn": 44,
+                  "snippet": {
+                    "text": "DB_PASSWORD=${DB_PASSWORD:=Wq7rT2mLz9vKx4pB}"
+                  },
+                  "startColumn": 28,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Secret or API Key Detected in .env at line 3 (confidence: 100.0% - HIGH). Matched text: 'Wq7rT2mLz9vKx4pB'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "1c37e687827160f020e212450026f4b9a809c9c580b64ead7eeca719733b9db6"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "detection_method": "keyword_pattern",
+              "environment_type": "development",
+              "original_confidence": 100,
+              "secret_type": "API_KEY_OR_SECRET",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "config_file_boost": true,
+                "has_entropy": true,
+                "min_length": true,
+                "not_common_word": true,
+                "not_test_data": true,
+                "specific_pattern": false,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "secrets"
+          },
+          "rank": 95,
+          "ruleId": "API_KEY_OR_SECRET"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".env",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "DB_PASSWORD=${DB_PASSWORD:+\nDB_PASSWORD=${DB_PASSWORD:+Wq7rT2mLz9vKx4pB}\n}"
+                  },
+                  "startLine": 4
+                },
+                "region": {
+                  "endColumn": 44,
+                  "snippet": {
+                    "text": "DB_PASSWORD=${DB_PASSWORD:+Wq7rT2mLz9vKx4pB}"
+                  },
+                  "startColumn": 28,
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Secret or API Key Detected in .env at line 4 (confidence: 100.0% - HIGH). Matched text: 'Wq7rT2mLz9vKx4pB'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "eb50b320c451d53cf29e7b5064ef7a7edf4e1fab2eccb9be3721c21daff4124d"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "detection_method": "keyword_pattern",
+              "environment_type": "development",
+              "original_confidence": 100,
+              "secret_type": "API_KEY_OR_SECRET",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "config_file_boost": true,
+                "has_entropy": true,
+                "min_length": true,
+                "not_common_word": true,
+                "not_test_data": true,
+                "specific_pattern": false,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "secrets"
+          },
+          "rank": 95,
+          "ruleId": "API_KEY_OR_SECRET"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".env",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "DB_PASSWORD=${DB_PASSWORD:-${POSTGRES_PASSWORD:-\nDB_PASSWORD=${DB_PASSWORD:-${POSTGRES_PASSWORD:-Wq7rT2mLz9vKx4pB}}\n}}"
+                  },
+                  "startLine": 5
+                },
+                "region": {
+                  "endColumn": 65,
+                  "snippet": {
+                    "text": "DB_PASSWORD=${DB_PASSWORD:-${POSTGRES_PASSWORD:-Wq7rT2mLz9vKx4pB}}"
+                  },
+                  "startColumn": 49,
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Secret or API Key Detected in .env at line 5 (confidence: 100.0% - HIGH). Matched text: 'Wq7rT2mLz9vKx4pB'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "d43b1493c88d5dbc711ee617d93353a30a448345942b888252f3096c5cfb2723"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "detection_method": "keyword_pattern",
+              "environment_type": "development",
+              "original_confidence": 100,
+              "secret_type": "API_KEY_OR_SECRET",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "config_file_boost": true,
+                "has_entropy": true,
+                "min_length": true,
+                "not_common_word": true,
+                "not_test_data": true,
+                "specific_pattern": false,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "secrets"
+          },
+          "rank": 95,
+          "ruleId": "API_KEY_OR_SECRET"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".env",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "API_KEYS=${API_KEY:-Wq7rT2mLz9vKx4pB,\nAPI_KEYS=${API_KEY:-Wq7rT2mLz9vKx4pB,Jd5tW9cGm3Vr8nPy}\n}"
+                  },
+                  "startLine": 6
+                },
+                "region": {
+                  "endColumn": 54,
+                  "snippet": {
+                    "text": "API_KEYS=${API_KEY:-Wq7rT2mLz9vKx4pB,Jd5tW9cGm3Vr8nPy}"
+                  },
+                  "startColumn": 38,
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Secret or API Key Detected in .env at line 6 (confidence: 100.0% - HIGH). Matched text: 'Jd5tW9cGm3Vr8nPy'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "d6d06cd2ca902f47199a3afba7849752ccd79ccdd345cc03300c19c1624403c7"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "detection_method": "keyword_pattern",
+              "environment_type": "development",
+              "original_confidence": 100,
+              "secret_type": "API_KEY_OR_SECRET",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "config_file_boost": true,
+                "has_entropy": true,
+                "min_length": true,
+                "not_common_word": true,
+                "not_test_data": true,
+                "specific_pattern": false,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "secrets"
+          },
+          "rank": 95,
+          "ruleId": "API_KEY_OR_SECRET"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".env",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "API_KEYS=${API_KEY:-\nAPI_KEYS=${API_KEY:-Wq7rT2mLz9vKx4pB,Jd5tW9cGm3Vr8nPy}\n,Jd5tW9cGm3Vr8nPy}"
+                  },
+                  "startLine": 6
+                },
+                "region": {
+                  "endColumn": 37,
+                  "snippet": {
+                    "text": "API_KEYS=${API_KEY:-Wq7rT2mLz9vKx4pB,Jd5tW9cGm3Vr8nPy}"
+                  },
+                  "startColumn": 21,
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Secret or API Key Detected in .env at line 6 (confidence: 100.0% - HIGH). Matched text: 'Wq7rT2mLz9vKx4pB'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "bce4a04fc838066635363279ccac9e33cf84ee0a7bbd37d361b0996ac1566e78"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "detection_method": "keyword_pattern",
+              "environment_type": "development",
+              "original_confidence": 100,
+              "secret_type": "API_KEY_OR_SECRET",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "config_file_boost": true,
+                "has_entropy": true,
+                "min_length": true,
+                "not_common_word": true,
+                "not_test_data": true,
+                "specific_pattern": false,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "secrets"
+          },
+          "rank": 95,
+          "ruleId": "API_KEY_OR_SECRET"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "informationUri": "https://github.com/awslabs/ferret-scan",
+          "name": "Ferret Scan",
+          "rules": [
+            {
+              "fullDescription": {
+                "text": "A potential secret, API key, password, or authentication token was detected in the scanned content. Exposed secrets can lead to unauthorized access and security breaches."
+              },
+              "help": {
+                "text": "Secrets, API keys, and passwords should never be stored in source code or version control. Remove this secret immediately and rotate it if it has been committed. Use secret management systems like AWS Secrets Manager, HashiCorp Vault, or environment variables for storing sensitive credentials. Implement pre-commit hooks to prevent future secret commits."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#api_key_or_secret",
+              "id": "API_KEY_OR_SECRET",
+              "shortDescription": {
+                "text": "Secret or API Key Detected"
+              }
+            }
+          ],
+          "semanticVersion": "0.0.0-development",
+          "version": "0.0.0-development"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}
