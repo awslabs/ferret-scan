@@ -110,13 +110,25 @@ finds nothing.
 
 Chile's `RUN` is the exception: `run` is an everyday word in keys and column names, so neither path
 reads it (`lastRun`, `dryRun`, `testRun`, a `run` or `test run` column name nothing; `label.word` in
-`labels.go`). Beside the value it is read as before (`RUN` or `run:` right before it). The other two
-acronyms that are also words keep both paths, by measurement: in Go 1.27.5's `src`, CPython 3.12's
-standard library, ferret's module dependencies and the public corpus's text files (16,944 files,
-228.6 MB), a `Run` hump ends 1,072 identifiers, 72 of them before `:`, `=` or `#`; a `Sin` hump ends
-23 (math names such as `TestSin` and `archSin`; the two before `=` are boolean constants), and a `Rut`
-hump none. None of the three stood before a value of its type's shape, and main, this check before
-the exception and after it all report nothing on those files.
+`labels.go`). The other two acronyms that are also words keep both paths, by measurement: in Go
+1.27.5's `src`, CPython 3.12's standard library, ferret's module dependencies and the public corpus's
+text files (16,944 files, 228.6 MB), a `Run` hump ends 1,072 identifiers, 72 of them before `:`, `=`
+or `#`; a `Sin` hump ends 23 (math names such as `TestSin` and `archSin`; the two before `=` are
+boolean constants), and a `Rut` hump none. None of the three stood before a value of its type's
+shape, and main, this check before the exception and after it all report nothing on those files.
+
+Beside the value, `run` is read only as a word of its own (#1219): a snake_case name that ends in it
+(`last_run`, `dry_run`, `LAST_RUN`, `BUILD_RUN`) names nothing, like a camelCase one. In
+capitals it counts as any acronym does (`RUN XX.XXX.XXX-D`, or `RUN:`, `RUN=` and a bare number). In
+lower or mixed case it counts only before a colon, `=`, `#` or an ordinal sign and a RUT written with
+its dots (`run: XX.XXX.XXX-D`): a run number is a bare digit run, and a run named by its date and a
+sequence number has the RUT's dashed shape (`run: YYYYMMDD-N`). On 200 random nine-digit numbers per
+line form, `last_run:`, `dry_run=`, a JSON `last_run` and `run:` each gave 22 HIGH and 178 LOW
+before and give nothing now, as do 200 date-stamped `run:` ids (12 HIGH and 188 LOW before); `RUN:`
+gives 22 and 178 as before. `sin` keeps its lower case beside the value: the key path reads `sin:`
+as a key spelling anyway, so dropping it would undo the measurement above, and in Go 1.27.5's `src`
+(11,259 text files) and the public corpus's 185 text files no `sin` key stands before a value of 8
+to 11 digits.
 
 ## Americas rows
 
@@ -125,7 +137,8 @@ Every Americas row is tier B: a value is reported only when its own label (`CPF`
 line. Between the label and the value may stand separators and up to two filler words: `nº`, `n°`,
 `no.`, `nro`, `núm.`, `número`, `number`, `is`, `es`, `é` (#1021: `Our Social Insurance Number is
 123 456 782`). An acronym that is also a word (`sin`, `run`, `NAS`, `RFC`) counts only in capitals or
-before a colon or ordinal sign; `NAS` only before one.
+before a colon or ordinal sign; `NAS` only before one; `run` in lower case only before one and a RUT
+written with its dots, and never at the end of a snake_case name (#1219, above).
 
 | The value | Confidence | Metadata |
 |---|---|---|

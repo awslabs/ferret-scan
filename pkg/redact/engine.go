@@ -10,7 +10,6 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
-	"unicode/utf8"
 
 	"github.com/awslabs/ferret-scan/v2/internal/core"
 	"github.com/awslabs/ferret-scan/v2/internal/detector"
@@ -225,16 +224,33 @@ func (e *Engine) Close() error {
 // its Redacted may still hold sensitive values in clear; it exists for the
 // caller that wants to log the audit record or retry, never for release. Before
 // #770 every one of these returned the input unredacted with a nil error.
+//
+// Redacted is valid UTF-8 for every input. Text that is not valid UTF-8 is read as the CLI reads a
+// file or standard input holding the same bytes, and Redacted is that text with its values masked:
+// mostly single-byte text (Windows-125x, ISO-8859-x) as the letters its bytes stand for, anything
+// else as UTF-8 with each byte that is not valid UTF-8 one U+FFFD (a run of three is three). It is
+// not the input's own bytes: the CLI writes a file and standard input back byte for byte, and a
+// caller who needs that does the same on its own bytes, with the findings this returns.
 func (e *Engine) Redact(ctx context.Context, req Request) (*Result, error) {
 	if e.closed.Load() {
 		return nil, ErrEngineClosed
 	}
 
-	// Normalize the input the same way the CLI does for stdin: strip
-	// BOM, reject NUL, coerce invalid UTF-8 to the replacement rune.
+	// Read the input the same way the CLI reads stdin: strip the BOM,
+	// reject NUL, and decode with the one decision the CLI makes for a
+	// file or stdin holding the same bytes (preprocessors.DecodeString).
 	// This keeps line numbers and offsets aligned with what the user
 	// expects and gives the same output for "this string written to
 	// stdin" vs "this string passed to the public API".
+	//
+	// Redacted is a Go string and is valid UTF-8 for every input. Text that is
+	// not valid UTF-8 is read as the checks read it, and Redacted is that text
+	// with its values masked: mostly single-byte text (Windows-125x,
+	// ISO-8859-x) as the letters its bytes stand for, anything else as UTF-8
+	// with each byte that is not valid UTF-8 one U+FFFD. A file and standard
+	// input are different: the CLI writes those back byte for byte. This used
+	// to replace each RUN of such bytes with one U+FFFD, so a Latin-1 name
+	// lost its accents and was not found (#1255).
 	text := req.Text
 	if text == "" {
 		return nil, ErrEmptyText
@@ -246,9 +262,7 @@ func (e *Engine) Redact(ctx context.Context, req Request) (*Result, error) {
 	if strings.IndexByte(text, 0) >= 0 {
 		return nil, fmt.Errorf("redact: input contains NUL bytes (binary content not supported)")
 	}
-	if !utf8.ValidString(text) {
-		text = strings.ToValidUTF8(text, "\uFFFD")
-	}
+	text, _ = preprocessors.DecodeString(text)
 
 	label := req.Label
 	if label == "" {

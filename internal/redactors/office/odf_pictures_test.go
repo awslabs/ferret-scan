@@ -31,7 +31,7 @@ func TestOpenDocumentPicturesAreDispatchedForEveryFormat(t *testing.T) {
 				odfPart{name: "styles.xml", body: "<s/>"},
 			)
 
-			fd := &fakeDispatcher{out: []byte("clean")}
+			fd := &fakeDispatcher{outFor: rewrittenAsItsOwnType}
 			or := NewOfficeRedactor(nil, nil)
 			or.SetEmbeddedRedactor(fd)
 
@@ -43,8 +43,8 @@ func TestOpenDocumentPicturesAreDispatchedForEveryFormat(t *testing.T) {
 				t.Fatalf("dispatched %v, want exactly [Pictures/photo.jpg]", fd.calls)
 			}
 			parts := readPartsInsideZip(t, out)
-			if got := string(parts["Pictures/photo.jpg"]); got != "clean" {
-				t.Errorf("Pictures/photo.jpg in the copy = %q, want the redactor's output", got)
+			if got := parts["Pictures/photo.jpg"]; !bytes.Equal(got, rewrittenAsItsOwnType("Pictures/photo.jpg")) {
+				t.Errorf("Pictures/photo.jpg in the copy = %d bytes, want the redactor's output", len(got))
 			}
 		})
 	}
