@@ -235,28 +235,33 @@ func TestWalkDecodesWithTheFontAsGetPlainTextDoes(t *testing.T) {
 	}
 }
 
-// TestWalkReadsEachFontsEncodingOnce: the walk keeps one encoding per font for the page, where
-// GetPlainText parses a font's ToUnicode CMap again at every Tf. Counted in allocations, not time: on
-// a page switching between two fonts 200 times the walk allocated about a quarter of what
-// GetPlainText did (35 against 144 per switch with this 1-range CMap), and as much or more with
-// the cache removed. The bound is half, a margin of two on both sides.
+// TestWalkReadsEachFontsEncodingOnce: the walk keeps one encoding per font for the page. Counted in
+// allocations: a page that switches 200 times to a font with a ToUnicode CMap allocates about what a
+// page that switches 200 times to a font without one does, plus one read of the CMap; reading the
+// CMap again at every Tf costs about a hundred allocations a switch with this 1-range CMap. The
+// library's GetPlainText read it again at every Tf before 5d80f2d4 and keeps it since, so the walk
+// is measured against itself.
 func TestWalkReadsEachFontsEncodingOnce(t *testing.T) {
-	var b strings.Builder
-	b.WriteString("BT ")
-	for i := 0; i < 200; i++ {
-		b.WriteString("/F2 11 Tf " + hex2("word") + " Tj /F1 11 Tf (x) Tj ")
+	page := func(font string) pdf.Page {
+		var b strings.Builder
+		b.WriteString("BT ")
+		for i := 0; i < 200; i++ {
+			b.WriteString("/" + font + " 11 Tf " + hex2("word") + " Tj /F1 11 Tf (x) Tj ")
+		}
+		b.WriteString("ET\n")
+		return firstPage(t, buildTwoFontPDF(b.String()))
 	}
-	b.WriteString("ET\n")
-	p := firstPage(t, buildTwoFontPDF(b.String()))
-	if got, want := mustWalk(t, p), mustPlain(t, p); got != want {
+	withCMap, without := page("F2"), page("F1")
+	if got, want := mustWalk(t, withCMap), mustPlain(t, withCMap); got != want {
 		t.Fatalf("the walk and GetPlainText disagree on a page without separators:\n%q\n%q", got, want)
 	}
-	walk := testing.AllocsPerRun(2, func() { _, _ = walkPageText(p, true) })
-	plain := testing.AllocsPerRun(2, func() { _, _ = p.GetPlainText(nil) })
-	if walk > plain/2 {
-		t.Errorf("the walk allocated %.0f times against GetPlainText's %.0f on 400 font switches; "+
-			"it reads each font's encoding again at every Tf", walk, plain)
+	a := testing.AllocsPerRun(2, func() { _, _ = walkPageText(withCMap, true) })
+	b := testing.AllocsPerRun(2, func() { _, _ = walkPageText(without, true) })
+	if perSwitch := (a - b) / 200; perSwitch > 50 {
+		t.Errorf("the walk allocated %.0f times on 200 switches to the CMap font and %.0f on 200 to a font "+
+			"without one, %.0f more a switch; it reads the CMap again at every Tf", a, b, perSwitch)
 	}
+	t.Logf("allocations: %.0f with the CMap font, %.0f without", a, b)
 }
 
 func mustWalk(t *testing.T, p pdf.Page) string {

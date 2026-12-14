@@ -121,8 +121,9 @@ const (
 
 	// maxPredictorColumns is the largest /Columns of a stream with a PNG predictor that is read: the
 	// library allocates two rows before it reads one, 204 MB for rows of 100 MiB. A row of a real
-	// stream is a few thousand bytes.
-	maxPredictorColumns = 8 << 20
+	// stream is a few thousand bytes. The library refuses more than 1 MiB itself since 5d80f2d4
+	// ("invalid FlateDecode /Columns"), so the limit is its.
+	maxPredictorColumns = 1 << 20
 
 	// maxDocumentText is how many bytes of text the pages of one document may write together. Each
 	// page may write its share, maxDocumentText divided by the pages read, so what is read does not

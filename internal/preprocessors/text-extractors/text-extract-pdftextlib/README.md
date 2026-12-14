@@ -86,7 +86,7 @@ whole, any other token ends with its stream. A page is read up to these limits:
 | one font's `/Differences` array | 65,536 entries | the page is not read |
 | the `/Differences` arrays one page reads | 262,144 entries | the page is not read |
 | dictionaries opened with `begin` | 8 | the page is not read |
-| row of a stream with a PNG predictor | 8 MiB | the page is not read |
+| row of a stream with a PNG predictor | 1 MiB, the library's own limit | the page is not read |
 | levels of the page tree, and of `/Parent` above a page | 1,024 | the page is not read |
 | page tree entries looked at to find one page | 65,536 | the page is not read |
 
