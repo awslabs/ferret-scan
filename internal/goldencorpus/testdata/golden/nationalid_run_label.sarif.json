@@ -1,0 +1,297 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/refs/heads/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:nationalid_run_label>"
+                },
+                "region": {
+                  "endColumn": 18,
+                  "snippet": {
+                    "text": "RUN: 17.818.779-1"
+                  },
+                  "startColumn": 6,
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "National Identification Number Detected in <golden:nationalid_run_label> at line 1 (confidence: 95.0% - HIGH). Matched text: '17.818.779-1'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "b656062e7d035701a8ac6a1d0fd6bcffb09fd3adf9eca136c0cba4cf2e8e4c22"
+          },
+          "properties": {
+            "confidence": 95,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "check_digit_valid": true,
+              "confidence_adjustment": 0,
+              "country": "CL",
+              "original_confidence": 95,
+              "source": "preprocessed_content",
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "run"
+            ],
+            "validator": "nationalid"
+          },
+          "rank": 97.5,
+          "ruleId": "CL_RUT"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:nationalid_run_label>"
+                },
+                "region": {
+                  "endColumn": 18,
+                  "snippet": {
+                    "text": "RUT: 17.537.355-1"
+                  },
+                  "startColumn": 6,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "National Identification Number Detected in <golden:nationalid_run_label> at line 2 (confidence: 95.0% - HIGH). Matched text: '17.537.355-1'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "7f8caea3a6861fe5cbcb55a847d7a8dc963c637f1258e25c97a8b3dc5b4b6c4d"
+          },
+          "properties": {
+            "confidence": 95,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "check_digit_valid": true,
+              "confidence_adjustment": 0,
+              "country": "CL",
+              "original_confidence": 95,
+              "source": "preprocessed_content",
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "rut"
+            ],
+            "validator": "nationalid"
+          },
+          "rank": 97.5,
+          "ruleId": "CL_RUT"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:nationalid_run_label>"
+                },
+                "region": {
+                  "endColumn": 14,
+                  "snippet": {
+                    "text": "RUN=124719275"
+                  },
+                  "startColumn": 5,
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "National Identification Number Detected in <golden:nationalid_run_label> at line 4 (confidence: 95.0% - HIGH). Matched text: '124719275'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "9ecd750665de65d4c39a5808ee73d19bc6bc208f5d9db0f4a3790a5899e60910"
+          },
+          "properties": {
+            "confidence": 95,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "check_digit_valid": true,
+              "confidence_adjustment": 0,
+              "country": "CL",
+              "original_confidence": 95,
+              "source": "preprocessed_content",
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "run"
+            ],
+            "validator": "nationalid"
+          },
+          "rank": 97.5,
+          "ruleId": "CL_RUT"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:nationalid_run_label>"
+                },
+                "region": {
+                  "endColumn": 18,
+                  "snippet": {
+                    "text": "run: 18.892.051-9"
+                  },
+                  "startColumn": 6,
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "National Identification Number Detected in <golden:nationalid_run_label> at line 5 (confidence: 95.0% - HIGH). Matched text: '18.892.051-9'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "172da8dfdc8ed8e8de66b65e18d9c17dbabeceaa09cf453472383ebe84822d15"
+          },
+          "properties": {
+            "confidence": 95,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "check_digit_valid": true,
+              "confidence_adjustment": 0,
+              "country": "CL",
+              "original_confidence": 95,
+              "source": "preprocessed_content",
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "run"
+            ],
+            "validator": "nationalid"
+          },
+          "rank": 97.5,
+          "ruleId": "CL_RUT"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:nationalid_run_label>"
+                },
+                "region": {
+                  "endColumn": 18,
+                  "snippet": {
+                    "text": "Run: 14.824.874-5"
+                  },
+                  "startColumn": 6,
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "National Identification Number Detected in <golden:nationalid_run_label> at line 6 (confidence: 95.0% - HIGH). Matched text: '14.824.874-5'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "1baccc99bea4a7e6f81077c4b410a57ed97b75afb70440d816ffe5481eee071c"
+          },
+          "properties": {
+            "confidence": 95,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "check_digit_valid": true,
+              "confidence_adjustment": 0,
+              "country": "CL",
+              "original_confidence": 95,
+              "source": "preprocessed_content",
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "run"
+            ],
+            "validator": "nationalid"
+          },
+          "rank": 97.5,
+          "ruleId": "CL_RUT"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:nationalid_run_label>"
+                },
+                "region": {
+                  "endColumn": 14,
+                  "snippet": {
+                    "text": "RUN 170937570"
+                  },
+                  "startColumn": 5,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "National Identification Number Detected in <golden:nationalid_run_label> at line 3 (confidence: 90.0% - HIGH). Matched text: '170937570'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "4603e84dc39b0c65965d27601f876961388d8eb18ad9193b9a9c201e7da41a8a"
+          },
+          "properties": {
+            "confidence": 90,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "check_digit_valid": true,
+              "confidence_adjustment": 0,
+              "country": "CL",
+              "original_confidence": 90,
+              "source": "preprocessed_content",
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "run"
+            ],
+            "validator": "nationalid"
+          },
+          "rank": 95,
+          "ruleId": "CL_RUT"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "informationUri": "https://github.com/awslabs/ferret-scan",
+          "name": "Ferret Scan",
+          "rules": [
+            {
+              "fullDescription": {
+                "text": "A national identification number was detected in the scanned content: a Brazilian CPF, a Chilean RUT or RUN, an Argentine CUIL or personal CUIT, a Canadian Social Insurance Number, a Mexican CURP or a Mexican RFC. Each identifies a person to their government's tax, employment or population registry (an RFC may instead identify a company), and each passed its check digit beside its own label."
+              },
+              "help": {
+                "text": "Handle a national identification number as you would a US Social Security Number: remove it, or replace it with synthetic test data that fails the number's check digit, and keep real values in a system with access controls rather than in source, configuration files or logs. These numbers appear on payroll, tax and onboarding records, so check the surrounding record for the holder's name and other identifiers."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#cl_rut",
+              "id": "CL_RUT",
+              "shortDescription": {
+                "text": "National Identification Number Detected"
+              }
+            }
+          ],
+          "semanticVersion": "0.0.0-development",
+          "version": "0.0.0-development"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

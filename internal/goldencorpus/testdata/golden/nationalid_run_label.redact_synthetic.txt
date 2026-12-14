@@ -1,0 +1,14 @@
+=== REDACTED ===
+RUN: 00.016.786-1
+RUT: 00.037.400-3
+RUN 000766432
+RUN=000109591
+run: 00.033.590-7
+Run: 00.049.821-6
+=== FINDINGS (sorted) ===
+type=CL_RUT line=1 conf=95.00 match=17.818.779-1
+type=CL_RUT line=2 conf=95.00 match=17.537.355-1
+type=CL_RUT line=3 conf=90.00 match=170937570
+type=CL_RUT line=4 conf=95.00 match=124719275
+type=CL_RUT line=5 conf=95.00 match=18.892.051-9
+type=CL_RUT line=6 conf=95.00 match=14.824.874-5
