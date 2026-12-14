@@ -69,7 +69,9 @@ func TestASkippedGroupStillOpenAtTheEndIsDisclosed(t *testing.T) {
 		if strings.Contains(tc.Text, "536-48-2173") {
 			t.Fatalf("\\bin%s: the fixture no longer loses the paragraph, so this test proves nothing: %q", count, tc.Text)
 		}
-		if !strings.Contains(tc.ExtractionWarning, "is not closed before the end of the file") ||
+		// The paragraph's own \par is inside the skipped picture, so the reader reads on from there
+		// (#1264), after the number: the note says the file ends inside groups and that text was lost.
+		if !strings.Contains(tc.ExtractionWarning, "the file ends inside 3 group(s)") ||
 			tc.ExtractionCause != coverage.CauseCutShort {
 			t.Errorf("\\bin%s: warning %q cause %v; the paragraph after the picture was not read and nothing "+
 				"says so", count, tc.ExtractionWarning, tc.ExtractionCause)
@@ -92,10 +94,8 @@ func TestAClosedOrUnskippedGroupIsNotDisclosed(t *testing.T) {
 		// The same raw bytes with a correct count: stepped over, braces and all.
 		"correct count": head1252 + "{\\pict\\jpegblip\\bin8 \x00\x01{{{\xff\xfe\x00}" + note1252 + "}",
 		// A wrong count whose bytes are balanced: read as markup inside the picture, which still closes.
+		// (A document that leaves out its final '}' is now disclosed: see TestAnUnclosedGroupIsDisclosed.)
 		"balanced bytes": head1252 + "{\\pict\\jpegblip\\bin0 \x00\x01{}\xff}" + note1252 + "}",
-		// A producer that leaves out the document's final '}': the reader is not in a skipped group
-		// when the input ends, and nothing after a group was lost.
-		"no final brace": head1252 + "{\\fonttbl{\\f0 Arial;}}" + note1252,
 		"hex picture":    head1252 + "{\\pict\\jpegblip ffd8ffe0}" + note1252 + "}",
 	} {
 		tc, err := ExtractFromBytes("x.rtf", []byte(doc))
