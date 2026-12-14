@@ -24,12 +24,30 @@ repos:
     rev: v2.9.0
     hooks:
       - id: ferret-scan
-        args: [--pre-commit-mode, --profile, precommit, --respect-gitignore]
+        args: [--pre-commit-mode, --profile, precommit, --respect-gitignore, --]
 ```
 
 If the repository keeps its own `ferret.yaml` (or `config.yaml`, `.ferret-scan.yaml`), add
-`--allow-project-config` to `args`, or the hook refuses the file and exits 1: see
-[A project config in a hook](#a-project-config-in-a-hook).
+`--allow-project-config` to `args` (before the closing `--`), or the hook refuses the file and
+exits 1: see [A project config in a hook](#a-project-config-in-a-hook).
+
+#### Which staged files the hook is handed
+
+Every staged text file, whatever its name: `types: [text]` is pre-commit's own test of the file's
+content and name. `.env`, key files with no extension (`id_rsa`), `.pem`, `.tfvars`, `.properties`,
+`.ini`, `.csv`, `.log`, `Dockerfile` and notebooks are handed over, as are the source files. Test
+files (`test_*`, `*_test.*`), vendored folders and the suppressions file are left out by the
+hook's `exclude`.
+
+Documents, pictures, audio and video are not handed over in this release. The time the scanner
+needs to read a PDF at commit time is not bounded yet, so PDFs follow in a second step, once
+reading one has a bound; Office and OpenDocument files can carry other documents inside them and
+follow in the same step. Scan them in CI with `--file . --recursive`.
+
+The hook's `args` end with `--`, so that a staged file whose name starts with a dash is read as a
+file name. Keep it last when you write your own `args`. A configuration that sets its own `files`
+pattern keeps it, and `types: [text]` applies with it; add `types: [file]` next to the pattern to
+hand the hook files that are not text.
 
 ### 3. Direct Binary Integration
 
@@ -47,9 +65,9 @@ repos:
     hooks:
       - id: ferret-scan
         name: Ferret Scan
-        entry: ./bin/ferret-scan --pre-commit-mode --profile precommit --respect-gitignore
+        entry: ./bin/ferret-scan --pre-commit-mode --profile precommit --respect-gitignore --
         language: system
-        files: \.(txt|py|js|ts|go|java|json|yaml|yml|env|conf)$
+        types: [text]
         exclude: '(^(\.git/|bin/|dist/|node_modules/|\.cache/|vendor/|\.venv/|__pycache__/))|((^|/)\.?ferret-scan-suppressions\.ya?ml$)|((^|/)(test_[^/]*|[^/]+_test)\.[^/]+$)'
         pass_filenames: true
 ```
@@ -62,9 +80,9 @@ repos:
     hooks:
       - id: ferret-scan
         name: Ferret Scan
-        entry: go run ./cmd --pre-commit-mode --profile precommit --respect-gitignore
+        entry: go run ./cmd --pre-commit-mode --profile precommit --respect-gitignore --
         language: system
-        files: \.(txt|py|js|ts|go|java|json|yaml|yml|env|conf)$
+        types: [text]
         exclude: '(^(\.git/|bin/|dist/|node_modules/|\.cache/|vendor/|\.venv/|__pycache__/))|((^|/)\.?ferret-scan-suppressions\.ya?ml$)|((^|/)(test_[^/]*|[^/]+_test)\.[^/]+$)'
         pass_filenames: true
 ```
@@ -84,9 +102,9 @@ repos:
     hooks:
       - id: ferret-scan
         name: Ferret Scan
-        entry: ferret-scan --pre-commit-mode --profile precommit --respect-gitignore
+        entry: ferret-scan --pre-commit-mode --profile precommit --respect-gitignore --
         language: python
-        files: \.(txt|py|js|ts|go|java|json|yaml|yml|env|conf)$
+        types: [text]
         exclude: '(^(\.git/|bin/|dist/|node_modules/|\.cache/|vendor/|\.venv/|__pycache__/))|((^|/)\.?ferret-scan-suppressions\.ya?ml$)|((^|/)(test_[^/]*|[^/]+_test)\.[^/]+$)'
         pass_filenames: true
 ```
@@ -149,13 +167,14 @@ repos:
         name: Ferret Scan
         entry: ./bin/ferret-scan --pre-commit-mode
         language: system
-        files: \.(py|js|ts|go|java)$
+        types: [text]
         pass_filenames: true
         args:
           - --confidence
           - high,medium
           - --checks
           - CREDIT_CARD,SECRETS,SSN
+          - --
 ```
 
 ### Advanced Configuration with Environment Variables
@@ -166,9 +185,9 @@ repos:
     hooks:
       - id: ferret-scan
         name: Ferret Scan - Custom
-        entry: ./bin/ferret-scan --pre-commit-mode
+        entry: ./bin/ferret-scan --pre-commit-mode --
         language: system
-        files: \.(py|js|ts|go|java|json|yaml|yml)$
+        types: [text]
         exclude: (test_|_test\.|spec_|_spec\.|\.md$)
         pass_filenames: true
         env:
@@ -253,7 +272,7 @@ A team that keeps a project config on purpose adds one argument:
 
 ```yaml
       - id: ferret-scan
-        args: [--pre-commit-mode, --profile, precommit, --respect-gitignore, --allow-project-config]
+        args: [--pre-commit-mode, --profile, precommit, --respect-gitignore, --allow-project-config, --]
 ```
 
 or names the file, which is visible in the hook's arguments and needs no flag:
@@ -306,9 +325,9 @@ repos:
     hooks:
       - id: ferret-scan-strict
         name: Ferret Scan - High Security
-        entry: ./bin/ferret-scan --pre-commit-mode --confidence high,medium --verbose
+        entry: ./bin/ferret-scan --pre-commit-mode --confidence high,medium --verbose --
         language: system
-        files: \.(py|js|ts|go|java|json|yaml|yml|env|conf)$
+        types: [text]
         exclude: (test_|_test\.|spec_|_spec\.)
         pass_filenames: true
         env:
@@ -323,9 +342,9 @@ repos:
     hooks:
       - id: ferret-scan-advisory
         name: Ferret Scan - Advisory
-        entry: ./bin/ferret-scan --pre-commit-mode --confidence high,medium,low
+        entry: ./bin/ferret-scan --pre-commit-mode --confidence high,medium,low --
         language: system
-        files: \.(py|js|ts|go|java)$
+        types: [text]
         pass_filenames: true
         env:
           FERRET_PRECOMMIT_EXIT_ON: "none"  # Never block commits
@@ -339,9 +358,9 @@ repos:
     hooks:
       - id: ferret-scan-balanced
         name: Ferret Scan - Balanced
-        entry: ./bin/ferret-scan --pre-commit-mode --confidence high,medium
+        entry: ./bin/ferret-scan --pre-commit-mode --confidence high,medium --
         language: system
-        files: \.(py|js|ts|go|java|json|yaml|yml)$
+        types: [text]
         exclude: (test_|_test\.|docs/|README)
         pass_filenames: true
         env:
@@ -411,9 +430,9 @@ repos:
     hooks:
       - id: ferret-scan
         name: Ferret Scan
-        entry: ./bin/ferret-scan --pre-commit-mode --profile precommit --respect-gitignore
+        entry: ./bin/ferret-scan --pre-commit-mode --profile precommit --respect-gitignore --
         language: system
-        files: \.(py|js|ts|go|java)$
+        types: [text]
         pass_filenames: true
 ```
 
@@ -422,7 +441,8 @@ exactly the checks listed there, and any key the profile leaves out is inherited
 
 ## Multiple Hook Strategy
 
-Use different configurations for different file types:
+Use different configurations for different file types. Give the second hook the first one's
+pattern as its `exclude`, so that the two together are still handed every text file:
 
 ```yaml
 repos:
@@ -431,19 +451,21 @@ repos:
       # Strict scanning for configuration files
       - id: ferret-scan-config
         name: Ferret Scan - Config Files
-        entry: ./bin/ferret-scan --pre-commit-mode --checks SECRETS,EMAIL
+        entry: ./bin/ferret-scan --pre-commit-mode --checks SECRETS,EMAIL --
         language: system
-        files: \.(env|conf|config|ini|yaml|yml)$
+        types: [text]
+        files: (^|/)\.env[^/]*$|\.(env|conf|config|ini|yaml|yml)$
         pass_filenames: true
         env:
           FERRET_PRECOMMIT_EXIT_ON: "medium"
 
-      # Standard scanning for source code
+      # Standard scanning for every other text file
       - id: ferret-scan-source
         name: Ferret Scan - Source Code
-        entry: ./bin/ferret-scan --pre-commit-mode --confidence high
+        entry: ./bin/ferret-scan --pre-commit-mode --confidence high --
         language: system
-        files: \.(py|js|ts|go|java)$
+        types: [text]
+        exclude: (^|/)\.env[^/]*$|\.(env|conf|config|ini|yaml|yml)$
         pass_filenames: true
         env:
           FERRET_PRECOMMIT_EXIT_ON: "high"
@@ -494,9 +516,9 @@ repos:
     hooks:
       - id: ferret-scan
         name: Ferret Scan
-        entry: ./bin/ferret-scan --pre-commit-mode --show-suppressed --suppression-file .ferret-scan-suppressions.yaml
+        entry: ./bin/ferret-scan --pre-commit-mode --show-suppressed --suppression-file .ferret-scan-suppressions.yaml --
         language: system
-        files: \.(py|js|ts|go|java)$
+        types: [text]
         pass_filenames: true
 ```
 
@@ -504,19 +526,13 @@ repos:
 
 ### File Filtering
 
-Use specific file patterns to improve performance:
+Leave out folders nobody edits by hand with `exclude`, and keep `types: [text]`. A list of
+extensions in `files` leaves out `.env`, key files with no extension, `.tfvars`, `.properties`,
+`.csv` and the other files a secret is committed in by mistake:
 
 ```yaml
-# Good: Specific file types
-files: \.(py|js|ts|go|java)$
-
-# Better: Exclude unnecessary files
-files: \.(py|js|ts|go|java)$
-exclude: (test_|_test\.|spec_|_spec\.|node_modules/|\.git/)
-
-# Best: Focus on critical files only
-files: \.(py|js|ts|go)$
-exclude: (test_|_test\.|docs/|examples/|\.md$)
+types: [text]
+exclude: (^|/)(node_modules|vendor|dist|build|\.git)/|(^|/)(test_[^/]*|[^/]+_test)\.[^/]+$
 ```
 
 ### Batch Processing
@@ -568,8 +584,8 @@ entry: ./bin/ferret-scan --pre-commit-mode --disable-ip-types copyright
 
 **3. "Scans are too slow"**
 ```bash
-# Reduce file scope
-files: \.(py|js|go)$  # Only critical file types
+# Leave out generated and vendored folders
+exclude: (^|/)(node_modules|vendor|dist|build)/
 
 # Increase batch size
 env:
@@ -619,7 +635,9 @@ Ferret Scan provides excellent Docker support for containerized environments and
 
 ### Docker Pre-commit Integration
 
-You can use the Docker container in pre-commit hooks:
+You can use the Docker container in pre-commit hooks. With `language: docker_image`, pre-commit
+mounts the repository at `/src`, makes it the working directory and appends the staged file names,
+so `ferret.yaml` and the names resolve inside the container:
 
 ```yaml
 repos:
@@ -627,16 +645,17 @@ repos:
     hooks:
       - id: ferret-scan-docker
         name: Ferret Scan - Docker
-        entry: docker run --rm -v $(pwd):/data -v $(pwd)/ferret.yaml:/ferret.yaml ferret-scan:latest --config /ferret.yaml --pre-commit-mode
-        language: system
-        files: \.(py|js|ts|go|java|json|yaml|yml)$
+        entry: ferret-scan:latest
+        language: docker_image
+        args: [--config, ferret.yaml, --pre-commit-mode, --]
+        types: [text]
         pass_filenames: true
-        args: ["/data"]
 ```
 
 ### Using Finch (Docker Alternative)
 
-For environments using Finch instead of Docker:
+For environments using Finch instead of Docker. pre-commit runs `entry` without a shell, so the
+`sh -c` wrapper is what mounts the current directory; the staged file names arrive as `"$@"`:
 
 ```yaml
 repos:
@@ -644,11 +663,11 @@ repos:
     hooks:
       - id: ferret-scan-finch
         name: Ferret Scan - Finch
-        entry: finch run --rm -v $(pwd):/data -v $(pwd)/ferret.yaml:/ferret.yaml ferret-scan:latest --config /ferret.yaml --pre-commit-mode
+        entry: sh -c 'finch run --rm -v "$PWD":/src -w /src ferret-scan:latest "$@"' sh
         language: system
-        files: \.(py|js|ts|go|java|json|yaml|yml)$
+        args: [--config, ferret.yaml, --pre-commit-mode, --]
+        types: [text]
         pass_filenames: true
-        args: ["/data"]
 ```
 
 ### Building the Docker Image
@@ -801,9 +820,9 @@ repos:
     hooks:
       - id: ferret-scan
         name: Ferret Scan
-        entry: ./bin/ferret-scan --pre-commit-mode --profile precommit --respect-gitignore
+        entry: ./bin/ferret-scan --pre-commit-mode --profile precommit --respect-gitignore --
         language: system
-        files: \.(py|js|ts|go|java)$
+        types: [text]
         pass_filenames: true
 
   # Additional security tools
@@ -830,9 +849,9 @@ repos:
     hooks:
       - id: ferret-scan-ci
         name: Ferret Scan - CI
-        entry: ./bin/ferret-scan --pre-commit-mode --format junit --output ferret-results.xml
+        entry: ./bin/ferret-scan --pre-commit-mode --format junit --output ferret-results.xml --
         language: system
-        files: \.(py|js|ts|go|java)$
+        types: [text]
         pass_filenames: true
         env:
           FERRET_PRECOMMIT_EXIT_ON: "high"

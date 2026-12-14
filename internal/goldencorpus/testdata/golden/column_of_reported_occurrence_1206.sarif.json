@@ -1,0 +1,329 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/refs/heads/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:column_of_reported_occurrence_1206>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Visit 203.12.19.85 today, DOB \nVisit 203.12.19.85 today, DOB 12.19.85"
+                  },
+                  "startLine": 1
+                },
+                "region": {
+                  "endColumn": 39,
+                  "snippet": {
+                    "text": "Visit 203.12.19.85 today, DOB 12.19.85"
+                  },
+                  "startColumn": 31,
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Date of Birth Detected in <golden:column_of_reported_occurrence_1206> at line 1 (confidence: 90.0% - HIGH). Matched text: '12.19.85'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "f13a104eebbfd5931add15f963fe2e6f48b9db7d687e5215316d82051a51345b"
+          },
+          "properties": {
+            "confidence": 90,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 75,
+              "original_confidence": 90,
+              "original_file": "<golden:column_of_reported_occurrence_1206>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "not_test": true,
+                "plausible_year": true,
+                "valid_date": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "dob"
+            ],
+            "validator": "dob"
+          },
+          "rank": 75,
+          "ruleId": "DATE_OF_BIRTH"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:column_of_reported_occurrence_1206>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "DOB \nDOB 12.19.85, seen from 203.12.19.85\n, seen from 203.12.19.85"
+                  },
+                  "startLine": 2
+                },
+                "region": {
+                  "endColumn": 13,
+                  "snippet": {
+                    "text": "DOB 12.19.85, seen from 203.12.19.85"
+                  },
+                  "startColumn": 5,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Date of Birth Detected in <golden:column_of_reported_occurrence_1206> at line 2 (confidence: 90.0% - HIGH). Matched text: '12.19.85'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "bcc155836cec2adadf3b08da9b47041e93fb77ad4883e1438910aee0501171c9"
+          },
+          "properties": {
+            "confidence": 90,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 75,
+              "original_confidence": 90,
+              "original_file": "<golden:column_of_reported_occurrence_1206>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "not_test": true,
+                "plausible_year": true,
+                "valid_date": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "dob"
+            ],
+            "validator": "dob"
+          },
+          "rank": 75,
+          "ruleId": "DATE_OF_BIRTH"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:column_of_reported_occurrence_1206>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Visit 203.12.19.85 and 10.12.19.85 today, DOB \nVisit 203.12.19.85 and 10.12.19.85 today, DOB 12.19.85"
+                  },
+                  "startLine": 4
+                },
+                "region": {
+                  "endColumn": 55,
+                  "snippet": {
+                    "text": "Visit 203.12.19.85 and 10.12.19.85 today, DOB 12.19.85"
+                  },
+                  "startColumn": 47,
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Date of Birth Detected in <golden:column_of_reported_occurrence_1206> at line 4 (confidence: 90.0% - HIGH). Matched text: '12.19.85'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "bab26db588aeee7d3b90fd2e22977617c812506eea8bb509fc034d9f3cb4f9ce"
+          },
+          "properties": {
+            "confidence": 90,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 75,
+              "original_confidence": 90,
+              "original_file": "<golden:column_of_reported_occurrence_1206>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "not_test": true,
+                "plausible_year": true,
+                "valid_date": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "dob"
+            ],
+            "validator": "dob"
+          },
+          "rank": 75,
+          "ruleId": "DATE_OF_BIRTH"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:column_of_reported_occurrence_1206>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Card \nCard 4012888888881881 expires 12/27, backup 4012888888881881\n expires 12/27, backup 4012888"
+                  },
+                  "startLine": 3
+                },
+                "region": {
+                  "endColumn": 22,
+                  "snippet": {
+                    "text": "Card 4012888888881881 expires 12/27, backup 4012888888881881"
+                  },
+                  "startColumn": 6,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Credit Card Number Detected in <golden:column_of_reported_occurrence_1206> at line 3 (confidence: 15.0% - LOW). Matched text: '4012888888881881'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "b72643b02860233bb749cb171eb9617f0f038d67ee39ed26e5443f3fc5bb6ce6"
+          },
+          "properties": {
+            "confidence": 15,
+            "confidenceLevel": "LOW",
+            "metadata": {
+              "card_type": "VISA",
+              "confidence_adjustment": 0,
+              "confidence_ceiling": 15,
+              "context_impact": 15,
+              "original_confidence": 15,
+              "original_file": "<golden:column_of_reported_occurrence_1206>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "entropy": false,
+                "length": true,
+                "luhn": true,
+                "not_repeating": true,
+                "not_test": false,
+                "vendor": true
+              },
+              "validation_path": "document",
+              "vendor": "Visa"
+            },
+            "validator": "creditcard"
+          },
+          "rank": 57.5,
+          "ruleId": "VISA"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:column_of_reported_occurrence_1206>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "8881881 expires 12/27, backup \nCard 4012888888881881 expires 12/27, backup 4012888888881881"
+                  },
+                  "startLine": 3
+                },
+                "region": {
+                  "endColumn": 61,
+                  "snippet": {
+                    "text": "Card 4012888888881881 expires 12/27, backup 4012888888881881"
+                  },
+                  "startColumn": 45,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Credit Card Number Detected in <golden:column_of_reported_occurrence_1206> at line 3 (confidence: 15.0% - LOW). Matched text: '4012888888881881'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "00ee16a0ff56b3c336a3c0f5a52acbd47d27ef8c1f07b3981bc44fa1a66bc900"
+          },
+          "properties": {
+            "confidence": 15,
+            "confidenceLevel": "LOW",
+            "metadata": {
+              "card_type": "VISA",
+              "confidence_adjustment": 0,
+              "confidence_ceiling": 15,
+              "context_impact": 15,
+              "original_confidence": 15,
+              "original_file": "<golden:column_of_reported_occurrence_1206>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "entropy": false,
+                "length": true,
+                "luhn": true,
+                "not_repeating": true,
+                "not_test": false,
+                "vendor": true
+              },
+              "validation_path": "document",
+              "vendor": "Visa"
+            },
+            "validator": "creditcard"
+          },
+          "rank": 57.5,
+          "ruleId": "VISA"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "informationUri": "https://github.com/awslabs/ferret-scan",
+          "name": "Ferret Scan",
+          "rules": [
+            {
+              "fullDescription": {
+                "text": "A date of birth was detected in the scanned content. A date of birth is a common identity-verification factor and, combined with a name, is frequently enough to pass a knowledge-based authentication check."
+              },
+              "help": {
+                "text": "Remove the date of birth or replace it with a synthetic one. Judge severity by what sits beside it: a date alone is weak, while a date next to a name or an account number is a usable identity-verification pair. Note that a date of birth has a very small search space, so hashing or truncating one does not make it private."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#date_of_birth",
+              "id": "DATE_OF_BIRTH",
+              "shortDescription": {
+                "text": "Date of Birth Detected"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "A credit card number pattern was detected in the scanned content. Credit card numbers are sensitive financial information that must be protected under PCI DSS and other regulations."
+              },
+              "help": {
+                "text": "Credit card numbers must be protected according to PCI DSS requirements. They should never be stored in source code, logs, or unencrypted databases. Remove this credit card number immediately and ensure any payment processing uses PCI-compliant systems. Consider using tokenization services provided by payment processors. A number a payment processor or card network publishes as a test card (Adyen, Authorize.Net, Braintree, Checkout.com, Square and Stripe test-card pages) is still reported and redacted, but is capped at 15 (LOW) however the line around it reads; a real card one digit away from a published number keeps its score."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#visa",
+              "id": "VISA",
+              "shortDescription": {
+                "text": "Credit Card Number Detected"
+              }
+            }
+          ],
+          "semanticVersion": "0.0.0-development",
+          "version": "0.0.0-development"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

@@ -1,0 +1,230 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/refs/heads/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_after_rejected_copy_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "id 1130-07-5728 SSN \nid 1130-07-5728 SSN 130–07–5728"
+                  },
+                  "startLine": 1
+                },
+                "region": {
+                  "endColumn": 36,
+                  "snippet": {
+                    "text": "id 1130-07-5728 SSN 130–07–5728"
+                  },
+                  "startColumn": 21,
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:normalized_pass_after_rejected_copy_1241> at line 1 (confidence: 100.0% - HIGH). Matched text: '130–07–5728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "f62d3cb5c5f6fe4840f2ebd36ec8a10d13aeef1b8a84fef72a47daedf06fd7a1"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 50,
+              "original_confidence": 100,
+              "original_file": "<golden:normalized_pass_after_rejected_copy_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_after_rejected_copy_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "SSN \nSSN 131-07-5728 and id 1131–07–5728\n and id 1131–07–5728"
+                  },
+                  "startLine": 3
+                },
+                "region": {
+                  "endColumn": 16,
+                  "snippet": {
+                    "text": "SSN 131-07-5728 and id 1131–07–5728"
+                  },
+                  "startColumn": 5,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in <golden:normalized_pass_after_rejected_copy_1241> at line 3 (confidence: 100.0% - HIGH). Matched text: '131-07-5728'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "7a7315c3bf10c5aa323f294ca4e1b83bb7941a9301ad61428f52c8c52eb5ac07"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 25,
+              "original_confidence": 100,
+              "original_file": "<golden:normalized_pass_after_rejected_copy_1241>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:normalized_pass_after_rejected_copy_1241>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "ticket ABC-415-555-0172 call \nticket ABC-415-555-0172 call 415–555–0172 now\n now"
+                  },
+                  "startLine": 2
+                },
+                "region": {
+                  "endColumn": 46,
+                  "snippet": {
+                    "text": "ticket ABC-415-555-0172 call 415–555–0172 now"
+                  },
+                  "startColumn": 30,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Phone Number Detected in <golden:normalized_pass_after_rejected_copy_1241> at line 2 (confidence: 15.0% - LOW). Matched text: '415–555–0172'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "2b39332c13910fe7001757d13ab4180667be85ee61eb3a5152ffc656cefddea6"
+          },
+          "properties": {
+            "confidence": 15,
+            "confidenceLevel": "LOW",
+            "metadata": {
+              "clean_number": "4155550172",
+              "confidence_adjustment": 0,
+              "confidence_ceiling": 15,
+              "context_impact": 15,
+              "country": "US/CA",
+              "format": "XXX-XXX-XXXX",
+              "original_confidence": 15,
+              "original_file": "<golden:normalized_pass_after_rejected_copy_1241>",
+              "pattern_name": "US_Dashed",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_ssn_pattern": true,
+                "not_test_number": false,
+                "not_timestamp": true,
+                "reasonable_length": true,
+                "valid_country": true,
+                "valid_digits": true,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "call"
+            ],
+            "validator": "phone"
+          },
+          "rank": 32.5,
+          "ruleId": "PHONE"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "informationUri": "https://github.com/awslabs/ferret-scan",
+          "name": "Ferret Scan",
+          "rules": [
+            {
+              "fullDescription": {
+                "text": "A phone number was detected in the scanned content. Phone numbers can be considered personally identifiable information (PII) depending on context and jurisdiction."
+              },
+              "help": {
+                "text": "Phone numbers may be considered PII under various privacy regulations. Evaluate whether this phone number should be present in the code. If it's for testing purposes, use clearly fake numbers (e.g., 555-0100 to 555-0199 in North America). For production use, store phone numbers in secure configuration systems with appropriate access controls."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#phone",
+              "id": "PHONE",
+              "shortDescription": {
+                "text": "Phone Number Detected"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "A Social Security Number (SSN) pattern was detected in the scanned content. SSNs are highly sensitive personally identifiable information (PII) that must be protected under various regulations."
+              },
+              "help": {
+                "text": "Social Security Numbers are protected under numerous regulations including GDPR, HIPAA, and various state privacy laws. SSNs should never be stored in source code, configuration files, or logs. Remove this SSN immediately and ensure it is stored in a secure, encrypted system with appropriate access controls. Consider implementing tokenization or other data protection mechanisms."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#ssn",
+              "id": "SSN",
+              "shortDescription": {
+                "text": "Social Security Number Detected"
+              }
+            }
+          ],
+          "semanticVersion": "0.0.0-development",
+          "version": "0.0.0-development"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

@@ -30,7 +30,7 @@ BG_EGN	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_co
 
 BR_CPF	keys=7	band=0	checksum_valid,confidence_adjustment,confidence_ceiling,country,original_confidence,source,validation_path
 
-BUSINESS	keys=11	band=1	confidence_adjustment,context_impact,domain,email_provider,original_confidence,original_file,source,tld,username,validation_checks,validation_path
+BUSINESS	keys=12	band=1	confidence_adjustment,confidence_ceiling,context_impact,domain,email_provider,original_confidence,original_file,source,tld,username,validation_checks,validation_path
 
 CARD_TRACK_DATA	keys=9	band=1	card_frame,card_type,confidence_adjustment,context_impact,original_confidence,original_file,source,validation_checks,validation_path
 
@@ -133,6 +133,8 @@ PHONE	keys=12	band=1	clean_number,confidence_adjustment,confidence_ceiling,conte
 PK_CNIC	keys=6	band=0	confidence_adjustment,confidence_ceiling,country,original_confidence,source,validation_path
 
 PL_PESEL	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
+
+RECOVERY_CODES	keys=7	band=0	confidence_adjustment,context_impact,original_confidence,original_file,source,validation_checks,validation_path
 
 RO_CNP	keys=6	band=0	check_digit_valid,confidence_adjustment,country,original_confidence,source,validation_path
 

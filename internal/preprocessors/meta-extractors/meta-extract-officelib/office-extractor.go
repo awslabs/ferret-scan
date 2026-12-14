@@ -550,11 +550,44 @@ type AppProperties struct {
 }
 
 // CustomProperty represents a custom document property
+//
+// Values holds the property's value element (vt:lpwstr, vt:i4, vt:filetime, ...) as encoding/xml
+// decodes it, which is how the core and app properties are read and how the redactor reads the part.
+// It used to be the element's raw inner XML, cut down to the text between its first '>' and its last
+// '<' (#1262), so a value came out in its stored spelling ("Okonkwo &amp; Brandt", "&#77;arisol", a
+// CDATA section with its wrapper), which is in no decoded view of the part: nothing replaced it, the
+// residue guard looked for the same spelling, and the copy was written with the value in it.
 type CustomProperty struct {
-	Name  string `xml:"name,attr"`
-	Fmtid string `xml:"fmtid,attr"`
-	Pid   string `xml:"pid,attr"`
-	Value string `xml:",innerxml"`
+	Name   string                `xml:"name,attr"`
+	Fmtid  string                `xml:"fmtid,attr"`
+	Pid    string                `xml:"pid,attr"`
+	Values []customPropertyValue `xml:",any"`
+}
+
+// customPropertyValue is one value element of a custom property: its character data, decoded, and the
+// elements inside it, which only a vt:vector or vt:array (and the vt:variant inside one) has.
+type customPropertyValue struct {
+	Text     string                `xml:",chardata"`
+	Children []customPropertyValue `xml:",any"`
+}
+
+// appendText appends the values v holds to out: its own character data when it has no element
+// inside it, else the values of each element inside it, in document order. Empty values are left out,
+// as an empty property always was.
+//
+// Recursion is bounded by encoding/xml itself, which refuses a document nested more than 10,000
+// elements deep before Unmarshal returns.
+func (v customPropertyValue) appendText(out []string) []string {
+	if len(v.Children) == 0 {
+		if text := strings.TrimSpace(v.Text); text != "" {
+			out = append(out, text)
+		}
+		return out
+	}
+	for _, child := range v.Children {
+		out = child.appendText(out)
+	}
+	return out
 }
 
 // CustomProperties represents the custom properties collection
@@ -700,9 +733,7 @@ func extractCustomPropertiesFromFile(customPropsFile *zip.File) (map[string]stri
 	// Extract property values
 	result := make(map[string]string)
 	for _, prop := range customProps.Properties {
-		// Extract the actual value from the inner XML
-		value := extractCustomPropertyValue(prop.Value)
-		if value != "" {
+		if value := customPropertyText(prop); value != "" {
 			result[prop.Name] = value
 		}
 	}
@@ -710,39 +741,23 @@ func extractCustomPropertiesFromFile(customPropsFile *zip.File) (map[string]stri
 	return result, nil
 }
 
-// extractCustomPropertyValue extracts the actual value from custom property XML
-func extractCustomPropertyValue(innerXML string) string {
-	// Limit input size to prevent ReDoS attacks
-	if len(innerXML) > 1000 {
-		innerXML = innerXML[:1000]
+// customPropertyText is a custom property's value as text: the decoded character data of its value
+// element, trimmed, or of each element of a vt:vector or vt:array, one per line.
+//
+// One per line because each element is a value of its own and the redactor finds each in its own
+// vt:lpwstr. Joined with a space, they would make a text that is in no part, so nothing could replace it.
+//
+// There is no length cut. The old reader cut its input at 1,000 bytes "to prevent ReDoS", but it used
+// no regular expression, and the cut made every value of 989 bytes or more come out empty: the closing
+// tag was cut away, the last '<' was the opening tag's own, and the property, with a number that
+// another check would have reported in it, was not read at all (#1262). What bounds a value is the
+// part: extractCustomPropertiesFromFile reads at most MaxXMLSize bytes of docProps/custom.xml.
+func customPropertyText(prop CustomProperty) string {
+	var values []string
+	for _, v := range prop.Values {
+		values = v.appendText(values)
 	}
-
-	// Early return for empty input
-	if len(innerXML) == 0 {
-		return ""
-	}
-
-	// Custom properties can have different value types: lpwstr, i4, bool, filetime, etc.
-	// We'll extract the text content regardless of type
-
-	// Remove XML tags and get the text content (optimized with single pass)
-	start := strings.Index(innerXML, ">")
-	if start == -1 {
-		return ""
-	}
-
-	end := strings.LastIndex(innerXML, "<")
-	if end <= start {
-		return ""
-	}
-
-	// Extract and trim in one operation
-	content := innerXML[start+1 : end]
-	if len(content) == 0 {
-		return ""
-	}
-
-	return strings.TrimSpace(content)
+	return strings.Join(values, "\n")
 }
 
 // extractWordMetadata extracts Word-specific metadata

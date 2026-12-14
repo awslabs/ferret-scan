@@ -1,0 +1,97 @@
+results:
+    - text: 17.818.779-1
+      line_number: 1
+      start_column: 6
+      end_column: 18
+      type: CL_RUT
+      confidence: 95
+      confidence_level: HIGH
+      filename: <golden:nationalid_run_label>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 0
+        country: CL
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: 17.537.355-1
+      line_number: 2
+      start_column: 6
+      end_column: 18
+      type: CL_RUT
+      confidence: 95
+      confidence_level: HIGH
+      filename: <golden:nationalid_run_label>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 0
+        country: CL
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: "124719275"
+      line_number: 4
+      start_column: 5
+      end_column: 14
+      type: CL_RUT
+      confidence: 95
+      confidence_level: HIGH
+      filename: <golden:nationalid_run_label>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 0
+        country: CL
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: 18.892.051-9
+      line_number: 5
+      start_column: 6
+      end_column: 18
+      type: CL_RUT
+      confidence: 95
+      confidence_level: HIGH
+      filename: <golden:nationalid_run_label>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 0
+        country: CL
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: 14.824.874-5
+      line_number: 6
+      start_column: 6
+      end_column: 18
+      type: CL_RUT
+      confidence: 95
+      confidence_level: HIGH
+      filename: <golden:nationalid_run_label>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 0
+        country: CL
+        original_confidence: 95
+        source: preprocessed_content
+        validation_path: document
+    - text: "170937570"
+      line_number: 3
+      start_column: 5
+      end_column: 14
+      type: CL_RUT
+      confidence: 90
+      confidence_level: HIGH
+      filename: <golden:nationalid_run_label>
+      validator: nationalid
+      metadata:
+        check_digit_valid: true
+        confidence_adjustment: 0
+        country: CL
+        original_confidence: 90
+        source: preprocessed_content
+        validation_path: document

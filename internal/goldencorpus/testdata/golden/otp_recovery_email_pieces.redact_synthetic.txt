@@ -1,0 +1,21 @@
+=== REDACTED ===
+Emergency contact: nys9oupnhp@example.com
+Backup alerts go to fpyqgcrki@example.com
+MFA help: 8q5vqaghe@example.com
+Plain contact: nys9oupnhp@example.com
+Backup alerts go to idcopk@example.com and rv3ooyyqu@example.com
+Recovery codes: efhRXhyim ySEIFvR3O for nys9oupnhp@example.com
+MFA 2FA two-factor recovery code contact: ojpp9rhjdil2io@example.com
+Emergency contact: unh51ws6qz6gqx@example.com
+=== FINDINGS (sorted) ===
+type=BUSINESS line=1 conf=88.00 match=site-ops24@plant-east2.example.com
+type=BUSINESS line=2 conf=88.00 match=team-2024@data-ctr01.example.org
+type=BUSINESS line=3 conf=88.00 match=HELP-DESK@ACME-CORP.EXAMPLE.COM
+type=BUSINESS line=4 conf=88.00 match=site-ops24@plant-east2.example.com
+type=BUSINESS line=5 conf=48.00 match=jsmith@example.com
+type=BUSINESS line=5 conf=48.00 match=team-2024@example.org
+type=BUSINESS line=6 conf=80.00 match=site-ops24@plant-east2.example.com
+type=BUSINESS line=7 conf=53.00 match=ABCD-EFGH-JKLM@PQRS-TUVW-XYZA.invalid
+type=BUSINESS line=8 conf=53.00 match=WXYZ-2345-6789@QRST-4567-8912.invalid
+type=RECOVERY_CODES line=6 conf=15.00 match=GHJK-5678
+type=RECOVERY_CODES line=6 conf=15.00 match=MNPQ-9012
