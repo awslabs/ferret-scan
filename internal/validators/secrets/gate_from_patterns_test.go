@@ -45,6 +45,7 @@ func gatedPatternSets(v *Validator) []gatedPatternSet {
 		{"pluralUnquotedPatterns", v.pluralUnquotedPatterns},
 		{"listOpenerPatterns", v.listOpenerPatterns},
 		{"legacyQuotedTwins", legacyQuotedTwinList()},
+		{"literalUnquotedPatterns", v.literalUnquotedPatterns},
 	}
 }
 
@@ -447,7 +448,13 @@ func TestEveryGatedPatternsShortestMatchIsAdmitted(t *testing.T) {
 		if strings.ContainsRune(line, 'ſ') {
 			folded++
 		}
-		if len(v.keywordCandidates(line)) > 0 {
+		// An eighth-byte window's shortest match ends at its glued byte, and the value it finds runs
+		// on over the value byte after it (#1268), so that line is asked with one more value byte.
+		probe := line
+		if strings.HasSuffix(from[line], eighthByteWindow+")") {
+			probe += valueRunes[:1]
+		}
+		if len(candidatesUnderEveryGrammar(v, probe)) > 0 {
 			withCandidate++
 		}
 		if !v.containsSecretIndicators(line) {
@@ -552,7 +559,7 @@ func TestGateRejectsWhatTheRemovedAdmitsTook(t *testing.T) {
 		{"2026-01-01T00:00:00.000Z INFO request_id=1a2b3c4d status=200 latency_ms=12", "an `=` on a line of 20 bytes or more"},
 		{"See https://example.com/docs?ref=readme for the details.", "a `:` on a line of 20 bytes or more"},
 	} {
-		if cands := v.keywordCandidates(tc.line); len(cands) != 0 {
+		if cands := candidatesUnderEveryGrammar(v, tc.line); len(cands) != 0 {
 			t.Fatalf("%q holds the keyword candidate %q, so it is not a decoy", tc.line, cands[0].text)
 		}
 		if v.containsSecretIndicators(tc.line) {
@@ -596,7 +603,7 @@ func TestGateReadsEveryOperatorAsBefore(t *testing.T) {
 			t.Errorf("containsSecretIndicators(%q) = %v, want %v", line, got, tc.admit)
 		}
 		if !tc.admit {
-			if cands := v.keywordCandidates(line); len(cands) != 0 {
+			if cands := candidatesUnderEveryGrammar(v, line); len(cands) != 0 {
 				t.Errorf("%q holds the keyword candidate %q, and the gate rejects it", line, cands[0].text)
 			}
 		}

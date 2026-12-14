@@ -763,3 +763,63 @@ the long value reports those bytes at least as high, and is reported when the lo
 lower or under the threshold. A structural finding inside a long value is kept on the same terms
 (`spanInsideAnyReported`, `spansInsideReported`); inside any other reported finding it is dropped
 as before. A line where no quoted value holds a quote runs no extra pattern and none of this.
+
+### An unquoted value that holds `#`, `;` or `,`
+
+The unquoted patterns take a value of bytes that are not white space, a quote, `#`, `;` or `,`,
+so their value ends at the first of those three. In a file whose unquoted right-hand side is a
+literal that cut a password in two (#1268): with the byte in its first eight bytes nothing was
+reported, and with it later the value was reported and redacted only up to it, so the redacted
+copy kept the rest. Docker Compose's `.env` syntax and YAML 1.2.2 (section 6.6) both say a comment
+needs white space before its `#`; a Java `.properties` value, a shell word and a Dockerfile `ENV`
+value treat a glued `#`, and `.env`, properties, INI and YAML a glued `;` or `,`, as part of the
+value.
+
+`literal_value.go` reads the file's name (`unquotedValueGrammarFor`) and, in such a file, lets the
+value run on through a `#`, `;` or `,` glued to more value bytes, or through a run of them (`#;`,
+`,,`), at any position from the second byte on (`literalValueEnd`):
+
+| file | a glued `#` | a glued `;` | a glued `,` |
+|---|---|---|---|
+| `.env`, `.env.*`, `*.env`, `.envrc`, `.properties`, `.ini`, `.cfg`, `.conf`, `.cnf`, `.yaml`, `.yml` | part of the value | part of the value | part of the value |
+| `.sh`, `.bash`, `.zsh`, `.ksh`, `Dockerfile`, `Containerfile` | part of the value | ends it (it ends the command) | part of the value |
+| everything else: program text, JSON, markup, prose, input with no name | ends it | ends it | ends it |
+
+A glued `;` or `,` still ends the value when what follows opens the next pair (`key=`, `key:`,
+`--flag=`, or a connection-string key with a space such as `Initial Catalog=`), when it cannot start
+a value (`$NAME`, `${NAME}`, `<placeholder>`, a bracket), and when it separates a list of
+credentials where the list-tail walk reports the next one: right after the head the unquoted
+patterns matched, the head could be reported on its own and so could a later element, so
+`KEY=<v1>,<v2>` and `KEY=<v1>,,<v2>` still report two values. Anywhere else (`KEY=<v1>#x,<v2>`) the
+value runs on, rather than leave a member nothing reports in the copy. A value is never lengthened
+past 512 bytes. A URL's query or fragment parameter is read as before, since a `#` there opens the
+fragment. The patterns themselves are unchanged, so every other file reports exactly what it did.
+
+A value the unquoted patterns cannot match, because a `#`, `;` or `,` comes within its first eight
+bytes, is found by a second set of patterns, two windows of exactly eight bytes per keyword: one
+whose eighth byte is a value byte and one whose eighth byte is one of the three (round 3: a value
+glued exactly at its eighth byte, `DB_PASSWORD=Hn4vQ8z#Lp2Xk7mRt`, was matched by neither). Each
+window is its own pattern with its own scan, so a match takes no more than eight bytes of value and
+an assignment glued after a short value (`A_PASSWORD=Hn4vQ8z;B_PASSWORD=<v>`) is still found.
+
+**The verdict is the head's.** The part of the value the patterns matched, the head, is judged
+exactly as before: its type, its filters, its ceilings, its confidence and its arbitration against
+the line's other paths are all decided on the head's own bytes and span. Only then does a generic
+finding whose value runs on report the whole value: its text, columns and redacted span grow, and
+its confidence is the head's, or the whole value's when that is higher, within both values'
+ceilings, unless the head was scored down for what it is (a dominating common or test word, a
+listed placeholder, a variable name, a published example). So a finding reported before keeps its
+type and is never lowered by a repetitive or long tail; a head the cut drops (`your-password-here`)
+stays dropped; a token another path types (GitHub, Stripe, Slack, a JWT, the AWS secret-key path)
+keeps its own span, and the glued tail stays in the copy as before, because such a token has a fixed
+grammar; and a value is not grown over another finding on its line.
+
+A value the cut has no verdict on, glued in its first eight bytes or whose part before the first
+glued byte is a word or digits, is scored apart from the line's other candidates and added only where
+it overlaps no finding. It is no candidate when every piece is plain: a single-case or sentence-case
+word, such a word with a number when the piece is shorter than 8 bytes (`sha256`, `scope1`,
+`Digest2`), a version or a number: `admin,user,guest`, `value#comment`, `Bearer,Basic,Digest2`. The
+stated cost: a password made only of such pieces (`Pass1#Word2`) is not reported, as before.
+
+A `$` as the first byte is left as it was: in a shell script, a Dockerfile and a `.env` file read by
+Compose `$NAME` is a reference to another variable, whatever the name looks like.
