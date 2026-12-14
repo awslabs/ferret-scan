@@ -1,0 +1,32 @@
+{
+  "results": [
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 75,
+      "filename": "early.rtf",
+      "line_number": 1,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 50,
+        "original_confidence": 100,
+        "original_file": "early.rtf",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "digits": true,
+          "format": true,
+          "not_common_pattern": true,
+          "not_repeating": true,
+          "not_sequential": true,
+          "not_test_number": true,
+          "valid_area": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 64,
+      "text": "536-48-2173",
+      "type": "SSN",
+      "validator": "ssn"
+    }
+  ]
+}

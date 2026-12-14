@@ -86,6 +86,7 @@ A former optional cloud-preprocessor path (Amazon Textract / Transcribe / Compre
 | Threat | STRIDE | Mitigation |
 |---|---|---|
 | Pre-commit hook bypassed (`--no-verify`) | E | **Compensating control** — server-side ferret-scan in CI (gitlab-ci.yml has `ferret-sast` and `gosec-sast` jobs). Pre-commit is best-effort developer hygiene. |
+| A staged file the hook is never handed passes unseen | I | **Partly mitigated** — the published hook (`.pre-commit-hooks.yaml`) is handed every staged text file, whatever its name (`types: [text]`, #1256); it used to be handed only 31 extensions, so `.env`, key files, `.tfvars` and `.csv` files passed with the hook reporting Passed. Documents, pictures, audio and video are not handed to the hook yet: scan them in CI (`--file . --recursive`). `internal/precommithook` holds the hook definition and the documents' examples to this. |
 
 ### TB-8 (CI runners → external registries)
 

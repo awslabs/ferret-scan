@@ -319,7 +319,7 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 				metadata["manufacturer"] = manufacturer
 			}
 
-			matches = append(matches, detector.Match{
+			matches = append(matches, detector.AtLineOffset(detector.Match{ // at its own offset (#1206)
 				Text:       match,
 				LineNumber: lineNum + 1,
 				Type:       "VIN",
@@ -328,7 +328,7 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 				Validator:  "vin",
 				Context:    contextInfo,
 				Metadata:   metadata,
-			})
+			}, start))
 		}
 	}
 

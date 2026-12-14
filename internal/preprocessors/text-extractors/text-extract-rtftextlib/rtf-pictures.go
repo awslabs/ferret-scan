@@ -71,7 +71,7 @@ type pictureLimits struct {
 var officeLimits = pictureLimits{count: maxPictures, bytes: maxPictureBytes, beyond: beyondPrefixBytes}
 
 func extractPictures(data []byte, lim pictureLimits) Pictures {
-	if len(data) > maxRTFBytes || !looksLikeRTF(data) {
+	if len(data) > maxRTFBytes || !HasSignature(data) {
 		return Pictures{}
 	}
 	d := pictureDecoder{s: string(data), lim: lim}

@@ -19,6 +19,7 @@ import (
 	"github.com/awslabs/ferret-scan/v2/internal/embedded"
 	"github.com/awslabs/ferret-scan/v2/internal/observability"
 	"github.com/awslabs/ferret-scan/v2/internal/preprocessors"
+	textextractrtftextlib "github.com/awslabs/ferret-scan/v2/internal/preprocessors/text-extractors/text-extract-rtftextlib"
 )
 
 // ErrAllPreprocessorsFailed is the error processFileInternal wraps when every preprocessor
@@ -308,6 +309,15 @@ func (fr *FileRouter) CanProcessFile(filePath string, enablePreprocessors bool) 
 		// reported as an unsupported type. See ReasonRefusedNotText.
 		return false, fmt.Sprintf("%s: file is text but contains NUL byte(s), which the text pipeline cannot process", ReasonRefusedNotText)
 	default:
+		if extValidator.IsRichTextFile(extProbe(ext)) {
+			// Named as a type the RTF reader claims, without the RTF signature, and not text. The
+			// tool reads every .rtf it is given (an RTF one through the reader, a text one as text),
+			// so this is a file it could not read, not a type nobody expected a result from: a
+			// coverage loss, as a JPEG named .docx is. As an "Unsupported file type" it was counted
+			// as deliberate scope and --fail-on-incomplete exited 0 (#1252). "not a valid" is what
+			// the unscanned report files under "cannot parse".
+			return false, fmt.Sprintf("%s: file is named %s but is not a valid RTF document: it does not begin with {\\rtf and its bytes are not text", ReasonRefusedNotText, ext)
+		}
 		return false, "Unsupported file type"
 	}
 }
@@ -342,6 +352,15 @@ func CanProcessType(filePath string, enablePreprocessors bool) bool {
 	// when preprocessors are available to handle them.
 	if isBinaryDocument(ext) {
 		return enablePreprocessors
+	}
+
+	// A file named as rich text is a type the tool reads at any setting: an RTF document through the
+	// RTF reader, a text file as text, and anything else is refused by CanProcessFile as not examined
+	// rather than skipped. So a size refusal of one is a coverage loss whatever its first bytes hold.
+	// Decided on the bytes, a 300 MB RTF whose first 512 bytes held a \bin picture was refused for
+	// size in silence, where the same document with the picture later was disclosed (#1252).
+	if extValidator.IsRichTextFile(extProbe(ext)) {
+		return true
 	}
 
 	// Anything else is processable only if it sniffs as text. An unreadable file is
@@ -1003,10 +1022,32 @@ func isTextFile(filePath string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	return classifyPrefix(filePath, buffer) == preprocessors.TextSniffText, nil
+}
+
+// classifyPrefix is the router's one verdict on a file's leading bytes. isTextFile and sniffTextFile
+// both answer through it, so the size-refusal decision (CanProcessType) and the routing decision
+// (CanProcessFile) cannot disagree about a file.
+//
+// An empty file (nil buffer) is text: readable, and there is nothing undetected in it.
+//
+// A file named as rich text whose prefix carries the RTF signature is text, whatever bytes follow the
+// signature. RTF is text by its specification except inside a \binN run, whose N raw bytes the RTF
+// reader steps over by length. A picture stored that way at the top of a document (a letterhead, a
+// logo) put raw bytes and NUL bytes into this window, and the byte-by-byte judgment below called the
+// file binary ("Unsupported file type": counted as skipped, exit 0 under --fail-on-incomplete) or text
+// carrying NUL bytes (refused), so the reader never saw a file it reads correctly when the picture
+// comes later (#1252). The signature test is the reader's own, so the two cannot disagree about which
+// file is RTF. A file named .rtf without the signature is judged byte by byte as before: text goes to
+// the reader, which scans a file that is not RTF as text, and CanProcessFile refuses what is not text.
+func classifyPrefix(filePath string, buffer []byte) preprocessors.TextSniffVerdict {
 	if buffer == nil {
-		return true, nil // empty file: readable, and there is nothing undetected in it
+		return preprocessors.TextSniffText
 	}
-	return preprocessors.LooksLikeText(buffer), nil
+	if extValidator.IsRichTextFile(filePath) && textextractrtftextlib.HasSignature(buffer) {
+		return preprocessors.TextSniffText
+	}
+	return preprocessors.ClassifyTextBytes(buffer)
 }
 
 // readSniffPrefix reads the leading bytes used to decide whether a file is text.
@@ -1068,12 +1109,7 @@ func sniffTextFile(filePath string) (preprocessors.TextSniffVerdict, error) {
 	if err != nil {
 		return preprocessors.TextSniffBinary, err
 	}
-	if buffer == nil {
-		// An empty file is readable, not unreadable — the same choice isTextFile makes, and for
-		// the same reason: a zero-byte file contains nothing, so nothing is undetected.
-		return preprocessors.TextSniffText, nil
-	}
-	return preprocessors.ClassifyTextBytes(buffer), nil
+	return classifyPrefix(filePath, buffer), nil
 }
 
 func generateRequestID() string {

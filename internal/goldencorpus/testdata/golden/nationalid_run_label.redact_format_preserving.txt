@@ -1,0 +1,14 @@
+=== REDACTED ===
+RUN: **.***.***-*
+RUT: **.***.***-*
+RUN *********
+RUN=*********
+run: **.***.***-*
+Run: **.***.***-*
+=== FINDINGS (sorted) ===
+type=CL_RUT line=1 conf=high match=17.818.779-1
+type=CL_RUT line=2 conf=high match=17.537.355-1
+type=CL_RUT line=3 conf=high match=170937570
+type=CL_RUT line=4 conf=high match=124719275
+type=CL_RUT line=5 conf=high match=18.892.051-9
+type=CL_RUT line=6 conf=high match=14.824.874-5
