@@ -1,0 +1,11 @@
+=== REDACTED ===
+Visit 203.TNkSQA9y today, DOB TNkSQA9y
+DOB TNkSQA9y, seen from 203.TNkSQA9y
+Card 4012108446812554 expires 12/27, backup 4012108446812554
+Visit 203.TNkSQA9y and 10.TNkSQA9y today, DOB TNkSQA9y
+=== FINDINGS (sorted) ===
+type=DATE_OF_BIRTH line=1 conf=90.00 match=12.19.85
+type=DATE_OF_BIRTH line=2 conf=90.00 match=12.19.85
+type=DATE_OF_BIRTH line=4 conf=90.00 match=12.19.85
+type=VISA line=3 conf=15.00 match=4012888888881881
+type=VISA line=3 conf=15.00 match=4012888888881881

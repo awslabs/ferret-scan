@@ -1,0 +1,4 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH              FILE
+--------------------------------------------------------------------------------------------
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     7:36 $$Wq7rT2mLz9vKx4pB docker-compose.yml
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     8:61 Jd5tW9cGm3Vr8nPy   docker-compose.yml

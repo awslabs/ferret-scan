@@ -76,9 +76,13 @@ jobs:
     # listing read as coverage that did not exist -- and per-package alone is not enough, because
     # goldencorpus has several TestGrowthRatio* tests, so renaming the 18-validator guard would leave
     # the package "ok" while the guard ran nowhere (it skips under the main suite's -race).
+    #
+    # The last entry of each list is not a growth guard: TestCorpusRunsInReasonableTime in
+    # ./internal/scorecorpus/ asserts the score corpus's 60s wall-clock budget, which the main suite
+    # no longer asserts under -race (#1234). The step's comment says why it runs here.
     env:
-      COMPLEXITY_GUARDS: 'TestValidatorComplexityIsSubQuadratic|TestGrowthRatio|TestAssignLineColumnsMemoIsLoadBearing|TestAssignLineColumnsComplexityDistinctValues|TestManyTextNodesIsSubQuadratic|TestCollapseSpaceIsLinear|TestListTailIsLinearInLineLength|TestCollectionIsLinearInLineLength|TestListGuardRaceGateIsNotTakenWithoutRace|TestQueryParamSplitIsLinear'
-      COMPLEXITY_PKGS: './internal/goldencorpus/ ./internal/detector/ ./internal/preprocessors/text-extractors/text-extract-svgtextlib/ ./internal/validators/secrets/'
+      COMPLEXITY_GUARDS: 'TestValidatorComplexityIsSubQuadratic|TestGrowthRatio|TestAssignLineColumnsMemoIsLoadBearing|TestAssignLineColumnsComplexityDistinctValues|TestManyTextNodesIsSubQuadratic|TestCollapseSpaceIsLinear|TestListTailIsLinearInLineLength|TestCollectionIsLinearInLineLength|TestListGuardRaceGateIsNotTakenWithoutRace|TestQueryParamSplitIsLinear|TestCorpusRunsInReasonableTime'
+      COMPLEXITY_PKGS: './internal/goldencorpus/ ./internal/detector/ ./internal/preprocessors/text-extractors/text-extract-svgtextlib/ ./internal/validators/secrets/ ./internal/scorecorpus/'
 
     steps:
       - name: Checkout
@@ -165,6 +169,14 @@ jobs:
         # One run, not two (#1155). A separate report step used to repeat this exact command with -v
         # added, straight after this one: 60-91 s on each of the three runners for readings this run
         # already takes.
+        #
+        # The score corpus's timing smoke check runs here too (#1234), as the last entry of both lists.
+        # It is a wall-clock budget, not a growth ratio: 60s for the corpus's four in-process layers,
+        # which read 0.81s without -race and 2.47s with it on a 16-core linux/amd64 machine. The main
+        # suite asserted it under -race, with other packages running beside it, and one windows-latest
+        # run read 65.1s there (run 48843886226). Under -race the test now only logs its layers; this
+        # step asserts the budget on all three runners, one package at a time, and -v prints the four
+        # layers, the total and the margin for each.
         run: |
           read -r -a pkgs <<< "$COMPLEXITY_PKGS"
           go test -list "$COMPLEXITY_GUARDS" "${pkgs[@]}" > "$RUNNER_TEMP/complexity.list"

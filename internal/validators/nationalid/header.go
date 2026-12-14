@@ -107,7 +107,7 @@ func headerNames(cell string) map[string]headerLabel {
 	}
 	key := cell + ":"
 	for _, t := range Types {
-		l, gap, ok := labelBefore(key, len(key), t)
+		l, gap, ok := labelBefore(key, len(key), len(key), t)
 		if !ok {
 			l, gap, ok = keyLabelBefore(key, len(key), t)
 		}

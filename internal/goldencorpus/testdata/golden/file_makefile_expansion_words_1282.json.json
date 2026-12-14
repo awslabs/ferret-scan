@@ -1,0 +1,33 @@
+{
+  "results": [
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 68,
+      "filename": "Makefile",
+      "line_number": 3,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "detection_method": "keyword_pattern",
+        "environment_type": "unknown",
+        "original_confidence": 100,
+        "secret_type": "API_KEY_OR_SECRET",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "config_file_boost": true,
+          "has_entropy": true,
+          "min_length": true,
+          "not_common_word": true,
+          "not_test_data": true,
+          "specific_pattern": false,
+          "valid_format": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 52,
+      "text": "Wq7rT2mLz9vKx4pB",
+      "type": "API_KEY_OR_SECRET",
+      "validator": "secrets"
+    }
+  ]
+}

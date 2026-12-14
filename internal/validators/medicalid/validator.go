@@ -362,7 +362,7 @@ func (v *Validator) scanLine(ctx stdctx.Context, line string, lineNum int, origi
 
 			match := line[loc[0]:loc[1]]
 			if m, ok := eval(match, line, lowerLine, lc, loc[0], lineNum, originalPath); ok {
-				matches = append(matches, m)
+				matches = append(matches, detector.AtLineOffset(m, loc[0])) // its own offset (#1206)
 			}
 		}
 		return true
