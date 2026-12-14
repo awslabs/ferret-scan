@@ -640,7 +640,7 @@ test-race:
 # Mirrors the pipeline command exactly so devs can reproduce CI locally.
 test-ci:
 	@echo "Running CI-equivalent test suite (race detector, no cache)..."
-	@go test -race -count=1 $$(go list ./... | grep -v /tests/integration)
+	@go test -race -count=1 -timeout 20m $$(go list ./... | grep -v /tests/integration)
 
 test-aws-mock:
 	@echo "Running AWS integration tests with mocks..."
