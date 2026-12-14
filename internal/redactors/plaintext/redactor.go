@@ -139,20 +139,20 @@ func (ptr *PlainTextRedactor) RedactDocument(originalPath string, outputPath str
 		return nil, fmt.Errorf("failed to read original file: %w", err)
 	}
 
-	// Decode transcodable encodings (UTF-16 with/without BOM, BOM'd UTF-8)
-	// to UTF-8 for redaction — matches were produced against the DECODED
-	// text by the preprocessor, so redacting the raw bytes would never find
-	// them (UTF-16 interleaves nulls through every match). The original
-	// encoding is restored on write so a redacted .reg export or PowerShell
-	// transcript remains a valid file in its native encoding.
-	encoding := preprocessors.DetectTextEncoding(content)
-	originalText, ok := preprocessors.DecodeToUTF8(content, encoding)
-	if !ok {
-		originalText = string(content)
+	// Decode to UTF-8 for redaction, with the decision the preprocessor makes on the same bytes
+	// (preprocessors.DecodeText) — matches were produced against the DECODED text, so redacting the
+	// raw bytes would never find them (UTF-16 interleaves nulls through every match). The original
+	// encoding is restored on write so a redacted .reg export or PowerShell transcript remains a
+	// valid file in its native encoding, and a single-byte file or a byte that is not valid UTF-8
+	// is written back as it was.
+	originalText, decoding := preprocessors.DecodeText(content)
+	workText, writeBack, err := EscapeForRedaction(originalText, decoding, matches)
+	if err != nil {
+		return nil, err
 	}
 
 	// Perform redaction
-	redactedText, redactionMap, err := ptr.redactText(originalText, matches, strategy, ptr.scope)
+	redactedText, redactionMap, err := ptr.redactText(workText, matches, strategy, ptr.scope)
 	if err != nil {
 		return nil, fmt.Errorf("failed to redact text: %w", err)
 	}
@@ -171,7 +171,7 @@ func (ptr *PlainTextRedactor) RedactDocument(originalPath string, outputPath str
 	// #nosec G703 -- outputPath is operator-controlled (--redaction-output-dir
 	// + mirrored input filename); CLI-only path. Web mode hard-codes
 	// EnableRedaction: false so this is unreachable from the HTTP boundary.
-	if err := writeRedactedOutput(outputPath, preprocessors.EncodeFromUTF8(redactedText, encoding)); err != nil {
+	if err := writeRedactedOutput(outputPath, writeBack.Encode(redactedText)); err != nil {
 		return nil, err
 	}
 
@@ -734,22 +734,6 @@ func (ptr *PlainTextRedactor) RedactStringInScope(content string, matches []dete
 	return ptr.redactText(content, matches, strategy, scope)
 }
 
-// readFileHead returns up to n leading bytes of the file at path — enough
-// for encoding detection without re-reading potentially 100MB of content.
-func readFileHead(path string, n int) ([]byte, error) {
-	f, err := os.Open(path) // #nosec G304 -- path is the scan target the operator supplied
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	buf := make([]byte, n)
-	read, err := f.Read(buf)
-	if read == 0 && err != nil {
-		return nil, err
-	}
-	return buf[:read], nil
-}
-
 // RedactContent implements ContentRedactor interface for efficient content-based redaction
 func (ptr *PlainTextRedactor) RedactContent(content *preprocessors.ProcessedContent, outputPath string, matches []detector.Match, strategy redactors.RedactionStrategy) (*redactors.RedactionResult, error) {
 	var finishTiming func(bool, map[string]interface{})
@@ -766,11 +750,24 @@ func (ptr *PlainTextRedactor) RedactContent(content *preprocessors.ProcessedCont
 
 	startTime := time.Now()
 
-	// Use the already-extracted text instead of re-reading the file
-	originalText := content.Text
+	// Use the already-extracted text instead of re-reading the file, and the decision its reader
+	// made about how the file's bytes were decoded (decodingOf): content.Text is the
+	// preprocessor's DECODED UTF-8, and the copy is written back in the file's own encoding, so a
+	// redacted .reg export or PowerShell transcript stays UTF-16, a single-byte file stays
+	// single-byte and a byte that is not valid UTF-8 is written back where it was.
+	//
+	// This used to decide again, on the file's first 512 bytes, under a comment that said "the
+	// original's leading bytes identify the encoding". They identify a byte order mark and UTF-16.
+	// A single-byte file is identified by bytes that are not valid UTF-8, wherever they are, so a
+	// Latin-1 file whose first 512 bytes were ASCII came back as UTF-8, and a UTF-8 file with one
+	// bad byte after them came back encoded twice, both at exit 0 (#1254).
+	workText, writeBack, err := EscapeForRedaction(content.Text, decodingOf(content), matches)
+	if err != nil {
+		return nil, err
+	}
 
 	// Perform redaction using the same logic as RedactDocument
-	redactedText, redactionMap, err := ptr.redactText(originalText, matches, strategy, ptr.scope)
+	redactedText, redactionMap, err := ptr.redactText(workText, matches, strategy, ptr.scope)
 	if err != nil {
 		return nil, fmt.Errorf("failed to redact text: %w", err)
 	}
@@ -783,20 +780,8 @@ func (ptr *PlainTextRedactor) RedactContent(content *preprocessors.ProcessedCont
 		}
 	}
 
-	// content.Text is the preprocessor's DECODED UTF-8; if the source file
-	// was a transcodable encoding (UTF-16, BOM'd UTF-8), re-encode the
-	// redacted text so the output stays valid in its native tooling — a
-	// redacted .reg export or PowerShell transcript must not silently
-	// become UTF-8. The original's leading bytes identify the encoding.
-	outputBytes := []byte(redactedText)
-	if head, rerr := readFileHead(content.OriginalPath, 512); rerr == nil {
-		if enc := preprocessors.DetectTextEncoding(head); enc != preprocessors.EncodingUTF8 {
-			outputBytes = preprocessors.EncodeFromUTF8(redactedText, enc)
-		}
-	}
-
-	// Write redacted content to output file with secure permissions
-	if err := writeRedactedOutput(outputPath, outputBytes); err != nil {
+	// Write redacted content to output file with secure permissions, in the file's encoding
+	if err := writeRedactedOutput(outputPath, writeBack.Encode(redactedText)); err != nil {
 		return nil, err
 	}
 

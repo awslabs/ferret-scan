@@ -131,24 +131,15 @@ func runStdinScan(in stdinScanInputs) int {
 	// scanned by path reports 3 — `José García` did not match PERSON_NAME once its accents were
 	// gone. Under the sink rule that missing finding is a cleartext value in the "clean" output.
 	//
-	// DetectTextEncoding + DecodeToUTF8 is the same pair the file path uses, and for
-	// EncodingLegacy8Bit it is a lossless identity mapping, so the bytes survive the round trip.
-	// ToValidUTF8 remains the fallback for content no encoding claims: marking a byte is still
-	// better than deleting it, and it can no longer be reached by a merely-legacy file.
+	// preprocessors.DecodeText is the decision the file path makes, on the same bytes: a
+	// single-byte file is read byte for byte, and UTF-8 with bytes that are not valid UTF-8 is
+	// read as UTF-8 with each such byte one U+FFFD. Both are written back byte for byte
+	// (runStdinRedaction). The fix before it read any content that was not valid UTF-8 as
+	// single-byte, so one stray byte in a UTF-8 stream turned every multi-byte character into two
+	// or three, and an SSN written with en dashes was no longer found (#1255).
 	//
 	// UTF-16 cannot arrive here: the NUL-byte rejection above returns first.
-	content := string(raw)
-	stdinEncoding := preprocessors.EncodingUTF8
-	if !utf8.ValidString(content) {
-		if enc := preprocessors.DetectTextEncoding(raw); enc != preprocessors.EncodingUTF8 {
-			if decoded, ok := preprocessors.DecodeToUTF8(raw, enc); ok {
-				content, stdinEncoding = decoded, enc
-			}
-		}
-		if !utf8.ValidString(content) {
-			content = strings.ToValidUTF8(content, "\uFFFD")
-		}
-	}
+	content, stdinDecoding := preprocessors.DecodeText(raw)
 
 	// --quiet / config quiet as the operator wrote it, before the pre-commit default below sets it:
 	// the unmatched-rules note stays on in pre-commit mode (#885) and goes off for an explicit --quiet.
@@ -438,7 +429,7 @@ func runStdinScan(in stdinScanInputs) int {
 		if isFlagSet("redaction-output-dir") {
 			fmt.Fprintln(os.Stderr, "Note: --redaction-output-dir is not supported with --stdin and will be ignored; the redacted content is written to stdout")
 		}
-		return generationExitCode(runStdinRedaction(in, finalCfg, content, unsuppressedMatches, suppressedMatches, precommitConfig, stdinEncoding, incompleteCount, report), generationFailed)
+		return generationExitCode(runStdinRedaction(in, finalCfg, content, unsuppressedMatches, suppressedMatches, precommitConfig, stdinDecoding, incompleteCount, report), generationFailed)
 	}
 
 	// Resolve formatter.
@@ -543,7 +534,7 @@ func runStdinRedaction(
 	matches []detector.Match,
 	suppressedMatches []detector.SuppressedMatch,
 	precommitConfig *precommit.PrecommitConfig,
-	inputEncoding preprocessors.TextEncoding,
+	inputDecoding preprocessors.TextDecoding,
 	incompleteCount int,
 	report *stdinReport,
 ) int {
@@ -557,7 +548,17 @@ func runStdinRedaction(
 	pr := plaintextredactor.NewPlainTextRedactor(nil, nil)
 	pr.SetPositionCorrelationEnabled(false)
 
-	redacted, _, err := pr.RedactString(content, matches, strategy)
+	// The text to redact, and how to write the redaction back in the input's encoding with each
+	// byte that is not valid UTF-8 where it was (see plaintextredactor.EscapeForRedaction).
+	workText, writeBack, err := plaintextredactor.EscapeForRedaction(content, inputDecoding, matches)
+	if err != nil {
+		printPrecommitError(precommitConfig,
+			fmt.Sprintf("redaction failed: %v", err),
+			"Verify input encoding and configuration")
+		return 1
+	}
+
+	redacted, _, err := pr.RedactString(workText, matches, strategy)
 	if err != nil {
 		printPrecommitError(precommitConfig,
 			fmt.Sprintf("redaction failed: %v", err),
@@ -660,15 +661,16 @@ func runStdinRedaction(
 		writeSuppressedLeftInRedactionNote(os.Stderr, report.suppressedCount)
 	}
 
-	// Redacted content always goes to stdout, re-encoded to whatever the input arrived in, so a
-	// legacy single-byte file streams back byte-for-byte outside the spans that were redacted.
-	// Written as BYTES rather than with fmt.Print for the same reason the comment below gives
-	// about newlines: the point is that nothing is added, removed or re-interpreted. For UTF-8
-	// input EncodeFromUTF8 is the identity, so this is a no-op on the common path.
+	// Redacted content always goes to stdout, written back in whatever the input arrived in, so a
+	// legacy single-byte file, or a UTF-8 stream with a byte that is not valid UTF-8, streams back
+	// byte-for-byte outside the spans that were redacted. Written as BYTES rather than with
+	// fmt.Print for the same reason the comment below gives about newlines: the point is that
+	// nothing is added, removed or re-interpreted. For valid UTF-8 input Encode is the identity,
+	// so this is a no-op on the common path.
 	//
 	// Use Write (not Println) so we don't add a trailing newline that wasn't in the input —
 	// important for callers that pipe the redacted bytes verbatim into another tool.
-	if _, err := os.Stdout.Write(preprocessors.EncodeFromUTF8(redacted, inputEncoding)); err != nil {
+	if _, err := os.Stdout.Write(writeBack.Encode(redacted)); err != nil {
 		// A short write on stdout means the consumer went away mid-stream. Report it rather
 		// than exiting 0 on truncated redacted output, which a gateway would treat as clean.
 		fmt.Fprintf(os.Stderr, "Error: writing redacted content to stdout: %v\n", err)

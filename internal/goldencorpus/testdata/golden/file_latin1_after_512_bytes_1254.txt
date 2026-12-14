@@ -1,0 +1,4 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH           FILE
+-----------------------------------------------------------------------------------------
+[HIGH  ] PERSON_NAME  PERSON_NAME           100.00% line    16:22 Dr. José García latin1_late.txt
+[HIGH  ] ssn          SSN                   100.00% line      1:5 130-07-5728     latin1_late.txt

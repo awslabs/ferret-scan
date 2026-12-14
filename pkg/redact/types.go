@@ -239,6 +239,13 @@ type Result struct {
 	// according to the strategy. Suppressed findings (matching a rule
 	// in AllowSuppressions) pass through unchanged.
 	//
+	// It is valid UTF-8 for every input. Text that is not valid UTF-8 is read as
+	// the CLI reads a file or standard input holding the same bytes, and Redacted
+	// is that text with its values masked, not the input's own bytes: a
+	// single-byte text as its letters, anything else with one U+FFFD for each
+	// byte that is not valid UTF-8. The CLI writes a file and standard input back
+	// byte for byte.
+	//
 	// It is safe to release only when Redact returned a nil error. With an error
 	// wrapping ErrIncomplete, Redacted masks only the values found before coverage
 	// was cut short and may hold others in clear (see Incomplete).
