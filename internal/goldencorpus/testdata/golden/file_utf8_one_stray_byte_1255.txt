@@ -1,0 +1,5 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH           FILE
+-----------------------------------------------------------------------------------------
+[HIGH  ] PERSON_NAME  PERSON_NAME           100.00% line     4:22 Dr. José García one_stray_byte.txt
+[HIGH  ] ssn          SSN                   100.00% line      2:5 130–07–5728     one_stray_byte.txt
+[HIGH  ] ssn          SSN                   100.00% line      3:5 １３０-０７-５７２８     one_stray_byte.txt

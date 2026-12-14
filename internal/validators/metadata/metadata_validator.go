@@ -787,7 +787,7 @@ func (v *Validator) ValidateContent(content string, originalPath string) ([]dete
 			} else {
 				// Handle non-coordinate GPS fields (altitude, timestamp) individually
 				// But filter out meaningless GPS values
-				if v.isMeaningfulGPSValue(fieldName, fieldValue) {
+				if fieldHasValue(line) && v.isMeaningfulGPSValue(fieldName, fieldValue) {
 					confidence, checks := v.CalculateConfidence(line)
 					contextInfo := detector.ContextInfo{FullLine: line}
 					contextImpact := v.AnalyzeContext(line, contextInfo)
@@ -1072,7 +1072,7 @@ func (v *Validator) ValidateContent(content string, originalPath string) ([]dete
 		} // end legacy inline field blocks (skipped when a priority helper matched)
 
 		// Check for other potentially sensitive metadata patterns
-		if v.containsSensitiveMetadata(line) {
+		if v.containsSensitiveMetadata(line) && fieldHasValue(line) {
 			// Extract specific sensitive item from the line
 			sensitiveItem := v.extractSensitiveItem(line)
 			if sensitiveItem == "" {
@@ -1203,6 +1203,10 @@ func (v *Validator) validateWithPreprocessorRules(content router.MetadataContent
 
 		// Check if this line contains any sensitive fields for this preprocessor type
 		if v.containsSensitiveFieldForPreprocessor(line, rules.SensitiveFields) {
+			// A field with no value discloses nothing: skip it before typing or scoring (#1253).
+			if !fieldHasValue(line) {
+				continue
+			}
 			// Determine match type based on content and preprocessor type
 			matchType := v.determineMatchType(line, content.PreprocessorType)
 
@@ -1850,8 +1854,8 @@ func (v *Validator) hasNonEmptyValue(line string) bool {
 		parts := strings.SplitN(line, ":", 2)
 		if len(parts) == 2 {
 			value := strings.TrimSpace(parts[1])
-			// Return true if there's actual content (not empty or just quotes)
-			return value != "" && value != `""` && value != "''"
+			// Return true if there's actual content (more than white space and quotes: isBlankValue)
+			return !isBlankValue(value)
 		}
 	}
 	return false
@@ -1869,8 +1873,8 @@ func (v *Validator) containsLastModifiedBy(line string) bool {
 		parts := strings.SplitN(line, ":", 2)
 		if len(parts) == 2 {
 			value := strings.TrimSpace(parts[1])
-			// Only return true if there's actual content (not empty or just quotes)
-			return value != "" && value != `""` && value != "''"
+			// Only return true if there's actual content (more than white space and quotes: isBlankValue)
+			return !isBlankValue(value)
 		}
 	}
 	// For "last modified by" without colon, check if there's content after the field name
@@ -1879,7 +1883,7 @@ func (v *Validator) containsLastModifiedBy(line string) bool {
 		idx := strings.Index(lineLower, "last modified by")
 		if idx != -1 {
 			remaining := strings.TrimSpace(line[idx+len("last modified by"):])
-			return remaining != "" && remaining != `""` && remaining != "''"
+			return !isBlankValue(remaining)
 		}
 	}
 	return false
@@ -1897,8 +1901,8 @@ func (v *Validator) containsManager(line string) bool {
 		parts := strings.SplitN(line, ":", 2)
 		if len(parts) == 2 {
 			value := strings.TrimSpace(parts[1])
-			// Only return true if there's actual content (not empty or just quotes)
-			return value != "" && value != `""` && value != "''"
+			// Only return true if there's actual content (more than white space and quotes: isBlankValue)
+			return !isBlankValue(value)
 		}
 	}
 	return false
@@ -1916,8 +1920,8 @@ func (v *Validator) containsComments(line string) bool {
 		parts := strings.SplitN(line, ":", 2)
 		if len(parts) == 2 {
 			value := strings.TrimSpace(parts[1])
-			// Only return true if there's actual content (not empty or just quotes)
-			return value != "" && value != `""` && value != "''"
+			// Only return true if there's actual content (more than white space and quotes: isBlankValue)
+			return !isBlankValue(value)
 		}
 	}
 	return false
@@ -1935,8 +1939,8 @@ func (v *Validator) containsDescription(line string) bool {
 		parts := strings.SplitN(line, ":", 2)
 		if len(parts) == 2 {
 			value := strings.TrimSpace(parts[1])
-			// Only return true if there's actual content (not empty or just quotes)
-			return value != "" && value != `""` && value != "''"
+			// Only return true if there's actual content (more than white space and quotes: isBlankValue)
+			return !isBlankValue(value)
 		}
 	}
 	return false
@@ -1954,8 +1958,8 @@ func (v *Validator) containsKeywords(line string) bool {
 		parts := strings.SplitN(line, ":", 2)
 		if len(parts) == 2 {
 			value := strings.TrimSpace(parts[1])
-			// Only return true if there's actual content (not empty or just quotes)
-			return value != "" && value != `""` && value != "''"
+			// Only return true if there's actual content (more than white space and quotes: isBlankValue)
+			return !isBlankValue(value)
 		}
 	}
 	return false
@@ -1973,8 +1977,8 @@ func (v *Validator) containsAuthorInfo(line string) bool {
 		parts := strings.SplitN(line, ":", 2)
 		if len(parts) == 2 {
 			value := strings.TrimSpace(parts[1])
-			// Only return true if there's actual content (not empty or just quotes)
-			return value != "" && value != `""` && value != "''"
+			// Only return true if there's actual content (more than white space and quotes: isBlankValue)
+			return !isBlankValue(value)
 		}
 	}
 	return false
@@ -2149,7 +2153,7 @@ func (v *Validator) checkOfficeMetadataFields(line string) *detector.Match {
 	lineLower := strings.ToLower(strings.TrimSpace(line))
 
 	// Company field detection
-	if strings.HasPrefix(lineLower, "company:") {
+	if strings.HasPrefix(lineLower, "company:") && fieldHasValue(line) {
 		confidence, checks := v.CalculateConfidence(line)
 		contextInfo := detector.ContextInfo{FullLine: line}
 		contextImpact := v.AnalyzeContext(line, contextInfo)
@@ -2175,7 +2179,7 @@ func (v *Validator) checkOfficeMetadataFields(line string) *detector.Match {
 	}
 
 	// Application field detection
-	if strings.HasPrefix(lineLower, "application:") {
+	if strings.HasPrefix(lineLower, "application:") && fieldHasValue(line) {
 		confidence, checks := v.CalculateConfidence(line)
 		contextInfo := detector.ContextInfo{FullLine: line}
 		contextImpact := v.AnalyzeContext(line, contextInfo)
@@ -2201,7 +2205,7 @@ func (v *Validator) checkOfficeMetadataFields(line string) *detector.Match {
 	}
 
 	// Template field detection with enhanced risk analysis
-	if strings.HasPrefix(lineLower, "template:") {
+	if strings.HasPrefix(lineLower, "template:") && fieldHasValue(line) {
 		confidence, checks := v.CalculateConfidence(line)
 		contextInfo := detector.ContextInfo{FullLine: line}
 		contextImpact := v.AnalyzeContext(line, contextInfo)
@@ -2235,7 +2239,7 @@ func (v *Validator) checkOfficeMetadataFields(line string) *detector.Match {
 	}
 
 	// Custom properties detection (high-risk organizational metadata)
-	if strings.HasPrefix(lineLower, "custom_") {
+	if strings.HasPrefix(lineLower, "custom_") && fieldHasValue(line) {
 		confidence, checks := v.CalculateConfidence(line)
 		contextInfo := detector.ContextInfo{FullLine: line}
 		contextImpact := v.AnalyzeContext(line, contextInfo)
@@ -2599,11 +2603,7 @@ func (v *Validator) extractSensitiveValue(line, matchType string) string {
 	// Clean up the value by removing quotes if present
 	value = strings.Trim(value, `"'`)
 
-	// If the value is empty after cleaning, return the original line
-	if value == "" {
-		return strings.TrimSpace(line)
-	}
-
+	// Never the whole line for a blank value: that is the field's label (fieldHasValue, #1253).
 	return value
 }
 

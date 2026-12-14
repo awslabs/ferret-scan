@@ -29,6 +29,7 @@ import (
 	"github.com/awslabs/ferret-scan/v2/internal/core"
 	"github.com/awslabs/ferret-scan/v2/internal/detector"
 	"github.com/awslabs/ferret-scan/v2/internal/explain"
+	"github.com/awslabs/ferret-scan/v2/internal/preprocessors"
 	"github.com/awslabs/ferret-scan/v2/internal/redactors"
 )
 
@@ -127,7 +128,7 @@ type Finding struct {
 	Validator  string  // which validator produced it
 	Confidence float64 // 0–100
 	LineNumber int     // 1-based
-	Text       string  // the matched substring (handle with care)
+	Text       string  // the matched substring of the input as ScanText reads it (handle with care)
 	Filename   string  // source file or label
 	Rationale  string  // plain-language "why flagged" (empty unless Explain=true)
 	Verdict    string  // "likely_real" | "likely_test" | "uncertain" (empty unless Explain)
@@ -201,7 +202,7 @@ type Finding struct {
 	//   - Rune-aligned. Some validators cut their windows at byte offsets, which
 	//     can slice a multi-byte rune in half; the fragment is trimmed here, so
 	//     these fields can differ from the internal value by up to three bytes
-	//     and are always valid UTF-8 when the underlying line is.
+	//     and are always valid UTF-8, since the line is (ScanText).
 	//
 	// Sensitivity: raw content copied out of the scanned input, exactly as
 	// sensitive as Text and frequently more revealing, since a line of prose
@@ -321,6 +322,17 @@ type NotExaminedFile struct {
 // A guard inside the engine (a validator size cap, a recovered panic) is not the
 // caller's cancellation: it returns (Result{Incomplete: true}, nil), as it always
 // has. A nil ctx is treated as context.Background().
+//
+// Input that is not valid UTF-8, or begins with a UTF-8 byte order mark, is read as
+// the CLI reads a file or standard input holding the same bytes, so the three report
+// the same findings (#1255): the byte order mark is dropped; mostly single-byte text
+// (Windows-125x, ISO-8859-x) is read byte for byte, each byte the character of the
+// same number; anything else is UTF-8 with each byte that is not valid UTF-8 read as
+// one U+FFFD. Every finding's Text and context are then valid UTF-8, substrings of
+// the text as read and not always of text itself, and RedactText reads text the same
+// way to mask them. This used to hand the bytes over as they were: a value holding
+// one was reported with the raw byte in its Text, or not at all. Valid UTF-8 is
+// scanned as it is.
 func ScanText(ctx context.Context, text string, opts TextOptions) (*Result, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -349,6 +361,10 @@ func ScanText(ctx context.Context, text string, opts TextOptions) (*Result, erro
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+
+	// Read the text as the CLI reads a file or standard input holding the same bytes; see the
+	// note on input that is not valid UTF-8 above.
+	text, _ = preprocessors.DecodeString(text)
 
 	coreResult, err := core.ScanContentCtx(ctx, text, core.ContentScanConfig{
 		VirtualPath: label,

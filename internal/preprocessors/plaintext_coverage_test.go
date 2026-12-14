@@ -169,19 +169,19 @@ func TestCovPlainTextReadTextFile(t *testing.T) {
 
 	t.Run("utf-16 with a BOM is decoded", func(t *testing.T) {
 		raw := fixtureUTF16("hello wörld", false, true)
-		got, err := ptp.readTextFile(covFile(t, "u16.txt", raw))
+		got, _, err := ptp.readTextFile(covFile(t, "u16.txt", raw))
 		if err != nil || got != "hello wörld" {
 			t.Errorf("got %q, err %v", got, err)
 		}
 	})
 	t.Run("legacy single-byte text keeps its accented bytes as characters", func(t *testing.T) {
-		got, err := ptp.readTextFile(covFile(t, "l1.txt", []byte("Jos\xe9 Garc\xeda")))
+		got, _, err := ptp.readTextFile(covFile(t, "l1.txt", []byte("Jos\xe9 Garc\xeda")))
 		if err != nil || !strings.Contains(got, "Jos") || strings.ContainsRune(got, '\uFFFD') {
 			t.Errorf("got %q, err %v", got, err)
 		}
 	})
 	t.Run("a directory cannot be read", func(t *testing.T) {
-		if _, err := ptp.readTextFile(t.TempDir()); err == nil {
+		if _, _, err := ptp.readTextFile(t.TempDir()); err == nil {
 			t.Error("reading a directory must fail")
 		}
 	})
@@ -191,12 +191,12 @@ func TestCovPlainTextReadTextFile(t *testing.T) {
 		if err := os.WriteFile(p, bytes.Repeat([]byte("\n"), 1_000_001), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := ptp.readTextFile(p); err == nil || !strings.Contains(err.Error(), "too many lines") {
+		if _, _, err := ptp.readTextFile(p); err == nil || !strings.Contains(err.Error(), "too many lines") {
 			t.Errorf("err = %v", err)
 		}
 	})
 	t.Run("a missing file", func(t *testing.T) {
-		if _, err := ptp.readTextFile(filepath.Join(t.TempDir(), "gone")); err == nil ||
+		if _, _, err := ptp.readTextFile(filepath.Join(t.TempDir(), "gone")); err == nil ||
 			!strings.Contains(err.Error(), "failed to open file") {
 			t.Errorf("err = %v", err)
 		}

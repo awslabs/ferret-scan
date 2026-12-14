@@ -205,7 +205,7 @@ func (ptp *PlainTextPreprocessor) Process(filePath string) (*ProcessedContent, e
 	}
 
 	// Read the file content
-	content, err := ptp.readTextFile(filePath)
+	content, decoding, err := ptp.readTextFile(filePath)
 	if err != nil {
 		if finishTiming != nil {
 			finishTiming(false, map[string]interface{}{"error": err.Error()})
@@ -240,6 +240,16 @@ func (ptp *PlainTextPreprocessor) Process(filePath string) (*ProcessedContent, e
 		ProcessorType: "plaintext",
 		Success:       true,
 		Metadata:      make(map[string]interface{}),
+		// The one section the file router would record for this text anyway (ClassifySection
+		// files "Plain Text Preprocessor" as body, with no type), declared here so it can carry
+		// how the file was decoded to the redactor that writes the copy (#1254). The router fills
+		// in SourceFile and offsets LineOffset, as for every declared section.
+		Sections: []ContentSection{{
+			Name:     ptp.GetName(),
+			Kind:     SectionKindBody,
+			Text:     content,
+			Decoding: &decoding,
+		}},
 	}
 
 	// Only enable position tracking if redaction is enabled
@@ -276,77 +286,59 @@ func (ptp *PlainTextPreprocessor) Process(filePath string) (*ProcessedContent, e
 	return result, nil
 }
 
-// readTextFile reads the content of a text file with proper encoding handling.
+// readTextFile reads the content of a text file, decoded to UTF-8, and how it was decoded.
 // The file is opened once and read through the same handle (previously the
 // function opened it twice — once via os.Open for stat, once via os.ReadFile
 // for the content — which doubled the syscall count and introduced a TOCTOU
 // window where the file could change between the size check and the read).
-func (ptp *PlainTextPreprocessor) readTextFile(filePath string) (string, error) {
+func (ptp *PlainTextPreprocessor) readTextFile(filePath string) (string, TextDecoding, error) {
 	cleanPath := filepath.Clean(filePath)
 	file, err := os.Open(cleanPath)
 	if err != nil {
-		return "", fmt.Errorf("failed to open file: %w", err)
+		return "", TextDecoding{}, fmt.Errorf("failed to open file: %w", err)
 	}
 	defer file.Close()
 
 	// Check file size (limit to 100MB for text files)
 	fileInfo, err := file.Stat()
 	if err != nil {
-		return "", fmt.Errorf("failed to get file info: %w", err)
+		return "", TextDecoding{}, fmt.Errorf("failed to get file info: %w", err)
 	}
 
 	const maxSize = 100 * 1024 * 1024 // 100MB
 	if fileInfo.Size() > maxSize {
-		return "", fmt.Errorf("file too large: %d bytes (max: %d bytes)", fileInfo.Size(), maxSize)
+		return "", TextDecoding{}, fmt.Errorf("file too large: %d bytes (max: %d bytes)", fileInfo.Size(), maxSize)
 	}
 
 	// Read through the same handle and cap at maxSize as a defense-in-depth
 	// guard against the file growing between Stat and ReadAll.
 	fileContent, err := io.ReadAll(io.LimitReader(file, maxSize))
 	if err != nil {
-		return "", fmt.Errorf("failed to read file: %w", err)
+		return "", TextDecoding{}, fmt.Errorf("failed to read file: %w", err)
 	}
 
-	// Decode transcodable encodings (UTF-16 LE/BE with or without BOM,
-	// BOM'd UTF-8) to UTF-8 before scanning; validators only speak UTF-8.
-	// Windows tooling (PowerShell 5 Out-File, .reg exports) writes UTF-16LE,
-	// which previously reached the validators as null-riddled bytes no
-	// pattern could match even when the sniff let the file through.
-	var content string
-	if decoded, ok := DecodeToUTF8(fileContent, DetectTextEncoding(fileContent)); ok {
-		content = decoded
-	} else {
-		content = string(fileContent)
-	}
-
-	// A last-resort guard, and no longer the thing that mangles legacy text.
+	// Decode to UTF-8 before scanning; validators only speak UTF-8. DecodeText decides on the
+	// whole file and is the decision standard input and the library entries make too: UTF-16
+	// with or without a BOM (Windows tooling, PowerShell 5 Out-File and .reg exports write it,
+	// and it used to reach the validators as null-riddled bytes no pattern could match), BOM'd
+	// UTF-8, a single-byte file read byte for byte, and UTF-8 with each byte that is not valid
+	// UTF-8 read as one U+FFFD.
 	//
-	// This used to be strings.ToValidUTF8(content, ""), which replaces every invalid byte
-	// WITH NOTHING — deleting it. Measured before the fix, "Employee José García" was
-	// extracted as "Employee Jos Garca", which corrupted the redacted copy, hid any value
-	// containing a legacy byte from DETECTION, and shifted every offset after it.
-	//
-	// Legacy single-byte files no longer reach here as invalid UTF-8: DetectTextEncoding
-	// classifies them EncodingLegacy8Bit and DecodeToUTF8 transcodes them losslessly, so
-	// `content` above is already valid UTF-8 and round-trips byte-for-byte on the way out.
-	//
-	// The branch is kept rather than deleted because DecodeToUTF8 is total but not
-	// omniscient: a UTF-16 file with an unpaired surrogate decodes to U+FFFD, and a caller
-	// could pass an encoding this function did not detect. U+FFFD is used instead of "" so
-	// the replacement PRESERVES the rune count where it can — a substitution keeps offsets
-	// closer to the original than a deletion does, and a visible replacement character is a
-	// signal to whoever reads the output rather than a silent hole.
-	if !utf8.ValidString(content) {
-		content = strings.ToValidUTF8(content, "\uFFFD")
-	}
+	// What it returns is always valid UTF-8, so the strings.ToValidUTF8(content, "\uFFFD") that
+	// used to follow is gone. It replaced each RUN of invalid bytes with one U+FFFD, which left
+	// no way to put the bytes back, and before that it was strings.ToValidUTF8(content, ""),
+	// which deleted them: "Employee José García" was extracted as "Employee Jos Garca", which
+	// corrupted the redacted copy, hid any value containing a legacy byte from detection and
+	// shifted every offset after it (#668).
+	content, decoding := DecodeText(fileContent)
 
 	// Count lines for validation (prevent excessive memory usage)
 	lineCount := strings.Count(content, "\n") + 1
 	if lineCount > 1000000 { // 1M lines max
-		return "", fmt.Errorf("file has too many lines: %d (max: 1000000)", lineCount)
+		return "", TextDecoding{}, fmt.Errorf("file has too many lines: %d (max: 1000000)", lineCount)
 	}
 
-	return content, nil
+	return content, decoding, nil
 }
 
 // isTextFile performs a quick check to determine if a file contains text
@@ -583,6 +575,18 @@ func ClassifyTextBytes(buf []byte) TextSniffVerdict {
 	}
 	if len(trimmed) > 0 && utf8.Valid(trimmed) {
 		return verdictFor(looksLikeDecodedText(string(trimmed)))
+	}
+
+	// UTF-8 with a few bytes that are not: judge the text the reader will scan (DecodeText reads it
+	// as UTF-8, each such byte one U+FFFD), with the reader's own rule (mostlyUTF8), not by the
+	// single-byte ratio below. That ratio counts each continuation byte 0x80-0x9F of a multi-byte
+	// character against a text that is not mostly ASCII, so a Chinese, Russian or Greek UTF-8 file
+	// with one stray byte in its first 512 bytes was skipped as binary when its name did not say
+	// it was text: no extension, or one nobody enumerated (.kt, .tf, .properties). Measured on main
+	// with an SSN and an email on the line after the byte: files_skipped 1, no finding (#1255).
+	if mostlyUTF8(buf) {
+		text, _, _ := replaceInvalidBytes(buf)
+		return verdictFor(looksLikeDecodedText(text))
 	}
 
 	// Not valid UTF-8: fall back to a legacy single-byte-encoding judgment.

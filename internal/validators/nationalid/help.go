@@ -38,9 +38,12 @@ and only when its structural rules pass. A check digit passes about one random v
 valid value with no label is not reported. A labelled value whose check digit
 fails is reported at LOW (40) with checksum_valid=false, since a mistyped number
 is still someone's number; the SAT's two generic RFCs (XAXX010101000,
-XEXX010101000) are held at LOW (15). An acronym that is also a word (sin, run,
+XEXX010101000) are held at LOW (15). An acronym that is also a word (sin,
 NAS) counts only when it is written in capitals or followed by a colon or an
-ordinal sign.`,
+ordinal sign. Chile's RUN counts in capitals; run in lower or mixed case counts
+only before a colon, '=', '#' or an ordinal sign and a RUT written with its
+dots (XX.XXX.XXX-D), and never at the end of a longer name such as last_run or
+LAST_RUN, so a run number after run: or last_run: is not reported.`,
 
 		Patterns: []string{
 			"BR_CPF: XXX.XXX.XXX-XX, XXXXXXXXX-XX or 11 digits; two mod-11 check digits",

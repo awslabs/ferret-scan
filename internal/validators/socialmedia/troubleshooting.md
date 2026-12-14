@@ -15,13 +15,14 @@ This guide helps you diagnose and resolve common issues with the Social Media Va
 #### A. No Configuration Provided
 
 The validator ships no built-in patterns, so without a `social_media` section it detects nothing, and
-it says nothing about that at startup. `--debug` shows it at scan time:
+unless `--debug` is set it says nothing about that. `--debug` shows it when each file is scanned:
 ```bash
 ferret-scan --file document.txt --checks SOCIAL_MEDIA --debug 2>&1 | grep 'No social media patterns'
 # → socialmedia: No social media patterns configured for /full/path/document.txt - returning empty results
 ```
 
-**Solution:** Add social media configuration to your `ferret.yaml`:
+**Solution:** Add social media configuration to your `ferret.yaml`. `ferret-scan --help SOCIAL_MEDIA`
+prints a block for nine platforms that loads with no warning; a shorter one:
 ```yaml
 validators:
   social_media:
@@ -137,7 +138,7 @@ echo "https://linkedin.com/in/johndoe" | grep -E "(?i)https?://(?:www\.)?linkedi
 
 **Symptoms:**
 - Configuration changes don't take effect
-- Default patterns are used instead of custom ones
+- SOCIAL_MEDIA still reports nothing (it has no default patterns to fall back to)
 
 **Solutions:**
 
@@ -271,12 +272,17 @@ ferret-scan --config test-config.yaml --file document.txt --checks SOCIAL_MEDIA 
 
 ## Debug Output Interpretation
 
-`--debug` prints no configure-time line for this validator: a configuration problem is a
-`Warning: config value ...` line on stderr whether or not `--debug` is set (section C above), and
-patterns that compile print nothing.
+A configuration problem is a `Warning: config value ...` line on stderr whether or not `--debug` is
+set (section C above). `--debug` (or `FERRET_DEBUG=1`) adds the detail of loading the configuration:
+for each platform, how many patterns loaded and which ones, or, when no pattern is configured, the
+reason and a pointer to the example.
 
 ### Configuration Issues
+With no `social_media` section:
 ```
+   → socialmedia: Social media detection disabled: no social_media configuration section. Configure 'validators.social_media.platform_patterns' to enable social media detection.
+   → socialmedia: Configuration guidance for social media patterns:
+Run 'ferret-scan --help SOCIAL_MEDIA' for an example configuration, and 'ferret-scan --check-config --config <file>' to see whether each value in a file takes effect.
    → socialmedia: No social media patterns configured for /full/path/document.txt - returning empty results
 ```
 

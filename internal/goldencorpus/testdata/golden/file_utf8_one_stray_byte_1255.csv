@@ -1,0 +1,4 @@
+Filename,Type,Confidence Level,Confidence %,Line Number,Text,Start Column,End Column
+one_stray_byte.txt,PERSON_NAME,HIGH,100.0,4,Dr. José García,22,39
+one_stray_byte.txt,SSN,HIGH,100.0,2,130–07–5728,5,20
+one_stray_byte.txt,SSN,HIGH,100.0,3,１３０-０７-５７２８,5,34

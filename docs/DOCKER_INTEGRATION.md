@@ -94,6 +94,10 @@ A body that posts `results` back is refused with 400. The report carries the CLI
 
 ### Docker-based Pre-commit Hook
 
+With `language: docker_image`, pre-commit mounts the repository at `/src`, makes it the working
+directory and appends the staged file names, so the names resolve inside the container. The hook is
+handed every staged text file (`types: [text]`), as the published hook is:
+
 ```yaml
 # .pre-commit-config.yaml
 repos:
@@ -101,16 +105,17 @@ repos:
     hooks:
       - id: ferret-scan-docker
         name: Ferret Scan - Docker
-        entry: docker run --rm -v $(pwd):/data ferret-scan:latest --pre-commit-mode
-        language: system
-        files: '\.(py|js|ts|go|java|json|yaml|yml)$'
+        entry: ferret-scan:latest
+        language: docker_image
+        args: [--pre-commit-mode, --profile, precommit, --respect-gitignore, --]
+        types: [text]
         pass_filenames: true
-        args: ["/data"]
 ```
 
 ### Finch-based Pre-commit Hook
 
-For environments using Finch instead of Docker:
+For environments using Finch instead of Docker. pre-commit runs `entry` without a shell, so the
+`sh -c` wrapper is what mounts the current directory; the staged file names arrive as `"$@"`:
 
 ```yaml
 repos:
@@ -118,11 +123,11 @@ repos:
     hooks:
       - id: ferret-scan-finch
         name: Ferret Scan - Finch
-        entry: finch run --rm -v $(pwd):/data ferret-scan:latest --pre-commit-mode
+        entry: sh -c 'finch run --rm -v "$PWD":/src -w /src ferret-scan:latest "$@"' sh
         language: system
-        files: '\.(py|js|ts|go|java|json|yaml|yml)$'
+        args: [--pre-commit-mode, --profile, precommit, --respect-gitignore, --]
+        types: [text]
         pass_filenames: true
-        args: ["/data"]
 ```
 
 ### Advanced Docker Pre-commit Configuration
@@ -133,18 +138,18 @@ repos:
     hooks:
       - id: ferret-scan-docker-advanced
         name: Ferret Scan - Docker Advanced
-        entry: docker run --rm -v $(pwd):/data -v $(pwd)/ferret.yaml:/ferret.yaml ferret-scan:latest
-        language: system
-        files: '\.(py|js|ts|go|java|json|yaml|yml|env|conf)$'
+        entry: ferret-scan:latest
+        language: docker_image
+        types: [text]
         exclude: '^(test_|_test\.|docs/|examples/)'
         pass_filenames: true
         args:
           - --pre-commit-mode
           - --config
-          - /ferret.yaml
+          - ferret.yaml
           - --confidence
           - high,medium
-          - /data
+          - --
 ```
 
 ## CI/CD Integration

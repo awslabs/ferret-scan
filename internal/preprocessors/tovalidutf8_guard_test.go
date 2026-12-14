@@ -111,14 +111,16 @@ func TestNoProductionCodeDeletesInvalidUTF8(t *testing.T) {
 	}
 
 	// Non-vacuity. A walk that reached nothing, or a selector match that stopped resolving,
-	// would make this test pass by seeing no calls at all. Three production sites existed when
-	// this was written; the floor is set below that so a legitimate refactor does not trip it,
-	// but a silently-broken matcher does.
+	// would make this test pass by seeing no calls at all. Four production sites existed when
+	// this was written. Three of them -- the plaintext preprocessor, cmd/stdin.go and
+	// pkg/redact/engine.go -- now read their input with preprocessors.DecodeText, which writes
+	// one U+FFFD per invalid byte itself and calls no ToValidUTF8 (#1255), so the floor is the
+	// one site left, the PDF info parser: a matcher that stopped resolving real calls sees none.
 	if checked < 50 {
 		t.Errorf("only %d non-test .go files parsed; the walk is not reaching the module", checked)
 	}
-	if sites < 3 {
-		t.Errorf("matched %d strings.ToValidUTF8 call sites, want >= 3 — the matcher has stopped "+
+	if sites < 1 {
+		t.Errorf("matched %d strings.ToValidUTF8 call sites, want >= 1 — the matcher has stopped "+
 			"resolving real calls, so this guard is asserting nothing", sites)
 	}
 	t.Logf("%d non-test files parsed, %d strings.ToValidUTF8 call sites checked", checked, sites)

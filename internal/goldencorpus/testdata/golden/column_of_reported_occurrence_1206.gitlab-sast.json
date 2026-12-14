@@ -1,0 +1,160 @@
+{
+  "remediations": [],
+  "scan": {
+    "analyzer": {
+      "id": "ferret-scan",
+      "name": "Ferret Scan",
+      "url": "https://github.com/awslabs/ferret-scan",
+      "vendor": {
+        "name": "Amazon Web Services"
+      },
+      "version": "0.0.0-development"
+    },
+    "end_time": "<TIMESTAMP>",
+    "scanner": {
+      "id": "ferret-scan",
+      "name": "Ferret Scan",
+      "url": "https://github.com/awslabs/ferret-scan",
+      "vendor": {
+        "name": "Amazon Web Services"
+      },
+      "version": "0.0.0-development"
+    },
+    "start_time": "<TIMESTAMP>",
+    "status": "success",
+    "type": "sast"
+  },
+  "version": "15.0.4",
+  "vulnerabilities": [
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected date of birth in this file.\n\n**Location:** <golden:column_of_reported_occurrence_1206> (line 1)\n**Confidence:** HIGH (90.0%)\n**Detected by:** dob validator\n\n**Context:**\n```\nVisit 203.12.19.85 today, DOB 12.19.85\n```\n\n**Additional Information:**\n- context_impact: 75\n- source: preprocessed_content\n\n**Remediation:**\nRemove the date of birth or replace it with synthetic test data. It is an identity-verification factor, especially alongside a name.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "DATE_OF_BIRTH"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "dob"
+        }
+      ],
+      "location": {
+        "end_line": 1,
+        "file": "<golden:column_of_reported_occurrence_1206>",
+        "start_line": 1
+      },
+      "message": "Date of birth detected: [HIDDEN] (confidence: HIGH)",
+      "name": "Date of Birth Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected date of birth in this file.\n\n**Location:** <golden:column_of_reported_occurrence_1206> (line 2)\n**Confidence:** HIGH (90.0%)\n**Detected by:** dob validator\n\n**Context:**\n```\nDOB 12.19.85, seen from 203.12.19.85\n```\n\n**Additional Information:**\n- context_impact: 75\n- source: preprocessed_content\n\n**Remediation:**\nRemove the date of birth or replace it with synthetic test data. It is an identity-verification factor, especially alongside a name.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "DATE_OF_BIRTH"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "dob"
+        }
+      ],
+      "location": {
+        "end_line": 2,
+        "file": "<golden:column_of_reported_occurrence_1206>",
+        "start_line": 2
+      },
+      "message": "Date of birth detected: [HIDDEN] (confidence: HIGH)",
+      "name": "Date of Birth Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected date of birth in this file.\n\n**Location:** <golden:column_of_reported_occurrence_1206> (line 4)\n**Confidence:** HIGH (90.0%)\n**Detected by:** dob validator\n\n**Context:**\n```\nVisit 203.12.19.85 and 10.12.19.85 today, DOB 12.19.85\n```\n\n**Additional Information:**\n- context_impact: 75\n- source: preprocessed_content\n\n**Remediation:**\nRemove the date of birth or replace it with synthetic test data. It is an identity-verification factor, especially alongside a name.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "DATE_OF_BIRTH"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "dob"
+        }
+      ],
+      "location": {
+        "end_line": 4,
+        "file": "<golden:column_of_reported_occurrence_1206>",
+        "start_line": 4
+      },
+      "message": "Date of birth detected: [HIDDEN] (confidence: HIGH)",
+      "name": "Date of Birth Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "Low",
+      "description": "Ferret Scan detected visa credit card in this file.\n\n**Location:** <golden:column_of_reported_occurrence_1206> (line 3)\n**Confidence:** LOW (15.0%)\n**Detected by:** creditcard validator\n\n**Context:**\n```\nCard 4012888888881881 expires 12/27, backup 4012888888881881\n```\n\n**Additional Information:**\n- card_type: VISA\n- context_impact: 15\n- source: preprocessed_content\n- vendor: Visa\n\n**Remediation:**\nRemove or mask credit card numbers. Consider using tokenization for legitimate payment processing needs.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "VISA"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "creditcard"
+        }
+      ],
+      "location": {
+        "end_line": 3,
+        "file": "<golden:column_of_reported_occurrence_1206>",
+        "start_line": 3
+      },
+      "message": "Visa credit card detected: [HIDDEN] (confidence: LOW)",
+      "name": "Credit Card Number Detected",
+      "severity": "Medium"
+    },
+    {
+      "category": "sast",
+      "confidence": "Low",
+      "description": "Ferret Scan detected visa credit card in this file.\n\n**Location:** <golden:column_of_reported_occurrence_1206> (line 3)\n**Confidence:** LOW (15.0%)\n**Detected by:** creditcard validator\n\n**Context:**\n```\nCard 4012888888881881 expires 12/27, backup 4012888888881881\n```\n\n**Additional Information:**\n- card_type: VISA\n- context_impact: 15\n- source: preprocessed_content\n- vendor: Visa\n\n**Remediation:**\nRemove or mask credit card numbers. Consider using tokenization for legitimate payment processing needs.",
+      "id": "ferret-<HASH>-1",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "VISA"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "creditcard"
+        }
+      ],
+      "location": {
+        "end_line": 3,
+        "file": "<golden:column_of_reported_occurrence_1206>",
+        "start_line": 3
+      },
+      "message": "Visa credit card detected: [HIDDEN] (confidence: LOW)",
+      "name": "Credit Card Number Detected",
+      "severity": "Medium"
+    }
+  ]
+}

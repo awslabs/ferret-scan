@@ -129,6 +129,17 @@ type ContentSection struct {
 	// ProcessedContent.Text, so a finding's line number inside a section can be
 	// reported against the whole extracted document.
 	LineOffset int
+
+	// Decoding is how the bytes Text was read from were decoded (DecodeText), set by the reader of
+	// a text file and nil for every other section. The redactor of a text file writes the copy
+	// back in it, so the copy and the scan agree on the encoding of one input: the redactor used to
+	// decide again, on the file's first 512 bytes, and a Latin-1 file whose first 512 bytes were
+	// ASCII came back as UTF-8 (#1254).
+	//
+	// It rides on the section because the section is what the file router carries from a
+	// preprocessor to the ProcessedContent it returns, field for field. It is the one field here
+	// that depends on the scanned bytes, and nothing routes on it: routing reads Kind and Type.
+	Decoding *TextDecoding
 }
 
 // SectionKind is the routing classification of a ContentSection.

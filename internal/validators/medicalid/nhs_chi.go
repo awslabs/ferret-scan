@@ -171,7 +171,7 @@ func (v *Validator) scanUKHealthNumbers(ctx stdctx.Context, line, prevLine strin
 			continue
 		}
 		if m, ok := v.evaluateUKHealthNumber(line, lc, &ul, loc[0], loc[1], lineNum, originalPath); ok {
-			out = append(out, m)
+			out = append(out, detector.AtLineOffset(m, loc[0])) // its own offset (#1206)
 		}
 	}
 	return out
