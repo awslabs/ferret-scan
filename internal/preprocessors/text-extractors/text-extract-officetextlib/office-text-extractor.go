@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // Decompression-amplification bounds. Office files are zip archives; a small
@@ -41,6 +42,10 @@ const (
 	// accumulation loops stop appending once the running total exceeds this.
 	MaxTotalTextBytes = 200 * 1024 * 1024 // 200MB
 )
+
+// spreadsheetTextLimit is the limit the spreadsheet reader applies to the text of one workbook:
+// MaxTotalTextBytes, held as a variable so a test can lower it.
+var spreadsheetTextLimit = MaxTotalTextBytes
 
 // readZipEntryLimited reads a decompressed zip entry, capped at MaxZipEntryBytes,
 // regardless of the entry's claimed/actual uncompressed size. It is a
@@ -476,22 +481,26 @@ func extractXlsxText(files []*zip.File, content *TextContent) (*TextContent, err
 	// Sort worksheets by name
 	sortWorksheets(worksheets)
 
+	// The limit holds for the text as a whole, inside a worksheet as well as between worksheets:
+	// each section is written only as far as the room that is left. Anything left out marks the
+	// workbook as cut, and the cut is reported below.
+	cut := false
 	for _, worksheet := range worksheets {
-		// Stop once cumulative extracted text hits the cap (LOW-1): many small
-		// entries can still sum to a memory-exhausting total.
-		if allText.Len() > MaxTotalTextBytes {
-			break
-		}
 		// Get sheet name (case-insensitive trim: a capitalized "xl/Worksheets/"
 		// otherwise left the directory in the emitted section label).
 		sheetName := trimPartLabel(worksheet.Name, "xl/worksheets/")
 
-		allText.WriteString("--- " + sheetName + " ---\n")
+		if !writeWithin(&allText, "--- "+sheetName+" ---\n", spreadsheetTextLimit) {
+			cut = true
+			break
+		}
 
 		// Extract text from worksheet
-		sheetText := extractWorksheetText(worksheet, sharedStrings)
-		allText.WriteString(sheetText)
-		allText.WriteString("\n\n")
+		if !extractWorksheetTextInto(&allText, worksheet, sharedStrings, spreadsheetTextLimit) ||
+			!writeWithin(&allText, "\n\n", spreadsheetTextLimit) {
+			cut = true
+			break
+		}
 	}
 
 	// Comments after the sheets, so a comment cannot be mistaken for cell content.
@@ -520,6 +529,11 @@ func extractXlsxText(files []*zip.File, content *TextContent) (*TextContent, err
 	appendAuxiliaryParts(&allText, pkg, xlsxRead)
 
 	content.Text = allText.String()
+	if cut {
+		content.ExtractionWarning = "Excel Spreadsheet was only partly read (the document text limit " +
+			"was reached), so text after the limit was NOT scanned"
+		content.ExtractionCause = coverage.CauseCutShort
+	}
 
 	// Extract metadata from core.xml if available
 	if corePropsFile != nil {
@@ -1017,26 +1031,51 @@ func decodeXMLEntities(s string) string {
 
 // extractWorksheetText extracts text from a worksheet
 func extractWorksheetText(file *zip.File, sharedStrings []string) string {
+	var text strings.Builder
+	extractWorksheetTextInto(&text, file, sharedStrings, spreadsheetTextLimit)
+	return text.String()
+}
+
+// writeWithin appends s to b as far as b stays within limit bytes, and reports whether all of s
+// was written. A cut never splits a character.
+func writeWithin(b *strings.Builder, s string, limit int) bool {
+	room := limit - b.Len()
+	if len(s) <= room {
+		b.WriteString(s)
+		return true
+	}
+	if room < 0 {
+		room = 0
+	}
+	for room > 0 && !utf8.RuneStart(s[room]) {
+		room--
+	}
+	b.WriteString(s[:room])
+	return false
+}
+
+// extractWorksheetTextInto appends the text of a worksheet to dst, as far as dst stays within
+// limit bytes, and reports whether all of it was written. The text is written once, in place: a
+// shared string shown by many cells is cut where the limit falls, not built in full and copied.
+func extractWorksheetTextInto(dst *strings.Builder, file *zip.File, sharedStrings []string, limit int) bool {
 	if file == nil {
-		return ""
+		return true
 	}
 
 	// Open the worksheet file
 	rc, err := file.Open()
 	if err != nil {
-		return ""
+		return true
 	}
 	defer rc.Close()
 
 	// Read the content
 	content, err := readZipEntryLimited(rc)
 	if err != nil {
-		return ""
+		return true
 	}
 
 	// Extract rows
-	var result strings.Builder
-
 	// Find rows
 	rowMatches := worksheetRowRe.FindAllSubmatch(content, -1)
 
@@ -1045,7 +1084,7 @@ func extractWorksheetText(file *zip.File, sharedStrings []string) string {
 			continue
 		}
 
-		var rowText strings.Builder
+		rowStart := dst.Len()
 		rowContent := rowMatch[1]
 
 		// Find cells. This is a two-stage match: locate each non-self-closing
@@ -1097,8 +1136,9 @@ func extractWorksheetText(file *zip.File, sharedStrings []string) string {
 			}
 
 			if cellText != "" {
-				rowText.WriteString(cellText)
-				rowText.WriteString("\t")
+				if !writeWithin(dst, cellText, limit) || !writeWithin(dst, "\t", limit) {
+					return false
+				}
 			}
 		}
 
@@ -1108,20 +1148,23 @@ func extractWorksheetText(file *zip.File, sharedStrings []string) string {
 				if formMatch[i] != nil {
 					formValue := string(formMatch[i])
 					if formValue != "" {
-						rowText.WriteString("[FORM:" + formValue + "]\t")
+						if !writeWithin(dst, "[FORM:"+formValue+"]\t", limit) {
+							return false
+						}
 					}
 				}
 			}
 		}
 
 		// Add row to result
-		if rowText.Len() > 0 {
-			result.WriteString(rowText.String())
-			result.WriteString("\n")
+		if dst.Len() > rowStart {
+			if !writeWithin(dst, "\n", limit) {
+				return false
+			}
 		}
 	}
 
-	return result.String()
+	return true
 }
 
 // numericSuffixRe pulls the trailing integer out of an OOXML part name such as
