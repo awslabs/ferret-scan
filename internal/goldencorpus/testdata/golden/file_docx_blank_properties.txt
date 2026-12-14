@@ -1,0 +1,3 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH             FILE
+-------------------------------------------------------------------------------------------
+[MEDIUM] metadata     LAST_MODIFIED_BY       60.00% line     3:17 Tobias Achterberg blank_properties.docx

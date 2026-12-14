@@ -253,7 +253,7 @@ func TestLineGateIsSound(t *testing.T) {
 			rejected, withCandidate, unsound := 0, 0, 0
 			for i := 0; i < n; i++ {
 				line := p.gen(g)
-				cands := v.keywordCandidates(line)
+				cands := candidatesUnderEveryGrammar(v, line)
 				if len(cands) > 0 {
 					withCandidate++
 				}
@@ -509,7 +509,7 @@ func TestLineGateArmOrder(t *testing.T) {
 					switch sel.Sel.Name {
 					case "containsSecretIndicators":
 						callers[path+":"+fd.Name.Name] = true
-					case "findKeywordSecrets", "keywordCandidates":
+					case "findKeywordSecrets", "keywordCandidates", "findKeywordSecretsFor", "keywordCandidatesFor":
 						if path == "uri_userinfo.go" {
 							t.Errorf("uri_userinfo.go:%s calls %s; the URI user-info source must not depend on the line gate", fd.Name.Name, sel.Sel.Name)
 						}
@@ -519,8 +519,8 @@ func TestLineGateArmOrder(t *testing.T) {
 			})
 		}
 	}
-	if len(callers) != 1 || !callers["validator.go:findKeywordSecrets"] {
-		t.Errorf("containsSecretIndicators is called from %v, want only validator.go:findKeywordSecrets", callers)
+	if len(callers) != 1 || !callers["validator.go:findKeywordSecretsFor"] {
+		t.Errorf("containsSecretIndicators is called from %v, want only validator.go:findKeywordSecretsFor", callers)
 	}
 }
 
@@ -559,6 +559,7 @@ func TestKeywordStemCoversEveryPattern(t *testing.T) {
 		{"pluralUnquotedPatterns", v.pluralUnquotedPatterns},
 		{"listOpenerPatterns", v.listOpenerPatterns},
 		{"legacyQuotedTwins", legacyQuotedTwinList()},
+		{"literalUnquotedPatterns", v.literalUnquotedPatterns},
 	}
 	for _, set := range sets {
 		for _, re := range set.res {
@@ -607,6 +608,7 @@ func TestKeywordStemCoversEveryPattern(t *testing.T) {
 		"pluralUnquotedPatterns":     "checked above",
 		"findCollectionSecrets":      "anchored on listOpenerPatterns, checked above",
 		"findListTailSecrets":        "anchored on unquotedPatterns, checked above",
+		"findListTailSecretsFor":     "findListTailSecrets in a file's grammar (#1282): anchored on unquotedPatterns, checked above",
 		"plausibleUnquotedSecret":    "a filter",
 		"isQueryKeyByte":             "a filter",
 		"queryParamSeparator":        "splits an unquoted match",
@@ -620,6 +622,13 @@ func TestKeywordStemCoversEveryPattern(t *testing.T) {
 		"FindAllStringIndex":         "regexp method",
 		"FindStringSubmatchIndex":    "regexp method",
 		"IndexByte":                  "strings",
+		"IndexAny":                   "strings",
+		"literalUnquotedPatterns":    "checked above",
+		"lineHasValueGlue":           "a filter: whether literalUnquotedPatterns can find anything the unquoted ones do not (#1268)",
+		"literalValueSpanEnd":        "lengthens an unquoted or literalUnquotedPatterns match through a glued #, ; or , (#1268)",
+		"gluedPiecesArePlain":        "a filter on a value lengthened through a glued #, ; or , (#1268)",
+		"literalHeadOK":              "a filter on a literalUnquotedPatterns match (#1268)",
+		"expansionWordCandidates":    "narrows an unquotedPatterns or literalUnquotedPatterns match whose key is the parameter of a ${NAME:-word} expansion to the word, inside the match's own line (#1282)",
 		"append":                     "builtin",
 		"len":                        "builtin",
 	}
@@ -628,9 +637,9 @@ func TestKeywordStemCoversEveryPattern(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fn := findFunc(file, "keywordCandidates")
+	fn := findFunc(file, "keywordCandidatesFor")
 	if fn == nil {
-		t.Fatal("keywordCandidates not found in validator.go")
+		t.Fatal("keywordCandidatesFor not found in validator.go")
 	}
 	seen := map[string]bool{}
 	ast.Inspect(fn.Body, func(n ast.Node) bool {

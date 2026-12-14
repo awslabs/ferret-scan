@@ -1,0 +1,53 @@
+results:
+    - text: $$Wq7rT2mLz9vKx4pB
+      line_number: 7
+      start_column: 36
+      end_column: 54
+      type: API_KEY_OR_SECRET
+      confidence: 100
+      confidence_level: HIGH
+      filename: docker-compose.yml
+      validator: secrets
+      metadata:
+        confidence_adjustment: 0
+        detection_method: keyword_pattern
+        environment_type: unknown
+        original_confidence: 100
+        secret_type: API_KEY_OR_SECRET
+        source: preprocessed_content
+        validation_checks:
+            config_file_boost: true
+            financial_domain_boost: true
+            has_entropy: true
+            min_length: true
+            not_common_word: true
+            not_test_data: true
+            specific_pattern: false
+            valid_format: true
+        validation_path: document
+    - text: Jd5tW9cGm3Vr8nPy
+      line_number: 8
+      start_column: 61
+      end_column: 77
+      type: API_KEY_OR_SECRET
+      confidence: 100
+      confidence_level: HIGH
+      filename: docker-compose.yml
+      validator: secrets
+      metadata:
+        confidence_adjustment: 0
+        detection_method: keyword_pattern
+        environment_type: unknown
+        original_confidence: 100
+        secret_type: API_KEY_OR_SECRET
+        source: preprocessed_content
+        validation_checks:
+            config_file_boost: true
+            financial_domain_boost: true
+            has_entropy: true
+            min_length: true
+            not_common_word: true
+            not_test_data: true
+            specific_pattern: false
+            valid_format: true
+        validation_path: document

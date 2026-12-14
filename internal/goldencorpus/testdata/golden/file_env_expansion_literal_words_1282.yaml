@@ -1,0 +1,151 @@
+results:
+    - text: Wq7rT2mLz9vKx4pB
+      line_number: 2
+      start_column: 28
+      end_column: 44
+      type: API_KEY_OR_SECRET
+      confidence: 100
+      confidence_level: HIGH
+      filename: .env
+      validator: secrets
+      metadata:
+        confidence_adjustment: 0
+        detection_method: keyword_pattern
+        environment_type: development
+        original_confidence: 100
+        secret_type: API_KEY_OR_SECRET
+        source: preprocessed_content
+        validation_checks:
+            config_file_boost: true
+            has_entropy: true
+            min_length: true
+            not_common_word: true
+            not_test_data: true
+            specific_pattern: false
+            valid_format: true
+        validation_path: document
+    - text: Wq7rT2mLz9vKx4pB
+      line_number: 3
+      start_column: 28
+      end_column: 44
+      type: API_KEY_OR_SECRET
+      confidence: 100
+      confidence_level: HIGH
+      filename: .env
+      validator: secrets
+      metadata:
+        confidence_adjustment: 0
+        detection_method: keyword_pattern
+        environment_type: development
+        original_confidence: 100
+        secret_type: API_KEY_OR_SECRET
+        source: preprocessed_content
+        validation_checks:
+            config_file_boost: true
+            has_entropy: true
+            min_length: true
+            not_common_word: true
+            not_test_data: true
+            specific_pattern: false
+            valid_format: true
+        validation_path: document
+    - text: Wq7rT2mLz9vKx4pB
+      line_number: 4
+      start_column: 28
+      end_column: 44
+      type: API_KEY_OR_SECRET
+      confidence: 100
+      confidence_level: HIGH
+      filename: .env
+      validator: secrets
+      metadata:
+        confidence_adjustment: 0
+        detection_method: keyword_pattern
+        environment_type: development
+        original_confidence: 100
+        secret_type: API_KEY_OR_SECRET
+        source: preprocessed_content
+        validation_checks:
+            config_file_boost: true
+            has_entropy: true
+            min_length: true
+            not_common_word: true
+            not_test_data: true
+            specific_pattern: false
+            valid_format: true
+        validation_path: document
+    - text: Wq7rT2mLz9vKx4pB
+      line_number: 5
+      start_column: 49
+      end_column: 65
+      type: API_KEY_OR_SECRET
+      confidence: 100
+      confidence_level: HIGH
+      filename: .env
+      validator: secrets
+      metadata:
+        confidence_adjustment: 0
+        detection_method: keyword_pattern
+        environment_type: development
+        original_confidence: 100
+        secret_type: API_KEY_OR_SECRET
+        source: preprocessed_content
+        validation_checks:
+            config_file_boost: true
+            has_entropy: true
+            min_length: true
+            not_common_word: true
+            not_test_data: true
+            specific_pattern: false
+            valid_format: true
+        validation_path: document
+    - text: Jd5tW9cGm3Vr8nPy
+      line_number: 6
+      start_column: 38
+      end_column: 54
+      type: API_KEY_OR_SECRET
+      confidence: 100
+      confidence_level: HIGH
+      filename: .env
+      validator: secrets
+      metadata:
+        confidence_adjustment: 0
+        detection_method: keyword_pattern
+        environment_type: development
+        original_confidence: 100
+        secret_type: API_KEY_OR_SECRET
+        source: preprocessed_content
+        validation_checks:
+            config_file_boost: true
+            has_entropy: true
+            min_length: true
+            not_common_word: true
+            not_test_data: true
+            specific_pattern: false
+            valid_format: true
+        validation_path: document
+    - text: Wq7rT2mLz9vKx4pB
+      line_number: 6
+      start_column: 21
+      end_column: 37
+      type: API_KEY_OR_SECRET
+      confidence: 100
+      confidence_level: HIGH
+      filename: .env
+      validator: secrets
+      metadata:
+        confidence_adjustment: 0
+        detection_method: keyword_pattern
+        environment_type: development
+        original_confidence: 100
+        secret_type: API_KEY_OR_SECRET
+        source: preprocessed_content
+        validation_checks:
+            config_file_boost: true
+            has_entropy: true
+            min_length: true
+            not_common_word: true
+            not_test_data: true
+            specific_pattern: false
+            valid_format: true
+        validation_path: document

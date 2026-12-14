@@ -784,8 +784,8 @@ func (v *Validator) scoreMatch(ls *lineScoring, match string, matchIndex int, pa
 	if ceiling > 0 {
 		metadata[confidenceCeilingKey] = ceiling
 	}
-
-	return detector.Match{
+	// At the match's own offset: the line can hold its digits earlier, rejected (#1206).
+	return detector.AtLineOffset(detector.Match{
 		Text:       match,
 		LineNumber: ls.lineNum + 1, // 1-based line numbering
 		Type:       "PHONE",
@@ -794,7 +794,7 @@ func (v *Validator) scoreMatch(ls *lineScoring, match string, matchIndex int, pa
 		Validator:  "phone",
 		Context:    contextInfo,
 		Metadata:   metadata,
-	}, corroborated, true
+	}, matchIndex), corroborated, true
 }
 
 // dedupMaxCleanLen bounds the cleaned-digit length for which the substring index

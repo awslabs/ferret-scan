@@ -1,0 +1,8 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH            FILE
+------------------------------------------------------------------------------------------
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     2:28 Wq7rT2mLz9vKx4pB .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     3:28 Wq7rT2mLz9vKx4pB .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     4:28 Wq7rT2mLz9vKx4pB .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     5:49 Wq7rT2mLz9vKx4pB .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     6:38 Jd5tW9cGm3Vr8nPy .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     6:21 Wq7rT2mLz9vKx4pB .env
