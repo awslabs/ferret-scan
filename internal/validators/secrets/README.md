@@ -823,3 +823,26 @@ stated cost: a password made only of such pieces (`Pass1#Word2`) is not reported
 
 A `$` as the first byte is left as it was: in a shell script, a Dockerfile and a `.env` file read by
 Compose `$NAME` is a reference to another variable, whatever the name looks like.
+
+## The word of a `${NAME:-word}` expansion (#1282)
+
+A key that is the parameter of an expansion (`${` or a Makefile's `$${` directly before the name, the `:`
+directly after it) is no assignment: the value is the expansion's word, up to its closing brace, and the
+word is judged by the rules of a plain assignment (#1282, `expansion_word.go`), so it reports what the
+same value after `KEY=` reports. A word is dropped only when it is a reference and nothing else: a
+variable (`$POSTGRES_PASSWORD` or `${CI_JOB_TOKEN}` as the word), a command substitution or a backtick
+command (the end of `$(read_token NAME)` is found over its blanks, quotes and nested levels, within 512
+bytes), a message after `:?`, and `$$`, the process id. A placeholder and a rooted path report nothing, as
+after `KEY=`, and a literal word is reported as the word alone, so the redacted copy keeps the operator
+and every brace. A nested default is judged by its innermost word, to 8 levels (`expansionDepthMax`). In a
+file whose name says it is a configuration file (an environment file, YAML, properties, INI) `$$` is
+Compose's literal `$`, part of the word; in a shell script, a Dockerfile and a file whose name does not
+say (a script called `entrypoint`), it is the process id.
+
+What the step cannot account for whole keeps the reading it had before, with the operator and the brace in
+the text: a word that starts with a reference and goes on (`${ENV_NAME}<v>`, `$(hostname)<v>`,
+`${B:-<v>}_dev`, a process id's `$$-$RANDOM`), a command that does not end in the word, a nesting deeper
+than 8, an expansion that does not close on its line, another expansion glued after the closing brace, and
+a value glued after the brace of a word that would be dropped. Two stated costs: the word of `:?` is never
+reported (`${DB_PASSWORD:?<v>}`), and a tail glued after the brace of a reported word
+(`${DB_PASSWORD:-<8 bytes>}<tail>`) stays in the redacted copy.

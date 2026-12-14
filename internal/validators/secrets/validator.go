@@ -67,6 +67,10 @@ type candidate struct {
 	// `#`, `;` or `,`, or the part before the first one is no candidate of its own. It is judged
 	// whole, apart from the line's other candidates (appendLiteralValues). See literal_value.go.
 	extra bool
+	// literalDollar marks the word of an expansion that starts with Compose's `$$`, a literal `$`
+	// (#1282, expansion_word.go). The shell-variable check would read `$$<v>` as the variable `$<v>`;
+	// the expansion step has already decided that the word starts with no reference.
+	literalDollar bool
 }
 
 // scopedCandidate is a candidate tagged with the detection path that produced
@@ -1855,11 +1859,23 @@ func (v *Validator) keywordCandidatesFor(line string, grammar unquotedValueGramm
 		matches = appendLegacyQuoted(matches, line, pattern, found) // #1112: keep what the old grammar found
 	}
 
+	// #1282: every `${` of the line paired with its closing brace, found on the first match whose key
+	// is the parameter of an expansion (expansion_word.go).
+	var braces expansionBraces
+
 	// Unquoted assignments, filtered. Separate loop because these candidates must pass
 	// plausibleUnquotedSecret and the quoted ones must not — quotes are evidence of intent.
 	for _, pattern := range v.unquotedPatterns {
 		for _, m := range pattern.FindAllStringSubmatchIndex(line, -1) {
 			if len(m) <= 3 || m[2] < 0 {
+				continue
+			}
+			// #1282: a key that is the parameter of a `${NAME:-word}` expansion is no assignment; the
+			// value is the expansion's word, judged as a plain value. Here, where the match becomes a
+			// candidate and before the line's candidates meet, because the match of an outer key holds
+			// any inner one: `${A:-${B:-<v>}}` gives one match, which is narrowed to `<v>`.
+			if words, ok := expansionWordCandidates(line, m, grammar, &braces); ok {
+				matches = append(matches, words...)
 				continue
 			}
 			// #932: the value ends at an escaped line break that starts the next record.
@@ -1950,6 +1966,11 @@ func (v *Validator) keywordCandidatesFor(line string, grammar unquotedValueGramm
 				if glue < 0 {
 					continue
 				}
+				// #1282: the key of an expansion; its word is judged as a plain value, as above.
+				if words, ok := expansionWordCandidates(line, m, grammar, &braces); ok {
+					matches = append(matches, words...)
+					continue
+				}
 				keyStart := m[0]
 				for keyStart > 0 && isQueryKeyByte(line[keyStart-1]) {
 					keyStart--
@@ -2004,7 +2025,7 @@ func (v *Validator) keywordCandidatesFor(line string, grammar unquotedValueGramm
 	for _, c := range v.findCollectionSecrets(line) {
 		matches = append(matches, candidate{text: c.text, start: c.start, end: c.end, gateable: true})
 	}
-	for _, c := range v.findListTailSecrets(line) {
+	for _, c := range v.findListTailSecretsFor(line, grammar) {
 		matches = append(matches, candidate{text: c.text, start: c.start, end: c.end, gateable: true})
 	}
 
@@ -2791,7 +2812,9 @@ func (v *Validator) processScopedCandidates(matches []scopedCandidate, line stri
 		// letter-led salt reads as the variable `$<salt>`, which made a hash's detection depend on
 		// its random salt. The grammar is exact and right-bounded, so `"$USER$HOST$SUFFIX"` is not
 		// exempt.
-		if lineHasShellVars && !isPasswordHashText(match) && v.isMatchShellVariableReference(line, match) {
+		// The word of an expansion that starts with Compose's literal `$$` is exempt too (#1282): the
+		// expansion step judged its references, and `$$<v>` holds none.
+		if lineHasShellVars && !cand.literalDollar && !isPasswordHashText(match) && v.isMatchShellVariableReference(line, match) {
 			continue
 		}
 		// A regex, a path, an expression, a redaction marker or a provider-prefixed placeholder is

@@ -386,7 +386,9 @@ const (
 // literal. It is not when the key is the name inside a `${NAME:-default}` expansion, or when the
 // head holds a bracket, a brace, an angle bracket or a `$`: `${OLD_SECRET:-x},<v>` is a reference
 // with a default and then a list member, not one value. The unquoted patterns never matched such a
-// head (it is shorter than eight bytes), so this keeps it as it was.
+// head (it is shorter than eight bytes), so this keeps it as it was. A key followed by its `:` in an
+// expansion that closes on the line does not get here: its word is judged first (#1282,
+// expansionWordCandidates).
 func literalHeadOK(line string, keyStart, start, headEnd int) bool {
 	if keyStart >= 2 && line[keyStart-2] == '$' && line[keyStart-1] == '{' {
 		return false
