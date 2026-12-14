@@ -1,0 +1,316 @@
+{
+  "remediations": [],
+  "scan": {
+    "analyzer": {
+      "id": "ferret-scan",
+      "name": "Ferret Scan",
+      "url": "https://github.com/awslabs/ferret-scan",
+      "vendor": {
+        "name": "Amazon Web Services"
+      },
+      "version": "0.0.0-development"
+    },
+    "end_time": "<TIMESTAMP>",
+    "scanner": {
+      "id": "ferret-scan",
+      "name": "Ferret Scan",
+      "url": "https://github.com/awslabs/ferret-scan",
+      "vendor": {
+        "name": "Amazon Web Services"
+      },
+      "version": "0.0.0-development"
+    },
+    "start_time": "<TIMESTAMP>",
+    "status": "success",
+    "type": "sast"
+  },
+  "version": "15.0.4",
+  "vulnerabilities": [
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected email address in this file.\n\n**Location:** <golden:otp_recovery_email_pieces> (line 1)\n**Confidence:** MEDIUM (88.0%)\n**Detected by:** email validator\n\n**Context:**\n```\nEmergency contact: site-ops24@plant-east2.example.com\n```\n\n**Additional Information:**\n- context_impact: -12\n- source: preprocessed_content\n\n**Remediation:**\nRemove email addresses or replace with example addresses (e.g., user@domain.example).",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "BUSINESS"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "email"
+        }
+      ],
+      "location": {
+        "end_line": 1,
+        "file": "<golden:otp_recovery_email_pieces>",
+        "start_line": 1
+      },
+      "message": "Email address detected: [HIDDEN] (confidence: MEDIUM)",
+      "name": "Email Address Detected",
+      "severity": "High"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected email address in this file.\n\n**Location:** <golden:otp_recovery_email_pieces> (line 2)\n**Confidence:** MEDIUM (88.0%)\n**Detected by:** email validator\n\n**Context:**\n```\nBackup alerts go to team-2024@data-ctr01.example.org\n```\n\n**Additional Information:**\n- context_impact: -12\n- source: preprocessed_content\n\n**Remediation:**\nRemove email addresses or replace with example addresses (e.g., user@domain.example).",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "BUSINESS"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "email"
+        }
+      ],
+      "location": {
+        "end_line": 2,
+        "file": "<golden:otp_recovery_email_pieces>",
+        "start_line": 2
+      },
+      "message": "Email address detected: [HIDDEN] (confidence: MEDIUM)",
+      "name": "Email Address Detected",
+      "severity": "High"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected email address in this file.\n\n**Location:** <golden:otp_recovery_email_pieces> (line 3)\n**Confidence:** MEDIUM (88.0%)\n**Detected by:** email validator\n\n**Context:**\n```\nMFA help: HELP-DESK@ACME-CORP.EXAMPLE.COM\n```\n\n**Additional Information:**\n- context_impact: -12\n- source: preprocessed_content\n\n**Remediation:**\nRemove email addresses or replace with example addresses (e.g., user@domain.example).",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "BUSINESS"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "email"
+        }
+      ],
+      "location": {
+        "end_line": 3,
+        "file": "<golden:otp_recovery_email_pieces>",
+        "start_line": 3
+      },
+      "message": "Email address detected: [HIDDEN] (confidence: MEDIUM)",
+      "name": "Email Address Detected",
+      "severity": "High"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected email address in this file.\n\n**Location:** <golden:otp_recovery_email_pieces> (line 4)\n**Confidence:** MEDIUM (88.0%)\n**Detected by:** email validator\n\n**Context:**\n```\nPlain contact: site-ops24@plant-east2.example.com\n```\n\n**Additional Information:**\n- context_impact: -12\n- source: preprocessed_content\n\n**Remediation:**\nRemove email addresses or replace with example addresses (e.g., user@domain.example).",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "BUSINESS"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "email"
+        }
+      ],
+      "location": {
+        "end_line": 4,
+        "file": "<golden:otp_recovery_email_pieces>",
+        "start_line": 4
+      },
+      "message": "Email address detected: [HIDDEN] (confidence: MEDIUM)",
+      "name": "Email Address Detected",
+      "severity": "High"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected email address in this file.\n\n**Location:** <golden:otp_recovery_email_pieces> (line 6)\n**Confidence:** MEDIUM (80.0%)\n**Detected by:** email validator\n\n**Context:**\n```\nRecovery codes: GHJK-5678 MNPQ-9012 for site-ops24@plant-east2.example.com\n```\n\n**Additional Information:**\n- context_impact: -20\n- source: preprocessed_content\n\n**Remediation:**\nRemove email addresses or replace with example addresses (e.g., user@domain.example).",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "BUSINESS"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "email"
+        }
+      ],
+      "location": {
+        "end_line": 6,
+        "file": "<golden:otp_recovery_email_pieces>",
+        "start_line": 6
+      },
+      "message": "Email address detected: [HIDDEN] (confidence: MEDIUM)",
+      "name": "Email Address Detected",
+      "severity": "High"
+    },
+    {
+      "category": "sast",
+      "confidence": "Medium",
+      "description": "Ferret Scan detected email address in this file.\n\n**Location:** <golden:otp_recovery_email_pieces> (line 7)\n**Confidence:** LOW (53.0%)\n**Detected by:** email validator\n\n**Context:**\n```\nMFA 2FA two-factor recovery code contact: ABCD-EFGH-JKLM@PQRS-TUVW-XYZA.invalid\n```\n\n**Additional Information:**\n- context_impact: -12\n- source: preprocessed_content\n\n**Remediation:**\nRemove email addresses or replace with example addresses (e.g., user@domain.example).",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "BUSINESS"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "email"
+        }
+      ],
+      "location": {
+        "end_line": 7,
+        "file": "<golden:otp_recovery_email_pieces>",
+        "start_line": 7
+      },
+      "message": "Email address detected: [HIDDEN] (confidence: LOW)",
+      "name": "Email Address Detected",
+      "severity": "Medium"
+    },
+    {
+      "category": "sast",
+      "confidence": "Medium",
+      "description": "Ferret Scan detected email address in this file.\n\n**Location:** <golden:otp_recovery_email_pieces> (line 8)\n**Confidence:** LOW (53.0%)\n**Detected by:** email validator\n\n**Context:**\n```\nEmergency contact: WXYZ-2345-6789@QRST-4567-8912.invalid\n```\n\n**Additional Information:**\n- context_impact: -12\n- source: preprocessed_content\n\n**Remediation:**\nRemove email addresses or replace with example addresses (e.g., user@domain.example).",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "BUSINESS"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "email"
+        }
+      ],
+      "location": {
+        "end_line": 8,
+        "file": "<golden:otp_recovery_email_pieces>",
+        "start_line": 8
+      },
+      "message": "Email address detected: [HIDDEN] (confidence: LOW)",
+      "name": "Email Address Detected",
+      "severity": "Medium"
+    },
+    {
+      "category": "sast",
+      "confidence": "Low",
+      "description": "Ferret Scan detected email address in this file.\n\n**Location:** <golden:otp_recovery_email_pieces> (line 5)\n**Confidence:** LOW (48.0%)\n**Detected by:** email validator\n\n**Context:**\n```\nBackup alerts go to jsmith@example.com and team-2024@example.org\n```\n\n**Additional Information:**\n- context_impact: -12\n- source: preprocessed_content\n\n**Remediation:**\nRemove email addresses or replace with example addresses (e.g., user@domain.example).",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "BUSINESS"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "email"
+        }
+      ],
+      "location": {
+        "end_line": 5,
+        "file": "<golden:otp_recovery_email_pieces>",
+        "start_line": 5
+      },
+      "message": "Email address detected: [HIDDEN] (confidence: LOW)",
+      "name": "Email Address Detected",
+      "severity": "Medium"
+    },
+    {
+      "category": "sast",
+      "confidence": "Low",
+      "description": "Ferret Scan detected email address in this file.\n\n**Location:** <golden:otp_recovery_email_pieces> (line 5)\n**Confidence:** LOW (48.0%)\n**Detected by:** email validator\n\n**Context:**\n```\nBackup alerts go to jsmith@example.com and team-2024@example.org\n```\n\n**Additional Information:**\n- context_impact: -12\n- source: preprocessed_content\n\n**Remediation:**\nRemove email addresses or replace with example addresses (e.g., user@domain.example).",
+      "id": "ferret-<HASH>-1",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "BUSINESS"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "email"
+        }
+      ],
+      "location": {
+        "end_line": 5,
+        "file": "<golden:otp_recovery_email_pieces>",
+        "start_line": 5
+      },
+      "message": "Email address detected: [HIDDEN] (confidence: LOW)",
+      "name": "Email Address Detected",
+      "severity": "Medium"
+    },
+    {
+      "category": "sast",
+      "confidence": "Low",
+      "description": "Ferret Scan detected multi-factor authentication secret in this file.\n\n**Location:** <golden:otp_recovery_email_pieces> (line 6)\n**Confidence:** LOW (15.0%)\n**Detected by:** otp validator\n\n**Context:**\n```\nRecovery codes: GHJK-5678 MNPQ-9012 for site-ops24@plant-east2.example.com\n```\n\n**Additional Information:**\n- context_impact: -15\n- source: preprocessed_content\n\n**Remediation:**\nRe-enrol the account's second factor and regenerate recovery codes — the seed generates all future codes, so deleting the value is not sufficient. Then remove the value and store any required seed in a secret manager.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "RECOVERY_CODES"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "otp"
+        }
+      ],
+      "location": {
+        "end_line": 6,
+        "file": "<golden:otp_recovery_email_pieces>",
+        "start_line": 6
+      },
+      "message": "Multi-factor authentication secret detected: [HIDDEN] (confidence: LOW)",
+      "name": "MFA Secret Detected",
+      "severity": "Medium"
+    },
+    {
+      "category": "sast",
+      "confidence": "Low",
+      "description": "Ferret Scan detected multi-factor authentication secret in this file.\n\n**Location:** <golden:otp_recovery_email_pieces> (line 6)\n**Confidence:** LOW (15.0%)\n**Detected by:** otp validator\n\n**Context:**\n```\nRecovery codes: GHJK-5678 MNPQ-9012 for site-ops24@plant-east2.example.com\n```\n\n**Additional Information:**\n- context_impact: -15\n- source: preprocessed_content\n\n**Remediation:**\nRe-enrol the account's second factor and regenerate recovery codes — the seed generates all future codes, so deleting the value is not sufficient. Then remove the value and store any required seed in a secret manager.",
+      "id": "ferret-<HASH>-1",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "RECOVERY_CODES"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "otp"
+        }
+      ],
+      "location": {
+        "end_line": 6,
+        "file": "<golden:otp_recovery_email_pieces>",
+        "start_line": 6
+      },
+      "message": "Multi-factor authentication secret detected: [HIDDEN] (confidence: LOW)",
+      "name": "MFA Secret Detected",
+      "severity": "Medium"
+    }
+  ]
+}

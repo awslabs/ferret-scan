@@ -1,0 +1,758 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/refs/heads/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_recovery_email_pieces>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Emergency contact: \nEmergency contact: site-ops24@plant-east2.example.com"
+                  },
+                  "startLine": 1
+                },
+                "region": {
+                  "endColumn": 54,
+                  "snippet": {
+                    "text": "Emergency contact: site-ops24@plant-east2.example.com"
+                  },
+                  "startColumn": 20,
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Email Address Detected in <golden:otp_recovery_email_pieces> at line 1 (confidence: 88.0% - MEDIUM). Matched text: 'site-ops24@plant-east2.example.com'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "7f64507f2227f9c48645bc50350037e4d61c998bed9041a57ed20cca7808c0bf"
+          },
+          "properties": {
+            "confidence": 88,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": -12,
+              "domain": "plant-east2.example.com",
+              "email_provider": "BUSINESS",
+              "original_confidence": 88,
+              "original_file": "<golden:otp_recovery_email_pieces>",
+              "source": "preprocessed_content",
+              "tld": "com",
+              "username": "site-ops24",
+              "validation_checks": {
+                "business_pattern": false,
+                "no_consecutive_dots": true,
+                "not_test_email": true,
+                "reasonable_length": true,
+                "valid_domain": true,
+                "valid_format": true,
+                "valid_tld": true,
+                "valid_username": true
+              },
+              "validation_path": "document"
+            },
+            "negativeKeywords": [
+              "example"
+            ],
+            "positiveKeywords": [
+              "contact"
+            ],
+            "validator": "email"
+          },
+          "rank": 69,
+          "ruleId": "BUSINESS"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_recovery_email_pieces>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Backup alerts go to \nBackup alerts go to team-2024@data-ctr01.example.org"
+                  },
+                  "startLine": 2
+                },
+                "region": {
+                  "endColumn": 53,
+                  "snippet": {
+                    "text": "Backup alerts go to team-2024@data-ctr01.example.org"
+                  },
+                  "startColumn": 21,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Email Address Detected in <golden:otp_recovery_email_pieces> at line 2 (confidence: 88.0% - MEDIUM). Matched text: 'team-2024@data-ctr01.example.org'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "93c96134ce96a967d57bb2de1c5c6e3da21f68a558a96446b827eaa9e0966579"
+          },
+          "properties": {
+            "confidence": 88,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": -12,
+              "domain": "data-ctr01.example.org",
+              "email_provider": "BUSINESS",
+              "original_confidence": 88,
+              "original_file": "<golden:otp_recovery_email_pieces>",
+              "source": "preprocessed_content",
+              "tld": "org",
+              "username": "team-2024",
+              "validation_checks": {
+                "business_pattern": false,
+                "no_consecutive_dots": true,
+                "not_test_email": true,
+                "reasonable_length": true,
+                "valid_domain": true,
+                "valid_format": true,
+                "valid_tld": true,
+                "valid_username": true
+              },
+              "validation_path": "document"
+            },
+            "negativeKeywords": [
+              "example"
+            ],
+            "positiveKeywords": [
+              "to"
+            ],
+            "validator": "email"
+          },
+          "rank": 69,
+          "ruleId": "BUSINESS"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_recovery_email_pieces>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "MFA help: \nMFA help: HELP-DESK@ACME-CORP.EXAMPLE.COM"
+                  },
+                  "startLine": 3
+                },
+                "region": {
+                  "endColumn": 42,
+                  "snippet": {
+                    "text": "MFA help: HELP-DESK@ACME-CORP.EXAMPLE.COM"
+                  },
+                  "startColumn": 11,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Email Address Detected in <golden:otp_recovery_email_pieces> at line 3 (confidence: 88.0% - MEDIUM). Matched text: 'HELP-DESK@ACME-CORP.EXAMPLE.COM'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "ca8cd05e549b11aa6f386e2e5294231e496c6ce8a0b879c2d515c08673347169"
+          },
+          "properties": {
+            "confidence": 88,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": -12,
+              "domain": "ACME-CORP.EXAMPLE.COM",
+              "email_provider": "BUSINESS",
+              "original_confidence": 88,
+              "original_file": "<golden:otp_recovery_email_pieces>",
+              "source": "preprocessed_content",
+              "tld": "COM",
+              "username": "HELP-DESK",
+              "validation_checks": {
+                "business_pattern": false,
+                "no_consecutive_dots": true,
+                "not_test_email": true,
+                "reasonable_length": true,
+                "valid_domain": true,
+                "valid_format": true,
+                "valid_tld": true,
+                "valid_username": true
+              },
+              "validation_path": "document"
+            },
+            "negativeKeywords": [
+              "example"
+            ],
+            "positiveKeywords": [
+              "help"
+            ],
+            "validator": "email"
+          },
+          "rank": 69,
+          "ruleId": "BUSINESS"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_recovery_email_pieces>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Plain contact: \nPlain contact: site-ops24@plant-east2.example.com"
+                  },
+                  "startLine": 4
+                },
+                "region": {
+                  "endColumn": 50,
+                  "snippet": {
+                    "text": "Plain contact: site-ops24@plant-east2.example.com"
+                  },
+                  "startColumn": 16,
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Email Address Detected in <golden:otp_recovery_email_pieces> at line 4 (confidence: 88.0% - MEDIUM). Matched text: 'site-ops24@plant-east2.example.com'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "93125364fbabed5377b1a59de79bfd4dcbed8d84b7ceddf50029e73cb7a4e6f6"
+          },
+          "properties": {
+            "confidence": 88,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": -12,
+              "domain": "plant-east2.example.com",
+              "email_provider": "BUSINESS",
+              "original_confidence": 88,
+              "original_file": "<golden:otp_recovery_email_pieces>",
+              "source": "preprocessed_content",
+              "tld": "com",
+              "username": "site-ops24",
+              "validation_checks": {
+                "business_pattern": false,
+                "no_consecutive_dots": true,
+                "not_test_email": true,
+                "reasonable_length": true,
+                "valid_domain": true,
+                "valid_format": true,
+                "valid_tld": true,
+                "valid_username": true
+              },
+              "validation_path": "document"
+            },
+            "negativeKeywords": [
+              "example"
+            ],
+            "positiveKeywords": [
+              "contact"
+            ],
+            "validator": "email"
+          },
+          "rank": 69,
+          "ruleId": "BUSINESS"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_recovery_email_pieces>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Recovery codes: GHJK-5678 MNPQ-9012 for \nRecovery codes: GHJK-5678 MNPQ-9012 for site-ops24@plant-east2.example.com"
+                  },
+                  "startLine": 6
+                },
+                "region": {
+                  "endColumn": 75,
+                  "snippet": {
+                    "text": "Recovery codes: GHJK-5678 MNPQ-9012 for site-ops24@plant-east2.example.com"
+                  },
+                  "startColumn": 41,
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Email Address Detected in <golden:otp_recovery_email_pieces> at line 6 (confidence: 80.0% - MEDIUM). Matched text: 'site-ops24@plant-east2.example.com'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "6a6d0977b53df0ad99b81748337c4ec03bb49251b4b6650532feec44deb68a7e"
+          },
+          "properties": {
+            "confidence": 80,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": -20,
+              "domain": "plant-east2.example.com",
+              "email_provider": "BUSINESS",
+              "original_confidence": 80,
+              "original_file": "<golden:otp_recovery_email_pieces>",
+              "source": "preprocessed_content",
+              "tld": "com",
+              "username": "site-ops24",
+              "validation_checks": {
+                "business_pattern": false,
+                "no_consecutive_dots": true,
+                "not_test_email": true,
+                "reasonable_length": true,
+                "valid_domain": true,
+                "valid_format": true,
+                "valid_tld": true,
+                "valid_username": true
+              },
+              "validation_path": "document"
+            },
+            "negativeKeywords": [
+              "example"
+            ],
+            "validator": "email"
+          },
+          "rank": 65,
+          "ruleId": "BUSINESS"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_recovery_email_pieces>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "MFA 2FA two-factor recovery code contact: \nMFA 2FA two-factor recovery code contact: ABCD-EFGH-JKLM@PQRS-TUVW-XYZA.invalid"
+                  },
+                  "startLine": 7
+                },
+                "region": {
+                  "endColumn": 80,
+                  "snippet": {
+                    "text": "MFA 2FA two-factor recovery code contact: ABCD-EFGH-JKLM@PQRS-TUVW-XYZA.invalid"
+                  },
+                  "startColumn": 43,
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Email Address Detected in <golden:otp_recovery_email_pieces> at line 7 (confidence: 53.0% - LOW). Matched text: 'ABCD-EFGH-JKLM@PQRS-TUVW-XYZA.invalid'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "0082528503a10c3dde0c65f708f09afd159ce4b7775396e37dfb0d86b86d8883"
+          },
+          "properties": {
+            "confidence": 53,
+            "confidenceLevel": "LOW",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "confidence_ceiling": 55,
+              "context_impact": -12,
+              "domain": "PQRS-TUVW-XYZA.invalid",
+              "email_provider": "BUSINESS",
+              "original_confidence": 53,
+              "original_file": "<golden:otp_recovery_email_pieces>",
+              "source": "preprocessed_content",
+              "tld": "invalid",
+              "username": "ABCD-EFGH-JKLM",
+              "validation_checks": {
+                "business_pattern": false,
+                "no_consecutive_dots": true,
+                "not_test_email": false,
+                "reasonable_length": true,
+                "valid_domain": true,
+                "valid_format": true,
+                "valid_tld": false,
+                "valid_username": true
+              },
+              "validation_path": "document"
+            },
+            "negativeKeywords": [
+              "invalid"
+            ],
+            "positiveKeywords": [
+              "contact"
+            ],
+            "validator": "email"
+          },
+          "rank": 51.5,
+          "ruleId": "BUSINESS"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_recovery_email_pieces>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Emergency contact: \nEmergency contact: WXYZ-2345-6789@QRST-4567-8912.invalid"
+                  },
+                  "startLine": 8
+                },
+                "region": {
+                  "endColumn": 57,
+                  "snippet": {
+                    "text": "Emergency contact: WXYZ-2345-6789@QRST-4567-8912.invalid"
+                  },
+                  "startColumn": 20,
+                  "startLine": 8
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Email Address Detected in <golden:otp_recovery_email_pieces> at line 8 (confidence: 53.0% - LOW). Matched text: 'WXYZ-2345-6789@QRST-4567-8912.invalid'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "36e36bda5f3f45174a989d0bd280adffa3179ed7633795dd512240a9f34f18af"
+          },
+          "properties": {
+            "confidence": 53,
+            "confidenceLevel": "LOW",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "confidence_ceiling": 55,
+              "context_impact": -12,
+              "domain": "QRST-4567-8912.invalid",
+              "email_provider": "BUSINESS",
+              "original_confidence": 53,
+              "original_file": "<golden:otp_recovery_email_pieces>",
+              "source": "preprocessed_content",
+              "tld": "invalid",
+              "username": "WXYZ-2345-6789",
+              "validation_checks": {
+                "business_pattern": false,
+                "no_consecutive_dots": true,
+                "not_test_email": false,
+                "reasonable_length": true,
+                "valid_domain": true,
+                "valid_format": true,
+                "valid_tld": false,
+                "valid_username": true
+              },
+              "validation_path": "document"
+            },
+            "negativeKeywords": [
+              "invalid"
+            ],
+            "positiveKeywords": [
+              "contact"
+            ],
+            "validator": "email"
+          },
+          "rank": 51.5,
+          "ruleId": "BUSINESS"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_recovery_email_pieces>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Backup alerts go to \nBackup alerts go to jsmith@example.com and team-2024@example.org\n and team-2024@example.org"
+                  },
+                  "startLine": 5
+                },
+                "region": {
+                  "endColumn": 39,
+                  "snippet": {
+                    "text": "Backup alerts go to jsmith@example.com and team-2024@example.org"
+                  },
+                  "startColumn": 21,
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Email Address Detected in <golden:otp_recovery_email_pieces> at line 5 (confidence: 48.0% - LOW). Matched text: 'jsmith@example.com'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "55935fa1153014ddbb96bf1472b1cfe399cbcdde4cc9fa84fb4acdaa5e4cc585"
+          },
+          "properties": {
+            "confidence": 48,
+            "confidenceLevel": "LOW",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": -12,
+              "domain": "example.com",
+              "email_provider": "BUSINESS",
+              "original_confidence": 48,
+              "original_file": "<golden:otp_recovery_email_pieces>",
+              "source": "preprocessed_content",
+              "tld": "com",
+              "username": "jsmith",
+              "validation_checks": {
+                "business_pattern": false,
+                "no_consecutive_dots": true,
+                "not_test_email": false,
+                "reasonable_length": true,
+                "valid_domain": true,
+                "valid_format": true,
+                "valid_tld": true,
+                "valid_username": true
+              },
+              "validation_path": "document"
+            },
+            "negativeKeywords": [
+              "example"
+            ],
+            "positiveKeywords": [
+              "to"
+            ],
+            "validator": "email"
+          },
+          "rank": 49,
+          "ruleId": "BUSINESS"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_recovery_email_pieces>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Backup alerts go to jsmith@example.com and \nBackup alerts go to jsmith@example.com and team-2024@example.org"
+                  },
+                  "startLine": 5
+                },
+                "region": {
+                  "endColumn": 65,
+                  "snippet": {
+                    "text": "Backup alerts go to jsmith@example.com and team-2024@example.org"
+                  },
+                  "startColumn": 44,
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Email Address Detected in <golden:otp_recovery_email_pieces> at line 5 (confidence: 48.0% - LOW). Matched text: 'team-2024@example.org'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "f1a69e18ccf930905b6bfb2c467ab35d96c7ceb96c72eeb4434e9b367db64098"
+          },
+          "properties": {
+            "confidence": 48,
+            "confidenceLevel": "LOW",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": -12,
+              "domain": "example.org",
+              "email_provider": "BUSINESS",
+              "original_confidence": 48,
+              "original_file": "<golden:otp_recovery_email_pieces>",
+              "source": "preprocessed_content",
+              "tld": "org",
+              "username": "team-2024",
+              "validation_checks": {
+                "business_pattern": false,
+                "no_consecutive_dots": true,
+                "not_test_email": false,
+                "reasonable_length": true,
+                "valid_domain": true,
+                "valid_format": true,
+                "valid_tld": true,
+                "valid_username": true
+              },
+              "validation_path": "document"
+            },
+            "negativeKeywords": [
+              "example"
+            ],
+            "positiveKeywords": [
+              "to"
+            ],
+            "validator": "email"
+          },
+          "rank": 49,
+          "ruleId": "BUSINESS"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_recovery_email_pieces>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Recovery codes: \nRecovery codes: GHJK-5678 MNPQ-9012 for site-ops24@plant-east2.example.com\n MNPQ-9012 for site-ops24@plant-east2.example.com"
+                  },
+                  "startLine": 6
+                },
+                "region": {
+                  "endColumn": 26,
+                  "snippet": {
+                    "text": "Recovery codes: GHJK-5678 MNPQ-9012 for site-ops24@plant-east2.example.com"
+                  },
+                  "startColumn": 17,
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Multi-Factor Authentication Secret Detected in <golden:otp_recovery_email_pieces> at line 6 (confidence: 15.0% - LOW). Matched text: 'GHJK-5678'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "772851a94bdab8e4fbb20a132ec72f332ee0436b8bc4b69d52a0043a35b2bc96"
+          },
+          "properties": {
+            "confidence": 15,
+            "confidenceLevel": "LOW",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": -15,
+              "original_confidence": 15,
+              "original_file": "<golden:otp_recovery_email_pieces>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "format": true,
+                "not_excluded": true,
+                "valid_chars": true
+              },
+              "validation_path": "document"
+            },
+            "negativeKeywords": [
+              "example"
+            ],
+            "validator": "otp"
+          },
+          "rank": 52.5,
+          "ruleId": "RECOVERY_CODES"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_recovery_email_pieces>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Recovery codes: GHJK-5678 \nRecovery codes: GHJK-5678 MNPQ-9012 for site-ops24@plant-east2.example.com\n for site-ops24@plant-east2.example.com"
+                  },
+                  "startLine": 6
+                },
+                "region": {
+                  "endColumn": 36,
+                  "snippet": {
+                    "text": "Recovery codes: GHJK-5678 MNPQ-9012 for site-ops24@plant-east2.example.com"
+                  },
+                  "startColumn": 27,
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Multi-Factor Authentication Secret Detected in <golden:otp_recovery_email_pieces> at line 6 (confidence: 15.0% - LOW). Matched text: 'MNPQ-9012'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "91b85be95d197236e64a6b68e6c6c7e0a0038efb79108112241ed6f65c296789"
+          },
+          "properties": {
+            "confidence": 15,
+            "confidenceLevel": "LOW",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": -15,
+              "original_confidence": 15,
+              "original_file": "<golden:otp_recovery_email_pieces>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "format": true,
+                "not_excluded": true,
+                "valid_chars": true
+              },
+              "validation_path": "document"
+            },
+            "negativeKeywords": [
+              "example"
+            ],
+            "validator": "otp"
+          },
+          "rank": 52.5,
+          "ruleId": "RECOVERY_CODES"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "informationUri": "https://github.com/awslabs/ferret-scan",
+          "name": "Ferret Scan",
+          "rules": [
+            {
+              "fullDescription": {
+                "text": "An email address was detected in the scanned content. Email addresses can be considered personally identifiable information (PII) and may need to be protected depending on your compliance requirements."
+              },
+              "help": {
+                "text": "Email addresses can be considered PII in many regulatory frameworks (GDPR, CCPA, etc.). Consider whether this email address should be present in the code or if it should be stored in a secure configuration system. If this is a test email or example, consider using example.com domain or clearly marking it as test data."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#business",
+              "id": "BUSINESS",
+              "shortDescription": {
+                "text": "Email Address Detected"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "A multi-factor authentication secret — a TOTP/HOTP shared secret, an otpauth:// provisioning URI or a set of account recovery codes — was detected in the scanned content. These are not transient codes: the SEED generates every future code for the account, so disclosing it defeats the second factor permanently until the account is re-enrolled."
+              },
+              "help": {
+                "text": "Treat this as a credential disclosure, not a configuration mistake. Re-enrol the account's second factor and regenerate its recovery codes; removing the value from the file does not undo the exposure, because whoever saw the seed can still generate codes. Provisioning URIs are commonly pasted from a QR-code export, so check for others nearby."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#recovery_codes",
+              "id": "RECOVERY_CODES",
+              "shortDescription": {
+                "text": "Multi-Factor Authentication Secret Detected"
+              }
+            }
+          ],
+          "semanticVersion": "0.0.0-development",
+          "version": "0.0.0-development"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

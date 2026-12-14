@@ -85,7 +85,7 @@ func TestLineGateAdmitsEveryStem(t *testing.T) {
 		t.Fatalf("only %d lines; the stem lists are no longer what this guard enumerates", len(lines))
 	}
 	for _, line := range lines {
-		if len(v.keywordCandidates(line)) == 0 {
+		if len(candidatesUnderEveryGrammar(v, line)) == 0 {
 			t.Errorf("%q has no keyword candidate, so this guard tests nothing for its stem", line)
 			continue
 		}

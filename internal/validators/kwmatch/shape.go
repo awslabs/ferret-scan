@@ -179,3 +179,153 @@ func isARNDelimiter(r rune) bool {
 func isAlnum(c byte) bool {
 	return c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
 }
+
+// InsideEmailAddress reports whether the byte span [start, end) of line lies inside an e-mail address
+// written on the line: a local part, one '@' and a dotted domain.
+//
+// Measured on the private corpus at main @ 58aebb1a (SARIF spans, #1229): 150 RECOVERY_CODES findings
+// (113 LOW, 34 MEDIUM, 3 HIGH) sat strictly inside an e-mail finding on the same line. A local part such
+// as "site-ops24" and a domain label such as "plant-east2" both have the shape of a code block, so a
+// line that names backup, recovery, emergency, 2fa or mfa reported two pieces of one address as codes.
+// The pieces are part of the address, so the caller drops the candidate; it never demotes it.
+//
+// Measured again on 2026-12-12 on the same corpus, main @ f8edf75b against this predicate with and
+// without '+' and '%' as local-part bytes: both remove the same 150 findings and change no other, and
+// every one is the tag after the '+' of a plus address, one per address (the "abc12-reports" of
+// "name+abc12-reports@..."), not a bare local part or a domain label. A '+' ends the local part here, so
+// the tag is the local part of the shorter address "abc12-reports@...", which is still an address, and it
+// is dropped. '+' and '%' are not local-part bytes because text that writes spaces as '+' or "%20" runs
+// codes into an address ("q=backup+codes+GHJK-5678+ops-desk1@..."): read with them, the whole run would
+// be one address and its codes would be dropped, so a scan whose checks leave out EMAIL would neither
+// report nor redact them. What is still dropped by shape is a code written as a local part, also right
+// after a '+' or a '%' (the shape of the plus tag), or joined to one by '.', '_' or '-'.
+//
+// SHAPE-BASED: it does not ask the email validator, which --checks can disable, only whether the bytes
+// are written as an address. It reads them as that validator's pattern does, with one exception: the
+// local part stops at a '+' or a '%', so the address read here can be shorter than the one the EMAIL
+// check reports, never longer or elsewhere. It also declines a domain that the validator drops outright:
+//
+//   - The local part is the run of letters, digits and . _ - directly before the '@', 1 to 64 bytes, and
+//     it holds a letter, a digit or '_' (the pattern's word boundary needs one). Any other byte ends it:
+//     a '+' or a '%', white space, a quote, a bracket, '<', ',', ':' (so the "mailto:" of a link is not
+//     part of it) or a non-ASCII byte. A longer run is not an address.
+//   - The domain is read from the run of letters, digits, '-' and '.' directly after the '@', which is at
+//     most 255 bytes long (a longer run is not an address). It is the longest start of that run that
+//     begins with a letter or a digit, holds no empty label, and ends in a dot and a label of two letters
+//     or more followed by a byte that is not a letter, a digit or '_'. So the period that ends a sentence,
+//     a trailing hyphen or a "--" after the address is not part of it, and "user@host" and
+//     "user@10.0.0.1" are not addresses.
+//   - One '@': a '@' directly before the local part or directly after the run means the bytes are not an
+//     address ("a@b@c").
+//
+// The span must lie wholly inside the address: a value written next to one ("...example.com GHJK-5678")
+// or one that runs past its end reports false. A span may hold the '@' itself, so a whole address
+// reports true.
+//
+// start and end are byte offsets into line. The cost per call does not grow with the line: to find the
+// '@' the scan reads at most 64 bytes after the span and 255 before it, then at most 65 bytes before the
+// '@' and 256 after it, so no byte more than 320 bytes from the span is read (a span longer than 320
+// bytes reports false at once). It allocates nothing.
+func InsideEmailAddress(line string, start, end int) bool {
+	if start < 0 || end > len(line) || start >= end || end-start > maxEmailLocal+1+maxEmailDomain {
+		return false
+	}
+	at := emailAtFor(line, start, end)
+	if at < 0 {
+		return false
+	}
+	// The local part: 1 to 64 bytes holding a letter, a digit or '_', with no second '@' before it.
+	ls, word := at, false
+	for ls > 0 && isEmailLocalChar(line[ls-1]) {
+		if at-ls == maxEmailLocal {
+			return false
+		}
+		ls--
+		word = word || isAlnum(line[ls]) || line[ls] == '_'
+	}
+	if !word || ls > 0 && line[ls-1] == '@' {
+		return false
+	}
+	// The run after the '@': at most 255 bytes, with no second '@' after it.
+	run := at + 1
+	for run < len(line) && isEmailDomainChar(line[run]) {
+		if run-(at+1) == maxEmailDomain {
+			return false
+		}
+		run++
+	}
+	if run < len(line) && line[run] == '@' {
+		return false
+	}
+	de := emailDomainEnd(line, at+1, run)
+	return de >= 0 && ls <= start && end <= de
+}
+
+// maxEmailLocal and maxEmailDomain are the longest local part and domain an address can have, in bytes;
+// RFC 5321 sets both limits.
+const (
+	maxEmailLocal  = 64
+	maxEmailDomain = 255
+)
+
+// emailAtFor returns the offset of the '@' that an address holding the span would have, or -1: the '@'
+// in the span, the one a span of local-part bytes runs up to, or the one a span of domain bytes follows.
+// The search stops where a local part (64 bytes) or a domain (255 bytes) would be too long.
+func emailAtFor(line string, start, end int) int {
+	if i := strings.IndexByte(line[start:end], '@'); i >= 0 {
+		return start + i
+	}
+	r := end
+	for r < len(line) && r-start < maxEmailLocal && isEmailLocalChar(line[r]) {
+		r++
+	}
+	if r < len(line) && line[r] == '@' {
+		return r
+	}
+	l := start
+	for l > 0 && end-l < maxEmailDomain && isEmailDomainChar(line[l-1]) {
+		l--
+	}
+	if l > 0 && line[l-1] == '@' {
+		return l - 1
+	}
+	return -1
+}
+
+// emailDomainEnd returns where the domain read from the run line[ds:run] ends, or -1 when the run holds
+// none: the end of its longest start that begins with a letter or a digit, holds no empty label, and ends
+// in a dot and a label of two letters or more followed by a byte that is not a letter, a digit or '_' (the
+// word boundary the email validator's pattern puts after the domain).
+func emailDomainEnd(line string, ds, run int) int {
+	if ds == run || !isAlnum(line[ds]) {
+		return -1
+	}
+	end, dot, letters := -1, -1, 0 // letters: the letters since the last dot, or -1 once another byte came
+	for i := ds; ; i++ {
+		if dot > ds && letters >= 2 {
+			if i < run && (line[i] == '.' || line[i] == '-') || i == run && (run == len(line) || line[run] != '_') {
+				end = i
+			}
+		}
+		if i == run {
+			return end
+		}
+		switch c := line[i]; {
+		case c == '.':
+			if line[i-1] == '.' {
+				return end // an empty label: no domain reaches past it
+			}
+			dot, letters = i, 0
+		case letters >= 0 && (c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'):
+			letters++
+		default:
+			letters = -1
+		}
+	}
+}
+
+func isEmailLocalChar(c byte) bool {
+	return isAlnum(c) || c == '.' || c == '_' || c == '-'
+}
+
+func isEmailDomainChar(c byte) bool { return isAlnum(c) || c == '.' || c == '-' }

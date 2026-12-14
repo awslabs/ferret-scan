@@ -5,6 +5,62 @@ package socialmedia
 
 import "github.com/awslabs/ferret-scan/v2/internal/help"
 
+// exampleConfig is the configuration block `ferret-scan --help SOCIAL_MEDIA` prints under
+// CONFIGURATION, for the user to copy into a file. It is a raw string so the source reads exactly as
+// the printed text: the values are double-quoted YAML, so every backslash of a pattern is written
+// twice, and a single one is a parse error ("found unknown escape character"). TestHelpConfigBlock*
+// in help_config_block_test.go takes the block from GetCheckInfo, loads it through the config loader
+// and scans one profile URL per platform it lists (#1226).
+//
+// What the block deliberately leaves out, with the reason measured in #1226:
+//   - A second pattern per platform for the URL without its protocol. Both patterns match a URL that
+//     has one, and each match is reported, so that URL is reported twice (#1227).
+//   - The bare @handle pattern under twitter. It also matches the @name inside youtube.com/@name and
+//     tiktok.com/@name, so those URLs come back as one cluster that names twitter as well.
+//   - positive_keywords, negative_keywords and platform_keywords. Each one replaces the built-in list
+//     instead of adding to it, so a short example list lowers the defaults: "Template:" before a
+//     GitHub URL moved it from MEDIUM 87 to HIGH 100.
+const exampleConfig = `validators:
+  social_media:
+    # Required. One list of patterns per platform; a platform with no list is not detected.
+    # Every pattern below matches a URL that starts with http:// or https://.
+    platform_patterns:
+      linkedin:
+        - "(?i)https?://(?:www\\.)?linkedin\\.com/in/[a-zA-Z0-9_-]+"  # Profile URLs
+        - "(?i)https?://(?:www\\.)?linkedin\\.com/company/[a-zA-Z0-9_-]+"  # Company pages
+        - "(?i)https?://(?:www\\.)?linkedin\\.com/pub/[a-zA-Z0-9_/-]+"  # Public profiles
+      twitter:
+        - "(?i)https?://(?:www\\.)?(twitter|x)\\.com/[a-zA-Z0-9_]+"  # Profile URLs
+        # A bare @handle needs a pattern of its own, such as "(?i)\\B@[a-zA-Z0-9_]{1,15}\\b".
+        # It also matches the @name inside youtube.com/@name and tiktok.com/@name URLs.
+      github:
+        - "(?i)https?://(?:www\\.)?github\\.com/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_.-]+)?"  # User/repo URLs
+        - "(?i)https?://[a-zA-Z0-9_-]+\\.github\\.io"  # GitHub Pages
+      facebook:
+        # One pattern, so a numeric-ID URL is one match that includes the ID
+        - "(?i)https?://(?:www\\.)?(facebook|fb)\\.com/(?:profile\\.php\\?id=\\d+|[a-zA-Z0-9._-]+)"
+      instagram:
+        - "(?i)https?://(?:www\\.)?instagram\\.com/[a-zA-Z0-9_.]+"  # Profile URLs
+        - "(?i)https?://(?:www\\.)?instagr\\.am/[a-zA-Z0-9_.]+"  # Short URLs
+      youtube:
+        - "(?i)https?://(?:www\\.)?youtube\\.com/(?:user|c|channel)/[a-zA-Z0-9_-]+"  # Channel URLs
+        - "(?i)https?://(?:www\\.)?youtube\\.com/@[a-zA-Z0-9_-]+"  # Handle format
+      tiktok:
+        - "(?i)https?://(?:www\\.)?tiktok\\.com/@[a-zA-Z0-9_.]+"  # Profile URLs
+        - "(?i)https?://(?:www\\.)?tiktok\\.com/t/[a-zA-Z0-9]+"  # Short URLs
+      discord:
+        - "(?i)https?://(?:www\\.)?discord\\.gg/[a-zA-Z0-9]+"  # Server invites
+        - "(?i)https?://(?:www\\.)?discord\\.com/users/\\d+"  # User references
+      reddit:
+        - "(?i)https?://(?:www\\.)?reddit\\.com/u(?:ser)?/[a-zA-Z0-9_-]+"  # User profiles
+        - "(?i)https?://(?:www\\.)?reddit\\.com/r/[a-zA-Z0-9_]+"  # Subreddits
+
+    # Allowlist patterns. A match overlapping one of these is EXCLUDED from the
+    # report, not scored down. "whitelist_patterns" is a deprecated alias.
+    allowlist_patterns:
+      - "(?i)(?:twitter|x)\\.com/companybrand\\b"  # Name the whole handle: a word pattern also drops unrelated profiles
+`
+
 // GetCheckInfo returns standardized information about this check
 func (v *Validator) GetCheckInfo() help.CheckInfo {
 	// Create a new CheckInfo struct
@@ -28,8 +84,8 @@ and contextual analysis to determine the likelihood that detected patterns repre
 social media references. It includes false positive prevention to avoid flagging test data,
 examples, and non-social-media content.
 
-IMPORTANT: Social media detection patterns can be customized through ferret.yaml configuration.
-The validator includes sensible defaults but can be tailored to organizational needs.`
+IMPORTANT: The validator ships no detection patterns. It reports nothing until a configuration lists
+them under validators.social_media.platform_patterns; CONFIGURATION below has an example.`
 
 	// Set patterns with detailed platform-specific descriptions
 	info.Patterns = []string{
@@ -92,127 +148,21 @@ The validator includes sensible defaults but can be tailored to organizational n
 	info.PositiveKeywords = v.positiveKeywords
 	info.NegativeKeywords = v.negativeKeywords
 
-	// Set configuration information with comprehensive examples
-	info.ConfigurationInfo = "Social media detection can be customized through ferret.yaml configuration.\n\n" +
-		"IMPORTANT: The validator includes sensible defaults and will work without configuration.\n" +
-		"Custom patterns allow for organization-specific social media detection needs.\n\n" +
-		"Configuration file example with all supported platforms:\n" +
+	// Set configuration information. The block between the fences is exampleConfig, as it is.
+	info.ConfigurationInfo = "Social media detection requires a configuration. The validator ships no patterns: with no\n" +
+		"validators.social_media.platform_patterns it reports nothing and prints no warning, and the text\n" +
+		"report says \"No matches found.\" Only --debug (or FERRET_DEBUG=1) says \"Social media detection disabled\".\n\n" +
+		"Configuration file example (it loads with no warning and detects every platform it lists):\n" +
 		"```\n" +
-		"validators:\n" +
-		"  social_media:\n" +
-		"    # Platform-specific pattern groups (all optional)\n" +
-		"    linkedin_patterns:\n" +
-		"      - \"(?i)https?://(?:www\\.)?linkedin\\.com/in/[a-zA-Z0-9_-]+\"  # Profile URLs\n" +
-		"      - \"(?i)https?://(?:www\\.)?linkedin\\.com/company/[a-zA-Z0-9_-]+\"  # Company pages\n" +
-		"      - \"(?i)https?://(?:www\\.)?linkedin\\.com/pub/[a-zA-Z0-9_/-]+\"  # Public profiles\n" +
-		"    \n" +
-		"    twitter_patterns:\n" +
-		"      - \"(?i)https?://(?:www\\.)?(twitter|x)\\.com/[a-zA-Z0-9_]+\"  # Profile URLs\n" +
-		"      - \"(?i)@[a-zA-Z0-9_]{1,15}\\\\b\"  # Handles (1-15 chars)\n" +
-		"    \n" +
-		"    github_patterns:\n" +
-		"      - \"(?i)https?://(?:www\\.)?github\\.com/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_.-]+)?\"  # User/repo URLs\n" +
-		"      - \"(?i)https?://[a-zA-Z0-9_-]+\\.github\\.io\"  # GitHub Pages\n" +
-		"    \n" +
-		"    facebook_patterns:\n" +
-		"      - \"(?i)https?://(?:www\\.)?(facebook|fb)\\.com/[a-zA-Z0-9._-]+\"  # Profile URLs\n" +
-		"      - \"(?i)https?://(?:www\\.)?facebook\\.com/profile\\.php\\\\?id=\\\\d+\"  # Numeric IDs\n" +
-		"    \n" +
-		"    instagram_patterns:\n" +
-		"      - \"(?i)https?://(?:www\\.)?instagram\\.com/[a-zA-Z0-9_.]+/\"  # Profile URLs\n" +
-		"      - \"(?i)https?://(?:www\\.)?instagr\\.am/[a-zA-Z0-9_.]+/\"  # Short URLs\n" +
-		"    \n" +
-		"    youtube_patterns:\n" +
-		"      - \"(?i)https?://(?:www\\.)?youtube\\.com/(?:user|c|channel)/[a-zA-Z0-9_-]+\"  # Channel URLs\n" +
-		"      - \"(?i)https?://(?:www\\.)?youtube\\.com/@[a-zA-Z0-9_-]+\"  # Handle format\n" +
-		"    \n" +
-		"    tiktok_patterns:\n" +
-		"      - \"(?i)https?://(?:www\\.)?tiktok\\.com/@[a-zA-Z0-9_.]+/\"  # Profile URLs\n" +
-		"      - \"(?i)https?://(?:www\\.)?tiktok\\.com/t/[a-zA-Z0-9]+\"  # Short URLs\n" +
-		"    \n" +
-		"    discord_patterns:\n" +
-		"      - \"(?i)https?://(?:www\\.)?discord\\.gg/[a-zA-Z0-9]+\"  # Server invites\n" +
-		"      - \"(?i)discord\\.com/users/\\\\d+\"  # User references\n" +
-		"    \n" +
-		"    reddit_patterns:\n" +
-		"      - \"(?i)https?://(?:www\\.)?reddit\\.com/u(?:ser)?/[a-zA-Z0-9_-]+\"  # User profiles\n" +
-		"      - \"(?i)https?://(?:www\\.)?reddit\\.com/r/[a-zA-Z0-9_]+\"  # Subreddits\n" +
-		"    \n" +
-		"    # Custom positive/negative keywords for contextual analysis\n" +
-		"    positive_keywords:\n" +
-		"      - \"profile\"\n" +
-		"      - \"social media\"\n" +
-		"      - \"follow me\"\n" +
-		"      - \"connect with me\"\n" +
-		"      - \"find me on\"\n" +
-		"      - \"social network\"\n" +
-		"    \n" +
-		"    negative_keywords:\n" +
-		"      - \"example\"\n" +
-		"      - \"test\"\n" +
-		"      - \"placeholder\"\n" +
-		"      - \"demo\"\n" +
-		"      - \"sample\"\n" +
-		"      - \"tutorial\"\n" +
-		"      - \"documentation\"\n" +
-		"    \n" +
-		"    # Platform-specific context keywords (boost confidence when found near matches)\n" +
-		"    platform_keywords:\n" +
-		"      linkedin:\n" +
-		"        - \"professional\"\n" +
-		"        - \"career\"\n" +
-		"        - \"network\"\n" +
-		"        - \"business\"\n" +
-		"        - \"employment\"\n" +
-		"      twitter:\n" +
-		"        - \"tweet\"\n" +
-		"        - \"follow\"\n" +
-		"        - \"retweet\"\n" +
-		"        - \"hashtag\"\n" +
-		"        - \"mention\"\n" +
-		"      github:\n" +
-		"        - \"repository\"\n" +
-		"        - \"code\"\n" +
-		"        - \"project\"\n" +
-		"        - \"commit\"\n" +
-		"        - \"developer\"\n" +
-		"      facebook:\n" +
-		"        - \"post\"\n" +
-		"        - \"share\"\n" +
-		"        - \"like\"\n" +
-		"        - \"friend\"\n" +
-		"        - \"page\"\n" +
-		"      instagram:\n" +
-		"        - \"photo\"\n" +
-		"        - \"story\"\n" +
-		"        - \"reel\"\n" +
-		"        - \"hashtag\"\n" +
-		"        - \"filter\"\n" +
-		"      youtube:\n" +
-		"        - \"video\"\n" +
-		"        - \"channel\"\n" +
-		"        - \"subscribe\"\n" +
-		"        - \"playlist\"\n" +
-		"        - \"creator\"\n" +
-		"      tiktok:\n" +
-		"        - \"video\"\n" +
-		"        - \"viral\"\n" +
-		"        - \"trend\"\n" +
-		"        - \"creator\"\n" +
-		"        - \"content\"\n" +
-		"    \n" +
-		"    # Allowlist patterns. A match overlapping one of these is EXCLUDED from the\n" +
-		"    # report, not scored down. \"whitelist_patterns\" is a deprecated alias.\n" +
-		"    allowlist_patterns:\n" +
-		"      - \"(?i)example\\.com\"  # Exclude example domains\n" +
-		"      - \"(?i)(?:twitter|x)\\\\.com/companybrand\\\\b\"  # Name the whole handle: a word pattern also drops unrelated profiles\n" +
+		exampleConfig +
 		"```\n\n" +
 		"Usage examples:\n" +
-		"- Create a ferret.yaml file in your current directory\n" +
-		"- Run ferret-scan with the --config flag: ferret-scan --config ferret.yaml --file document.txt\n" +
-		"- Use a specific profile: ferret-scan --config ferret.yaml --profile social-media --file document.txt\n" +
-		"- Enable only specific platforms by including only their pattern groups\n" +
-		"- Disable platforms by omitting their pattern groups from the configuration\n\n" +
+		"- Save the example as ferret.yaml and pass it: ferret-scan --config ferret.yaml --file document.txt\n" +
+		"- See whether every value in a file takes effect, without scanning: ferret-scan --check-config --config ferret.yaml\n" +
+		"- Use a profile the file defines (the example defines none): ferret-scan --config ferret.yaml --profile <name> --file document.txt\n" +
+		"- Detect only some platforms by listing only their patterns under platform_patterns\n" +
+		"- positive_keywords, negative_keywords and platform_keywords are optional. Each one replaces the built-in\n" +
+		"  list instead of adding to it, so leave them out to keep the built-in lists\n\n" +
 		"Platform-specific confidence factors:\n" +
 		"- LinkedIn: High confidence for /in/, /company/, /pub/ URLs with valid usernames (3-100 chars)\n" +
 		"- Twitter/X: High confidence for @handles (1-15 chars) and profile URLs\n" +
@@ -232,7 +182,7 @@ The validator includes sensible defaults but can be tailored to organizational n
 		"ferret-scan --file resume.pdf --verbose --checks SOCIAL_MEDIA",
 		"ferret-scan --file social-media-content.txt --checks SOCIAL_MEDIA --format json",
 		"ferret-scan --config ferret.yaml --file document.txt --checks SOCIAL_MEDIA",
-		"ferret-scan --config ferret.yaml --profile social-media --file document.txt",
+		"ferret-scan --config ferret.yaml --profile <name> --file document.txt",
 		"ferret-scan --file documents/ --recursive --checks SOCIAL_MEDIA --debug",
 		"ferret-scan --file presentation.pptx --checks SOCIAL_MEDIA --show-match",
 		"ferret-scan --file marketing-materials/ --recursive --checks SOCIAL_MEDIA --format csv --output social-media-findings.csv",

@@ -1,0 +1,369 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/refs/heads/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "originalUriBaseIds": {
+        "%SRCROOT%": {
+          "uri": "file://<TMPDIR>/"
+        }
+      },
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "special.rtf",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Employee SSN:\t\nEmployee SSN:\t517-48-2096"
+                  },
+                  "startLine": 1
+                },
+                "region": {
+                  "endColumn": 26,
+                  "snippet": {
+                    "text": "Employee SSN:\t517-48-2096"
+                  },
+                  "startColumn": 15,
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in special.rtf at line 1 (confidence: 100.0% - HIGH). Matched text: '517-48-2096'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "1a40866069a8426be9f0f899e0f34c5193f679a784352365bbb5cd902d968181"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 50,
+              "original_confidence": 100,
+              "original_file": "special.rtf",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "special.rtf",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Employee SSN \nEmployee SSN 524-71-9036—on file since May.\n—on file since May."
+                  },
+                  "startLine": 2
+                },
+                "region": {
+                  "endColumn": 25,
+                  "snippet": {
+                    "text": "Employee SSN 524-71-9036—on file since May."
+                  },
+                  "startColumn": 14,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in special.rtf at line 2 (confidence: 100.0% - HIGH). Matched text: '524-71-9036'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "b8d34eb90b956120fe4eb53a9e5096efd263beffbb94c92ac67b562ccf577bb9"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 45,
+              "original_confidence": 100,
+              "original_file": "special.rtf",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "special.rtf",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Second copy: SSN \nSecond copy: SSN 517–48–2096 on file.\n on file."
+                  },
+                  "startLine": 3
+                },
+                "region": {
+                  "endColumn": 33,
+                  "snippet": {
+                    "text": "Second copy: SSN 517–48–2096 on file."
+                  },
+                  "startColumn": 18,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in special.rtf at line 3 (confidence: 100.0% - HIGH). Matched text: '517–48–2096'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "14e0e7468e2262dfdc6a62cbea7d048b64fe78856b84895209772590817576a2"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 25,
+              "original_confidence": 100,
+              "original_file": "special.rtf",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "special.rtf",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Deborah\tCastillo\t\nDeborah\tCastillo\t498-62-7315"
+                  },
+                  "startLine": 4
+                },
+                "region": {
+                  "endColumn": 29,
+                  "snippet": {
+                    "text": "Deborah\tCastillo\t498-62-7315"
+                  },
+                  "startColumn": 18,
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in special.rtf at line 4 (confidence: 100.0% - HIGH). Matched text: '498-62-7315'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "f57ea8080e7d072e777cb7db2bd9a19df5113e77595af8f022087c2a4bb6ec29"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 25,
+              "original_confidence": 100,
+              "original_file": "special.rtf",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "special.rtf",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Deborah\tCastillo\t498-62-7315\n\t498-62-7315"
+                  },
+                  "startLine": 4
+                },
+                "region": {
+                  "endColumn": 17,
+                  "snippet": {
+                    "text": "Deborah\tCastillo\t498-62-7315"
+                  },
+                  "startColumn": 1,
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Person Name Detected in special.rtf at line 4 (confidence: 90.0% - HIGH). Matched text: 'Deborah\tCastillo'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "7a5b9059f3cbfce022c534ff9592be535ef78285c94dfeb801d9d16123e4583f"
+          },
+          "properties": {
+            "confidence": 90,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 0,
+              "context_keywords": null,
+              "cultural_context": [
+                "tabular",
+                "database"
+              ],
+              "name_components": {
+                "Cultural": [
+                  "tabular",
+                  "database"
+                ],
+                "FirstName": "Deborah",
+                "FullName": "Deborah\tCastillo",
+                "LastName": "Castillo",
+                "MiddleName": "",
+                "Pattern": "tab_separated_name",
+                "Suffix": "",
+                "Title": ""
+              },
+              "original_confidence": 90,
+              "pattern": "tab_separated_name",
+              "pattern_priority": 2,
+              "validation_checks": {
+                "both_names_known": true,
+                "has_known_name_component": true,
+                "has_middle_name": false,
+                "has_suffix": false,
+                "has_title": false,
+                "known_first_name": true,
+                "known_last_name": true,
+                "not_business_name": true,
+                "not_technical_term": true,
+                "not_test_data": true,
+                "proper_case": true,
+                "reasonable_length": true,
+                "valid_pattern": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "PERSON_NAME"
+          },
+          "rank": 75,
+          "ruleId": "PERSON_NAME"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "informationUri": "https://github.com/awslabs/ferret-scan",
+          "name": "Ferret Scan",
+          "rules": [
+            {
+              "fullDescription": {
+                "text": "A person's name was detected in the scanned content. Names are considered personally identifiable information (PII) under various privacy regulations."
+              },
+              "help": {
+                "text": "Person names are considered PII under GDPR, CCPA, and other privacy regulations. Evaluate whether this name should be present in the code. If it's test data, use clearly fictional names or anonymized identifiers. For production use, ensure names are stored securely with appropriate access controls and data retention policies."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#person_name",
+              "id": "PERSON_NAME",
+              "shortDescription": {
+                "text": "Person Name Detected"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "A Social Security Number (SSN) pattern was detected in the scanned content. SSNs are highly sensitive personally identifiable information (PII) that must be protected under various regulations."
+              },
+              "help": {
+                "text": "Social Security Numbers are protected under numerous regulations including GDPR, HIPAA, and various state privacy laws. SSNs should never be stored in source code, configuration files, or logs. Remove this SSN immediately and ensure it is stored in a secure, encrypted system with appropriate access controls. Consider implementing tokenization or other data protection mechanisms."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#ssn",
+              "id": "SSN",
+              "shortDescription": {
+                "text": "Social Security Number Detected"
+              }
+            }
+          ],
+          "semanticVersion": "0.0.0-development",
+          "version": "0.0.0-development"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

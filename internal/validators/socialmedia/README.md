@@ -7,7 +7,7 @@ The Social Media Validator detects social media profiles, usernames, and handles
 This validator follows the established Ferret Scan validator architecture patterns and provides:
 
 - **Platform-specific detection**: Separate pattern groups for each social media platform
-- **Configuration-driven patterns**: Customizable through ferret.yaml configuration
+- **Configuration-driven patterns**: none ship with the validator; it detects nothing until ferret.yaml lists patterns under `platform_patterns`
 - **Contextual analysis**: Uses positive/negative keywords and platform-specific context
 - **Confidence scoring**: Multi-factor validation with platform-specific rules
 - **False positive prevention**: Excludes test data, examples, and placeholder content
@@ -72,40 +72,49 @@ The validator uses a multi-factor confidence scoring system:
 ## Configuration
 
 ### Basic Configuration
+
+The validator ships no patterns, so a configuration is required: with no
+`validators.social_media.platform_patterns` it reports nothing and prints no warning. A platform is
+detected exactly when it has a list there; there is no `enabled_platforms` key, and one is reported as
+an unknown config key and ignored. `ferret-scan --help SOCIAL_MEDIA` prints a block for nine platforms
+that loads with no warning, and `ferret-scan --check-config --config ferret.yaml` reports any value in
+a file that does not take effect.
+
 ```yaml
 validators:
   social_media:
-    # Enable/disable specific platforms
-    enabled_platforms:
-      - "linkedin"
-      - "twitter"
-      - "github"
-      - "facebook"
-      - "instagram"
-      - "youtube"
-      - "tiktok"
+    platform_patterns:
+      linkedin:
+        - "(?i)https?://(?:www\\.)?linkedin\\.com/in/[a-zA-Z0-9_-]+"
+      github:
+        - "(?i)https?://(?:www\\.)?github\\.com/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_.-]+)?"
 ```
 
 ### Custom Pattern Configuration
 ```yaml
 validators:
   social_media:
-    # Platform-specific pattern groups
-    linkedin_patterns:
-      - "(?i)https?://(?:www\\.)?linkedin\\.com/in/[a-zA-Z0-9_-]+"
-      - "(?i)https?://(?:www\\.)?linkedin\\.com/company/[a-zA-Z0-9_-]+"
-      - "(?i)https?://(?:www\\.)?linkedin\\.com/pub/[a-zA-Z0-9_/-]+"
+    # One list of patterns per platform, under platform_patterns
+    platform_patterns:
+      linkedin:
+        - "(?i)https?://(?:www\\.)?linkedin\\.com/in/[a-zA-Z0-9_-]+"
+        - "(?i)https?://(?:www\\.)?linkedin\\.com/company/[a-zA-Z0-9_-]+"
+        - "(?i)https?://(?:www\\.)?linkedin\\.com/pub/[a-zA-Z0-9_/-]+"
 
-    twitter_patterns:
-      - "(?i)https?://(?:www\\.)?(twitter|x)\\.com/[a-zA-Z0-9_]+"
-      - "(?i)@[a-zA-Z0-9_]{1,15}\\b"
+      twitter:
+        - "(?i)https?://(?:www\\.)?(twitter|x)\\.com/[a-zA-Z0-9_]+"
+        - "(?i)@[a-zA-Z0-9_]{1,15}\\b"
 
-    github_patterns:
-      - "(?i)https?://(?:www\\.)?github\\.com/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_.-]+)?"
-      - "(?i)https?://[a-zA-Z0-9_-]+\\.github\\.io"
+      github:
+        - "(?i)https?://(?:www\\.)?github\\.com/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_.-]+)?"
+        - "(?i)https?://[a-zA-Z0-9_-]+\\.github\\.io"
 ```
 
 ### Contextual Analysis Configuration
+
+These keys change scoring only, so they go in a configuration that also has `platform_patterns`. Each
+one replaces the validator's built-in list instead of adding to it.
+
 ```yaml
 validators:
   social_media:
@@ -145,6 +154,11 @@ validators:
 ## Usage Examples
 
 ### Basic Usage
+
+Without `--config`, these use the configuration file ferret-scan finds on its own (one in the current
+directory, such as `ferret.yaml`, or one in the user configuration directory). With none, or with one
+that has no `platform_patterns`, SOCIAL_MEDIA reports nothing.
+
 ```bash
 # Scan for social media references
 ferret-scan --file document.txt --checks SOCIAL_MEDIA
@@ -191,7 +205,7 @@ ferret-scan --file document.txt --checks SOCIAL_MEDIA --format csv --output resu
 ### Error Handling
 - Graceful degradation for invalid patterns
 - Comprehensive logging for troubleshooting
-- Fallback to default patterns if configuration fails
+- No fallback patterns: a pattern that does not compile is skipped with a warning on stderr, and with no valid pattern left the check reports nothing
 - Memory management for large files
 
 ## Testing
