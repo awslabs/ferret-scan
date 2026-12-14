@@ -67,6 +67,33 @@ The extractor performs the following text cleaning operations:
 - Trims whitespace
 - Adds paragraph breaks at appropriate places
 
+## How much of a page is read
+
+A page's content is read by this package (`content_read.go`), with the library's tokenizer, and
+the streams of its `/Contents` array as one stream: a string divided between two streams is read
+whole, any other token ends with its stream. A page is read up to these limits:
+
+| Limit | Value | Past it |
+|---|---|---|
+| decoded content of one page | 64 MiB | the page is not read |
+| one token: a string, a name or a keyword | 4 MiB | the page is not read |
+| values held between two operators | 524,288 | the page is not read |
+| text the pages of one document write | 32 MiB together; each page its share, 32 MiB divided by the pages read | the page is not read |
+| text one string could decode to (three bytes a byte; more through a CMap that maps a code to several characters) | 4 MiB | the string is not decoded and the page is not read |
+| arrays and dictionaries inside one another | 1,000 levels | the deeper part is skipped, as it holds no text the reader shows; the page is read |
+| one font's ToUnicode CMap | 4 MiB | the page is not read |
+| the ToUnicode CMaps one page reads | 8 MiB | the page is not read |
+| one font's `/Differences` array | 65,536 entries | the page is not read |
+| the `/Differences` arrays one page reads | 262,144 entries | the page is not read |
+| dictionaries opened with `begin` | 8 | the page is not read |
+| row of a stream with a PNG predictor | 8 MiB | the page is not read |
+| levels of the page tree, and of `/Parent` above a page | 1,024 | the page is not read |
+| page tree entries looked at to find one page | 65,536 | the page is not read |
+
+A page that is not read is counted as a page that could not be read: the scan says so, none of its
+text is scanned, and `--fail-on-incomplete` exits non-zero. The first 50 pages of a document are
+read.
+
 ## Limitations
 
 - Complex PDF layouts may not be perfectly preserved
