@@ -223,9 +223,14 @@ func NewFileExtensionValidator() *FileExtensionValidator {
 		// markup is scanned as well. Listing it here is what withdraws that claim, through the same
 		// claimedByAnotherPreprocessor path, so one map decides both who owns .rtf and who must not.
 		//
-		// NOT added to isBinaryDocument: the bytes are text, so the router's text branch is the
-		// correct gate, and a file named .rtf that is not RTF is refused by the extractor's
-		// signature check rather than returned as empty — which would read as scanned-and-clean.
+		// NOT added to isBinaryDocument: an RTF document is text except inside a \binN run, so the
+		// router's text branch is the gate, with one RTF rule in it (#1252). A file named .rtf whose
+		// first bytes carry the RTF signature is text whatever follows it: a picture stored as raw
+		// bytes after \binN near the top made the byte-by-byte sniff call a real document binary,
+		// and the file was skipped unread. Without the signature the sniff decides, as for any file:
+		// text goes to the extractor, which scans a file that is not RTF as text rather than
+		// returning it as empty (which would read as scanned-and-clean), and anything else is
+		// refused with a reason and counted as not examined.
 		richTextExtensions: map[string]bool{
 			".rtf": true,
 		},
@@ -236,7 +241,8 @@ func NewFileExtensionValidator() *FileExtensionValidator {
 //
 // The single source of truth for .rtf ownership: text_preprocessor.go claims it and dispatches to
 // textextractrtftextlib, and plaintext_preprocessor.go withdraws its claim through this same
-// predicate, so the two cannot drift about who owns the extension.
+// predicate, so the two cannot drift about who owns the extension. The router's text sniff asks it
+// too, before it takes the RTF signature as proof that a file is text (#1252).
 func (fev *FileExtensionValidator) IsRichTextFile(filePath string) bool {
 	ext := strings.ToLower(filepath.Ext(filePath))
 	return fev.richTextExtensions[ext]
