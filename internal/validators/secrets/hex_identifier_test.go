@@ -3,14 +3,17 @@
 
 package secrets
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // A bare hex value on a line that names nothing secret is an identifier shape, not a
 // credential, and gets a confidence ceiling below the MEDIUM band.
 //
 // The case that prompted it: an EXIF ImageUniqueID — an image GUID — was reported as
-// API_KEY_OR_SECRET at 80 inside a real 10 MB .docx. It reaches the entropy path at all
-// only because containsSecretIndicators admits any quoted value of 20+ bytes; no secret
+// API_KEY_OR_SECRET at 80 inside a real 10 MB .docx. It reaches the entropy path because
+// that path runs on every line and takes any quoted run of 20+ base64 bytes; no secret
 // keyword is involved. Digests, ETags, commit ids and content hashes share the shape.
 //
 // The discriminator is the LINE'S LABEL read as a POSITIVE signal — the ceiling applies
@@ -103,24 +106,29 @@ func TestUnlabelledHexIdentifierCapOnlyAppliesToGenericFindings(t *testing.T) {
 }
 
 // TestSecretLabelWordsCoverTheIndicatorKeywords is the consistency floor between the
-// two lists. containsSecretIndicators decides whether a line is scanned at all; the
-// ceiling must never fire on a line that check would have called secret-labelled, or
-// the two would disagree about the same line.
+// ceiling's label words and the line gate. containsSecretIndicators decides whether a
+// line is scanned by the keyword pass at all, and since #1114 its one generic admit is
+// a keyword stem; the ceiling must never fire on a line that holds one, or the two would
+// disagree about the same line. Every literal of every stem the gate admits on (written
+// in lower case, the way the ceiling reads a line) must hold a label word. The stems are
+// read from the lists the gate is built from, so a stem added there is checked here.
 func TestSecretLabelWordsCoverTheIndicatorKeywords(t *testing.T) {
-	indicatorKeywords := []string{
-		"key", "secret", "token", "password", "pass", "pwd", "auth",
-		"credential", "private", "bearer", "jwt", "api",
+	literals := stemLiteralsOf(keywordPassStems())
+	if len(literals) < 30 {
+		t.Fatalf("only %d stem literals; the gate's stems are not what this test reads", len(literals))
 	}
-
-	have := make(map[string]bool, len(secretLabelWords))
-	for _, w := range secretLabelWords {
-		have[w] = true
-	}
-	for _, kw := range indicatorKeywords {
-		if !have[kw] {
-			t.Errorf("secretLabelWords is missing %q, which containsSecretIndicators "+
-				"treats as a secret label. The ceiling could then demote a line the "+
-				"indicator check considers credential-labelled.", kw)
+	for _, lit := range literals {
+		labelled := false
+		for _, w := range secretLabelWords {
+			if strings.Contains(strings.ToLower(lit), w) {
+				labelled = true
+				break
+			}
+		}
+		if !labelled {
+			t.Errorf("no word of secretLabelWords is in %q, which containsSecretIndicators "+
+				"admits a line on. The ceiling could then demote a line the gate "+
+				"considers credential-labelled.", lit)
 		}
 	}
 }

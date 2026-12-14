@@ -138,8 +138,8 @@ var secretLabelWords = []string{
 //
 // The case that prompted it: an EXIF ImageUniqueID — `ImageUniqueID:
 // "14f6364997257b9170c016a13d1f1127"` — is an image GUID, and it was reported as
-// API_KEY_OR_SECRET at 80 in a real 10 MB .docx. It reaches the entropy path at all
-// only because containsSecretIndicators admits any quoted value of 20+ bytes; no
+// API_KEY_OR_SECRET at 80 in a real 10 MB .docx. It reaches the entropy path because
+// that path runs on every line and takes any quoted run of 20+ base64 bytes; no
 // secret keyword is involved. Digests, ETags, commit ids and content hashes share the
 // shape.
 //
@@ -1058,9 +1058,10 @@ func (v *Validator) getSecretType(match string) string {
 //
 // A rejected line is one on which the keyword pass would have found nothing, so skipping it saves
 // the regex work and changes no result; TestLineGateIsSound checks that over seeded lines built to
-// break it, and TestLineGateAdmitsEveryStem over a minimal assignment for every stem. The stems are
-// admitted through lineHasKeywordStem, derived from the lists the patterns are compiled from, so a
-// stem cannot be left without an admit (#815). Only the keyword pass is
+// break it, TestLineGateAdmitsEveryStem over a minimal assignment for every stem, and
+// TestEveryGatedPatternIsAnchoredOnTheGate over the syntax tree of every pattern (#1114). The stems
+// are admitted through lineHasKeywordStem, derived from the lists the patterns are compiled from, so
+// a stem cannot be left without an admit (#815). Only the keyword pass is
 // behind this gate. The entropy pass, the AWS secret-key path, block-sequence items, URI user info
 // (#766) and the multi-line pass run on every line.
 //
@@ -1076,8 +1077,9 @@ func (v *Validator) getSecretType(match string) string {
 // So: only the length floor and the structural-token check may reject before the provider-literal
 // admits, because a JWT, a provider prefix or a PEM marker IS a keyword-pass candidate. Then the one
 // veto, benignManifestLine, which rejects a line only when it is wholly one benign manifest member
-// and carries no keyword stem. Then the generic admits. TestLineGateArmOrder enumerates every
-// `return false` here and fails on one that is not listed with its reason.
+// and carries no keyword stem. Then the one generic admit, a keyword stem beside an `=` or a `:`
+// (#1114). TestLineGateArmOrder enumerates every `return false` here and fails on one that is not
+// listed with its reason; TestGateAdmitsOnlyLiteralsAndStems does the same for every admit.
 func (v *Validator) containsSecretIndicators(line string) bool {
 	// Only skip extremely short lines that cannot possibly contain secrets
 	// Even a minimal secret like "key=12345678" needs at least 12 characters
@@ -1119,50 +1121,41 @@ func (v *Validator) containsSecretIndicators(line string) bool {
 
 	// PERFORMANCE: the one veto. An npm lockfile is half lines like `"version": "1.3.0",`,
 	// `"resolved": "https://registry.npmjs.org/...tgz",` and `"integrity": "sha512-...",`, every one
-	// of which the generic admits below would let through; skipping them is worth 2.2-2.7x of SECRETS
-	// CPU on a lockfile (#765). See benignManifestLine for why such a line holds no candidate.
+	// of which the generic admits before #1114 let through; skipping them was worth 2.2-2.7x of SECRETS
+	// CPU on a lockfile (#765). It rejects only a line with no keyword stem, which the stem admit below
+	// now rejects as well. See benignManifestLine for why such a line holds no candidate.
 	if benignManifestLine(trimmed) {
 		return false
 	}
 
-	// Check for common secret indicators using fast string operations
-	hasQuotes := strings.Contains(line, `"`) || strings.Contains(line, `'`)
-	hasEquals := strings.Contains(line, "=") || strings.Contains(line, ":")
-
-	// SECURITY: Check for common secret-related keywords even without quotes
-	// This catches cases like: api_key=abc123 or password:secret123
-	lowerLine := strings.ToLower(line)
-	secretKeywords := []string{
-		"key", "secret", "token", "password", "pass", "pwd", "auth",
-		"credential", "private", "bearer", "jwt", "api",
-	}
-	for _, keyword := range secretKeywords {
-		if strings.Contains(lowerLine, keyword) && hasEquals {
-			return true
-		}
-	}
-
-	// If line has quotes but no assignment, it might still contain secrets
-	// but with lower priority - check for minimum length
-	if hasQuotes && len(line) >= 20 {
-		return true
-	}
-
-	// SECURITY: If line has assignment operator and is long enough, scan it
-	// This catches unquoted secrets like: SESSION_TOKEN=abc123def456ghi789
-	if hasEquals && len(line) >= 20 {
-		return true
-	}
-
-	// The stems themselves (#815). Every keyword-pass pattern that is not a provider literal, a JWT or
-	// a PEM pattern is anchored on a stem from quotedSecretKeywords or secretAssignmentKeywords
-	// followed by `=` or `:`, so a line holding a stem and either byte is admitted at any length.
-	// lineHasKeywordStem is the matcher derived from those two lists, the one the veto uses, so a stem
-	// added there is admitted here with no second edit. The hand list above had no word for
-	// `session`: `session=` with an 8- to 11-byte value on a line under 20 bytes was never scanned,
-	// while `token=` reported the same values at 100. Last on purpose: every line with `=` or `:` of
-	// 20 bytes or more was admitted above, so this only ever scans a line of 12 to 19 bytes.
-	if hasEquals && lineHasKeywordStem(line) {
+	// The one generic admit, derived from the patterns (#1114): a keyword stem, and an `=` or a `:`.
+	// Every keyword-pass pattern that is not a provider literal, a JWT or a PEM pattern -- the quoted
+	// and unquoted assignments, the plural keys, the collection openers the collection scan starts
+	// from, and the #1112 twins; the list-tail walk starts from an unquoted match -- is compiled from
+	// a stem of quotedSecretKeywords or secretAssignmentKeywords, and every match of it holds that
+	// stem and an `=` or a `:`. So a line that this admit and the literal admits above all reject
+	// holds no keyword candidate. lineHasKeywordStem is keywordStem, the one (?i) alternation of
+	// exactly those stems, built from the two lists and not from a copy of them: a stem added to a
+	// list is admitted here with no second edit, and the case folding is the patterns' own, RE2's,
+	// so `ſession=<v>` is admitted because the patterns read `ſ` as `s` (strings.ToLower does not).
+	// TestEveryGatedPatternIsAnchoredOnTheGate walks the syntax tree of every pattern and fails on one
+	// that can match without a literal admitted above, or without a stem of keywordStem and one of
+	// the two bytes.
+	//
+	// What a line needs, then: a provider literal, a JWT or a PEM marker; or a keyword stem and an
+	// `=` or a `:` anywhere on it. A secret written with another operator reaches the patterns
+	// exactly as it did before: `=>` and `:=` hold one of the two bytes, and a line with neither
+	// (`password "<v>"`, a key whose value is on the next line) matched no pattern before either.
+	//
+	// Until #1114 three admits ran before this one, and none was tied to a pattern: a hand list of
+	// twelve substrings beside an `=` or `:` (`key`, `api`, `pass`, `auth` and `private` among them,
+	// but not the stem `session`, #815), any line of 20 bytes or more with a quote, and any line of
+	// 20 bytes or more with an `=` or `:`. They sent 27% of the lines of 1 MiB of this repository's
+	// documentation, 33% of 1 MiB of its Go source and every line of a 1 MiB `key=value` log through
+	// the keyword pass, which found nothing on any line this admit rejects; this admit takes 0.8%,
+	// 0.3% and none of them. SECRETS CPU on those inputs fell by 69%, 73% and 86%, with the same
+	// findings.
+	if (strings.IndexByte(line, '=') >= 0 || strings.IndexByte(line, ':') >= 0) && lineHasKeywordStem(line) {
 		return true
 	}
 
@@ -1188,8 +1181,9 @@ func (v *Validator) containsSecretIndicators(line string) bool {
 //   - legacyManifestVeto: one of the three checks this veto replaced fires as well. They ran before
 //     every admit, so a line they let through was scanned; requiring one of them keeps this veto a
 //     subset of theirs, so every line scanned before #765 is still scanned, which is what keeps the
-//     change additive. Deleting the veto outright costs 2.2-2.7x of SECRETS CPU on npm lockfiles;
-//     it can go, and should be re-timed, once the generic admits get a pattern-derived pre-check.
+//     change additive. Deleting the veto outright cost 2.2-2.7x of SECRETS CPU on npm lockfiles
+//     while the generic admits took any long line. Since #1114 the one generic admit needs a stem,
+//     so it rejects every line this veto rejects: the veto can go once that is re-timed.
 //
 // Cheapest first: the leading quote, then the substring checks, then the shape regex and the stem
 // scan, which in practice run only on manifest lines.
