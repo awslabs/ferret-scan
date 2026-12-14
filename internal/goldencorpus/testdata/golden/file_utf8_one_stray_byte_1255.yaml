@@ -1,0 +1,94 @@
+results:
+    - text: Dr. José García
+      line_number: 4
+      start_column: 22
+      end_column: 39
+      type: PERSON_NAME
+      confidence: 100
+      confidence_level: HIGH
+      filename: one_stray_byte.txt
+      validator: PERSON_NAME
+      metadata:
+        confidence_adjustment: 0
+        context_impact: 0
+        context_keywords: []
+        cultural_context:
+            - western
+            - formal
+        name_components:
+            fullname: Dr. José García
+            title: Dr.
+            firstname: José
+            middlename: ""
+            lastname: García
+            suffix: ""
+            pattern: name_with_title
+            cultural:
+                - western
+                - formal
+        original_confidence: 100
+        pattern: name_with_title
+        pattern_priority: 8
+        validation_checks:
+            both_names_known: true
+            has_known_name_component: true
+            has_middle_name: false
+            has_suffix: false
+            has_title: true
+            known_first_name: true
+            known_last_name: true
+            not_business_name: true
+            not_technical_term: true
+            not_test_data: true
+            proper_case: true
+            reasonable_length: true
+            valid_pattern: true
+        validation_path: document
+    - text: 130–07–5728
+      line_number: 2
+      start_column: 5
+      end_column: 20
+      type: SSN
+      confidence: 100
+      confidence_level: HIGH
+      filename: one_stray_byte.txt
+      validator: ssn
+      metadata:
+        confidence_adjustment: 0
+        context_impact: 25
+        original_confidence: 100
+        original_file: one_stray_byte.txt
+        source: preprocessed_content
+        validation_checks:
+            digits: true
+            format: true
+            not_common_pattern: true
+            not_repeating: true
+            not_sequential: true
+            not_test_number: true
+            valid_area: true
+        validation_path: document
+    - text: １３０-０７-５７２８
+      line_number: 3
+      start_column: 5
+      end_column: 34
+      type: SSN
+      confidence: 100
+      confidence_level: HIGH
+      filename: one_stray_byte.txt
+      validator: ssn
+      metadata:
+        confidence_adjustment: 0
+        context_impact: 25
+        original_confidence: 100
+        original_file: one_stray_byte.txt
+        source: preprocessed_content
+        validation_checks:
+            digits: true
+            format: true
+            not_common_pattern: true
+            not_repeating: true
+            not_sequential: true
+            not_test_number: true
+            valid_area: true
+        validation_path: document

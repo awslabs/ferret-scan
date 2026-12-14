@@ -58,6 +58,15 @@ type candidate struct {
 	// author's statement that the bytes are a literal.
 	gateable            bool
 	fallback, pastQuote bool // the grammar before #1112; read past an inner quote. See quoted_value.go
+	// grownEnd, when beyond end, is where an unquoted value really ends in a file whose unquoted
+	// right-hand side is a literal: it runs on through a glued `#`, `;` or `,` (#1268). text, start
+	// and end stay the part the patterns matched, and every decision is made on them; only a generic
+	// finding's text and span grow to grownEnd, after the line's other paths (growLiteralValues).
+	grownEnd int
+	// extra marks a value the cut does not see at all (#1268): its first eight bytes hold a glued
+	// `#`, `;` or `,`, or the part before the first one is no candidate of its own. It is judged
+	// whole, apart from the line's other candidates (appendLiteralValues). See literal_value.go.
+	extra bool
 }
 
 // scopedCandidate is a candidate tagged with the detection path that produced
@@ -88,6 +97,11 @@ type spannedMatch struct {
 	match      detector.Match
 	start, end int
 	pastQuote  bool // its candidate's pastQuote (#1112); see quoted_value.go
+	// grownEnd and grownConf are its candidate's grownEnd and the confidence the grown value is
+	// reported at (#1268), set for a generic keyword finding whose value runs on; see
+	// growLiteralValues.
+	grownEnd  int
+	grownConf float64
 }
 
 // genericSecretType is the label getSecretType falls back to when a value is
@@ -138,8 +152,8 @@ var secretLabelWords = []string{
 //
 // The case that prompted it: an EXIF ImageUniqueID — `ImageUniqueID:
 // "14f6364997257b9170c016a13d1f1127"` — is an image GUID, and it was reported as
-// API_KEY_OR_SECRET at 80 in a real 10 MB .docx. It reaches the entropy path at all
-// only because containsSecretIndicators admits any quoted value of 20+ bytes; no
+// API_KEY_OR_SECRET at 80 in a real 10 MB .docx. It reaches the entropy path because
+// that path runs on every line and takes any quoted run of 20+ base64 bytes; no
 // secret keyword is involved. Digests, ETags, commit ids and content hashes share the
 // shape.
 //
@@ -368,6 +382,10 @@ type Validator struct {
 	// unquotedPatterns match assignments whose value is NOT quoted; see
 	// compileUnquotedPatterns for why they are separate.
 	unquotedPatterns []*regexp.Regexp
+	// literalUnquotedPatterns find an unquoted value that holds a `#`, `;` or `,` in its first
+	// eight bytes, in a file whose unquoted right-hand side is a literal (#1268). See
+	// literal_value.go.
+	literalUnquotedPatterns []*regexp.Regexp
 
 	// The #746 sets, all ADDITIVE to the three above: a plural key name, and a key whose value
 	// opens a bracketed collection. Kept as their own fields rather than appended to the sets
@@ -414,8 +432,9 @@ func NewValidator() *Validator {
 		base64Limit:   4.5,
 		hexLimit:      3.0,
 
-		keywordPatterns:  compileKeywordPatterns(),
-		unquotedPatterns: compileUnquotedPatterns(),
+		keywordPatterns:         compileKeywordPatterns(),
+		unquotedPatterns:        compileUnquotedPatterns(),
+		literalUnquotedPatterns: compileLiteralUnquotedPatterns(),
 
 		pluralUnquotedPatterns: compilePluralUnquotedPatterns(),
 		pluralQuotedPatterns:   compilePluralQuotedPatterns(),
@@ -745,6 +764,14 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 // behaviour of the same path with the gate removed, which is the oracle the gate's "everything
 // else behaves exactly as today" promise is checked against.
 func (v *Validator) validateContentCtx(ctx stdctx.Context, content string, originalPath string, lang sourceLanguage) ([]detector.Match, error) {
+	return v.validateContentGrammar(ctx, content, originalPath, lang, unquotedValueGrammarFor(originalPath))
+}
+
+// validateContentGrammar is validateContentCtx with the unquoted value grammar passed in rather
+// than derived from originalPath (#1268). Production always derives it; tests pass
+// grammarCutAtSeparator to get the reading of the same file before #1268, the oracle against which
+// "a finding the cut reports is still reported" is checked. See literal_value.go.
+func (v *Validator) validateContentGrammar(ctx stdctx.Context, content string, originalPath string, lang sourceLanguage, valueGrammar unquotedValueGrammar) ([]detector.Match, error) {
 	var matches []detector.Match
 
 	// Entry-level cancellation check (v2 Phase 3): the whole-content passes below
@@ -839,7 +866,10 @@ func (v *Validator) validateContentCtx(ctx stdctx.Context, content string, origi
 		// confidence derive from the matched text alone, so the surviving
 		// finding is identical apart from detection_method.
 		entropy := v.findHighEntropyStrings(line)
-		keyword := v.findKeywordSecrets(line)
+		keyword := v.findKeywordSecretsFor(line, valueGrammar)
+		// #1268: the values the cut has no verdict on are judged apart, after the line's other paths
+		// (appendLiteralValues), so that nothing below sees them. None outside valueGrammar's files.
+		keyword, extras := splitExtraCandidates(keyword)
 
 		// gateDrops is the #753 gate for one unquoted-family candidate, with one exemption: a
 		// span that a NEVER-gated path also claims on exactly the same bytes -- the entropy path,
@@ -942,6 +972,17 @@ func (v *Validator) validateContentCtx(ctx stdctx.Context, content string, origi
 			lineResults = v.appendURIUserinfoResults(lineResults, uris, line, lineNum, originalPath, content, contextInsights, lineHasShellVars, envType, isShellScript, govKeyLine)
 		}
 		lineResults = dropContainedFallbacks(lineResults, cands, awsResults) // #1112: see quoted_value.go
+
+		// #1268: everything above decided on the part of an unquoted value the patterns matched.
+		// Now a generic finding whose value runs on through a glued `#`, `;` or `,` reports the whole
+		// value, and a value the cut has no verdict on is added where it overlaps no finding. Both
+		// only in valueGrammar's files; see literal_value.go.
+		if valueGrammar != grammarCutAtSeparator {
+			lineResults = growLiteralValues(lineResults, line)
+			if len(extras) > 0 {
+				lineResults = v.appendLiteralValues(lineResults, extras, line, lineNum, originalPath, content, contextInsights, lineHasShellVars, envType, isShellScript, govKeyLine)
+			}
+		}
 
 		// A temporary access key ID (#881) is scored after every path has reported, so the one
 		// rule covers every path that can type an ASIA window AWS_ACCESS_KEY. The pairing scan
@@ -1058,9 +1099,10 @@ func (v *Validator) getSecretType(match string) string {
 //
 // A rejected line is one on which the keyword pass would have found nothing, so skipping it saves
 // the regex work and changes no result; TestLineGateIsSound checks that over seeded lines built to
-// break it, and TestLineGateAdmitsEveryStem over a minimal assignment for every stem. The stems are
-// admitted through lineHasKeywordStem, derived from the lists the patterns are compiled from, so a
-// stem cannot be left without an admit (#815). Only the keyword pass is
+// break it, TestLineGateAdmitsEveryStem over a minimal assignment for every stem, and
+// TestEveryGatedPatternIsAnchoredOnTheGate over the syntax tree of every pattern (#1114). The stems
+// are admitted through lineHasKeywordStem, derived from the lists the patterns are compiled from, so
+// a stem cannot be left without an admit (#815). Only the keyword pass is
 // behind this gate. The entropy pass, the AWS secret-key path, block-sequence items, URI user info
 // (#766) and the multi-line pass run on every line.
 //
@@ -1076,8 +1118,9 @@ func (v *Validator) getSecretType(match string) string {
 // So: only the length floor and the structural-token check may reject before the provider-literal
 // admits, because a JWT, a provider prefix or a PEM marker IS a keyword-pass candidate. Then the one
 // veto, benignManifestLine, which rejects a line only when it is wholly one benign manifest member
-// and carries no keyword stem. Then the generic admits. TestLineGateArmOrder enumerates every
-// `return false` here and fails on one that is not listed with its reason.
+// and carries no keyword stem. Then the one generic admit, a keyword stem beside an `=` or a `:`
+// (#1114). TestLineGateArmOrder enumerates every `return false` here and fails on one that is not
+// listed with its reason; TestGateAdmitsOnlyLiteralsAndStems does the same for every admit.
 func (v *Validator) containsSecretIndicators(line string) bool {
 	// Only skip extremely short lines that cannot possibly contain secrets
 	// Even a minimal secret like "key=12345678" needs at least 12 characters
@@ -1119,50 +1162,41 @@ func (v *Validator) containsSecretIndicators(line string) bool {
 
 	// PERFORMANCE: the one veto. An npm lockfile is half lines like `"version": "1.3.0",`,
 	// `"resolved": "https://registry.npmjs.org/...tgz",` and `"integrity": "sha512-...",`, every one
-	// of which the generic admits below would let through; skipping them is worth 2.2-2.7x of SECRETS
-	// CPU on a lockfile (#765). See benignManifestLine for why such a line holds no candidate.
+	// of which the generic admits before #1114 let through; skipping them was worth 2.2-2.7x of SECRETS
+	// CPU on a lockfile (#765). It rejects only a line with no keyword stem, which the stem admit below
+	// now rejects as well. See benignManifestLine for why such a line holds no candidate.
 	if benignManifestLine(trimmed) {
 		return false
 	}
 
-	// Check for common secret indicators using fast string operations
-	hasQuotes := strings.Contains(line, `"`) || strings.Contains(line, `'`)
-	hasEquals := strings.Contains(line, "=") || strings.Contains(line, ":")
-
-	// SECURITY: Check for common secret-related keywords even without quotes
-	// This catches cases like: api_key=abc123 or password:secret123
-	lowerLine := strings.ToLower(line)
-	secretKeywords := []string{
-		"key", "secret", "token", "password", "pass", "pwd", "auth",
-		"credential", "private", "bearer", "jwt", "api",
-	}
-	for _, keyword := range secretKeywords {
-		if strings.Contains(lowerLine, keyword) && hasEquals {
-			return true
-		}
-	}
-
-	// If line has quotes but no assignment, it might still contain secrets
-	// but with lower priority - check for minimum length
-	if hasQuotes && len(line) >= 20 {
-		return true
-	}
-
-	// SECURITY: If line has assignment operator and is long enough, scan it
-	// This catches unquoted secrets like: SESSION_TOKEN=abc123def456ghi789
-	if hasEquals && len(line) >= 20 {
-		return true
-	}
-
-	// The stems themselves (#815). Every keyword-pass pattern that is not a provider literal, a JWT or
-	// a PEM pattern is anchored on a stem from quotedSecretKeywords or secretAssignmentKeywords
-	// followed by `=` or `:`, so a line holding a stem and either byte is admitted at any length.
-	// lineHasKeywordStem is the matcher derived from those two lists, the one the veto uses, so a stem
-	// added there is admitted here with no second edit. The hand list above had no word for
-	// `session`: `session=` with an 8- to 11-byte value on a line under 20 bytes was never scanned,
-	// while `token=` reported the same values at 100. Last on purpose: every line with `=` or `:` of
-	// 20 bytes or more was admitted above, so this only ever scans a line of 12 to 19 bytes.
-	if hasEquals && lineHasKeywordStem(line) {
+	// The one generic admit, derived from the patterns (#1114): a keyword stem, and an `=` or a `:`.
+	// Every keyword-pass pattern that is not a provider literal, a JWT or a PEM pattern -- the quoted
+	// and unquoted assignments, the plural keys, the collection openers the collection scan starts
+	// from, and the #1112 twins; the list-tail walk starts from an unquoted match -- is compiled from
+	// a stem of quotedSecretKeywords or secretAssignmentKeywords, and every match of it holds that
+	// stem and an `=` or a `:`. So a line that this admit and the literal admits above all reject
+	// holds no keyword candidate. lineHasKeywordStem is keywordStem, the one (?i) alternation of
+	// exactly those stems, built from the two lists and not from a copy of them: a stem added to a
+	// list is admitted here with no second edit, and the case folding is the patterns' own, RE2's,
+	// so `ſession=<v>` is admitted because the patterns read `ſ` as `s` (strings.ToLower does not).
+	// TestEveryGatedPatternIsAnchoredOnTheGate walks the syntax tree of every pattern and fails on one
+	// that can match without a literal admitted above, or without a stem of keywordStem and one of
+	// the two bytes.
+	//
+	// What a line needs, then: a provider literal, a JWT or a PEM marker; or a keyword stem and an
+	// `=` or a `:` anywhere on it. A secret written with another operator reaches the patterns
+	// exactly as it did before: `=>` and `:=` hold one of the two bytes, and a line with neither
+	// (`password "<v>"`, a key whose value is on the next line) matched no pattern before either.
+	//
+	// Until #1114 three admits ran before this one, and none was tied to a pattern: a hand list of
+	// twelve substrings beside an `=` or `:` (`key`, `api`, `pass`, `auth` and `private` among them,
+	// but not the stem `session`, #815), any line of 20 bytes or more with a quote, and any line of
+	// 20 bytes or more with an `=` or `:`. They sent 27% of the lines of 1 MiB of this repository's
+	// documentation, 33% of 1 MiB of its Go source and every line of a 1 MiB `key=value` log through
+	// the keyword pass, which found nothing on any line this admit rejects; this admit takes 0.8%,
+	// 0.3% and none of them. SECRETS CPU on those inputs fell by 69%, 73% and 86%, with the same
+	// findings.
+	if (strings.IndexByte(line, '=') >= 0 || strings.IndexByte(line, ':') >= 0) && lineHasKeywordStem(line) {
 		return true
 	}
 
@@ -1188,8 +1222,9 @@ func (v *Validator) containsSecretIndicators(line string) bool {
 //   - legacyManifestVeto: one of the three checks this veto replaced fires as well. They ran before
 //     every admit, so a line they let through was scanned; requiring one of them keeps this veto a
 //     subset of theirs, so every line scanned before #765 is still scanned, which is what keeps the
-//     change additive. Deleting the veto outright costs 2.2-2.7x of SECRETS CPU on npm lockfiles;
-//     it can go, and should be re-timed, once the generic admits get a pattern-derived pre-check.
+//     change additive. Deleting the veto outright cost 2.2-2.7x of SECRETS CPU on npm lockfiles
+//     while the generic admits took any long line. Since #1114 the one generic admit needs a stem,
+//     so it rejects every line this veto rejects: the veto can go once that is re-timed.
 //
 // Cheapest first: the leading quote, then the substring checks, then the shape regex and the stem
 // scan, which in practice run only on manifest lines.
@@ -1761,13 +1796,20 @@ func isMaskedValue(v string) bool {
 // findKeywordSecrets is the keyword pass behind its line gate: keywordCandidates on every line
 // containsSecretIndicators admits, nothing on a line it rejects. The gate's contract is that a
 // rejected line has no candidate, so this returns what keywordCandidates would; the split exists so
-// that the contract can be tested.
+// that the contract can be tested. It reads values under grammarCutAtSeparator; validateContentCtx
+// calls findKeywordSecretsFor with the file's grammar.
 func (v *Validator) findKeywordSecrets(line string) []candidate {
+	return v.findKeywordSecretsFor(line, grammarCutAtSeparator)
+}
+
+// findKeywordSecretsFor is findKeywordSecrets with an unquoted value read under grammar (#1268,
+// literal_value.go). The gate's contract holds under every grammar.
+func (v *Validator) findKeywordSecretsFor(line string, grammar unquotedValueGrammar) []candidate {
 	// Early exit: skip lines that clearly don't contain secrets
 	if !v.containsSecretIndicators(line) {
 		return nil
 	}
-	return v.keywordCandidates(line)
+	return v.keywordCandidatesFor(line, grammar)
 }
 
 // keywordCandidates finds secrets on one line using keyword patterns, with no gate in front.
@@ -1778,7 +1820,17 @@ func (v *Validator) findKeywordSecrets(line string) []candidate {
 // pattern (capture-group branch). Candidates therefore carry their byte span
 // so the caller can collapse same-span claims instead of reporting one secret
 // two or three times; see dedupeScopedBySpan.
+//
+// It reads an unquoted value under grammarCutAtSeparator, exactly as the patterns capture it; see
+// keywordCandidatesFor.
 func (v *Validator) keywordCandidates(line string) []candidate {
+	return v.keywordCandidatesFor(line, grammarCutAtSeparator)
+}
+
+// keywordCandidatesFor is keywordCandidates with an unquoted value read under grammar: whether it
+// runs on through a glued `#`, `;` or `,` (#1268, literal_value.go). Under grammarCutAtSeparator
+// every candidate is exactly what the patterns capture.
+func (v *Validator) keywordCandidatesFor(line string, grammar unquotedValueGrammar) []candidate {
 	var matches []candidate
 
 	// Provider tokens without a vendor-fixed length (Stripe, GitLab, Slack), each
@@ -1825,8 +1877,27 @@ func (v *Validator) keywordCandidates(line string) []candidate {
 				// connection strings and a leading `#` or `;` marks a commented-out assignment, so
 				// neither counts; a `#` glued to a URL opens a fragment's parameters
 				// (queryParamOpener, #932).
-				if value := line[m[2]:m[3]]; plausibleUnquotedSecret(value) {
-					matches = append(matches, candidate{text: value, start: m[2], end: m[3], gateable: true})
+				//
+				// #1268: in a file whose unquoted right-hand side is a literal, the value runs on
+				// through a `#`, `;` or `,` glued to more of it (literalValueSpanEnd); in every other
+				// file grown is m[3]. The candidate stays the head the pattern matched, so its type,
+				// filters, ceilings and confidence are decided as under the cut, and grownEnd says how
+				// far a generic finding's text grows (growLiteralValues). A head that is no candidate of
+				// its own (a word, digits) gives the cut no verdict, so the whole value is judged
+				// instead, as a value glued in its first eight bytes is (extra).
+				head := line[m[2]:m[3]]
+				grown := literalValueSpanEnd(line, m[2], m[3], grammar)
+				switch {
+				case plausibleUnquotedSecret(head):
+					c := candidate{text: head, start: m[2], end: m[3], gateable: true}
+					if grown != m[3] && plausibleUnquotedSecret(line[m[2]:grown]) {
+						c.grownEnd = grown
+					}
+					matches = append(matches, c)
+				case grown != m[3]:
+					if whole := line[m[2]:grown]; plausibleUnquotedSecret(whole) && !gluedPiecesArePlain(whole) {
+						matches = append(matches, candidate{text: whole, start: m[2], end: grown, gateable: true, extra: true})
+					}
 				}
 				continue
 			}
@@ -1856,6 +1927,45 @@ func (v *Validator) keywordCandidates(line string) []candidate {
 				}
 				if sm := pattern.FindStringSubmatchIndex(line[segStart:segStop]); len(sm) > 3 && sm[2] >= 0 {
 					appendValue(segStart+sm[2], segStart+sm[3])
+				}
+			}
+		}
+	}
+
+	// #1268: a value whose first eight bytes hold a `#`, `;` or `,` glued to more of it, which the
+	// unquoted patterns cannot match at all (`DB_PASSWORD=Wq7#rT2mLz9vKx4pB`), in a file whose
+	// unquoted right-hand side is a literal. A match whose first eight bytes hold none of the three is
+	// the unquoted patterns' own and was taken above. Same filters as above, and a query or fragment
+	// parameter is left as it is, since a `#` there opens the fragment. The cut has no verdict on such
+	// a value, so it is judged whole, apart from the line's other candidates (extra). See
+	// literal_value.go.
+	if grammar != grammarCutAtSeparator && lineHasValueGlue(line) {
+		for _, pattern := range v.literalUnquotedPatterns {
+			for _, m := range pattern.FindAllStringSubmatchIndex(line, -1) {
+				if len(m) <= 3 || m[2] < 0 {
+					continue
+				}
+				start := m[2]
+				glue := strings.IndexAny(line[start:m[3]], "#;,")
+				if glue < 0 {
+					continue
+				}
+				keyStart := m[0]
+				for keyStart > 0 && isQueryKeyByte(line[keyStart-1]) {
+					keyStart--
+				}
+				if keyStart > 0 && queryParamOpener(line, keyStart-1) {
+					continue
+				}
+				if !literalHeadOK(line, keyStart, start, start+glue) {
+					continue
+				}
+				if escapedBreakCut(line, start, start+glue) != start+glue {
+					continue // the value ends at an escaped line break before the glue: under 8 bytes
+				}
+				end := literalValueSpanEnd(line, start, start+glue, grammar)
+				if value := line[start:end]; end-start >= 8 && plausibleUnquotedSecret(value) && !gluedPiecesArePlain(value) {
+					matches = append(matches, candidate{text: value, start: start, end: end, gateable: true, extra: true})
 				}
 			}
 		}
@@ -2726,68 +2836,26 @@ func (v *Validator) processScopedCandidates(matches []scopedCandidate, line stri
 				"environment_type":  envType,
 				"secret_type":       secretType,
 			}
-			// A bare hex identifier on an unlabelled line gets a hard ceiling that the
-			// bridge's downstream context and cross-path adjustments must respect.
-			// Clamping here alone would not hold: those adjustments are applied after
-			// the validator returns and took one such value from 55 to 80.
-			//
-			// An AWS documentation placeholder gets one for the same reason: measured
-			// on AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE, this path's own score is 94
-			// and the reported result was 84 — a downstream adjustment, not a clamp,
-			// so a locally-applied cap would have been lifted straight back.
-			//
-			// The lowest applicable ceiling wins. The two cannot both fire today
-			// (one requires genericSecretType, the other excludes it), but selecting
-			// the minimum keeps that from becoming a silent precedence bug if a third
-			// ceiling is added, and keeps the PUBLISHED bound equal to the applied one.
-			//
-			// The hex ceiling does not apply to a structural candidate (#808). It reads the LINE
-			// for a label, and a password in URI user info is labelled by its position in the URI
-			// grammar instead (#766), whatever the line's key says: `REDIS_URL=redis://default:`
-			// + 32 hex + `@cache.internal:6379/0`, the shape `openssl rand -hex 16` produces, names
-			// none of secretLabelWords, so the password was held at 55 LOW and --pre-commit-mode
-			// exited 0 on it, while the same URI with a mixed-case password reported 100 HIGH. The
-			// M24 cap already exempts structural candidates for the same reason. The user-info
-			// dispositions' own LOW ceiling, cand.ceiling below, still applies, so
-			// `redis://default:password@...` stays LOW.
-			var ceiling float64
-			if !cand.structural {
-				ceiling = unlabelledHexIdentifierCap(secretType, match, line)
-			}
-			if c := awsDocPlaceholderCap(secretType, match); c > 0 {
-				if ceiling == 0 || c < ceiling {
-					ceiling = c
-				}
-				// Record the judgement, do not just act on it. not_test_data is the key
-				// the explain layer consults for a test signal, and without it a capped
-				// placeholder explained as "uncertain" while the validator knew exactly
-				// why it had demoted the value — the disclosure half of #363/#364. The
-				// AWS-secret path at findAWSSecretKeys already spells it this way.
-				checks["not_test_data"] = false
-			}
-			if c := publishedExampleCap(match); c > 0 {
-				if ceiling == 0 || c < ceiling {
-					ceiling = c
-				}
-				// The same disclosure as the AWS placeholder above, under the key the other
-				// validators use for a published example (#930).
-				checks["not_published_example"] = false
-			}
-			if c := cand.ceiling; c > 0 && (ceiling == 0 || c < ceiling) {
-				ceiling = c
-			}
-			if c := uncorroboratedHyphenatedCap(secretType, match, candKw, cand.structural); c > 0 && (ceiling == 0 || c < ceiling) {
-				ceiling = c
-			}
+			// The value's ceilings, lowest first; see valueCeiling.
+			ceiling := v.valueCeiling(secretType, match, line, candKw, cand, checks)
 			if ceiling > 0 {
 				meta[ConfidenceCeilingKey] = ceiling
 				if confidence > ceiling {
 					confidence = ceiling
 				}
 			}
+			// #1268: a generic head whose value runs on is reported, at the end of the line, at the
+			// confidence grownConfidence gives the whole value; see growLiteralValues.
+			var grownEnd int
+			var grownConf float64
+			if cand.grownEnd > cand.end && secretType == genericSecretType {
+				grownEnd = cand.grownEnd
+				grownConf = v.grownConfidence(line[cand.start:cand.grownEnd], confidence, ceiling, checks, content, line, candKw, contextInsights, isShellScript, envType, cand, docAdj)
+			}
 			results = append(results, spannedMatch{
 				start: cand.start, end: cand.end,
 				pastQuote: cand.pastQuote,
+				grownEnd:  grownEnd, grownConf: grownConf,
 				match: detector.Match{
 					Text:       match,
 					LineNumber: lineNum + 1,
@@ -2806,6 +2874,64 @@ func (v *Validator) processScopedCandidates(matches []scopedCandidate, line stri
 	}
 
 	return results
+}
+
+// valueCeiling returns the lowest ceiling that applies to a finding of secretType whose text is
+// match, found on line by cand, or 0 when none does, and records in checks the judgements behind
+// it.
+//
+// A bare hex identifier on an unlabelled line gets a hard ceiling that the bridge's downstream
+// context and cross-path adjustments must respect. Clamping here alone would not hold: those
+// adjustments are applied after the validator returns and took one such value from 55 to 80.
+//
+// An AWS documentation placeholder gets one for the same reason: measured on
+// AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE, this path's own score is 94 and the reported result was
+// 84 — a downstream adjustment, not a clamp, so a locally-applied cap would have been lifted
+// straight back.
+//
+// The lowest applicable ceiling wins. The two cannot both fire today (one requires
+// genericSecretType, the other excludes it), but selecting the minimum keeps that from becoming a
+// silent precedence bug if a third ceiling is added, and keeps the PUBLISHED bound equal to the
+// applied one.
+//
+// The hex ceiling does not apply to a structural candidate (#808). It reads the LINE for a label,
+// and a password in URI user info is labelled by its position in the URI grammar instead (#766),
+// whatever the line's key says: `REDIS_URL=redis://default:` + 32 hex + `@cache.internal:6379/0`,
+// the shape `openssl rand -hex 16` produces, names none of secretLabelWords, so the password was
+// held at 55 LOW and --pre-commit-mode exited 0 on it, while the same URI with a mixed-case
+// password reported 100 HIGH. The M24 cap already exempts structural candidates for the same
+// reason. The user-info dispositions' own LOW ceiling, cand.ceiling below, still applies, so
+// `redis://default:password@...` stays LOW.
+func (v *Validator) valueCeiling(secretType, match, line string, candKw lineKeywordState, cand scopedCandidate, checks map[string]bool) float64 {
+	var ceiling float64
+	if !cand.structural {
+		ceiling = unlabelledHexIdentifierCap(secretType, match, line)
+	}
+	if c := awsDocPlaceholderCap(secretType, match); c > 0 {
+		if ceiling == 0 || c < ceiling {
+			ceiling = c
+		}
+		// Record the judgement, do not just act on it. not_test_data is the key the explain layer
+		// consults for a test signal, and without it a capped placeholder explained as "uncertain"
+		// while the validator knew exactly why it had demoted the value — the disclosure half of
+		// #363/#364. The AWS-secret path at findAWSSecretKeys already spells it this way.
+		checks["not_test_data"] = false
+	}
+	if c := publishedExampleCap(match); c > 0 {
+		if ceiling == 0 || c < ceiling {
+			ceiling = c
+		}
+		// The same disclosure as the AWS placeholder above, under the key the other validators use
+		// for a published example (#930).
+		checks["not_published_example"] = false
+	}
+	if c := cand.ceiling; c > 0 && (ceiling == 0 || c < ceiling) {
+		ceiling = c
+	}
+	if c := uncorroboratedHyphenatedCap(secretType, match, candKw, cand.structural); c > 0 && (ceiling == 0 || c < ceiling) {
+		ceiling = c
+	}
+	return ceiling
 }
 
 // LineContainsShellVariableReferences performs a fast check to see if a line contains shell variable patterns

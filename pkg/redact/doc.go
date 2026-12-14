@@ -30,6 +30,11 @@
 // validators.social_media.platform_patterns in a config file). pkg/scan loads
 // project config and supports both.
 //
+// Result.Redacted is valid UTF-8 for every input. Text that is not valid UTF-8 is read as the CLI reads a
+// file or standard input holding the same bytes, and Redacted is that text with its values masked (a
+// single-byte text as its letters, otherwise one U+FFFD for each byte that is not valid UTF-8). The CLI
+// writes a file and standard input back byte for byte; this package does not.
+//
 // # Design goals
 //
 //   - Reusable Engine. Validators, the Detector facade and its dual-path

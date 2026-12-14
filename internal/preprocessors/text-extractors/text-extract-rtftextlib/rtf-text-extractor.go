@@ -266,7 +266,7 @@ func ExtractFromBytes(name string, data []byte) (*TextContent, error) {
 	if len(data) > maxRTFBytes {
 		return nil, fmt.Errorf("rtf content too large to parse: %d bytes exceeds %d", len(data), maxRTFBytes)
 	}
-	if !looksLikeRTF(data) {
+	if !HasSignature(data) {
 		// Reported, not refused. See TextContent.NotRTF.
 		return &TextContent{NotRTF: true}, nil
 	}
@@ -279,12 +279,17 @@ func ExtractFromBytes(name string, data []byte) (*TextContent, error) {
 	return tc, nil
 }
 
-// looksLikeRTF checks the signature the specification requires.
+// HasSignature reports whether data begins with the signature the specification requires, `{\rtf`,
+// optionally behind a UTF-8 BOM.
 //
-// Checked on the BYTES rather than trusting the extension, so a file named .rtf that is not RTF is
-// refused here and reported as unparseable, instead of being silently handed back as empty text — which
-// would read as "scanned, nothing found".
-func looksLikeRTF(data []byte) bool {
+// Checked on the BYTES rather than trusting the extension. A file named .rtf without it is not parsed
+// as RTF: ExtractFromBytes returns NotRTF, and the caller scans the file's raw bytes as text instead of
+// handing back empty text, which would read as "scanned, nothing found".
+//
+// Exported because the router decides on the same answer (#1252). It reads at most the first 8 bytes,
+// so the router can ask it about the 512-byte prefix it reads for its text sniff, and the two cannot
+// disagree about which file is RTF.
+func HasSignature(data []byte) bool {
 	const sig = `{\rtf`
 	if len(data) < len(sig) {
 		return false
@@ -293,7 +298,9 @@ func looksLikeRTF(data []byte) bool {
 	if len(data) >= 3 && data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF {
 		data = data[3:]
 	}
-	return strings.HasPrefix(string(data), sig)
+	// Compared on the first len(sig) bytes only. strings.HasPrefix(string(data), sig) converted the
+	// whole input, which for a document near maxRTFBytes is a copy of the file per call.
+	return len(data) >= len(sig) && string(data[:len(sig)]) == sig
 }
 
 // parse walks the document once, emitting character data from document destinations only.
@@ -311,6 +318,9 @@ func parse(s string) (string, []string, []Span) {
 		// Defaults to 1 per the specification.
 		unicodeSkip  = 1
 		pendingBreak bool
+		// overran records that a \bin blob ran past the end of the input, which skipBinary has
+		// already disclosed.
+		overran bool
 	)
 	out.Grow(len(s) / 2)
 
@@ -394,7 +404,9 @@ func parse(s string) (string, []string, []Span) {
 			// inside a skipped \pict, a '}' among them closed the group early and the rest of the
 			// picture's bytes were emitted as prose (#1197).
 			if word == "bin" {
+				disclosed := len(warnings)
 				i, warnings = skipBinary(s, i, param, hasParam, warnings)
+				overran = overran || len(warnings) > disclosed
 				continue
 			}
 
@@ -469,6 +481,21 @@ func parse(s string) (string, []string, []Span) {
 			emit(string(c), i, i+1)
 			i++
 		}
+	}
+
+	// A skipped destination still open at the end of the input took the rest of the document with it:
+	// everything after the group opened was skipped as part of it, and nothing said so. It is what a
+	// wrong \binN count (zero, negative, missing or too small) leaves when the raw bytes after it hold
+	// an unmatched '{': the reader reads those bytes as markup, and the braces meant to close the
+	// picture close the extra groups instead. Measured before this, with a number after such a
+	// picture: no finding and exit 0, also under --fail-on-incomplete, on main with the picture after
+	// the first 512 bytes, and at the top of a document once #1252 routed it here (main refused that
+	// one as text carrying NUL bytes). A well-formed document closes every group, so this cannot fire
+	// on one, and a document missing only its final '}' is not in a skipped group when the input ends.
+	// A blob that ran past the end of the input is already disclosed by skipBinary.
+	if skipDepth >= 0 && !overran {
+		warnings = append(warnings,
+			"rtf: a group the reader skips (a picture, a font table or the like) is not closed before the end of the file; the rest of the document was not read")
 	}
 
 	// TrimSpace shifts every output offset, so the map has to be corrected for it or a redactor would

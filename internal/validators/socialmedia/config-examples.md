@@ -41,15 +41,15 @@ validators:
         - "(?i)https?://(?:www\\.)?facebook\\.com/profile\\.php\\?id=\\d+"
 
       instagram:
-        - "(?i)https?://(?:www\\.)?instagram\\.com/[a-zA-Z0-9_.]+/"
-        - "(?i)https?://(?:www\\.)?instagr\\.am/[a-zA-Z0-9_.]+/"
+        - "(?i)https?://(?:www\\.)?instagram\\.com/[a-zA-Z0-9_.]+"
+        - "(?i)https?://(?:www\\.)?instagr\\.am/[a-zA-Z0-9_.]+"
 
       youtube:
         - "(?i)https?://(?:www\\.)?youtube\\.com/(?:user|c|channel)/[a-zA-Z0-9_-]+"
         - "(?i)https?://(?:www\\.)?youtube\\.com/@[a-zA-Z0-9_-]+"
 
       tiktok:
-        - "(?i)https?://(?:www\\.)?tiktok\\.com/@[a-zA-Z0-9_.]+/"
+        - "(?i)https?://(?:www\\.)?tiktok\\.com/@[a-zA-Z0-9_.]+"
         - "(?i)https?://(?:www\\.)?tiktok\\.com/t/[a-zA-Z0-9]+"
 
     positive_keywords:
@@ -205,15 +205,15 @@ validators:
         - "(?i)https?://(?:www\\.)?facebook\\.com/profile\\.php\\?id=\\d+"
 
       instagram:
-        - "(?i)https?://(?:www\\.)?instagram\\.com/[a-zA-Z0-9_.]+/"
-        - "(?i)https?://(?:www\\.)?instagr\\.am/[a-zA-Z0-9_.]+/"
+        - "(?i)https?://(?:www\\.)?instagram\\.com/[a-zA-Z0-9_.]+"
+        - "(?i)https?://(?:www\\.)?instagr\\.am/[a-zA-Z0-9_.]+"
 
       youtube:
         - "(?i)https?://(?:www\\.)?youtube\\.com/(?:user|c|channel)/[a-zA-Z0-9_-]+"
         - "(?i)https?://(?:www\\.)?youtube\\.com/@[a-zA-Z0-9_-]+"
 
       tiktok:
-        - "(?i)https?://(?:www\\.)?tiktok\\.com/@[a-zA-Z0-9_.]+/"
+        - "(?i)https?://(?:www\\.)?tiktok\\.com/@[a-zA-Z0-9_.]+"
         - "(?i)https?://(?:www\\.)?tiktok\\.com/t/[a-zA-Z0-9]+"
 
       discord:
@@ -381,7 +381,7 @@ profiles:
           twitter:
             - "(?i)https?://(?:www\\.)?(twitter|x)\\.com/[a-zA-Z0-9_]+"
           instagram:
-            - "(?i)https?://(?:www\\.)?instagram\\.com/[a-zA-Z0-9_.]+/"
+            - "(?i)https?://(?:www\\.)?instagram\\.com/[a-zA-Z0-9_.]+"
         positive_keywords:
           - "employee"
           - "staff"
@@ -399,7 +399,8 @@ profiles:
 
 ### Basic Usage with Configuration
 ```bash
-# Use default social media configuration
+# Use the configuration ferret-scan finds on its own (there is no built-in
+# social media configuration: with none, SOCIAL_MEDIA reports nothing)
 ferret-scan --file resume.pdf --checks SOCIAL_MEDIA
 
 # Use specific profile
@@ -473,10 +474,15 @@ ferret-scan --file tests/testdata/samples/social-media-comprehensive.txt \
 ```
 
 ### Configuration Validation
-The validator will log warnings for:
-- Invalid regex patterns that fail to compile
-- Empty platform_patterns configuration
-- Missing social_media configuration section
+ferret-scan prints a warning on stderr for:
+- A key the validator does not read, such as `linkedin_patterns` directly under `social_media`, on
+  every run that loads the file (the key is ignored)
+- Each regex pattern that does not compile, and each value of the wrong type, such as a single pattern
+  where a list belongs, when a scan runs SOCIAL_MEDIA (the value is skipped)
+
+It prints nothing for an empty `platform_patterns` or a missing `social_media` section: the validator
+ships no patterns, so it reports nothing. `ferret-scan --check-config --config ferret.yaml` lists every
+such warning without scanning.
 
 Enable debug logging to see detailed configuration status:
 ```bash

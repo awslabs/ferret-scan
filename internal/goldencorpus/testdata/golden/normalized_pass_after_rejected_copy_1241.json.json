@@ -1,0 +1,95 @@
+{
+  "results": [
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 36,
+      "filename": "<golden:normalized_pass_after_rejected_copy_1241>",
+      "line_number": 1,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 50,
+        "original_confidence": 100,
+        "original_file": "<golden:normalized_pass_after_rejected_copy_1241>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "digits": true,
+          "format": true,
+          "not_common_pattern": true,
+          "not_repeating": true,
+          "not_sequential": true,
+          "not_test_number": true,
+          "valid_area": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 21,
+      "text": "130–07–5728",
+      "type": "SSN",
+      "validator": "ssn"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 16,
+      "filename": "<golden:normalized_pass_after_rejected_copy_1241>",
+      "line_number": 3,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 25,
+        "original_confidence": 100,
+        "original_file": "<golden:normalized_pass_after_rejected_copy_1241>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "digits": true,
+          "format": true,
+          "not_common_pattern": true,
+          "not_repeating": true,
+          "not_sequential": true,
+          "not_test_number": true,
+          "valid_area": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 5,
+      "text": "131-07-5728",
+      "type": "SSN",
+      "validator": "ssn"
+    },
+    {
+      "confidence": 15,
+      "confidence_level": "LOW",
+      "end_column": 46,
+      "filename": "<golden:normalized_pass_after_rejected_copy_1241>",
+      "line_number": 2,
+      "metadata": {
+        "clean_number": "4155550172",
+        "confidence_adjustment": 0,
+        "confidence_ceiling": 15,
+        "context_impact": 15,
+        "country": "US/CA",
+        "format": "XXX-XXX-XXXX",
+        "original_confidence": 15,
+        "original_file": "<golden:normalized_pass_after_rejected_copy_1241>",
+        "pattern_name": "US_Dashed",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "not_repeating": true,
+          "not_sequential": true,
+          "not_ssn_pattern": true,
+          "not_test_number": false,
+          "not_timestamp": true,
+          "reasonable_length": true,
+          "valid_country": true,
+          "valid_digits": true,
+          "valid_format": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 30,
+      "text": "415–555–0172",
+      "type": "PHONE",
+      "validator": "phone"
+    }
+  ]
+}
