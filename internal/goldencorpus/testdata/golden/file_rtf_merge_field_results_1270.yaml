@@ -1,0 +1,72 @@
+results:
+    - text: 517-48-2096
+      line_number: 3
+      start_column: 29
+      end_column: 40
+      type: SSN
+      confidence: 100
+      confidence_level: HIGH
+      filename: merge.rtf
+      validator: ssn
+      metadata:
+        confidence_adjustment: 0
+        context_impact: 50
+        original_confidence: 100
+        original_file: merge.rtf
+        source: preprocessed_content
+        validation_checks:
+            digits: true
+            format: true
+            not_common_pattern: true
+            not_repeating: true
+            not_sequential: true
+            not_test_number: true
+            valid_area: true
+        validation_path: document
+    - text: Deborah Castillo
+      line_number: 2
+      start_column: 6
+      end_column: 22
+      type: PERSON_NAME
+      confidence: 92
+      confidence_level: HIGH
+      filename: merge.rtf
+      validator: PERSON_NAME
+      metadata:
+        confidence_adjustment: 0
+        context_impact: 0
+        context_keywords: []
+        cultural_context:
+            - western
+            - english
+            - european
+        name_components:
+            fullname: Deborah Castillo
+            title: ""
+            firstname: Deborah
+            middlename: ""
+            lastname: Castillo
+            suffix: ""
+            pattern: basic_western_name
+            cultural:
+                - western
+                - english
+                - european
+        original_confidence: 92
+        pattern: basic_western_name
+        pattern_priority: 5
+        validation_checks:
+            both_names_known: true
+            has_known_name_component: true
+            has_middle_name: false
+            has_suffix: false
+            has_title: false
+            known_first_name: true
+            known_last_name: true
+            not_business_name: true
+            not_technical_term: true
+            not_test_data: true
+            proper_case: true
+            reasonable_length: true
+            valid_pattern: true
+        validation_path: document
