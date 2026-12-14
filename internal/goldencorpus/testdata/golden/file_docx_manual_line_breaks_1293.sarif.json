@@ -1,0 +1,329 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/refs/heads/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "originalUriBaseIds": {
+        "%SRCROOT%": {
+          "uri": "file://<TMPDIR>/"
+        }
+      },
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "line-breaks.docx",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "endColumn": 17,
+                  "snippet": {
+                    "text": "Deborah Castillo"
+                  },
+                  "startColumn": 1,
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Person Name Detected in line-breaks.docx at line 1 (confidence: 100.0% - HIGH). Matched text: 'Deborah Castillo'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "16510a213ad281e78493f17963b829dd007ae3bb2f5e45486491a9396e9d098a"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 13,
+              "context_keywords": null,
+              "cultural_context": [
+                "western",
+                "english",
+                "european"
+              ],
+              "name_components": {
+                "Cultural": [
+                  "western",
+                  "english",
+                  "european"
+                ],
+                "FirstName": "Deborah",
+                "FullName": "Deborah Castillo",
+                "LastName": "Castillo",
+                "MiddleName": "",
+                "Pattern": "basic_western_name",
+                "Suffix": "",
+                "Title": ""
+              },
+              "original_confidence": 100,
+              "pattern": "basic_western_name",
+              "pattern_priority": 5,
+              "validation_checks": {
+                "both_names_known": true,
+                "has_known_name_component": true,
+                "has_middle_name": false,
+                "has_suffix": false,
+                "has_title": false,
+                "known_first_name": true,
+                "known_last_name": true,
+                "not_business_name": true,
+                "not_technical_term": true,
+                "not_test_data": true,
+                "proper_case": true,
+                "reasonable_length": true,
+                "valid_pattern": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "PERSON_NAME"
+          },
+          "rank": 80,
+          "ruleId": "PERSON_NAME"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "line-breaks.docx",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "SSN \nSSN 498-62-7315"
+                  },
+                  "startLine": 4
+                },
+                "region": {
+                  "endColumn": 16,
+                  "snippet": {
+                    "text": "SSN 498-62-7315"
+                  },
+                  "startColumn": 5,
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in line-breaks.docx at line 4 (confidence: 100.0% - HIGH). Matched text: '498-62-7315'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "3ffa1b89808994236b86c11fe7d85dee35bfa0578e296f2da595ccbddc90d01e"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 25,
+              "original_confidence": 100,
+              "original_file": "line-breaks.docx",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "line-breaks.docx",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Employee SSN: \nEmployee SSN: 524-71-9036"
+                  },
+                  "startLine": 9
+                },
+                "region": {
+                  "endColumn": 26,
+                  "snippet": {
+                    "text": "Employee SSN: 524-71-9036"
+                  },
+                  "startColumn": 15,
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Social Security Number Detected in line-breaks.docx at line 9 (confidence: 100.0% - HIGH). Matched text: '524-71-9036'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "9dda40d3b8d2b48c66c77ec6d4b28ae1263d0d9ea7e62783acb68a90e596e002"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 45,
+              "original_confidence": 100,
+              "original_file": "line-breaks.docx",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "digits": true,
+                "format": true,
+                "not_common_pattern": true,
+                "not_repeating": true,
+                "not_sequential": true,
+                "not_test_number": true,
+                "valid_area": true
+              },
+              "validation_path": "document"
+            },
+            "positiveKeywords": [
+              "ssn"
+            ],
+            "validator": "ssn"
+          },
+          "rank": 100,
+          "ruleId": "SSN"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "line-breaks.docx",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Contact: \nContact: d.castillo@example.com"
+                  },
+                  "startLine": 6
+                },
+                "region": {
+                  "endColumn": 32,
+                  "snippet": {
+                    "text": "Contact: d.castillo@example.com"
+                  },
+                  "startColumn": 10,
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Email Address Detected in line-breaks.docx at line 6 (confidence: 53.0% - LOW). Matched text: 'd.castillo@example.com'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "362659b7a64bdf6dd3f01a4b01ccbf2b51cacfe48cb0469ace84f2d8fea090f4"
+          },
+          "properties": {
+            "confidence": 53,
+            "confidenceLevel": "LOW",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": -12,
+              "domain": "example.com",
+              "email_provider": "BUSINESS",
+              "original_confidence": 53,
+              "original_file": "line-breaks.docx",
+              "source": "preprocessed_content",
+              "tld": "com",
+              "username": "d.castillo",
+              "validation_checks": {
+                "business_pattern": true,
+                "no_consecutive_dots": true,
+                "not_test_email": false,
+                "reasonable_length": true,
+                "valid_domain": true,
+                "valid_format": true,
+                "valid_tld": true,
+                "valid_username": true
+              },
+              "validation_path": "document"
+            },
+            "negativeKeywords": [
+              "example"
+            ],
+            "positiveKeywords": [
+              "contact"
+            ],
+            "validator": "email"
+          },
+          "rank": 51.5,
+          "ruleId": "BUSINESS"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "informationUri": "https://github.com/awslabs/ferret-scan",
+          "name": "Ferret Scan",
+          "rules": [
+            {
+              "fullDescription": {
+                "text": "An email address was detected in the scanned content. Email addresses can be considered personally identifiable information (PII) and may need to be protected depending on your compliance requirements."
+              },
+              "help": {
+                "text": "Email addresses can be considered PII in many regulatory frameworks (GDPR, CCPA, etc.). Consider whether this email address should be present in the code or if it should be stored in a secure configuration system. If this is a test email or example, consider using example.com domain or clearly marking it as test data."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#business",
+              "id": "BUSINESS",
+              "shortDescription": {
+                "text": "Email Address Detected"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "A person's name was detected in the scanned content. Names are considered personally identifiable information (PII) under various privacy regulations."
+              },
+              "help": {
+                "text": "Person names are considered PII under GDPR, CCPA, and other privacy regulations. Evaluate whether this name should be present in the code. If it's test data, use clearly fictional names or anonymized identifiers. For production use, ensure names are stored securely with appropriate access controls and data retention policies."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#person_name",
+              "id": "PERSON_NAME",
+              "shortDescription": {
+                "text": "Person Name Detected"
+              }
+            },
+            {
+              "fullDescription": {
+                "text": "A Social Security Number (SSN) pattern was detected in the scanned content. SSNs are highly sensitive personally identifiable information (PII) that must be protected under various regulations."
+              },
+              "help": {
+                "text": "Social Security Numbers are protected under numerous regulations including GDPR, HIPAA, and various state privacy laws. SSNs should never be stored in source code, configuration files, or logs. Remove this SSN immediately and ensure it is stored in a secure, encrypted system with appropriate access controls. Consider implementing tokenization or other data protection mechanisms."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#ssn",
+              "id": "SSN",
+              "shortDescription": {
+                "text": "Social Security Number Detected"
+              }
+            }
+          ],
+          "semanticVersion": "0.0.0-development",
+          "version": "0.0.0-development"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

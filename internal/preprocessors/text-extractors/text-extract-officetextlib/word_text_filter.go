@@ -26,11 +26,15 @@ import "strings"
 // written only between two pieces of text on one line: not at the start or the end of a line, not
 // next to a space, and not across a paragraph, a cell, a tab or a break.
 //
+// A manual line break (w:br of any type, w:cr) is written as a line break (#1293), so that the text on
+// the two sides of a break is two lines, as it is on the page.
+//
 // One pass, linear in the part.
 func keepWordText(xml string) string {
 	var out strings.Builder
 	out.Grow(len(xml))
 	inText := false
+	inTabs := false  // inside a paragraph's tab-stop list (w:tabs): its w:tab entries are not tabs (#1293)
 	pending := false // a drawing ended and no text has followed it yet
 	var last byte    // the last byte of text written on this line; 0 at the start of a line
 	i := 0
@@ -81,11 +85,28 @@ func keepWordText(xml string) string {
 		}
 		tag := xml[i : i+end+1]
 		i += end + 1
-		out.WriteString(tag)
 
 		closing := len(tag) > 1 && tag[1] == '/'
 		selfClosing := len(tag) > 2 && tag[len(tag)-2] == '/'
-		switch wordTagLocalName(tag) {
+		name := wordTagLocalName(tag)
+		// A tab-stop list is layout, not characters: w:tabs and the w:tab entries inside it are dropped,
+		// so that the tab rule that follows sees only the tab characters (#1293). They change nothing
+		// else: no text stands inside them.
+		if name == "tabs" {
+			inTabs = !closing && !selfClosing
+			continue
+		}
+		if name == "tab" && inTabs {
+			continue
+		}
+		out.WriteString(tag)
+		// A manual line break (w:br of any type, w:cr) ends the line, as a paragraph does (#1293). The
+		// newline stands outside any text element, where the rules that follow read it as a line break.
+		// w:softHyphen and w:lastRenderedPageBreak stay nothing.
+		if (name == "br" || name == "cr") && !closing && !inText {
+			out.WriteByte('\n')
+		}
+		switch name {
 		case "t", "delText", "instrText", "delInstrText":
 			if closing || selfClosing {
 				inText = false
