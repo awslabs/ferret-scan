@@ -1,0 +1,18 @@
+=== REDACTED ===
+id 1[SSN-REDACTED], SSN [SSN-REDACTED]
+id A[SSN-REDACTED]B and SSN [SSN-REDACTED] and again SSN [SSN-REDACTED]
+ticket ABC-[PHONE-REDACTED] call [PHONE-REDACTED]
+ref 171[PHONE-REDACTED] call [PHONE-REDACTED] now
+build 1.[IP-ADDRESS-REDACTED] deployed to host [IP-ADDRESS-REDACTED]
+key x[IP-ADDRESS-REDACTED]y host ip [IP-ADDRESS-REDACTED]
+DOB [DATE_OF_BIRTH-REDACTED] ref 1[DATE_OF_BIRTH-REDACTED] and DOB [DATE_OF_BIRTH-REDACTED]
+=== FINDINGS (sorted) ===
+type=DATE_OF_BIRTH line=7 conf=high match=1985-03-14
+type=DATE_OF_BIRTH line=7 conf=high match=1985-03-14
+type=IP_ADDRESS line=5 conf=high match=203.12.19.85
+type=IP_ADDRESS line=6 conf=high match=203.12.19.85
+type=PHONE line=3 conf=low match=415-555-0172
+type=PHONE line=4 conf=low match=2025550123
+type=SSN line=1 conf=high match=130-07-5728
+type=SSN line=2 conf=high match=130-07-5728
+type=SSN line=2 conf=high match=130-07-5728

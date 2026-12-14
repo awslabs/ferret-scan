@@ -1,0 +1,22 @@
+Filename,Type,Confidence Level,Confidence %,Line Number,Text,Start Column,End Column
+<golden:normalized_pass_two_spellings_1241>,SSN,HIGH,100.0,1,130-07-5728,5,16
+<golden:normalized_pass_two_spellings_1241>,SSN,HIGH,100.0,1,130–07–5728,25,40
+<golden:normalized_pass_two_spellings_1241>,SSN,HIGH,100.0,2,131-07-5728,5,16
+<golden:normalized_pass_two_spellings_1241>,SSN,HIGH,100.0,2,131‑07‑5728,25,40
+<golden:normalized_pass_two_spellings_1241>,SSN,HIGH,100.0,3,132-07-5728,5,16
+<golden:normalized_pass_two_spellings_1241>,SSN,HIGH,100.0,3,132‒07‒5728,25,40
+<golden:normalized_pass_two_spellings_1241>,SSN,HIGH,100.0,4,133-07-5728,5,16
+<golden:normalized_pass_two_spellings_1241>,SSN,HIGH,100.0,4,133−07−5728,25,40
+<golden:normalized_pass_two_spellings_1241>,SSN,HIGH,100.0,5,134-07-5728,5,16
+<golden:normalized_pass_two_spellings_1241>,SSN,HIGH,100.0,5,１３４-０７-５７２８,25,54
+<golden:normalized_pass_two_spellings_1241>,SSN,HIGH,100.0,6,135-07-5728,5,16
+<golden:normalized_pass_two_spellings_1241>,SSN,HIGH,100.0,6,135​-07​-5728,25,42
+<golden:normalized_pass_two_spellings_1241>,SSN,HIGH,100.0,10,136-07-5728,5,16
+<golden:normalized_pass_two_spellings_1241>,SSN,HIGH,100.0,10,136–07–5728,22,37
+<golden:normalized_pass_two_spellings_1241>,SSN,HIGH,100.0,10,１３６-０７-５７２８,46,75
+<golden:normalized_pass_two_spellings_1241>,DATE_OF_BIRTH,HIGH,90.0,9,03-14-1985,5,15
+<golden:normalized_pass_two_spellings_1241>,DATE_OF_BIRTH,HIGH,90.0,9,03–14–1985,24,38
+<golden:normalized_pass_two_spellings_1241>,PHONE,LOW,15.0,8,415-555-0172,6,18
+<golden:normalized_pass_two_spellings_1241>,PHONE,LOW,15.0,8,415–555–0172,22,38
+<golden:normalized_pass_two_spellings_1241>,VISA,LOW,15.0,7,4012 8888 8888 1881,6,25
+<golden:normalized_pass_two_spellings_1241>,VISA,LOW,15.0,7,4012 8888 8888 1881,35,57

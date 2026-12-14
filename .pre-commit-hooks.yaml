@@ -4,12 +4,19 @@
   entry: ferret-scan
   language: python
   additional_dependencies: ['ferret-scan']
-  # `\.(...)$` anchors the extension match at end-of-string so files like
-  # `go.mod` don't accidentally match because they contain ".go" as a
-  # substring. The previous unanchored form passed go.mod / go.sum to
-  # ferret-scan, which returns exit code 2 (system error) on unsupported
-  # input, blocking unrelated commits.
-  files: '\.(go|js|py|java|txt|md|yaml|yml|json|xml|sql|sh|ts|jsx|tsx|php|rb|c|cpp|h|hpp|cs|kt|swift|rs|scala|clj|pl|r|m|mm)$'
+  # Every staged text file, whatever its name. `.env`, key files with no
+  # extension (`id_rsa`), `.tfvars`, `.properties`, `.ini`, `.csv`, `.log`,
+  # `Dockerfile` and the like are the files a secret is committed in by mistake,
+  # and an extension list cannot name them all (#1256). `text` is pre-commit's
+  # own file tag; the scanner then decides how to read each file it is handed.
+  #
+  # Documents, pictures, audio and video are not handed over in this step. The
+  # time the scanner needs to read a PDF at commit time is not bounded yet, so
+  # PDFs follow in a second step, once reading one has a bound. Office and
+  # OpenDocument files can carry other documents inside them, so they follow in
+  # the same step, and pictures, audio and video with them: pre-commit has no
+  # file tag for most of those kinds, so that step drops the type filter.
+  types: [text]
   # Path-prefix excludes use the ^ anchor; test fixture excludes (test_, _test.)
   # do not, because they need to match anywhere in the path (e.g.
   # internal/foo/bar_test.go, tests/integration/some_test.go). The previous
@@ -19,4 +26,7 @@
   # The suppressions file is excluded because its hashes trigger false positives.
   exclude: '(^(\.git/|bin/|dist/|node_modules/|\.cache/|vendor/|\.venv/|__pycache__/))|((^|/)\.?ferret-scan-suppressions\.ya?ml$)|((^|/)(test_[^/]*|[^/]+_test)\.[^/]+$)'
   pass_filenames: true
-  args: [--pre-commit-mode, --profile, precommit, --respect-gitignore]
+  # The `--` at the end makes every name pre-commit appends a file name: a staged
+  # file whose name starts with a dash was read as an unknown option, which exits
+  # 2 and blocks the commit.
+  args: [--pre-commit-mode, --profile, precommit, --respect-gitignore, --]

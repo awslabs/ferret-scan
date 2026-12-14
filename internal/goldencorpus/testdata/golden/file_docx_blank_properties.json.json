@@ -1,0 +1,34 @@
+{
+  "results": [
+    {
+      "confidence": 60.00000000000001,
+      "confidence_level": "MEDIUM",
+      "end_column": 34,
+      "filename": "blank_properties.docx",
+      "line_number": 3,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 0,
+        "full_field": "LastModifiedBy: Tobias Achterberg",
+        "metadata_type": "LAST_MODIFIED_BY",
+        "original_confidence": 60.00000000000001,
+        "original_file": "blank_properties.docx",
+        "preprocessor_adjustment": 0,
+        "preprocessor_name": "Office Metadata Extractor",
+        "preprocessor_type": "office_metadata",
+        "source": "preprocessed_content",
+        "source_file": "blank_properties.docx",
+        "source_preprocessor": "office_metadata",
+        "total_adjustment": 0,
+        "validation_checks": {
+          "contains_modifier_field": true
+        },
+        "validation_path": "metadata"
+      },
+      "start_column": 17,
+      "text": "Tobias Achterberg",
+      "type": "LAST_MODIFIED_BY",
+      "validator": "metadata"
+    }
+  ]
+}

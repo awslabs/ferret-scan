@@ -265,6 +265,25 @@ func resolveByIndex(line string, lineID int, matches []Match, idxs []int, spans 
 	}
 }
 
+// AtLineOffset returns m positioned at offset, the 0-based byte offset at which m.Text starts in its
+// line (m.Context.FullLine): StartColumn and EndColumn then name exactly those bytes, in the unit
+// AssignLineColumns uses, 1-based with the end exclusive. A negative offset means the producer does
+// not know where its match is, and leaves both columns at 0 for AssignLineColumns to search.
+//
+// It is for a validator that knows the offset of its own match, which the search cannot know (#1206):
+// the search hands a match the first occurrence of its text on the line, so when the validator
+// rejected that occurrence, as part of a longer token, and reported a later one, the column named
+// bytes the finding is not. A validator that cannot say where its match is keeps the searched column.
+func AtLineOffset(m Match, offset int) Match {
+	if offset < 0 || m.Text == "" {
+		m.StartColumn, m.EndColumn = 0, 0
+		return m
+	}
+	m.StartColumn = offset + 1
+	m.EndColumn = offset + len(m.Text) + 1
+	return m
+}
+
 // AssignLineColumns records each match's position on its line as 1-based byte
 // columns, for every match that does not already carry one.
 //
@@ -277,13 +296,29 @@ func resolveByIndex(line string, lineID int, matches []Match, idxs []int, spans 
 //     collapsed to one id and GitLab dropped half the findings on ingest (#328).
 //
 // Matches that already have a StartColumn are left alone, so a validator that knows
-// its own offset — most already compute one and discard it — can set it directly and
-// this becomes a no-op for that match.
+// its own offset can set it directly (AtLineOffset) and this becomes a no-op for that
+// match. The search is the fallback for every other match, and it cannot tell which
+// occurrence of a text the validator matched (#1206).
+//
+// A producer's column is kept only when it names the match's own bytes: the line
+// reported alongside it must hold exactly the match text at that column. Any other
+// column, a column on a match with no line to check it against included, is dropped,
+// and the match is positioned by the search as though it had carried none. A column
+// computed against another string than the reported line (a normalized copy, a
+// trimmed value) would otherwise be published as a position in the file, and a wrong
+// position is worse than the searched one. The check compares the match's own bytes
+// once, so it adds no pass over the line.
+//
+// Every match takes part in the occurrence search, positioned or not, so a match the
+// search positions gets the column it would have got had no producer set its own.
 func AssignLineColumns(matches []Match) {
 	spans := ResolveLineSpans(matches)
 	for i := range matches {
 		if matches[i].StartColumn > 0 {
-			continue // already positioned by the producer
+			if columnsNameText(&matches[i]) {
+				continue // already positioned by the producer, on its own bytes
+			}
+			matches[i].StartColumn, matches[i].EndColumn = 0, 0
 		}
 		if !spans[i].OK {
 			continue // no position is better than a wrong one
@@ -291,4 +326,12 @@ func AssignLineColumns(matches []Match) {
 		matches[i].StartColumn = spans[i].Start + 1
 		matches[i].EndColumn = spans[i].End + 1
 	}
+}
+
+// columnsNameText reports whether m's columns address exactly m.Text within m.Context.FullLine.
+func columnsNameText(m *Match) bool {
+	start, end := m.StartColumn-1, m.EndColumn-1
+	line := m.Context.FullLine
+	return m.Text != "" && start >= 0 && end-start == len(m.Text) && end <= len(line) &&
+		line[start:end] == m.Text
 }
