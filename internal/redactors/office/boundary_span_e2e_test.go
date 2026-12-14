@@ -353,7 +353,10 @@ func TestSimplePutsTheTokenInTheFirstNode(t *testing.T) {
 
 // TestASharedStringIsNotRewrittenForAFragment: a shared string is shown by every cell that indexes it,
 // and here only one of the two cells showing the first name is part of the spanning value. The covered
-// cells become inline strings; the table and the other cell are untouched.
+// cells become inline strings; the other cell is untouched, and so is the entry it still shows ("Mary").
+// The entry only the covered cell B2 showed ("Johnson") is settled with what B2 now holds (#1277): the
+// scanner reads no entry no cell points to, so it would otherwise stay in the copy; the entry stays, so no
+// index moves.
 func TestASharedStringIsNotRewrittenForAFragment(t *testing.T) {
 	f := spanXLSX()
 	in := f.write(t)
@@ -361,7 +364,11 @@ func TestASharedStringIsNotRewrittenForAFragment(t *testing.T) {
 	if _, err := NewOfficeRedactor(nil, nil).RedactDocument(in, out, f.matches, redactors.RedactionSimple); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := zipPart(t, out, "xl/sharedStrings.xml"), f.parts[1][1]; got != want {
+	want := strings.Replace(f.parts[1][1], `<si><t>`+boundaryLast+`</t></si>`, `<si><t xml:space="preserve"></t></si>`, 1)
+	if want == f.parts[1][1] {
+		t.Fatalf("fixture: the table has no %q entry to settle", boundaryLast)
+	}
+	if got := zipPart(t, out, "xl/sharedStrings.xml"); got != want {
 		t.Errorf("the shared-string table changed:\n got %s\nwant %s", got, want)
 	}
 	sheet := zipPart(t, out, "xl/worksheets/sheet1.xml")
