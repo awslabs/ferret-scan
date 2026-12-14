@@ -165,7 +165,7 @@ layer (which compiles the binary), ~16s under `-race`.
 
 **Yes, automatically — with one caveat that needed fixing.**
 
-CI runs `go test -race -count=1 $(go list ./... | grep -v /tests/integration)` on
+CI runs `go test -race -count=1 -timeout 20m $(go list ./... | grep -v /tests/integration)` on
 **ubuntu, macos and windows**, so every test in this package runs on all three
 platforms without any workflow change.
 
