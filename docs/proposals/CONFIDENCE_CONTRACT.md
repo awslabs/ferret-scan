@@ -193,6 +193,17 @@ one shared core function called from the orchestration sites. Consequences accep
    45 and are not reported scored 65 in the validator and 85 MEDIUM after the bridge, because the
    file's indentation typed it TSV; with the adjustment applied once that is 45 and 65.
 
+   The `Configuration` points also reach a candidate by its own line (#1280, `assignment_form_boost`,
+   +15, in the same environmental delta and under the same M27 cap). The type is decided from lines
+   that start with `identifier=` or `identifier:`, so a password written after `export`, `declare`,
+   `typeset`, `readonly`, `local`, `set`, `ENV` or `ARG` (lower or upper case, with flags and
+   several assignments), as a YAML list item that holds a key, or under a key with a `.` or a `-`,
+   stood at 85 MEDIUM wherever the file's other lines were commands. A candidate gets the points
+   when its line is one of those forms (`context.AssignmentFormLine`) and holds a secret keyword of
+   its own, the document type added nothing (not `Configuration`, `Code` or `JSON`), and the file has
+   no programming-language extension (`context.IsSourcePath`). A plain `KEY=<value>` line among
+   commands is not one of the forms and keeps its score (the second part of #1280).
+
    What bounds their reach is the type decision, so it is a property of the whole content (#788,
    #849): every line of a document up to 32 KiB and 2000 lines, and beyond that 16 evenly spaced
    windows of lines of one length, so a title block weighs one window at most; the Configuration

@@ -178,7 +178,7 @@ func (v *Validator) appendJWKPrivateMembers(matches []detector.Match, content, f
 		perLine++
 		lineText := content[lineStart:lineEnd]
 		text := content[sp.start:sp.end]
-		confidence, reported, checks := v.calculateEnhancedConfidenceWithCacheAndEnvAndLine(text, content, lineText, lineKeywordPresent, contextInsights, isShellScript, envType, true, 0)
+		confidence, reported, checks := v.calculateEnhancedConfidenceWithCacheAndEnvAndLine(text, content, lineText, lineKeywordPresent, contextInsights, isShellScript, envType, true, 0, 0)
 		if confidence <= 0 || reported <= passwordHashThreshold {
 			continue
 		}

@@ -329,6 +329,121 @@ func isSourcePath(filePath string) bool {
 	return sourceExtensions[strings.ToLower(filepath.Ext(filePath))]
 }
 
+// IsSourcePath reports whether filePath has the extension of a general-purpose programming language
+// (see sourceExtensions). The secrets validator reads it so that a rule meant for configuration,
+// scripts and Dockerfiles does not reach source files.
+func IsSourcePath(filePath string) bool {
+	return isSourcePath(filePath)
+}
+
+// assignmentFormMaxHead bounds how much of a line AssignmentFormLine reads: the shape is decided by
+// the start of the line, so a long minified line costs the same as a short one.
+const assignmentFormMaxHead = 256
+
+// assignmentPrefixWords are the words that may stand before the key of an assignment: the shell's
+// declaration commands, a Dockerfile's ENV and ARG, and a batch file's set. Matched in lower case or in
+// upper case (a Dockerfile instruction and a batch command are written either way), not in title case:
+// `Set password=v in the config` is a sentence.
+var assignmentPrefixWords = [...]struct{ lower, upper string }{
+	{"export", "EXPORT"}, {"declare", "DECLARE"}, {"typeset", "TYPESET"}, {"readonly", "READONLY"},
+	{"local", "LOCAL"}, {"set", "SET"}, {"env", "ENV"}, {"arg", "ARG"},
+}
+
+// AssignmentFormLine reports whether line is an assignment that the Configuration line pattern of
+// DetectStructure does not count, so that a file made of such lines is never typed Configuration (#1280):
+//
+//   - a prefix word before the key: `export K=v`, `declare -x K=v`, `readonly K=v`, `local -r K=v`,
+//     `typeset`, `set K=v` and `set "K=v"`, `ENV K=v` and `ARG K=v`, with or without flags and with
+//     several assignments (`ENV A=1 K=v`); only `=` follows the key, because that is the only form
+//     those commands assign with;
+//   - a YAML list item that holds a key: `- K=v`, `- key: v`;
+//   - a key with a `.` or a `-` in it: `spring.datasource.password=v`, `db-password: v`.
+//
+// A plain `K=v` or `key: v` line is not one (that is the line DetectStructure counts), and neither
+// is a command that merely contains an assignment (`mysql --password=v`, `cd /srv; K=v`). Only the
+// first assignmentFormMaxHead bytes are read. Pure: no allocation.
+func AssignmentFormLine(line string) bool {
+	if len(line) > assignmentFormMaxHead {
+		line = line[:assignmentFormMaxHead]
+	}
+	i := skipBlanks(line, 0)
+	listItem := false
+	if i < len(line) && line[i] == '-' && i+1 < len(line) && (line[i+1] == ' ' || line[i+1] == '\t') {
+		listItem = true
+		i = skipBlanks(line, i+1)
+	}
+	prefixed := false
+	if w := assignmentPrefixWordAt(line, i); w > 0 {
+		prefixed = true
+		i = skipBlanks(line, i+w)
+		// Flags: `-x`, `-rx`, `-n`.
+		for i+1 < len(line) && line[i] == '-' && isASCIILetter(line[i+1]) {
+			j := i + 1
+			for j < len(line) && isASCIILetter(line[j]) {
+				j++
+			}
+			if j < len(line) && line[j] != ' ' && line[j] != '\t' {
+				break
+			}
+			i = skipBlanks(line, j)
+		}
+		// set "K=v": one opening quote before the key.
+		if i < len(line) && (line[i] == '"' || line[i] == '\'') {
+			i++
+		}
+	}
+	// The key.
+	start := i
+	if i >= len(line) || !(isASCIILetter(line[i]) || line[i] == '_') {
+		return false
+	}
+	punct := false
+	for i < len(line) {
+		c := line[i]
+		switch {
+		case isASCIILetter(c) || c == '_' || c >= '0' && c <= '9':
+		case c == '.' || c == '-':
+			punct = true
+		default:
+			goto keyEnd
+		}
+		i++
+	}
+keyEnd:
+	if i == start || line[i-1] == '.' || line[i-1] == '-' {
+		return false
+	}
+	if prefixed {
+		return i < len(line) && line[i] == '='
+	}
+	i = skipBlanks(line, i)
+	if i >= len(line) || line[i] != '=' && line[i] != ':' {
+		return false
+	}
+	return listItem || punct
+}
+
+func skipBlanks(s string, i int) int {
+	for i < len(s) && (s[i] == ' ' || s[i] == '\t') {
+		i++
+	}
+	return i
+}
+
+func isASCIILetter(c byte) bool { return c|0x20 >= 'a' && c|0x20 <= 'z' }
+
+// assignmentPrefixWordAt returns the length of the prefix word that starts at line[i] and is followed
+// by a blank, or 0.
+func assignmentPrefixWordAt(line string, i int) int {
+	for _, w := range assignmentPrefixWords {
+		n := len(w.lower)
+		if i+n < len(line) && (line[i+n] == ' ' || line[i+n] == '\t') && (line[i:i+n] == w.lower || line[i:i+n] == w.upper) {
+			return n
+		}
+	}
+	return 0
+}
+
 // endsSentence reports whether a line's last non-blank byte ends a sentence: `.`, `!` or `?`. Such a
 // line is prose, not a CSV row (#849): a paragraph of an extracted document is one line that ends in a
 // full stop, and its commas are punctuation. Stated cost: a CSV row whose last field is unquoted free

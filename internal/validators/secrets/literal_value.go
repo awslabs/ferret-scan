@@ -411,11 +411,11 @@ func lineHasValueGlue(line string) bool {
 // then the head's confidence stands: a tail never lowers a verdict. Never above the head's ceiling
 // or the whole value's own (valueCeiling), and not raised at all when scoring lowered the head for
 // what it is (headJudgedItself): a glued tail must not lift a verdict on what the value is.
-func (v *Validator) grownConfidence(whole string, head, headCeiling float64, headChecks map[string]bool, content, line string, candKw lineKeywordState, insights context.ContextInsights, isShellScript bool, envType string, cand scopedCandidate, docAdj float64) float64 {
+func (v *Validator) grownConfidence(whole string, head, headCeiling float64, headChecks map[string]bool, content, line string, candKw lineKeywordState, insights context.ContextInsights, isShellScript bool, envType string, cand scopedCandidate, docAdj, formBoost float64) float64 {
 	if headJudgedItself(headChecks) {
 		return head
 	}
-	conf, _, wholeChecks := v.calculateEnhancedConfidenceWithCacheAndEnvAndLine(whole, content, line, candKw, insights, isShellScript, envType, cand.structural, docAdj)
+	conf, _, wholeChecks := v.calculateEnhancedConfidenceWithCacheAndEnvAndLine(whole, content, line, candKw, insights, isShellScript, envType, cand.structural, docAdj, formBoost)
 	if c := v.valueCeiling(genericSecretType, whole, line, candKw, cand, wholeChecks); c > 0 && conf > c {
 		conf = c
 	}

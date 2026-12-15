@@ -315,7 +315,7 @@ func TestGrownConfidence(t *testing.T) {
 	whole := join1268("Tr0ub4dor", ";3xyzQ")
 	clean := map[string]bool{"not_common_word": true, "not_test_data": true}
 	grown := func(whole string, head, ceiling float64, checks map[string]bool) float64 {
-		return v.grownConfidence(whole, head, ceiling, checks, line, line, lineKeywordPresent, context.ContextInsights{}, false, "unknown", scopedCandidate{}, 0)
+		return v.grownConfidence(whole, head, ceiling, checks, line, line, lineKeywordPresent, context.ContextInsights{}, false, "unknown", scopedCandidate{}, 0, 0)
 	}
 	free := grown(whole, 50, 0, clean)
 	if free <= 55 {

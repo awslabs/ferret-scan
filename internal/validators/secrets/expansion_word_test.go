@@ -102,7 +102,7 @@ func TestIssue1282Tables(t *testing.T) {
 		{"3", "literal/.env", env + "DB_PASSWORD=${DB_PASSWORD:-" + pw + "}\n", high(pw)},
 		{"3", "nested/.env", env + "DB_PASSWORD=${DB_PASSWORD:-${POSTGRES_PASSWORD:-" + pw + "}}\n", high(pw)},
 		{"3", "dollar/docker-compose.yml", compose + "      - DB_PASSWORD=${DB_PASSWORD:-$$" + pw + "}\n", high("$$" + pw)},
-		{"3", "spring/application.properties", "server.port=8080\nspring.datasource.password=${DB_PASSWORD:" + pw + "}\n", medium(pw)},
+		{"3", "spring/application.properties", "server.port=8080\nspring.datasource.password=${DB_PASSWORD:" + pw + "}\n", high(pw)},
 		// More lines, one per file.
 		{"more", "m01/.env", env + "DB_PASSWORD=${DB_PASSWORD:+$POSTGRES_PASSWORD}\n", nil},
 		{"more", "m02/docker-compose.yml", compose + `      DB_PASSWORD: "${DB_PASSWORD:-$POSTGRES_PASSWORD}"` + "\n", nil},
@@ -435,7 +435,7 @@ func TestIssue1282ReferenceIsDroppedOnlyWhole(t *testing.T) {
 		// `$$` by file: Compose's literal in a configuration file, the process id everywhere else.
 		{"pid-alone", "entrypoint.sh", sh + `SESSION_TOKEN="${SESSION_TOKEN:-$$}"` + "\nexec app\n", nil},
 		{"pid-then", "entrypoint.sh", sh + `DB_PASSWORD="${DB_PASSWORD:-$$` + pw + `}"` + "\nexec app\n", high("-$$" + pw + "}")},
-		{"pid-dockerfile", "Dockerfile", "FROM alpine:3.20\nENV DB_PASSWORD=${DB_PASSWORD:-$$" + pw + "}\n", medium("-$$" + pw + "}")},
+		{"pid-dockerfile", "Dockerfile", "FROM alpine:3.20\nENV DB_PASSWORD=${DB_PASSWORD:-$$" + pw + "}\n", high("-$$" + pw + "}")},
 		{"pid-bash", "start.bash", x("#!/bin/bash\n" + `@ST="${@ST:-$$-$RANDOM-session}"` + "\nexec app\n"), medium(x("-$$-$RANDOM-session}"))},
 		{"literal-env", ".env", env + "DB_PASSWORD=${DB_PASSWORD:-$$" + pw + "}\n", high("$$" + pw)},
 		{"literal-compose", "docker-compose.yml", compose + "      - DB_PASSWORD=${DB_PASSWORD:-$$" + pw + "}\n", high("$$" + pw)},
