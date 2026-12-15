@@ -25,6 +25,10 @@ const embSSN = "452-11-9384"
 type fakeDispatcher struct {
 	// out, when non-nil, is returned as the redacted bytes.
 	out []byte
+	// outFor, when set, returns the redacted bytes for each part instead of out. A real redactor writes
+	// a file of the part's own type, and the check after redaction reads it back (#1251), so a stand-in
+	// that writes text in place of a picture has its container refused.
+	outFor func(partName string) []byte
 	// err, when non-nil, is returned instead of a result.
 	err error
 	// calls records the parts it was asked about.
@@ -36,8 +40,12 @@ func (f *fakeDispatcher) RedactEmbedded(req redactors.EmbeddedRedactionRequest) 
 	if f.err != nil {
 		return nil, f.err
 	}
+	out := f.out
+	if f.outFor != nil {
+		out = f.outFor(req.PartName)
+	}
 	return &redactors.EmbeddedRedactionResult{
-		Content:  f.out,
+		Content:  out,
 		PartName: req.PartName,
 		RedactionMap: []redactors.RedactionMapping{
 			{RedactedText: "[REDACTED]", DataType: "SSN"},
@@ -180,7 +188,7 @@ func TestEveryAdmittedChildIsDispatched(t *testing.T) {
 		"word/document2.xml": []byte("<x/>"),
 	})
 
-	fd := &fakeDispatcher{out: []byte("clean")}
+	fd := &fakeDispatcher{outFor: rewrittenAsItsOwnType}
 	or := NewOfficeRedactor(nil, nil)
 	or.SetEmbeddedRedactor(fd)
 

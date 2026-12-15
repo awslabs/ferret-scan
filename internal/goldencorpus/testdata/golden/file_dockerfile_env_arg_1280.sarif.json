@@ -1,0 +1,212 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/refs/heads/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "originalUriBaseIds": {
+        "%SRCROOT%": {
+          "uri": "file://<TMPDIR>/"
+        }
+      },
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Dockerfile",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "ENV DB_PASSWORD=\nENV DB_PASSWORD=Wq7rT2mLz9vKx4pB"
+                  },
+                  "startLine": 4
+                },
+                "region": {
+                  "endColumn": 33,
+                  "snippet": {
+                    "text": "ENV DB_PASSWORD=Wq7rT2mLz9vKx4pB"
+                  },
+                  "startColumn": 17,
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Secret or API Key Detected in Dockerfile at line 4 (confidence: 100.0% - HIGH). Matched text: 'Wq7rT2mLz9vKx4pB'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "79755f1019595175c0952fc23bc1c2dd161a5e5c28ca7c54246f4d2c7c9a294e"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "detection_method": "keyword_pattern",
+              "environment_type": "unknown",
+              "original_confidence": 100,
+              "secret_type": "API_KEY_OR_SECRET",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "assignment_form_boost": true,
+                "has_entropy": true,
+                "min_length": true,
+                "not_common_word": true,
+                "not_test_data": true,
+                "specific_pattern": false,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "secrets"
+          },
+          "rank": 95,
+          "ruleId": "API_KEY_OR_SECRET"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Dockerfile",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "ARG API_TOKEN=\nARG API_TOKEN=Wq7rT2mLz9vKx4pB"
+                  },
+                  "startLine": 5
+                },
+                "region": {
+                  "endColumn": 31,
+                  "snippet": {
+                    "text": "ARG API_TOKEN=Wq7rT2mLz9vKx4pB"
+                  },
+                  "startColumn": 15,
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Secret or API Key Detected in Dockerfile at line 5 (confidence: 100.0% - HIGH). Matched text: 'Wq7rT2mLz9vKx4pB'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "a25b105fb05ef13b9cd55beffbb31c52caf30db7c4a990cede740d543506f463"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "detection_method": "keyword_pattern",
+              "environment_type": "unknown",
+              "original_confidence": 100,
+              "secret_type": "API_KEY_OR_SECRET",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "assignment_form_boost": true,
+                "has_entropy": true,
+                "min_length": true,
+                "not_common_word": true,
+                "not_test_data": true,
+                "specific_pattern": false,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "secrets"
+          },
+          "rank": 95,
+          "ruleId": "API_KEY_OR_SECRET"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Dockerfile",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "ENV APP_HOME=/srv/app DB_PASSWORD=\nENV APP_HOME=/srv/app DB_PASSWORD=Wq7rT2mLz9vKx4pB"
+                  },
+                  "startLine": 6
+                },
+                "region": {
+                  "endColumn": 51,
+                  "snippet": {
+                    "text": "ENV APP_HOME=/srv/app DB_PASSWORD=Wq7rT2mLz9vKx4pB"
+                  },
+                  "startColumn": 35,
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Secret or API Key Detected in Dockerfile at line 6 (confidence: 100.0% - HIGH). Matched text: 'Wq7rT2mLz9vKx4pB'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "a50aee8822cfdaeeefee875a83c34790828153dede61216dafa941cfa813d5a8"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "detection_method": "keyword_pattern",
+              "environment_type": "unknown",
+              "original_confidence": 100,
+              "secret_type": "API_KEY_OR_SECRET",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "assignment_form_boost": true,
+                "has_entropy": true,
+                "min_length": true,
+                "not_common_word": true,
+                "not_test_data": true,
+                "specific_pattern": false,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "secrets"
+          },
+          "rank": 95,
+          "ruleId": "API_KEY_OR_SECRET"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "informationUri": "https://github.com/awslabs/ferret-scan",
+          "name": "Ferret Scan",
+          "rules": [
+            {
+              "fullDescription": {
+                "text": "A potential secret, API key, password, or authentication token was detected in the scanned content. Exposed secrets can lead to unauthorized access and security breaches."
+              },
+              "help": {
+                "text": "Secrets, API keys, and passwords should never be stored in source code or version control. Remove this secret immediately and rotate it if it has been committed. Use secret management systems like AWS Secrets Manager, HashiCorp Vault, or environment variables for storing sensitive credentials. Implement pre-commit hooks to prevent future secret commits."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#api_key_or_secret",
+              "id": "API_KEY_OR_SECRET",
+              "shortDescription": {
+                "text": "Secret or API Key Detected"
+              }
+            }
+          ],
+          "semanticVersion": "0.0.0-development",
+          "version": "0.0.0-development"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

@@ -1,0 +1,10 @@
+Filename,Type,Confidence Level,Confidence %,Line Number,Text,Start Column,End Column
+<golden:column_of_reported_occurrence_validators_1206>,IP_ADDRESS,HIGH,100.0,6,203.12.19.85,28,40
+<golden:column_of_reported_occurrence_validators_1206>,SSN,HIGH,100.0,1,130-07-5728,22,33
+<golden:column_of_reported_occurrence_validators_1206>,SSN,HIGH,100.0,2,130-07-5728,26,37
+<golden:column_of_reported_occurrence_validators_1206>,SSN,HIGH,100.0,2,130-07-5728,52,63
+<golden:column_of_reported_occurrence_validators_1206>,IP_ADDRESS,HIGH,92.0,5,203.12.19.85,39,51
+<golden:column_of_reported_occurrence_validators_1206>,DATE_OF_BIRTH,HIGH,90.0,7,1985-03-14,5,15
+<golden:column_of_reported_occurrence_validators_1206>,DATE_OF_BIRTH,HIGH,90.0,7,1985-03-14,40,50
+<golden:column_of_reported_occurrence_validators_1206>,PHONE,LOW,15.0,3,415-555-0172,30,42
+<golden:column_of_reported_occurrence_validators_1206>,PHONE,LOW,15.0,4,2025550123,24,34

@@ -1,0 +1,236 @@
+{
+  "results": [
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 29,
+      "filename": "config.yaml",
+      "line_number": 2,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "detection_method": "keyword_pattern",
+        "environment_type": "unknown",
+        "original_confidence": 100,
+        "secret_type": "API_KEY_OR_SECRET",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "config_file_boost": true,
+          "has_entropy": true,
+          "min_length": true,
+          "not_common_word": true,
+          "not_test_data": true,
+          "specific_pattern": false,
+          "valid_format": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 13,
+      "text": "Wq7rT2mLz9vKx4pB",
+      "type": "API_KEY_OR_SECRET",
+      "validator": "secrets"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 47,
+      "filename": "config.yaml",
+      "line_number": 2,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "detection_method": "keyword_pattern",
+        "environment_type": "unknown",
+        "original_confidence": 100,
+        "secret_type": "API_KEY_OR_SECRET",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "config_file_boost": true,
+          "has_entropy": true,
+          "min_length": true,
+          "not_common_word": true,
+          "not_test_data": true,
+          "specific_pattern": false,
+          "valid_format": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 31,
+      "text": "Xy8sU3nMa0wLy5qC",
+      "type": "API_KEY_OR_SECRET",
+      "validator": "secrets"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 52,
+      "filename": "config.yaml",
+      "line_number": 3,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "detection_method": "keyword_pattern",
+        "environment_type": "unknown",
+        "original_confidence": 100,
+        "secret_type": "API_KEY_OR_SECRET",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "config_file_boost": true,
+          "has_entropy": true,
+          "min_length": true,
+          "not_common_word": true,
+          "not_test_data": true,
+          "specific_pattern": false,
+          "valid_format": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 36,
+      "text": "Wq7rT2mLz9vKx4pB",
+      "type": "API_KEY_OR_SECRET",
+      "validator": "secrets"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 35,
+      "filename": "config.yaml",
+      "line_number": 3,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "detection_method": "keyword_pattern",
+        "environment_type": "unknown",
+        "original_confidence": 100,
+        "secret_type": "API_KEY_OR_SECRET",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "config_file_boost": true,
+          "has_entropy": true,
+          "min_length": true,
+          "not_common_word": true,
+          "not_test_data": true,
+          "specific_pattern": false,
+          "valid_format": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 19,
+      "text": "Zk9qV4oNb1xMz6rD",
+      "type": "API_KEY_OR_SECRET",
+      "validator": "secrets"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 28,
+      "filename": "config.yaml",
+      "line_number": 4,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "detection_method": "keyword_pattern",
+        "environment_type": "unknown",
+        "original_confidence": 100,
+        "secret_type": "API_KEY_OR_SECRET",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "config_file_boost": true,
+          "has_entropy": true,
+          "min_length": true,
+          "not_common_word": true,
+          "not_test_data": true,
+          "specific_pattern": false,
+          "valid_format": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 12,
+      "text": "Wq7rT2mLz9vKx4pB",
+      "type": "API_KEY_OR_SECRET",
+      "validator": "secrets"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 46,
+      "filename": "config.yaml",
+      "line_number": 4,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "detection_method": "keyword_pattern",
+        "environment_type": "unknown",
+        "original_confidence": 100,
+        "secret_type": "API_KEY_OR_SECRET",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "config_file_boost": true,
+          "has_entropy": true,
+          "min_length": true,
+          "not_common_word": true,
+          "not_test_data": true,
+          "specific_pattern": false,
+          "valid_format": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 30,
+      "text": "Xy8sU3nMa0wLy5qC",
+      "type": "API_KEY_OR_SECRET",
+      "validator": "secrets"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 23,
+      "filename": "config.yaml",
+      "line_number": 6,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "detection_method": "keyword_pattern",
+        "environment_type": "unknown",
+        "original_confidence": 100,
+        "secret_type": "API_KEY_OR_SECRET",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "config_file_boost": true,
+          "has_entropy": true,
+          "min_length": true,
+          "not_common_word": true,
+          "not_test_data": true,
+          "specific_pattern": false,
+          "valid_format": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 7,
+      "text": "Wq7rT2mLz9vKx4pB",
+      "type": "API_KEY_OR_SECRET",
+      "validator": "secrets"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 23,
+      "filename": "config.yaml",
+      "line_number": 7,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "detection_method": "keyword_pattern",
+        "environment_type": "unknown",
+        "original_confidence": 100,
+        "secret_type": "API_KEY_OR_SECRET",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "config_file_boost": true,
+          "has_entropy": true,
+          "min_length": true,
+          "not_common_word": true,
+          "not_test_data": true,
+          "specific_pattern": false,
+          "valid_format": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 7,
+      "text": "Xy8sU3nMa0wLy5qC",
+      "type": "API_KEY_OR_SECRET",
+      "validator": "secrets"
+    }
+  ]
+}

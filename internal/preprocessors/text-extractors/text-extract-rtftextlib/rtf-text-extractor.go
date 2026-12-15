@@ -224,8 +224,41 @@ var skippedDestinations = map[string]bool{
 	"themedata": true, "colorschememapping": true, "latentstyles": true,
 	"datastore": true, "mmathPr": true, "template": true, "xmlnstbl": true,
 	"filetbl": true, "revtbl": true, "protusertbl": true, "upr": true,
-	"bkmkstart": true, "bkmkend": true, "field": true, "fldinst": true,
+	"bkmkstart": true, "bkmkend": true, "fldinst": true,
+	// sp is a shape property ({\sp{\sn name}{\sv value}}): read only by the every-group mode.
+	"sp": true,
 }
+
+// everyGroupSkipped are the destinations the every-group mode (ExtractEveryGroup) still skips: pictures,
+// embedded objects and the other groups whose content is hex or binary data, not character data.
+var everyGroupSkipped = map[string]bool{
+	"pict": true, "object": true, "objdata": true, "datafield": true, "themedata": true,
+	"colorschememapping": true, "datastore": true, "blipuid": true, "wgrffmtfilter": true, "panose": true,
+}
+
+// readThrough are the destinations marked \* that this reader reads although the specification lets a
+// reader skip them: a shape (its text is the text box, #1270) and a comment.
+var readThrough = map[string]bool{"shpinst": true, "annotation": true}
+
+// generatedFields are the fields whose result is text the producer generated (a page number, a date, a
+// table of contents that repeats the headings of the body), so it is not read (#1270).
+var generatedFields = map[string]bool{
+	"PAGE": true, "NUMPAGES": true, "SECTIONPAGES": true, "PAGEREF": true, "DATE": true, "TIME": true,
+	"CREATEDATE": true, "SAVEDATE": true, "PRINTDATE": true, "EDITTIME": true, "TOC": true,
+}
+
+// frame is a group the reader keeps a note about until its '}': a field (drop says whether its result
+// is generated text), a shape (read says that its \shpinst was read, so its Word 95 copy \shprslt is
+// not), or a block (a comment or the text of a shape, which are set off from the text around them).
+type frame struct {
+	depth int
+	kind  byte // 'f' field, 's' shape, 'b' block
+	flag  bool
+}
+
+// maxFrames bounds the notes kept. Groups nested deeper keep none, which reads their text as a plain
+// group would be read.
+const maxFrames = 1024
 
 // breakingWords are control words that end a run of text and therefore emit whitespace.
 //
@@ -238,12 +271,51 @@ var skippedDestinations = map[string]bool{
 // Getting this backwards in either direction is a defect: drop too much and adjacent fields fuse into a
 // value nobody wrote; separate too much and the split value this package exists to reassemble stays
 // split.
+//
+// \tab is not among them: it is a tab, read as the tab character, as the .docx reader reads <w:tab/>
+// and as the specification asks ("A tab (character value 9) should be treated as a \tab control
+// word"). As a line break it put a label and its value on two lines, and the value lost the label's
+// boost: `Employee SSN:\tab ` and a number gave SSN 60 MEDIUM where the .docx and .txt twins gave 100
+// HIGH (#1276). It is mapped to its control word (see parse). A cell still ends a line, as a cell's
+// paragraph does in the .docx reader.
 var breakingWords = map[string]bool{
 	"par": true, "line": true, "cell": true, "row": true, "sect": true, "page": true,
-	"tab": true, "nestcell": true, "nestrow": true, "lastrow": true,
+	"nestcell": true, "nestrow": true, "lastrow": true,
 	"column": true, "softline": true, "softpage": true, "pard": true, "sectd": true,
 	"trowd": true, "intbl": true, "plain": true, "header": true, "footer": true,
 }
+
+// paragraphWords are the words that end a paragraph, a row or a section. Inside a destination whose
+// content never holds one (a font table, a style sheet, the document properties, a picture), one of
+// them shows that the destination was not closed where it was meant to end (#1264). See parse.
+var paragraphWords = map[string]bool{
+	"par": true, "pard": true, "sect": true, "sectd": true, "row": true, "cell": true, "page": true, "line": true,
+}
+
+// holdsParagraphs are the skipped destinations whose content can hold a paragraph mark: a field's
+// result, an object's result and the \upr pair of a Unicode and an ANSI rendering. A group marked \*
+// can be anything, so it is never read on from either.
+var holdsParagraphs = map[string]bool{"fldrslt": true, "object": true, "upr": true, "*": true}
+
+// groupState is the formatting state the reader needs, saved at '{' and restored at its '}', as the
+// specification scopes it: \ucN, the number of fallback characters after a \uN ("On exiting the group,
+// the previous \uc value is restored"), and the current font, whose character set decides what a \'hh
+// byte is. One value for the whole file made a group that set \uc2 delete a character after every
+// later \uN of the body, so a space after an accented letter vanished and two words joined (#1276).
+type groupState struct {
+	uc   int
+	font int
+}
+
+// maxGroupStates bounds the saved states. Groups nested deeper than this keep the state of the group
+// at this depth, which is wrong only for a file no producer writes, and the skip and the end-of-input
+// check still count every group. Without a bound, a file of nothing but '{' would hold one saved state
+// per byte.
+const maxGroupStates = 1024
+
+// maxFonts bounds the font table this reader keeps. Word writes a few hundred fonts at most; a font past
+// the bound reads in the document's code page.
+const maxFonts = 4096
 
 // ExtractText reads filePath and returns its prose.
 func ExtractText(filePath string) (*TextContent, error) {
@@ -266,25 +338,46 @@ func ExtractFromBytes(name string, data []byte) (*TextContent, error) {
 	if len(data) > maxRTFBytes {
 		return nil, fmt.Errorf("rtf content too large to parse: %d bytes exceeds %d", len(data), maxRTFBytes)
 	}
-	if !looksLikeRTF(data) {
+	if !HasSignature(data) {
 		// Reported, not refused. See TextContent.NotRTF.
 		return &TextContent{NotRTF: true}, nil
 	}
-	out, warnings, spans := parse(string(data))
+	return extractFromBytes(data, false), nil
+}
+
+// ExtractEveryGroup reads the character data of every group of an RTF document except a picture, an
+// embedded object and the other hex or binary data: field instructions, the Word 95 copy of a text
+// box, the properties, the font table and the style sheet included (#1270). It is for a check that a
+// value is gone from a document, which has to look where the scan does not. A document that is not
+// RTF gives an empty text.
+func ExtractEveryGroup(data []byte) string {
+	if len(data) > maxRTFBytes || !HasSignature(data) {
+		return ""
+	}
+	return extractFromBytes(data, true).Text
+}
+
+func extractFromBytes(data []byte, every bool) *TextContent {
+	out, warnings, spans := parse(string(data), every)
 	tc := &TextContent{Text: out, Format: "Rich Text Format", Spans: spans}
 	if len(warnings) > 0 {
 		tc.ExtractionWarning = strings.Join(warnings, "; ")
 		tc.ExtractionCause = coverage.CauseCutShort
 	}
-	return tc, nil
+	return tc
 }
 
-// looksLikeRTF checks the signature the specification requires.
+// HasSignature reports whether data begins with the signature the specification requires, `{\rtf`,
+// optionally behind a UTF-8 BOM.
 //
-// Checked on the BYTES rather than trusting the extension, so a file named .rtf that is not RTF is
-// refused here and reported as unparseable, instead of being silently handed back as empty text — which
-// would read as "scanned, nothing found".
-func looksLikeRTF(data []byte) bool {
+// Checked on the BYTES rather than trusting the extension. A file named .rtf without it is not parsed
+// as RTF: ExtractFromBytes returns NotRTF, and the caller scans the file's raw bytes as text instead of
+// handing back empty text, which would read as "scanned, nothing found".
+//
+// Exported because the router decides on the same answer (#1252). It reads at most the first 8 bytes,
+// so the router can ask it about the 512-byte prefix it reads for its text sniff, and the two cannot
+// disagree about which file is RTF.
+func HasSignature(data []byte) bool {
 	const sig = `{\rtf`
 	if len(data) < len(sig) {
 		return false
@@ -293,24 +386,62 @@ func looksLikeRTF(data []byte) bool {
 	if len(data) >= 3 && data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF {
 		data = data[3:]
 	}
-	return strings.HasPrefix(string(data), sig)
+	// Compared on the first len(sig) bytes only. strings.HasPrefix(string(data), sig) converted the
+	// whole input, which for a document near maxRTFBytes is a copy of the file per call.
+	return len(data) >= len(sig) && string(data[:len(sig)]) == sig
 }
 
 // parse walks the document once, emitting character data from document destinations only.
 //
 // Single pass, O(n) in the input, with a bounded group stack. The validators downstream have been
 // audited for quadratic behaviour and an extractor that rescanned per group would reintroduce it.
-func parse(s string) (string, []string, []Span) {
+//
+// One exception, and only for a file that is not well formed. A skipped group whose '}' is missing
+// (deleted by a hand edit, or eaten by a \binN count that is too small) skips until the document's
+// last '}', and the whole body after it is lost (#1264). Such a file ends with a group still open, and
+// a paragraph mark inside a destination that cannot hold one shows where the group was meant to end.
+// So when the first pass ends with a group open and saw such a mark, a second pass reads on from the
+// mark. A well-formed file closes every group and is read once, exactly as before.
+func parse(s string, every bool) (string, []string, []Span) {
+	text, warnings, spans, retry := parseOnce(s, false, every)
+	if retry {
+		text, warnings, spans, _ = parseOnce(s, true, every)
+	}
+	return text, warnings, spans
+}
+
+// parseOnce is one pass of parse. With readOn, a paragraph mark inside a skipped destination that
+// cannot hold one ends the skip. retry reports that the input ends with a group open and that such a
+// mark was seen, so a pass with readOn would read text this one skipped.
+func parseOnce(s string, readOn, every bool) (text string, warnings []string, spans []Span, retry bool) {
 	var (
 		out       strings.Builder
-		warnings  []string
 		depth     int
 		skipDepth = -1 // depth at which the current skipped destination opened; -1 = not skipping
-		i         int
-		// unicodeSkip is how many following characters a \uN escape replaces, from \ucN.
-		// Defaults to 1 per the specification.
-		unicodeSkip  = 1
+		// skipWord names the skipped destination ("*" for a group marked ignorable), so a paragraph
+		// mark inside it can be judged and the font table can be read.
+		skipWord string
+		i        int
+		// cur is the state of the group being read; saved holds the states of the groups around it.
+		cur          = groupState{uc: 1, font: -1}
+		saved        []groupState
 		pendingBreak bool
+		// overran records that a \bin blob ran past the end of the input, which skipBinary has
+		// already disclosed.
+		overran bool
+		// The code pages \'hh bytes are decoded in: the document's, from \ansicpgN, and each font's,
+		// from its \fcharsetN or \cpgN in the font table. deff is the default font (\deffN), which
+		// \plain returns to; defining is the font table entry being read.
+		docPage  = windows1252
+		fonts    map[int]codePage
+		deff     = -1
+		defining = -1
+		markSeen bool // a paragraph mark inside a skipped destination that cannot hold one
+		readOnAt bool // this pass read on from such a mark
+		// frames are the notes about the fields, shapes and blocks being read (see frame).
+		frames []frame
+		// fontDepth is the depth of the font table when the every-group mode reads it, else -1.
+		fontDepth = -1
 	)
 	out.Grow(len(s) / 2)
 
@@ -325,12 +456,8 @@ func parse(s string) (string, []string, []Span) {
 	// belongs to no source range and is attributed to the emit that triggered it, which is harmless
 	// because a redactor only ever looks up ranges inside a matched value and a match never begins
 	// with the separator.
-	var spans []Span
 
-	emit := func(str string, srcStart, srcEnd int) {
-		if str == "" {
-			return
-		}
+	flush := func() {
 		if pendingBreak {
 			// The separator is DELIBERATELY not recorded. It corresponds to a control word
 			// (\par, \cell, ...), not to content, so there are no source bytes a redactor could
@@ -340,6 +467,13 @@ func parse(s string) (string, []string, []Span) {
 			out.WriteByte('\n')
 			pendingBreak = false
 		}
+	}
+
+	emit := func(str string, srcStart, srcEnd int) {
+		if str == "" {
+			return
+		}
+		flush()
 		start := out.Len()
 		out.WriteString(str)
 		if srcEnd <= srcStart {
@@ -363,19 +497,89 @@ func parse(s string) (string, []string, []Span) {
 		spans = append(spans, Span{OutStart: start, OutEnd: out.Len(), SrcStart: srcStart, SrcEnd: srcEnd})
 	}
 
+	// pageOf is the code page a \'hh byte is in: the current font's, else the document's.
+	pageOf := func() codePage {
+		if cp, ok := fonts[cur.font]; ok {
+			return cp
+		}
+		return docPage
+	}
+
+	// fontTable reads one control word of the font table: \fN opens an entry, and \fcharsetN or \cpgN
+	// gives the entry's code page. Only a code page other than the document's is kept.
+	fontTable := func(word, param string) {
+		v, err := strconv.Atoi(param)
+		if err != nil {
+			return
+		}
+		cpNum := 0
+		switch word {
+		case "f":
+			defining = v
+			return
+		case "fcharset":
+			cpNum = charsetCodePages[v]
+		case "cpg":
+			cpNum = v
+		default:
+			return
+		}
+		cp, known := pageNumbered(cpNum)
+		if defining < 0 || !known {
+			return
+		}
+		if fonts == nil {
+			fonts = map[int]codePage{}
+		}
+		if _, ok := fonts[defining]; ok || len(fonts) < maxFonts {
+			fonts[defining] = cp
+		}
+	}
+
+	// push notes a group, up to the bound.
+	push := func(f frame) {
+		if len(frames) < maxFrames {
+			frames = append(frames, f)
+		}
+	}
+
+	// noteInstruction reads the first word of the field instruction that starts at j and notes, on the
+	// field it belongs to, whether its result is generated text.
+	noteInstruction := func(s string, j int) {
+		if n := len(frames); n > 0 && frames[n-1].kind == 'f' && frames[n-1].depth == depth-1 {
+			frames[n-1].flag = generatedFields[instructionWord(s, j)]
+		}
+	}
+
 	for i < len(s) {
 		c := s[i]
 
 		switch c {
 		case '{':
 			depth++
+			if depth <= maxGroupStates {
+				saved = append(saved, cur)
+			}
 			i++
 			continue
 		case '}':
 			if skipDepth >= 0 && depth == skipDepth {
 				skipDepth = -1
 			}
+			if fontDepth == depth {
+				fontDepth = -1
+			}
+			for n := len(frames); n > 0 && frames[n-1].depth >= depth; n-- {
+				if frames[n-1].kind == 'b' && frames[n-1].depth == depth {
+					pendingBreak = true // the end of a comment or of a text box
+				}
+				frames = frames[:n-1]
+			}
 			if depth > 0 {
+				if depth <= maxGroupStates && len(saved) > 0 {
+					cur = saved[len(saved)-1]
+					saved = saved[:len(saved)-1]
+				}
 				depth--
 			}
 			i++
@@ -394,15 +598,42 @@ func parse(s string) (string, []string, []Span) {
 			// inside a skipped \pict, a '}' among them closed the group early and the rest of the
 			// picture's bytes were emitted as prose (#1197).
 			if word == "bin" {
+				disclosed := len(warnings)
 				i, warnings = skipBinary(s, i, param, hasParam, warnings)
+				overran = overran || len(warnings) > disclosed
 				continue
+			}
+
+			if fontDepth >= 0 && hasParam {
+				fontTable(word, param)
 			}
 
 			if skipDepth >= 0 {
-				continue
+				// The font table is skipped, but read: its entries say which code page a font's
+				// bytes are in.
+				if skipWord == "fonttbl" && hasParam {
+					fontTable(word, param)
+				}
+				if word == "fldinst" && !every {
+					noteInstruction(s, next)
+				}
+				// A paragraph mark inside a destination that cannot hold one: the destination was
+				// not closed where it was meant to end (#1264). The first pass notes it; a second
+				// pass, run only when the input ends with a group open, reads on from here.
+				if !paragraphWords[word] || holdsParagraphs[skipWord] {
+					continue
+				}
+				if !readOn {
+					markSeen = true
+					continue
+				}
+				skipDepth, readOnAt = -1, true
 			}
 
 			switch {
+			case isIgnorableMarker(s, next-1) && readsThrough(s, next, every):
+				// A group marked \* that this reader reads (a shape, a comment) or, in the every-group
+				// mode, any group but a picture and the like: its words are read as they come.
 			case isIgnorableMarker(s, next-1):
 				// \* marks the NEXT destination ignorable. The specification says a reader that
 				// does not understand a destination must skip it, so this is the safe default and
@@ -411,25 +642,48 @@ func parse(s string) (string, []string, []Span) {
 				//
 				// Measured need: macOS textutil emits {\*\expandedcolortbl;;}, which is in no
 				// vocabulary here, and without this its semicolons leaked into the extracted text.
-				skipDepth = depth
+				skipDepth, skipWord = depth, "*"
 			case word == "" && param == "":
-				// A literal escape: \\ \{ \} or an escaped newline.
+				// A control symbol: a literal \\ \{ \}, an escaped newline, or a character.
 				if next-1 < len(s) {
-					switch s[next-1] {
+					switch sym := s[next-1]; sym {
 					case '\\', '{', '}':
-						emit(string(s[next-1]), escStart, next)
+						emit(string(sym), escStart, next)
 					case '\n', '\r':
 						pendingBreak = true
+					default:
+						emit(specialSymbol(sym), escStart, next)
 					}
 				}
 			case word == "'":
-				// \'hh — a byte in the document's codepage. Emitted as the Latin-1 rune, which is
-				// correct for the ANSI codepages real producers use and never fabricates digits.
-				if v, err := strconv.ParseUint(param, 16, 8); err == nil {
-					emit(string(rune(v)), escStart, next)
+				// \'hh — a byte in the code page of the current font, else of the document. Two hex
+				// digits or it stands for nothing (readControl). In a double-byte code page a lead
+				// byte and the byte after it are one character, and both are its source.
+				if len(param) != 2 {
+					break
+				}
+				v, err := strconv.ParseUint(param, 16, 8)
+				if err != nil {
+					break
+				}
+				cp, b := pageOf(), byte(v)
+				if cp.isLead(b) {
+					if trail, end, ok := dbcsTrail(s, next); ok && isTrail(trail) {
+						i = end
+					}
+					emit("\uFFFD", escStart, i) // see pageNumbered
+					break
+				}
+				if r, ok := cp.decodeByte(b); ok {
+					emit(noBreakAsSpace(r), escStart, next)
 				}
 			case word == "u":
-				// \uNNNN — a Unicode scalar, optionally negative as a signed 16-bit value.
+				// \uNNNN — a Unicode scalar, optionally negative as a signed 16-bit value, followed by
+				// \ucN fallback characters for readers that do not know it. The span covers the
+				// fallback too, so a redaction removes it with the value: it was left after the marker
+				// (`[PERSON-NAME-REDACTED]\'e9`), and a value written whole in \uN escapes left its
+				// whole fallback spelling (#1276).
+				end := skipUnicodeFallback(s, i, cur.uc)
 				if v, err := strconv.ParseInt(param, 10, 32); err == nil {
 					r := rune(v)
 					if v < 0 {
@@ -438,17 +692,69 @@ func parse(s string) (string, []string, []Span) {
 					if utf16.IsSurrogate(r) {
 						r = 0xFFFD
 					}
-					emit(string(r), escStart, next)
+					emit(noBreakAsSpace(r), escStart, end)
 				}
-				i = skipUnicodeFallback(s, i, unicodeSkip)
+				i = end
 			case word == "uc":
 				if v, err := strconv.Atoi(param); err == nil && v >= 0 {
-					unicodeSkip = v
+					cur.uc = v
 				}
-			case skippedDestinations[word]:
+			case word == "tab":
+				// A tab, with a span over its control word and its delimiter, as the special
+				// characters have. Unlike a line break it can sit inside a reported value, since the
+				// checks match across white space: a first name, \tab and a last name are one
+				// PERSON_NAME, as in the .docx and .txt twins. Unmapped, that value's window had a gap,
+				// the redactor could not place it, and the whole file was refused (#1276).
+				emit("\t", escStart, next)
+			case specialWords[word] != "":
+				emit(specialWords[word], escStart, next)
+			case word == "f" || word == "deff":
+				if v, err := strconv.Atoi(param); err == nil {
+					cur.font = v
+					if word == "deff" {
+						deff = v
+					}
+				}
+			case word == "ansicpg":
+				if v, err := strconv.Atoi(param); err == nil {
+					if cp, ok := pageNumbered(v); ok {
+						docPage = cp
+					}
+				}
+			case every && word == "fonttbl":
+				fontDepth, defining = depth, -1
+			case word == "fldinst" && !every:
+				noteInstruction(s, next)
+				skipDepth, skipWord, defining = depth, word, -1
+			case (!every && skippedDestinations[word]) || (every && everyGroupSkipped[word]):
 				// Skip this destination and everything nested in it.
-				skipDepth = depth
+				skipDepth, skipWord, defining = depth, word, -1
+			case !every && word == "field":
+				push(frame{depth: depth, kind: 'f'})
+			case !every && word == "shp":
+				push(frame{depth: depth, kind: 's'})
+			case !every && word == "shpinst":
+				if n := len(frames); n > 0 && frames[n-1].kind == 's' && frames[n-1].depth == depth-1 {
+					frames[n-1].flag = true
+				}
+			case !every && word == "shprslt":
+				// The Word 6 and 95 copy of a shape whose text was read from \shptxt: reading it too
+				// reported the text twice.
+				if n := len(frames); n > 0 && frames[n-1].kind == 's' && frames[n-1].depth == depth-1 && frames[n-1].flag {
+					skipDepth, skipWord = depth, word
+				}
+			case !every && word == "fldrslt":
+				if n := len(frames); n > 0 && frames[n-1].kind == 'f' && frames[n-1].depth == depth-1 && frames[n-1].flag {
+					skipDepth, skipWord = depth, word // generated text: a page number, a date, a table of contents
+				}
+			case word == "shptxt" || word == "annotation":
+				// The text of a text box and of a comment is set off from the text around it.
+				push(frame{depth: depth, kind: 'b'})
+				pendingBreak = true
 			case breakingWords[word]:
+				if word == "plain" {
+					cur.font = deff // \plain returns to the default character formatting
+				}
 				pendingBreak = true
 			}
 			continue
@@ -459,17 +765,58 @@ func parse(s string) (string, []string, []Span) {
 			continue
 		}
 
-		switch c {
-		case '\r', '\n':
+		switch {
+		case c == '\r' || c == '\n':
 			// Raw newlines in the markup are formatting, not content. The specification says to
 			// ignore them; a producer wraps mid-value, which is one of the ways a value gets split.
 			i++
 			continue
-		default:
+		case c < 0x80:
 			emit(string(c), i, i+1)
 			i++
+		default:
+			// A byte above 0x7F written as itself rather than as \'hh, which some producers do: the
+			// same byte, in the same code page. In a double-byte code page the byte after a lead byte
+			// is its trail byte whatever it is, a brace or a backslash included, as LibreOffice reads
+			// it (its fdo#79384 test file writes Shift-JIS text this way).
+			cp, end := pageOf(), i+1
+			if cp.isLead(c) {
+				if end < len(s) && isTrail(s[end]) {
+					end++
+				}
+				emit("\uFFFD", i, end)
+			} else if r, ok := cp.decodeByte(c); ok {
+				emit(noBreakAsSpace(r), i, end)
+			}
+			i = end
 		}
 	}
+
+	// A file that ends inside a group was cut short or lost a '}' (#1264). Measured before this, with a
+	// number after a skipped group whose '}' was missing: the whole body after the group was skipped,
+	// no finding, exit 0, also under --fail-on-incomplete, and nothing said. A well-formed document
+	// closes every group, so this cannot fire on one. A blob that ran past the end of the input is
+	// already disclosed by skipBinary.
+	switch {
+	case overran || depth == 0:
+	case skipDepth >= 0:
+		// Still inside a skipped group: everything after it opened was skipped with it. It is what a
+		// wrong \binN count leaves when the raw bytes after it hold an unmatched '{', and what a file
+		// cut off inside a picture leaves (#1252).
+		warnings = append(warnings, fmt.Sprintf(
+			"rtf: a group the reader skips (a picture, a font table or the like) is not closed before the end of the file, "+
+				"which ends inside %d group(s): it was cut short or a '}' is missing, and the text after that group opened was not read",
+			depth))
+	case readOnAt:
+		warnings = append(warnings, fmt.Sprintf(
+			"rtf: the file ends inside %d group(s): a '}' is missing, and a group the reader skips held a paragraph mark; "+
+				"the text from that mark on was read, and other text after a skipped group may not have been", depth))
+	default:
+		warnings = append(warnings, fmt.Sprintf(
+			"rtf: the file ends inside %d group(s): it was cut short or a '}' is missing, and text after a group the reader "+
+				"skips may not have been read", depth))
+	}
+	retry = !readOn && depth > 0 && markSeen && !overran
 
 	// TrimSpace shifts every output offset, so the map has to be corrected for it or a redactor would
 	// substitute at the wrong place. Computed from the raw string rather than assumed to be zero.
@@ -481,7 +828,74 @@ func parse(s string) (string, []string, []Span) {
 	}
 	spans = shiftSpans(spans, lead, len(trimmed))
 
-	return trimmed, warnings, spans
+	return trimmed, warnings, spans, retry
+}
+
+// readsThrough reports whether the group marked \* whose destination word starts at j is read: a shape
+// or a comment, and in the every-group mode every group but the ones of everyGroupSkipped.
+func readsThrough(s string, j int, every bool) bool {
+	if j >= len(s) || s[j] != '\\' {
+		return every
+	}
+	word, _, _, _ := readControl(s, j)
+	if every {
+		return !everyGroupSkipped[word]
+	}
+	return readThrough[word]
+}
+
+// instructionWord returns the first word of the field instruction that starts at j, upper case: the
+// name of the field type (PAGE, HYPERLINK, MERGEFIELD). Control words, groups and white space before it
+// are passed over. It reads at most a few hundred bytes.
+func instructionWord(s string, j int) string {
+	end := j + 512
+	if end > len(s) {
+		end = len(s)
+	}
+	for j < end {
+		switch c := s[j]; {
+		case c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '{':
+			j++
+		case c == '}':
+			return ""
+		case c == '\\':
+			_, _, _, next := readControl(s, j)
+			j = next
+		default:
+			k := j
+			for k < end && s[k] != ' ' && s[k] != '\\' && s[k] != '{' && s[k] != '}' && s[k] != '\r' && s[k] != '\n' {
+				k++
+			}
+			return strings.ToUpper(s[j:k])
+		}
+	}
+	return ""
+}
+
+// dbcsTrail returns the trail byte of a double-byte character whose lead byte was a \'hh ending at
+// j: the next \'hh, the byte of a literal escape \\ \{ \}, or a plain byte (a trail byte can be ASCII),
+// with the index past it.
+func dbcsTrail(s string, j int) (trail byte, end int, ok bool) {
+	if j >= len(s) {
+		return 0, j, false
+	}
+	switch c := s[j]; {
+	case c == '\\' && j+1 < len(s):
+		switch d := s[j+1]; d {
+		case '\\', '{', '}':
+			return d, j + 2, true
+		case '\'':
+			if j+3 < len(s) && isHex(s[j+2]) && isHex(s[j+3]) {
+				v, err := strconv.ParseUint(s[j+2:j+4], 16, 8)
+				return byte(v), j + 4, err == nil
+			}
+		}
+		return 0, j, false
+	case c == '{' || c == '}' || c == '\\' || c == '\r' || c == '\n':
+		return 0, j, false
+	default:
+		return c, j + 1, true
+	}
 }
 
 // readControl parses one control word or symbol starting at the backslash.
@@ -496,11 +910,14 @@ func readControl(s string, i int) (word, param string, hasParam bool, next int) 
 
 	c := s[i]
 	if c == '\'' {
-		// \'hh — exactly two hex digits.
-		if i+2 < len(s) {
-			return "'", s[i+1 : i+3], true, i + 3
+		// \'hh — two hex digits. A byte is taken as a digit only if it is one, so a brace or a
+		// backslash after a cut escape is read as markup. Taking any two bytes made `\'e}` consume the
+		// '}' that closed its group, the group stayed open, and every word after it was skipped (#1264).
+		j := i + 1
+		for j < len(s) && j < i+3 && isHex(s[j]) {
+			j++
 		}
-		return "'", "", false, len(s)
+		return "'", s[i+1 : j], j > i+1, j
 	}
 	if !isAlpha(c) {
 		// A control SYMBOL: \\ \{ \} \~ \- and the escaped newline. One character, no delimiter.
@@ -571,6 +988,9 @@ func skipUnicodeFallback(s string, i, n int) int {
 
 func isAlpha(c byte) bool { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') }
 func isDigit(c byte) bool { return c >= '0' && c <= '9' }
+func isHex(c byte) bool {
+	return isDigit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
+}
 
 // isIgnorableMarker reports whether the control symbol at position i is the \* ignorable marker.
 //

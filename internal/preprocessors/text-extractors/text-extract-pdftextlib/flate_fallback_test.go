@@ -168,7 +168,9 @@ func TestUnrepairableDocumentStreamNamesItsCause(t *testing.T) {
 		c    flateCorruption
 		want string
 	}{
-		{"xref_body_bad.pdf", corruptXrefBody, "cross-reference section unreadable"},
+		// The library returns this one as an error of NewReader since 5d80f2d4, where it panicked
+		// before: the error names the cause, not the part.
+		{"xref_body_bad.pdf", corruptXrefBody, "error opening PDF: zlib: invalid header"},
 		{"objstm_body_bad.pdf", corruptObjStmBody, "document catalog or page tree unreadable"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -101,6 +101,25 @@ func isProvablyBinaryPart(name string) bool {
 // has been resolved by whichever route found it, each text-bearing part is asked once whether it
 // still holds any reported value, and anything found is recorded like any other rewrite.
 //
+// # A value already recorded for a part can still be split there (#1274)
+//
+// The located route records a value for a part when the redactor's own view of the text holds it
+// (extractTextFromXML), and that view can hold an occurrence whole that the part stores across two
+// text nodes. It trims each node; it joins the nodes of the first text part with a space, and in a
+// later part it mostly joins them with nothing; and a whole occurrence of the value elsewhere in the
+// part is enough. So a two-word name stored as "<first> " and "<last> ..." reads whole in the first
+// part, an SSN cut inside itself reads whole in a header, and an SSN written whole and then split in
+// one part is found at its whole occurrence. The per-node replacer cannot rewrite the split
+// occurrence, so the document was refused; or, when a shorter reported value (an author property
+// equal to the first name) sat inside one of the pieces, that value was rewritten there, nothing
+// reported was left for the residue guard to find, and the copy was written with the last name in it.
+//
+// So a value already recorded for a part is also marked split when one of its occurrences in the
+// part's run text crosses a node boundary, with the replacement it already has. redactAcrossRuns
+// then rewrites that occurrence before the per-node replacer runs, longest value first. A value
+// whose occurrences all sit inside one node is left as it was, which keeps the split pass off the
+// common path (see partReplacements.split).
+//
 // # Cost
 //
 // Deliberately the two-stage shape parentPartResidue uses, and for the same measured reason. One
@@ -162,10 +181,12 @@ func (or *OfficeRedactor) recordCoverageForRemainingParts(
 		return nil
 	}
 
-	// One valueTrie pass per part says which values it holds, so the cost does not grow with the
-	// number of values: one strings.Contains per value per part is O(values x text).
+	// One valueTrie pass per part says which values it holds, and which of them have an occurrence
+	// that crosses a node boundary, so the cost does not grow with the number of values: one
+	// strings.Contains per value per part is O(values x text).
 	trie := newValueTrie(values)
 	held := make([]bool, len(values))
+	crossing := make([]bool, len(values))
 
 	replacementFor := func(value string) (string, bool, error) {
 		if repl, ok := chosen[value]; ok {
@@ -210,7 +231,7 @@ func (or *OfficeRedactor) recordCoverageForRemainingParts(
 		// allowance already present in partsHoldingRunJoined was dead code: the NAME passed its
 		// filter, and partSpans then returned empty text for a part that has no character data at
 		// all, so the Contains check could never fire.
-		runText, _, ok := partSpans(content, coverageRewritableElement)
+		runText, spans, ok := partSpans(content, coverageRewritableElement)
 		if !ok {
 			// Not XML. Its content decides, not its name — the same choice parentPartResidue
 			// makes, so a binary part that slipped past the extension check is skipped here too
@@ -222,7 +243,8 @@ func (or *OfficeRedactor) recordCoverageForRemainingParts(
 			continue
 		}
 		clear(held)
-		trie.presence(runText, held)
+		clear(crossing)
+		heldAndCrossing(trie, values, runText, spans, held, crossing)
 		trie.presence(attrText, held)
 
 		// Attribute the hits to values, in the order they were reported.
@@ -232,8 +254,14 @@ func (or *OfficeRedactor) recordCoverageForRemainingParts(
 			}
 			pr := pending[name]
 			if pr != nil {
-				if _, already := pr.repl[v]; already {
-					continue // this route already covers it
+				if repl, already := pr.repl[v]; already {
+					// Recorded for this part already. An occurrence here that crosses a node boundary is
+					// one the per-node replacer cannot rewrite, so it goes to the split pass too, with the
+					// replacement already chosen (#1274).
+					if crossing[i] {
+						pr.addSplit(v, repl)
+					}
+					continue
 				}
 			}
 			repl, ok, err := replacementFor(v)
@@ -262,6 +290,29 @@ func (or *OfficeRedactor) recordCoverageForRemainingParts(
 		}
 	}
 	return nil
+}
+
+// heldAndCrossing marks, by value id, whether runText holds the value (held) and whether one of its
+// occurrences there spans more than one of the character-data tokens spans describes (crossing).
+//
+// One trie pass, the same one presence makes. The trie reports every occurrence, overlapping ones
+// included, in the order of their ends, and spans are contiguous and cover runText in order (partSpans
+// writes nothing between them), so the token holding an occurrence's last byte is found by a cursor
+// that only moves forward: the occurrence crosses a boundary when it starts before that token does.
+// No value is searched for on its own, so a part with thousands of values that each sit in one node
+// costs what it cost before.
+func heldAndCrossing(trie *valueTrie, values []string, runText string, spans []charSpan, held, crossing []bool) {
+	k := 0
+	trie.scan(runText, func(id, start int) {
+		held[id] = true
+		end := start + len(values[id])
+		for k < len(spans) && spans[k].runEnd < end {
+			k++
+		}
+		if k < len(spans) && start < spans[k].runStart {
+			crossing[id] = true
+		}
+	})
 }
 
 // attributeValuesText returns every attribute value in an XML part, newline-separated.

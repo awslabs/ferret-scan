@@ -319,7 +319,7 @@ func (v *Validator) appendPrivateKeyContainers(matches []detector.Match, nMultiL
 		// Scored like the PEM pass, with the container itself as the line hint: a container is a
 		// specific pattern, so the nearby-keyword answer cannot move its score, and locating it in
 		// the content (what an empty hint does) would cost one content scan per container.
-		confidence, _, checks := v.calculateEnhancedConfidenceWithCacheAndEnvAndLine(text, content, text, lineKeywordUnknown, contextInsights, isShellScript, envType, false, 0)
+		confidence, _, checks := v.calculateEnhancedConfidenceWithCacheAndEnvAndLine(text, content, text, lineKeywordUnknown, contextInsights, isShellScript, envType, false, 0, 0)
 		matches = append(matches, detector.Match{
 			Text:       text,
 			LineNumber: line,

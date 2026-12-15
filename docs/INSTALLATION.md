@@ -234,9 +234,9 @@ repos:
     hooks:
       - id: ferret-scan
         name: Ferret Scan Security Check
-        entry: ferret-scan --pre-commit-mode --confidence high,medium --checks all
+        entry: ferret-scan --pre-commit-mode --confidence high,medium --checks all --
         language: system
-        files: '\.(go|js|py|java|txt|md|yaml|yml|json|xml|sql|sh)$'
+        types: [text]
         exclude: '^(test_|_test\.|spec_|_spec\.)'
         env:
           FERRET_PRECOMMIT_EXIT_ON: "high"
@@ -258,8 +258,8 @@ repos:
         name: Ferret Scan Security Check
         entry: ferret-scan
         language: system
-        args: ['--confidence', 'high,medium', '--format', 'text', '--quiet']
-        files: '\.(go|js|py|java|txt|md|yaml|yml|json|xml|sql|sh)$'
+        args: ['--confidence', 'high,medium', '--format', 'text', '--quiet', '--']
+        types: [text]
 ```
 
 ## Team Deployment Strategies

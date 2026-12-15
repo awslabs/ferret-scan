@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // Decompression-amplification bounds. Office files are zip archives; a small
@@ -41,6 +42,10 @@ const (
 	// accumulation loops stop appending once the running total exceeds this.
 	MaxTotalTextBytes = 200 * 1024 * 1024 // 200MB
 )
+
+// spreadsheetTextLimit is the limit the spreadsheet reader applies to the text of one workbook:
+// MaxTotalTextBytes, held as a variable so a test can lower it.
+var spreadsheetTextLimit = MaxTotalTextBytes
 
 // readZipEntryLimited reads a decompressed zip entry, capped at MaxZipEntryBytes,
 // regardless of the entry's claimed/actual uncompressed size. It is a
@@ -278,8 +283,9 @@ func extractDocxText(files []*zip.File, content *TextContent) (*TextContent, err
 		rawDoc.Write(part)
 	}
 
-	// First, remove all XML tags that aren't text content
-	cleanedXML := rawDoc.String()
+	// First, remove all XML tags that aren't text content, and the character data of every element
+	// that is not a text element: a floating drawing's position and size numbers (#1278).
+	cleanedXML := keepWordText(rawDoc.String())
 
 	// Handle table cells and tabs - preserve tabular structure
 	// Convert table cell boundaries to tabs
@@ -291,7 +297,9 @@ func extractDocxText(files []*zip.File, content *TextContent) (*TextContent, err
 	cleanedXML = regexp.MustCompile(`<w:tr[^>]*>|</w:tr>`).ReplaceAllString(cleanedXML, "")
 
 	// Handle paragraphs - preserve line breaks
-	cleanedXML = regexp.MustCompile(`<w:p[^>]*>|</w:p>`).ReplaceAllString(cleanedXML, "\n")
+	// The paragraph element and nothing else: <w:p[^>]*> also matched w:proofErr, w:position,
+	// w:permStart, w:placeholder and w:ptab, which stand inside a line of text (#1279).
+	cleanedXML = wordParagraphRe.ReplaceAllString(cleanedXML, "\n")
 
 	// Extract form field content
 	formFieldRe := regexp.MustCompile(`<w:fldSimple[^>]*w:instr="[^"]*"[^>]*>(.*?)</w:fldSimple>`)
@@ -311,7 +319,7 @@ func extractDocxText(files []*zip.File, content *TextContent) (*TextContent, err
 	cleanedXML = textInputRe.ReplaceAllString(cleanedXML, "[FORM_INSTR:$1]")
 
 	// Handle tab characters explicitly
-	cleanedXML = regexp.MustCompile(`<w:tab[^>]*/?>`).ReplaceAllString(cleanedXML, "\t")
+	cleanedXML = wordTabRe.ReplaceAllString(cleanedXML, "\t")
 
 	// Remove all remaining XML tags
 	cleanedXML = regexp.MustCompile(`<[^>]*>`).ReplaceAllString(cleanedXML, "")
@@ -341,7 +349,7 @@ func extractDocxText(files []*zip.File, content *TextContent) (*TextContent, err
 		if allText.Len() > MaxTotalTextBytes {
 			break
 		}
-		headerText, err := extractWordXMLText(headerFile)
+		headerText, err := extractWordXMLText(headerFile, true)
 		if err == nil && headerText != "" {
 			allText.WriteString("--- HEADER ---\n")
 			allText.WriteString(headerText)
@@ -360,7 +368,7 @@ func extractDocxText(files []*zip.File, content *TextContent) (*TextContent, err
 		if allText.Len() > MaxTotalTextBytes {
 			break
 		}
-		annotationText, err := extractWordXMLText(annotationFile)
+		annotationText, err := extractWordXMLText(annotationFile, true)
 		if err == nil && annotationText != "" {
 			allText.WriteString("\n\n--- ANNOTATIONS ---\n")
 			allText.WriteString(annotationText)
@@ -373,7 +381,7 @@ func extractDocxText(files []*zip.File, content *TextContent) (*TextContent, err
 		if allText.Len() > MaxTotalTextBytes {
 			break
 		}
-		footerText, err := extractWordXMLText(footerFile)
+		footerText, err := extractWordXMLText(footerFile, true)
 		if err == nil && footerText != "" {
 			allText.WriteString("\n\n--- FOOTER ---\n")
 			allText.WriteString(footerText)
@@ -473,22 +481,26 @@ func extractXlsxText(files []*zip.File, content *TextContent) (*TextContent, err
 	// Sort worksheets by name
 	sortWorksheets(worksheets)
 
+	// The limit holds for the text as a whole, inside a worksheet as well as between worksheets:
+	// each section is written only as far as the room that is left. Anything left out marks the
+	// workbook as cut, and the cut is reported below.
+	cut := false
 	for _, worksheet := range worksheets {
-		// Stop once cumulative extracted text hits the cap (LOW-1): many small
-		// entries can still sum to a memory-exhausting total.
-		if allText.Len() > MaxTotalTextBytes {
-			break
-		}
 		// Get sheet name (case-insensitive trim: a capitalized "xl/Worksheets/"
 		// otherwise left the directory in the emitted section label).
 		sheetName := trimPartLabel(worksheet.Name, "xl/worksheets/")
 
-		allText.WriteString("--- " + sheetName + " ---\n")
+		if !writeWithin(&allText, "--- "+sheetName+" ---\n", spreadsheetTextLimit) {
+			cut = true
+			break
+		}
 
 		// Extract text from worksheet
-		sheetText := extractWorksheetText(worksheet, sharedStrings)
-		allText.WriteString(sheetText)
-		allText.WriteString("\n\n")
+		if !extractWorksheetTextInto(&allText, worksheet, sharedStrings, spreadsheetTextLimit) ||
+			!writeWithin(&allText, "\n\n", spreadsheetTextLimit) {
+			cut = true
+			break
+		}
 	}
 
 	// Comments after the sheets, so a comment cannot be mistaken for cell content.
@@ -499,7 +511,7 @@ func extractXlsxText(files []*zip.File, content *TextContent) (*TextContent, err
 		// extractWordXMLText is named for Word but is a generic XML-to-text strip: its w:p, w:tab and
 		// fldSimple rules simply do not match here, and what remains — remove every tag, decode
 		// entities, collapse whitespace — is exactly what a comments part needs.
-		commentText, err := extractWordXMLText(commentFile)
+		commentText, err := extractWordXMLText(commentFile, false)
 		if err == nil && commentText != "" {
 			allText.WriteString("--- COMMENTS ---\n")
 			allText.WriteString(commentText)
@@ -517,6 +529,11 @@ func extractXlsxText(files []*zip.File, content *TextContent) (*TextContent, err
 	appendAuxiliaryParts(&allText, pkg, xlsxRead)
 
 	content.Text = allText.String()
+	if cut {
+		content.ExtractionWarning = "Excel Spreadsheet was only partly read (the document text limit " +
+			"was reached), so text after the limit was NOT scanned"
+		content.ExtractionCause = coverage.CauseCutShort
+	}
 
 	// Extract metadata from core.xml if available
 	if corePropsFile != nil {
@@ -1014,26 +1031,51 @@ func decodeXMLEntities(s string) string {
 
 // extractWorksheetText extracts text from a worksheet
 func extractWorksheetText(file *zip.File, sharedStrings []string) string {
+	var text strings.Builder
+	extractWorksheetTextInto(&text, file, sharedStrings, spreadsheetTextLimit)
+	return text.String()
+}
+
+// writeWithin appends s to b as far as b stays within limit bytes, and reports whether all of s
+// was written. A cut never splits a character.
+func writeWithin(b *strings.Builder, s string, limit int) bool {
+	room := limit - b.Len()
+	if len(s) <= room {
+		b.WriteString(s)
+		return true
+	}
+	if room < 0 {
+		room = 0
+	}
+	for room > 0 && !utf8.RuneStart(s[room]) {
+		room--
+	}
+	b.WriteString(s[:room])
+	return false
+}
+
+// extractWorksheetTextInto appends the text of a worksheet to dst, as far as dst stays within
+// limit bytes, and reports whether all of it was written. The text is written once, in place: a
+// shared string shown by many cells is cut where the limit falls, not built in full and copied.
+func extractWorksheetTextInto(dst *strings.Builder, file *zip.File, sharedStrings []string, limit int) bool {
 	if file == nil {
-		return ""
+		return true
 	}
 
 	// Open the worksheet file
 	rc, err := file.Open()
 	if err != nil {
-		return ""
+		return true
 	}
 	defer rc.Close()
 
 	// Read the content
 	content, err := readZipEntryLimited(rc)
 	if err != nil {
-		return ""
+		return true
 	}
 
 	// Extract rows
-	var result strings.Builder
-
 	// Find rows
 	rowMatches := worksheetRowRe.FindAllSubmatch(content, -1)
 
@@ -1042,7 +1084,7 @@ func extractWorksheetText(file *zip.File, sharedStrings []string) string {
 			continue
 		}
 
-		var rowText strings.Builder
+		rowStart := dst.Len()
 		rowContent := rowMatch[1]
 
 		// Find cells. This is a two-stage match: locate each non-self-closing
@@ -1094,8 +1136,9 @@ func extractWorksheetText(file *zip.File, sharedStrings []string) string {
 			}
 
 			if cellText != "" {
-				rowText.WriteString(cellText)
-				rowText.WriteString("\t")
+				if !writeWithin(dst, cellText, limit) || !writeWithin(dst, "\t", limit) {
+					return false
+				}
 			}
 		}
 
@@ -1105,20 +1148,23 @@ func extractWorksheetText(file *zip.File, sharedStrings []string) string {
 				if formMatch[i] != nil {
 					formValue := string(formMatch[i])
 					if formValue != "" {
-						rowText.WriteString("[FORM:" + formValue + "]\t")
+						if !writeWithin(dst, "[FORM:"+formValue+"]\t", limit) {
+							return false
+						}
 					}
 				}
 			}
 		}
 
 		// Add row to result
-		if rowText.Len() > 0 {
-			result.WriteString(rowText.String())
-			result.WriteString("\n")
+		if dst.Len() > rowStart {
+			if !writeWithin(dst, "\n", limit) {
+				return false
+			}
 		}
 	}
 
-	return result.String()
+	return true
 }
 
 // numericSuffixRe pulls the trailing integer out of an OOXML part name such as
@@ -1277,8 +1323,16 @@ func extractOdfMeta(file *zip.File, content *TextContent) {
 	}
 }
 
-// extractWordXMLText extracts text from Word XML files (headers/footers)
-func extractWordXMLText(file *zip.File) (string, error) {
+// wordParagraphRe matches the paragraph element w:p, as a start tag, an empty tag or an end tag, and
+// no other element whose name starts with "w:p".
+var wordParagraphRe = regexp.MustCompile(`<w:p(?:\s[^>]*)?/?>|</w:p>`)
+
+// wordTabRe matches a tab character: w:tab and the absolute position tab w:ptab.
+var wordTabRe = regexp.MustCompile(`<w:p?tab[^>]*/?>`)
+
+// extractWordXMLText extracts text from Word XML files (headers/footers). wordPart is true for a part
+// of a Word document and false for the comments part of a spreadsheet.
+func extractWordXMLText(file *zip.File, wordPart bool) (string, error) {
 	rc, err := file.Open()
 	if err != nil {
 		return "", err
@@ -1292,7 +1346,12 @@ func extractWordXMLText(file *zip.File) (string, error) {
 
 	// Apply same cleaning as main document
 	cleanedXML := string(docContent)
-	cleanedXML = regexp.MustCompile(`<w:p[^>]*>|</w:p>`).ReplaceAllString(cleanedXML, "\n")
+	if wordPart {
+		// A Word part: text elements only (#1278). A spreadsheet's comments part is read with every
+		// element's character data, as before: its author names are in <author>.
+		cleanedXML = keepWordText(cleanedXML)
+	}
+	cleanedXML = wordParagraphRe.ReplaceAllString(cleanedXML, "\n")
 
 	// Extract form fields from headers/footers
 	formFieldRe := regexp.MustCompile(`<w:fldSimple[^>]*w:instr="[^"]*"[^>]*>(.*?)</w:fldSimple>`)
@@ -1306,7 +1365,7 @@ func extractWordXMLText(file *zip.File) (string, error) {
 	// to the replacement string, not to the inserted capture.
 	cleanedXML = formFieldRe.ReplaceAllString(cleanedXML, "[FORM:$1]")
 
-	cleanedXML = regexp.MustCompile(`<w:tab[^>]*/?>`).ReplaceAllString(cleanedXML, "\t")
+	cleanedXML = wordTabRe.ReplaceAllString(cleanedXML, "\t")
 	cleanedXML = regexp.MustCompile(`<[^>]*>`).ReplaceAllString(cleanedXML, "")
 
 	cleanedXML = decodeXMLEntities(cleanedXML)

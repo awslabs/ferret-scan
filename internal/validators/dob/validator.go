@@ -393,8 +393,8 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 			if confidence <= 0 {
 				continue
 			}
-
-			matches = append(matches, detector.Match{
+			// At the candidate's own offset: the line can hold its text earlier, dropped (#1206).
+			matches = append(matches, detector.AtLineOffset(detector.Match{
 				Text:       cand.text,
 				LineNumber: lineNum + 1,
 				Type:       "DATE_OF_BIRTH",
@@ -408,7 +408,7 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 					"source":            "preprocessed_content",
 					"original_file":     originalPath,
 				},
-			})
+			}, cand.start))
 		}
 	}
 
