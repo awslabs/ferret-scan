@@ -2,6 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/refs/heads/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
   "runs": [
     {
+      "columnKind": "utf16CodeUnits",
       "results": [
         {
           "level": "error",
@@ -77,7 +78,7 @@
                   "startLine": 1
                 },
                 "region": {
-                  "endColumn": 40,
+                  "endColumn": 36,
                   "snippet": {
                     "text": "SSN 130-07-5728 and SSN 130–07–5728"
                   },
@@ -195,7 +196,7 @@
                   "startLine": 2
                 },
                 "region": {
-                  "endColumn": 40,
+                  "endColumn": 36,
                   "snippet": {
                     "text": "SSN 131-07-5728 and SSN 131‑07‑5728"
                   },
@@ -313,7 +314,7 @@
                   "startLine": 3
                 },
                 "region": {
-                  "endColumn": 40,
+                  "endColumn": 36,
                   "snippet": {
                     "text": "SSN 132-07-5728 and SSN 132‒07‒5728"
                   },
@@ -431,7 +432,7 @@
                   "startLine": 4
                 },
                 "region": {
-                  "endColumn": 40,
+                  "endColumn": 36,
                   "snippet": {
                     "text": "SSN 133-07-5728 and SSN 133−07−5728"
                   },
@@ -549,7 +550,7 @@
                   "startLine": 5
                 },
                 "region": {
-                  "endColumn": 54,
+                  "endColumn": 36,
                   "snippet": {
                     "text": "SSN 134-07-5728 and SSN １３４-０７-５７２８"
                   },
@@ -667,7 +668,7 @@
                   "startLine": 6
                 },
                 "region": {
-                  "endColumn": 42,
+                  "endColumn": 38,
                   "snippet": {
                     "text": "SSN 135-07-5728 and SSN 135​-07​-5728"
                   },
@@ -785,7 +786,7 @@
                   "startLine": 10
                 },
                 "region": {
-                  "endColumn": 37,
+                  "endColumn": 33,
                   "snippet": {
                     "text": "SSN 136-07-5728, SSN 136–07–5728 and SSN １３６-０７-５７２８"
                   },
@@ -844,11 +845,11 @@
                   "startLine": 10
                 },
                 "region": {
-                  "endColumn": 75,
+                  "endColumn": 53,
                   "snippet": {
                     "text": "SSN 136-07-5728, SSN 136–07–5728 and SSN １３６-０７-５７２８"
                   },
-                  "startColumn": 46,
+                  "startColumn": 42,
                   "startLine": 10
                 }
               }
@@ -958,7 +959,7 @@
                   "startLine": 9
                 },
                 "region": {
-                  "endColumn": 38,
+                  "endColumn": 34,
                   "snippet": {
                     "text": "DOB 03-14-1985 and DOB 03–14–1985"
                   },
@@ -1079,7 +1080,7 @@
                   "startLine": 8
                 },
                 "region": {
-                  "endColumn": 38,
+                  "endColumn": 34,
                   "snippet": {
                     "text": "call 415-555-0172 or 415–555–0172 now"
                   },
@@ -1204,7 +1205,7 @@
                   "startLine": 7
                 },
                 "region": {
-                  "endColumn": 57,
+                  "endColumn": 54,
                   "snippet": {
                     "text": "Card 4012 8888 8888 1881 and card 4012 8888 8888 1881"
                   },
