@@ -371,13 +371,24 @@ func appendCollectionElements(out []collectionSecretCandidate, region string, ba
 //     shares one element grammar -- so a walk that reaches a separator an earlier walk has already
 //     passed stops there: everything after it was emitted by that walk. That holds whichever order
 //     the patterns find their heads in, which is pattern order and not line order.
+//
+// A PLURAL HEAD STARTS THE SAME WALK (#1281). `API_KEYS=<v1>,<v2>` is matched by the plural patterns
+// (compilePluralUnquotedPatterns), whose value stops at `,` and `;` exactly as the singular one does,
+// and until #1281 nothing walked on from there: <v1> was reported, <v2> was not, and the redacted
+// copy kept it. A plural head is now walked as a singular head is -- the same filters on the head,
+// the same #1282 region, the same element grammar and the same walked set -- so a list under
+// `API_KEYS=` reports what it reports under `API_KEY=`. The plural heads come after the singular
+// ones, so every singular walk is the walk it was, and a plural walk can only add the members of a
+// list no singular walk has passed.
 func (v *Validator) findListTailSecrets(line string) []collectionSecretCandidate {
-	return v.findListTailSecretsFor(line, grammarCutAtSeparator)
+	return v.findListTailSecretsFor(line, grammarCutAtSeparator, v.pluralUnquotedMatches(line))
 }
 
 // findListTailSecretsFor is findListTailSecrets in a file of grammar, which says whether `$$` in an
-// expansion's word is Compose's literal `$` or the process id (#1282, expansion_word.go).
-func (v *Validator) findListTailSecretsFor(line string, grammar unquotedValueGrammar) []collectionSecretCandidate {
+// expansion's word is Compose's literal `$` or the process id (#1282, expansion_word.go), walking
+// also from pluralHeads: the matches of the plural unquoted patterns on line, which
+// keywordCandidatesFor has already found (pluralUnquotedMatches), so they are not searched for twice.
+func (v *Validator) findListTailSecretsFor(line string, grammar unquotedValueGrammar, pluralHeads [][]int) []collectionSecretCandidate {
 	var out []collectionSecretCandidate
 	// walked holds every separator a tail walk has passed on this line. Allocated on the first walk:
 	// most lines have no head followed by a separator and should not pay for a map.
@@ -387,36 +398,58 @@ func (v *Validator) findListTailSecretsFor(line string, grammar unquotedValueGra
 
 	for _, pattern := range v.unquotedPatterns {
 		for _, m := range pattern.FindAllStringSubmatchIndex(line, -1) {
-			if len(m) < 4 || m[2] < 0 || m[3]-m[2] < 8 {
-				continue
-			}
-			// #1282: a head whose key is the parameter of a `${NAME:-word}` expansion walks the list of
-			// the word, which ends at the expansion's closing brace, from the word's first byte; a word
-			// that is a reference or a message has no list. What the match reads after the closing
-			// brace (`${A:-<v1>},<v2>`) is walked as before. See expansion_word.go.
-			region, head := line, m[2]
-			if r, start, outerClose, ok := expansionListRegion(line, m, grammar, &braces); ok {
-				if m[3] <= outerClose {
-					region, head = r, start
-				}
-			}
-			// A separator must come immediately after the captured value, with nothing between.
-			if m[3] >= len(region) || m[3] <= head || !isListSeparator(region[m[3]]) {
-				continue
-			}
-			// The first element must itself look like a credential. Without this a prose line
-			// that merely contains a keyword would open the tail scan.
-			if !plausibleUnquotedSecret(region[head:m[3]]) {
-				continue
-			}
-			if walked == nil {
-				walked = make(map[int]struct{})
-			}
-			out = appendListTail(out, region, m[3], walked)
+			out = appendHeadListTail(out, line, m, grammar, &braces, &walked)
 		}
+	}
+	for _, m := range pluralHeads {
+		out = appendHeadListTail(out, line, m, grammar, &braces, &walked)
 	}
 
 	return out
+}
+
+// appendHeadListTail walks the list after the head m, a match of the singular or the plural unquoted
+// patterns on line, when a separator follows the head's value and the head itself looks like a
+// credential; see findListTailSecrets. *walked is allocated on the first walk of the line.
+func appendHeadListTail(out []collectionSecretCandidate, line string, m []int, grammar unquotedValueGrammar, braces *expansionBraces, walked *map[int]struct{}) []collectionSecretCandidate {
+	if len(m) < 4 || m[2] < 0 || m[3]-m[2] < 8 {
+		return out
+	}
+	// #1282: a head whose key is the parameter of a `${NAME:-word}` expansion walks the list of the
+	// word, which ends at the expansion's closing brace, from the word's first byte; a word that is a
+	// reference or a message has no list. What the match reads after the closing brace
+	// (`${A:-<v1>},<v2>`) is walked as before. See expansion_word.go.
+	region, head := line, m[2]
+	if r, start, outerClose, ok := expansionListRegion(line, m, grammar, braces); ok {
+		if m[3] <= outerClose {
+			region, head = r, start
+		}
+	}
+	// A separator must come immediately after the captured value, with nothing between.
+	if m[3] >= len(region) || m[3] <= head || !isListSeparator(region[m[3]]) {
+		return out
+	}
+	// The first element must itself look like a credential. Without this a prose line that merely
+	// contains a keyword would open the tail scan.
+	if !plausibleUnquotedSecret(region[head:m[3]]) {
+		return out
+	}
+	if *walked == nil {
+		*walked = make(map[int]struct{})
+	}
+	return appendListTail(out, region, m[3], *walked)
+}
+
+// pluralUnquotedMatches returns every match of the plural unquoted patterns on line, pattern by
+// pattern: the heads keywordCandidatesFor reads a plural key's value from, and the plural heads the
+// list-tail walk starts from (#1281). Nil when none matches, so a line with no plural key pays for no
+// slice.
+func (v *Validator) pluralUnquotedMatches(line string) [][]int {
+	var heads [][]int
+	for _, pattern := range v.pluralUnquotedPatterns {
+		heads = append(heads, pattern.FindAllStringSubmatchIndex(line, -1)...)
+	}
+	return heads
 }
 
 // appendListTail walks the list that continues at the separator line[sep], appending each member

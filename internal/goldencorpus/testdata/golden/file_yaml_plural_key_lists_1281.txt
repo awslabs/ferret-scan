@@ -1,0 +1,10 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH            FILE
+------------------------------------------------------------------------------------------
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     2:13 Wq7rT2mLz9vKx4pB config.yaml
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     2:31 Xy8sU3nMa0wLy5qC config.yaml
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     3:36 Wq7rT2mLz9vKx4pB config.yaml
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     3:19 Zk9qV4oNb1xMz6rD config.yaml
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     4:12 Wq7rT2mLz9vKx4pB config.yaml
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     4:30 Xy8sU3nMa0wLy5qC config.yaml
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line      6:7 Wq7rT2mLz9vKx4pB config.yaml
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line      7:7 Xy8sU3nMa0wLy5qC config.yaml

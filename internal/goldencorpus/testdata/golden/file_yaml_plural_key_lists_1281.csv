@@ -1,0 +1,9 @@
+Filename,Type,Confidence Level,Confidence %,Line Number,Text,Start Column,End Column
+config.yaml,API_KEY_OR_SECRET,HIGH,100.0,2,Wq7rT2mLz9vKx4pB,13,29
+config.yaml,API_KEY_OR_SECRET,HIGH,100.0,2,Xy8sU3nMa0wLy5qC,31,47
+config.yaml,API_KEY_OR_SECRET,HIGH,100.0,3,Wq7rT2mLz9vKx4pB,36,52
+config.yaml,API_KEY_OR_SECRET,HIGH,100.0,3,Zk9qV4oNb1xMz6rD,19,35
+config.yaml,API_KEY_OR_SECRET,HIGH,100.0,4,Wq7rT2mLz9vKx4pB,12,28
+config.yaml,API_KEY_OR_SECRET,HIGH,100.0,4,Xy8sU3nMa0wLy5qC,30,46
+config.yaml,API_KEY_OR_SECRET,HIGH,100.0,6,Wq7rT2mLz9vKx4pB,7,23
+config.yaml,API_KEY_OR_SECRET,HIGH,100.0,7,Xy8sU3nMa0wLy5qC,7,23

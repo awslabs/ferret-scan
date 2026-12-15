@@ -2003,15 +2003,22 @@ func (v *Validator) keywordCandidatesFor(line string, grammar unquotedValueGramm
 			}
 		}
 	}
-	for _, pattern := range v.pluralUnquotedPatterns {
-		for _, m := range pattern.FindAllStringSubmatchIndex(line, -1) {
-			if len(m) > 3 && m[2] >= 0 && m[3]-m[2] >= 8 {
-				value := line[m[2]:m[3]]
-				if !plausibleUnquotedSecret(value) {
-					continue
-				}
-				matches = append(matches, candidate{text: value, start: m[2], end: m[3], gateable: true})
+	// #1281: the matches are kept, because the list-tail walk below starts from a plural head as it
+	// does from a singular one (`API_KEYS=<v1>,<v2>` reported <v1> alone, and the copy kept <v2>).
+	pluralHeads := v.pluralUnquotedMatches(line)
+	for _, m := range pluralHeads {
+		if len(m) > 3 && m[2] >= 0 && m[3]-m[2] >= 8 {
+			// #1282 for a plural key (#1281): the parameter of `${API_KEYS:-word}` is no key either, and
+			// its word is judged as the singular key's word is.
+			if words, ok := expansionWordCandidates(line, m, grammar, &braces); ok {
+				matches = append(matches, words...)
+				continue
 			}
+			value := line[m[2]:m[3]]
+			if !plausibleUnquotedSecret(value) {
+				continue
+			}
+			matches = append(matches, candidate{text: value, start: m[2], end: m[3], gateable: true})
 		}
 	}
 
@@ -2025,7 +2032,7 @@ func (v *Validator) keywordCandidatesFor(line string, grammar unquotedValueGramm
 	for _, c := range v.findCollectionSecrets(line) {
 		matches = append(matches, candidate{text: c.text, start: c.start, end: c.end, gateable: true})
 	}
-	for _, c := range v.findListTailSecretsFor(line, grammar) {
+	for _, c := range v.findListTailSecretsFor(line, grammar, pluralHeads) {
 		matches = append(matches, candidate{text: c.text, start: c.start, end: c.end, gateable: true})
 	}
 
