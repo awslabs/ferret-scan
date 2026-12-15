@@ -1,0 +1,268 @@
+{
+  "results": [
+    {
+      "confidence": 48,
+      "confidence_level": "LOW",
+      "end_column": 29,
+      "filename": "<golden:sarif_columns_non_ascii_1230>",
+      "line_number": 6,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": -12,
+        "domain": "example.com",
+        "email_provider": "BUSINESS",
+        "original_confidence": 48,
+        "original_file": "<golden:sarif_columns_non_ascii_1230>",
+        "source": "preprocessed_content",
+        "tld": "com",
+        "username": "user007",
+        "validation_checks": {
+          "business_pattern": false,
+          "no_consecutive_dots": true,
+          "not_test_email": false,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": true,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 10,
+      "text": "user007@example.com",
+      "type": "BUSINESS",
+      "validator": "email"
+    },
+    {
+      "confidence": 48,
+      "confidence_level": "LOW",
+      "end_column": 28,
+      "filename": "<golden:sarif_columns_non_ascii_1230>",
+      "line_number": 7,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": -12,
+        "domain": "example.com",
+        "email_provider": "BUSINESS",
+        "original_confidence": 48,
+        "original_file": "<golden:sarif_columns_non_ascii_1230>",
+        "source": "preprocessed_content",
+        "tld": "com",
+        "username": "user007",
+        "validation_checks": {
+          "business_pattern": false,
+          "no_consecutive_dots": true,
+          "not_test_email": false,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": true,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 9,
+      "text": "user007@example.com",
+      "type": "BUSINESS",
+      "validator": "email"
+    },
+    {
+      "confidence": 40,
+      "confidence_level": "LOW",
+      "end_column": 29,
+      "filename": "<golden:sarif_columns_non_ascii_1230>",
+      "line_number": 1,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": -20,
+        "domain": "example.com",
+        "email_provider": "BUSINESS",
+        "original_confidence": 40,
+        "original_file": "<golden:sarif_columns_non_ascii_1230>",
+        "source": "preprocessed_content",
+        "tld": "com",
+        "username": "user007",
+        "validation_checks": {
+          "business_pattern": false,
+          "no_consecutive_dots": true,
+          "not_test_email": false,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": true,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 10,
+      "text": "user007@example.com",
+      "type": "BUSINESS",
+      "validator": "email"
+    },
+    {
+      "confidence": 40,
+      "confidence_level": "LOW",
+      "end_column": 32,
+      "filename": "<golden:sarif_columns_non_ascii_1230>",
+      "line_number": 2,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": -20,
+        "domain": "example.com",
+        "email_provider": "BUSINESS",
+        "original_confidence": 40,
+        "original_file": "<golden:sarif_columns_non_ascii_1230>",
+        "source": "preprocessed_content",
+        "tld": "com",
+        "username": "user007",
+        "validation_checks": {
+          "business_pattern": false,
+          "no_consecutive_dots": true,
+          "not_test_email": false,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": true,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 13,
+      "text": "user007@example.com",
+      "type": "BUSINESS",
+      "validator": "email"
+    },
+    {
+      "confidence": 40,
+      "confidence_level": "LOW",
+      "end_column": 31,
+      "filename": "<golden:sarif_columns_non_ascii_1230>",
+      "line_number": 3,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": -20,
+        "domain": "example.com",
+        "email_provider": "BUSINESS",
+        "original_confidence": 40,
+        "original_file": "<golden:sarif_columns_non_ascii_1230>",
+        "source": "preprocessed_content",
+        "tld": "com",
+        "username": "user007",
+        "validation_checks": {
+          "business_pattern": false,
+          "no_consecutive_dots": true,
+          "not_test_email": false,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": true,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 12,
+      "text": "user007@example.com",
+      "type": "BUSINESS",
+      "validator": "email"
+    },
+    {
+      "confidence": 40,
+      "confidence_level": "LOW",
+      "end_column": 38,
+      "filename": "<golden:sarif_columns_non_ascii_1230>",
+      "line_number": 4,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": -20,
+        "domain": "example.com",
+        "email_provider": "BUSINESS",
+        "original_confidence": 40,
+        "original_file": "<golden:sarif_columns_non_ascii_1230>",
+        "source": "preprocessed_content",
+        "tld": "com",
+        "username": "user007",
+        "validation_checks": {
+          "business_pattern": false,
+          "no_consecutive_dots": true,
+          "not_test_email": false,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": true,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 19,
+      "text": "user007@example.com",
+      "type": "BUSINESS",
+      "validator": "email"
+    },
+    {
+      "confidence": 40,
+      "confidence_level": "LOW",
+      "end_column": 70,
+      "filename": "<golden:sarif_columns_non_ascii_1230>",
+      "line_number": 4,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": -20,
+        "domain": "example.com",
+        "email_provider": "BUSINESS",
+        "original_confidence": 40,
+        "original_file": "<golden:sarif_columns_non_ascii_1230>",
+        "source": "preprocessed_content",
+        "tld": "com",
+        "username": "user008",
+        "validation_checks": {
+          "business_pattern": false,
+          "no_consecutive_dots": true,
+          "not_test_email": false,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": true,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 51,
+      "text": "user008@example.com",
+      "type": "BUSINESS",
+      "validator": "email"
+    },
+    {
+      "confidence": 40,
+      "confidence_level": "LOW",
+      "end_column": 75,
+      "filename": "<golden:sarif_columns_non_ascii_1230>",
+      "line_number": 5,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": -20,
+        "domain": "example.com",
+        "email_provider": "BUSINESS",
+        "original_confidence": 40,
+        "original_file": "<golden:sarif_columns_non_ascii_1230>",
+        "source": "preprocessed_content",
+        "tld": "com",
+        "username": "user007",
+        "validation_checks": {
+          "business_pattern": false,
+          "no_consecutive_dots": true,
+          "not_test_email": false,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": true,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 56,
+      "text": "user007@example.com",
+      "type": "BUSINESS",
+      "validator": "email"
+    }
+  ]
+}

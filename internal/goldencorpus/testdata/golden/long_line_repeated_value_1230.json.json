@@ -1,0 +1,70 @@
+{
+  "results": [
+    {
+      "confidence": 83,
+      "confidence_level": "MEDIUM",
+      "end_column": 128,
+      "filename": "<golden:long_line_repeated_value_1230>",
+      "line_number": 1,
+      "metadata": {
+        "confidence_adjustment": 20,
+        "context_impact": 3,
+        "domain": "example.com",
+        "email_provider": "BUSINESS",
+        "original_confidence": 63,
+        "original_file": "<golden:long_line_repeated_value_1230>",
+        "source": "preprocessed_content",
+        "tld": "com",
+        "username": "shared002",
+        "validation_checks": {
+          "business_pattern": false,
+          "no_consecutive_dots": true,
+          "not_test_email": false,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": true,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 107,
+      "text": "shared002@example.com",
+      "type": "BUSINESS",
+      "validator": "email"
+    },
+    {
+      "confidence": 83,
+      "confidence_level": "MEDIUM",
+      "end_column": 2323,
+      "filename": "<golden:long_line_repeated_value_1230>",
+      "line_number": 1,
+      "metadata": {
+        "confidence_adjustment": 20,
+        "context_impact": 3,
+        "domain": "example.com",
+        "email_provider": "BUSINESS",
+        "original_confidence": 63,
+        "original_file": "<golden:long_line_repeated_value_1230>",
+        "source": "preprocessed_content",
+        "tld": "com",
+        "username": "shared002",
+        "validation_checks": {
+          "business_pattern": false,
+          "no_consecutive_dots": true,
+          "not_test_email": false,
+          "reasonable_length": true,
+          "valid_domain": true,
+          "valid_format": true,
+          "valid_tld": true,
+          "valid_username": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 2302,
+      "text": "shared002@example.com",
+      "type": "BUSINESS",
+      "validator": "email"
+    }
+  ]
+}

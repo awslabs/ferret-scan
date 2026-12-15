@@ -95,7 +95,9 @@ func (s *DataSanitizer) SanitizeDescription(match detector.Match, reportedPath s
 			// document made the report quadratic — 3.0MB to 771MB on a real 892KB export.
 			// A line within the cap passes through unchanged. See
 			// shared.ContextSnippetCap and #521.
-			snippet := shared.BoundedContextSnippet(match.Context.FullLine, match.Text)
+			// The window is centred on the finding's own column, so a value repeated on a
+			// long line shows each vulnerability its own occurrence (#1230).
+			snippet := shared.BoundedContextSnippet(match.Context.FullLine, match.Text, match.StartColumn)
 			fence := displaytext.MarkdownFenceFor(snippet)
 			description.WriteString(fmt.Sprintf("\n**Context:**\n%s\n%s\n%s\n",
 				fence, snippet, fence))

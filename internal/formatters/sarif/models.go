@@ -29,6 +29,12 @@ type SARIFRun struct {
 	// every result in such a run carries an absolute uri that needs no base.
 	OriginalURIBaseIDs map[string]SARIFArtifactLocation `json:"originalUriBaseIds,omitempty"`
 
+	// ColumnKind names the unit of every region's startColumn and endColumn (SARIF 2.1.0
+	// §3.14.27): always utf16CodeUnits, see the columnKind constant. Set on every run: the
+	// standard requires it when results is non-empty and allows it when results is empty, and
+	// the unit belongs to the tool, not to the results.
+	ColumnKind string `json:"columnKind,omitempty"`
+
 	// Invocations carries the not-examined disclosure. omitempty, so a scan that
 	// examined every file emits nothing new and existing consumers see no change.
 	Invocations []SARIFInvocation `json:"invocations,omitempty"`

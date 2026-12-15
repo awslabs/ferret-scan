@@ -153,7 +153,7 @@ Contains information about a detected sensitive data match:
 - `Validator` - Name of the validator that found this match
 - `Context` - Contextual information around the match
 - `Metadata` - Additional metadata specific to the match type
-- `StartColumn`, `EndColumn` - Where the match sits on its line: 1-based byte columns into the line's UTF-8 text, `EndColumn` exclusive. Zero when the finding has no literal span (`SOCIAL_MEDIA_CLUSTER`), so test `StartColumn > 0` before using them. json and yaml write them as `start_column` / `end_column` (left out when zero), csv as `Start Column` / `End Column`, text as `line N:C`, junit as `column C`, SARIF as `region.startColumn` / `endColumn`; gitlab-sast and the pre-commit csv and text layouts write no column
+- `StartColumn`, `EndColumn` - Where the match sits on its line: 1-based byte columns into the line's UTF-8 text, `EndColumn` exclusive. Zero when the finding has no literal span (`SOCIAL_MEDIA_CLUSTER`), so test `StartColumn > 0` before using them. json and yaml write them as `start_column` / `end_column` (left out when zero), csv as `Start Column` / `End Column`, text as `line N:C`, junit as `column C`, SARIF as `region.startColumn` / `endColumn` converted to UTF-16 code units of the line, the unit its `run.columnKind` declares (both left out when a span cannot be converted); gitlab-sast and the pre-commit csv and text layouts write no column
 
 ### detector.SuppressedMatch
 Contains information about matches that were suppressed by rules:

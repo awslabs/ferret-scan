@@ -1,0 +1,17 @@
+=== REDACTED ===
+Grüße: u******@example.com
+Kontakt – u******@example.com
+Notiz 😀 u******@example.com
+ü – 😀 𝄞: u******@example.com and ü 😀 u******@example.com
+Ansprechpartnerin für Rückfragen – Büro München: u******@example.com
+Contact: u******@example.com today
+Contact u******@example.com – Grüße 😀
+=== FINDINGS (sorted) ===
+type=BUSINESS line=1 conf=low match=user007@example.com
+type=BUSINESS line=2 conf=low match=user007@example.com
+type=BUSINESS line=3 conf=low match=user007@example.com
+type=BUSINESS line=4 conf=low match=user007@example.com
+type=BUSINESS line=4 conf=low match=user008@example.com
+type=BUSINESS line=5 conf=low match=user007@example.com
+type=BUSINESS line=6 conf=low match=user007@example.com
+type=BUSINESS line=7 conf=low match=user007@example.com

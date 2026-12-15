@@ -1,0 +1,59 @@
+results:
+    - text: shared002@example.com
+      line_number: 1
+      start_column: 107
+      end_column: 128
+      type: BUSINESS
+      confidence: 83
+      confidence_level: MEDIUM
+      filename: <golden:long_line_repeated_value_1230>
+      validator: email
+      metadata:
+        confidence_adjustment: 20
+        context_impact: 3
+        domain: example.com
+        email_provider: BUSINESS
+        original_confidence: 63
+        original_file: <golden:long_line_repeated_value_1230>
+        source: preprocessed_content
+        tld: com
+        username: shared002
+        validation_checks:
+            business_pattern: false
+            no_consecutive_dots: true
+            not_test_email: false
+            reasonable_length: true
+            valid_domain: true
+            valid_format: true
+            valid_tld: true
+            valid_username: true
+        validation_path: document
+    - text: shared002@example.com
+      line_number: 1
+      start_column: 2302
+      end_column: 2323
+      type: BUSINESS
+      confidence: 83
+      confidence_level: MEDIUM
+      filename: <golden:long_line_repeated_value_1230>
+      validator: email
+      metadata:
+        confidence_adjustment: 20
+        context_impact: 3
+        domain: example.com
+        email_provider: BUSINESS
+        original_confidence: 63
+        original_file: <golden:long_line_repeated_value_1230>
+        source: preprocessed_content
+        tld: com
+        username: shared002
+        validation_checks:
+            business_pattern: false
+            no_consecutive_dots: true
+            not_test_email: false
+            reasonable_length: true
+            valid_domain: true
+            valid_format: true
+            valid_tld: true
+            valid_username: true
+        validation_path: document

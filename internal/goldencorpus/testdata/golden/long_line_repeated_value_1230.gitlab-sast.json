@@ -1,0 +1,82 @@
+{
+  "remediations": [],
+  "scan": {
+    "analyzer": {
+      "id": "ferret-scan",
+      "name": "Ferret Scan",
+      "url": "https://github.com/awslabs/ferret-scan",
+      "vendor": {
+        "name": "Amazon Web Services"
+      },
+      "version": "0.0.0-development"
+    },
+    "end_time": "<TIMESTAMP>",
+    "scanner": {
+      "id": "ferret-scan",
+      "name": "Ferret Scan",
+      "url": "https://github.com/awslabs/ferret-scan",
+      "vendor": {
+        "name": "Amazon Web Services"
+      },
+      "version": "0.0.0-development"
+    },
+    "start_time": "<TIMESTAMP>",
+    "status": "success",
+    "type": "sast"
+  },
+  "version": "15.0.4",
+  "vulnerabilities": [
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected email address in this file.\n\n**Location:** <golden:long_line_repeated_value_1230> (line 1)\n**Confidence:** MEDIUM (83.0%)\n**Detected by:** email validator\n\n**Context:**\n```\n{\"events\":[{\"id\":0,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":1,\"note\":\"xxxxxxxxxxxxxxxxxxxx\",\"actor\":{\"email\":\"shared002@example.com\"}},{\"id\":2,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":3,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":4,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":5,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":6,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":7,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":8,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":9,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":10,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":11,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":12,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":13,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":14,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":15,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":16,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":17,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":18,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":19,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":20,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":21,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":22,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":23,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":24,\"note\":\"xxxx...\n```\n\n**Additional Information:**\n- context_impact: 3\n- source: preprocessed_content\n\n**Remediation:**\nRemove email addresses or replace with example addresses (e.g., user@domain.example).",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "BUSINESS"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "email"
+        }
+      ],
+      "location": {
+        "end_line": 1,
+        "file": "<golden:long_line_repeated_value_1230>",
+        "start_line": 1
+      },
+      "message": "Email address detected: [HIDDEN] (confidence: MEDIUM)",
+      "name": "Email Address Detected",
+      "severity": "High"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
+      "description": "Ferret Scan detected email address in this file.\n\n**Location:** <golden:long_line_repeated_value_1230> (line 1)\n**Confidence:** MEDIUM (83.0%)\n**Detected by:** email validator\n\n**Context:**\n```\n...xxxxxxxxxxxxxxxxx\"},{\"id\":36,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":37,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":38,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":39,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":40,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":41,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":42,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":43,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":44,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":45,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":46,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":47,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":48,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":49,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":50,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":51,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":52,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":53,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":54,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":55,\"note\":\"xxxxxxxxxxxxxxxxxxxx\",\"target\":{\"email\":\"shared002@example.com\"}},{\"id\":56,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":57,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":58,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"},{\"id\":59,\"note\":\"xxxxxxxxxxxxxxxxxxxx\"}]}\n```\n\n**Additional Information:**\n- context_impact: 3\n- source: preprocessed_content\n\n**Remediation:**\nRemove email addresses or replace with example addresses (e.g., user@domain.example).",
+      "id": "ferret-<HASH>-1",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "BUSINESS"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "email"
+        }
+      ],
+      "location": {
+        "end_line": 1,
+        "file": "<golden:long_line_repeated_value_1230>",
+        "start_line": 1
+      },
+      "message": "Email address detected: [HIDDEN] (confidence: MEDIUM)",
+      "name": "Email Address Detected",
+      "severity": "High"
+    }
+  ]
+}

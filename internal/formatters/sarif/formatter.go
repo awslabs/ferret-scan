@@ -158,13 +158,15 @@ func (f *Formatter) buildReport(mapper *VulnerabilityMapper, ruleManager *RuleMa
 	// Build tool driver with metadata and rules
 	driver := f.buildDriver(ruleManager)
 
-	// Create the SARIF run, declaring the base every result's uriBaseId refers to.
+	// Create the SARIF run, declaring the base every result's uriBaseId refers to and the unit
+	// every region's columns are counted in.
 	run := SARIFRun{
 		Tool: SARIFTool{
 			Driver: driver,
 		},
 		Results:            results,
 		OriginalURIBaseIDs: buildOriginalURIBaseIDs(options.SourceRoot),
+		ColumnKind:         columnKind,
 	}
 
 	// Say so when --limit dropped results.

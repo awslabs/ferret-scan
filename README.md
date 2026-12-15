@@ -145,14 +145,14 @@ The `sarif`, `gitlab-sast`, and `junit` formats slot directly into GitHub code s
 
 Every format except `gitlab-sast` also says where on its line a finding starts: `start_column` and
 `end_column` in `json` and `yaml`, `Start Column` and `End Column` in `csv`, `line N:C` in `text`,
-`Line N, column C` in `junit`, and the region's `startColumn` and `endColumn` in `sarif`. A column
-counts bytes of the line's UTF-8 text from 1, and the end column is the one after the value's last
-byte, so a 20-byte address at column 5 ends at column 25. A finding whose text is assembled rather
-than read off the line, such as `SOCIAL_MEDIA_CLUSTER`, has no column: `json` and `yaml` leave both
-keys out and `csv` leaves both cells empty. The `--pre-commit-mode` layouts of `csv` and `text` print
-no column. When the same text appears twice on a line, the column can point at the earlier
-occurrence although the validator reported the later one
-([#1206](https://github.com/awslabs/ferret-scan/issues/1206)).
+`Line N, column C` in `junit`, and the region's `startColumn` and `endColumn` in `sarif`, which
+counts UTF-16 code units and declares that unit in `run.columnKind`. The other five count bytes of
+the line's UTF-8 text from 1, and the end column is the one after the value's last byte, so a 20-byte
+address at column 5 ends at column 25. A finding whose text is assembled rather than read off the
+line, such as `SOCIAL_MEDIA_CLUSTER`, has no column: `json` and `yaml` leave both keys out and `csv`
+leaves both cells empty. The `--pre-commit-mode` layouts of `csv` and `text` print no column. When
+the same text appears twice on a line, the column can point at the earlier occurrence although the
+validator reported the later one ([#1206](https://github.com/awslabs/ferret-scan/issues/1206)).
 
 > **Since v2.6.1 ([#1000](https://github.com/awslabs/ferret-scan/pull/1000), issue [#983](https://github.com/awslabs/ferret-scan/issues/983)):**
 > every `sarif` result, suppressed ones included, carries
