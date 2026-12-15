@@ -52,6 +52,10 @@ import (
 // bytes than the previous four-name allowlist did.
 var maxLegacyStreamBytes int64 = 50 * 1024 * 1024
 
+// maxLegacyBodyBytes bounds the body text recovered from one file, whatever the number of streams
+// that hold it. A var so a test can lower it.
+var maxLegacyBodyBytes = 200 * 1024 * 1024
+
 // legacyBodyStreams names the streams KNOWN to hold document character data.
 //
 // Retained for documentation and for the ordering guarantee below, NOT as a gate:
@@ -132,11 +136,21 @@ func extractLegacyOfficeMetadata(filePath string, metadata *Metadata) (*Metadata
 			applyLegacyProperties(buf, metadata)
 
 		default:
+			// The text of the whole file stays within maxLegacyBodyBytes: once it is
+			// reached the remaining streams are not read, and a property stream after
+			// them still is.
+			if body.Len() >= maxLegacyBodyBytes {
+				continue
+			}
 			buf, rerr := io.ReadAll(io.LimitReader(entry, maxLegacyStreamBytes))
 			if rerr != nil {
 				continue
 			}
-			body.WriteString(recoverPrintableRuns(buf))
+			runs := recoverPrintableRuns(buf)
+			if room := maxLegacyBodyBytes - body.Len(); len(runs) > room {
+				runs = runs[:room] // printable ASCII and line breaks only, so no character is split
+			}
+			body.WriteString(runs)
 		}
 	}
 

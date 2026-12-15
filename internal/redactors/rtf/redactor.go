@@ -219,6 +219,15 @@ func residueTypes(out []byte, matches []detector.Match) []string {
 	if tc, err := rtfextract.ExtractFromBytes("redacted.rtf", out); err == nil && tc != nil {
 		decoded = tc.Text
 	}
+	// The reader skips groups the scan has no use for (the Word 95 copy of a text box, field
+	// instructions, the document properties), and a value reported in the body can be written again in
+	// one of them in another form, in two runs or with an escape (#1270). So the copy is read once more
+	// with every group but pictures and the like, and a field instruction is also read with its
+	// percent-escapes decoded (`mailto:` targets write `@` as %40).
+	everything := rtfextract.ExtractEveryGroup(out)
+	if unescaped := percentDecode(everything); unescaped != everything {
+		everything += "\n" + unescaped
+	}
 
 	seen := map[string]bool{}
 	var types []string
@@ -226,7 +235,8 @@ func residueTypes(out []byte, matches []detector.Match) []string {
 		if m.Text == "" {
 			continue
 		}
-		if strings.Contains(raw, m.Text) || (decoded != "" && strings.Contains(decoded, m.Text)) {
+		if strings.Contains(raw, m.Text) || (decoded != "" && strings.Contains(decoded, m.Text)) ||
+			(everything != "" && strings.Contains(everything, m.Text)) {
 			if !seen[m.Type] {
 				seen[m.Type] = true
 				types = append(types, m.Type)
@@ -234,4 +244,37 @@ func residueTypes(out []byte, matches []detector.Match) []string {
 		}
 	}
 	return types
+}
+
+// percentDecode replaces every %XX (two hex digits) of s with its byte. A '%' not followed by two hex
+// digits stays as it is, so the result is always defined.
+func percentDecode(s string) string {
+	if !strings.Contains(s, "%") {
+		return s
+	}
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); i++ {
+		if s[i] == '%' && i+2 < len(s) && isHexDigit(s[i+1]) && isHexDigit(s[i+2]) {
+			b.WriteByte(unhex(s[i+1])<<4 | unhex(s[i+2]))
+			i += 2
+			continue
+		}
+		b.WriteByte(s[i])
+	}
+	return b.String()
+}
+
+func isHexDigit(c byte) bool {
+	return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
+}
+
+func unhex(c byte) byte {
+	switch {
+	case c >= 'a':
+		return c - 'a' + 10
+	case c >= 'A':
+		return c - 'A' + 10
+	}
+	return c - '0'
 }

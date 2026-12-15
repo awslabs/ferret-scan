@@ -15,6 +15,7 @@ one of them is a recorded decision, and so that a real leak cannot hide among th
 | [`scripts/self-scan.sh`](../../scripts/self-scan.sh) | The scan. `make self-scan` runs it; its header is the contract (flags, exit codes). |
 | [`.ferret-scan/selfscan.yaml`](../../.ferret-scan/selfscan.yaml) | The profile: what is excluded and why, and which suppression ledger is read. |
 | [`.ferret-scan-suppressions.yaml`](../../.ferret-scan-suppressions.yaml) | The ledger: one reviewed rule per accepted finding, each with its reason. |
+| [`scripts/ledger-repair.sh`](../../scripts/ledger-repair.sh) | What main runs after a push whose gate failed only because a suppressed line moved ([below](#main-repairs-a-moved-rule)). |
 | this file | How the three fit together, and what to do with a new HIGH finding. |
 
 Run it the way CI does, and against `main` to see what your branch changed:
@@ -211,13 +212,90 @@ candidate over the ledger, checks the tree gate reads HIGH 0, and commits the le
 promotion. A HIGH finding in the promoted text that no rule covered before fails the job before it
 commits: it is a decision for a pull request, not for the release.
 
+## Main repairs a moved rule
+
+A rule is tied to its line, so two pull requests that are each green can turn `main` red when both are
+merged: one adds lines above a suppressed line of a document, and the other's rule was written for the
+line as it was (#1235; on 2026-12-11 a batch of 19 merges left `main` red for 1 h 38 min and held a
+release). Nothing runs a pull request's checks again when its base moves, and git merges both cleanly,
+so the check cannot see it before the merge. Since #1235, `main` repairs this itself.
+
+**What happens.** On a push to `main` of `awslabs/ferret-scan`, `Ferret Scan Security Check` scans the
+whole tree as before. If the gate step fails, the job `repair-ledger` runs `scripts/ledger-repair.sh`,
+which decides again, on the commit it will commit on, whether the failure is only a moved line. It
+repairs when all of these hold:
+
+1. `scripts/self-scan.sh --scope tree --mode block` fails with HIGH findings (exit 1; exit 2 is a scan
+   that failed closed and is never repaired).
+2. `--regenerate` reports `new=0`, `renamed=0` and `ambiguous=0`.
+3. The candidate ledger differs from the committed ledger only in rules the regenerate lists as
+   rewritten: the same rule ids in the same order, the same header, and in each changed rule only `hash`,
+   `line_number` and `last_seen_at`, with the line number changed. Reasons, `enabled` and `created_at`
+   are never touched.
+4. The candidate, scanned in block mode through `--suppressions`, gives HIGH 0 with no file left
+   unexamined.
+5. `main` is still the commit that was scanned. If it moved, the script moves to the new head and
+   judges everything again there (three attempts at most, then the run is red).
+
+It then commits the ledger and nothing else, as `github-actions[bot]` (the author of the release's
+promotion commit), with `[skip ci]` in the subject. The message names each rule it moved (id, type,
+file, line before and after) and the commit it repaired. The commit goes to `main` as a plain
+fast-forward, so the remote refuses it if `main` moved after the last look; the run then starts again
+on the new head. The job summary lists the same rules.
+
+**Why it cannot loop, and who can write.** The commit carries `[skip ci]`, and a change made with the
+workflow's own token starts no workflow in any case. The job `repair-ledger` is the only job of the
+workflow that holds `contents: write`. It is skipped for a pull request (a fork's included), a manual
+run and every ref but `refs/heads/main`, and the script checks the event, the ref and the repository
+again and stops with exit 2 on any other. The token is the workflow's own and no secret is added; the
+script gives it to the git commands that talk to the remote and to nothing else, so the build and the
+scan never see it. The scan job keeps `contents: read`. A new finding, a renamed rule or any other
+failure is not repaired, and nothing is committed.
+
+**What a rule that moved means.** A rule's reason was judged once, for the text at its old line. A
+repair makes the rule follow that text to its new line in the same file; it does not judge it again.
+Read the commit if the text beside the moved line changed meaning. A rule that follows a value into
+another file is never moved by the repair: that is the `renamed` group, a decision for a person.
+
+**What the run shows.** A repaired push is green: the scan job is green (its gate step failed, and the
+job hides that on a push only), `repair-ledger` is green and its summary says `Ledger repaired: N
+rule(s)` with the rules, and the job `Self-scan verdict (push to main)` is green. The bot commit is the
+new head of `main` and has no run of its own, which is what `[skip ci]` means. To see that `main` is
+green, open the run of the commit the bot's message names (`Repaired commit:`): its `repair-ledger`
+job is the proof, and the next push's run scans the whole tree again. A push whose gate passes shows
+none of this: `repair-ledger` and the verdict job are skipped. A push that is not repaired is red, and
+the verdict job says which job decided.
+
+**What a maintainer does when it refuses.** The `repair-ledger` log has an error annotation
+`self-scan ledger` that says which condition failed, and the scan job's log lists the HIGH findings.
+
+| It said | What it means | What to do |
+|---|---|---|
+| `N HIGH finding(s) no ledger rule covers` | A finding is new (a real value, a detector false positive or a fixture). | Decide it as in [A new HIGH in your pull request](#a-new-high-in-your-pull-request), in a pull request. |
+| `rule(s) were renamed onto a finding in another file` | A rule's text appears in another file. | Run `scripts/self-scan.sh --regenerate`, read the renamed group, and carry the reasons in a pull request. |
+| `changes more than its anchor`, `adds, removes or reorders`, `not the rules the regenerate lists` | The regenerate would change more than an anchor. | Run `--regenerate`, read the diff, and commit the result in a pull request. |
+| `does not make the tree gate green` | The candidate still leaves a HIGH finding. | As for a new finding. |
+| `the tree gate passes at ... although the scan of this push failed` | The failure did not reproduce. | Re-run the workflow. |
+| `main moved 3 times` | Merges kept landing during the repair. | Nothing: the newest push's run decides. If it is red too, read it as in the rows above. |
+| exit 2 (`refusing to run`, `fail closed`) | The script was run for another event, or a scan could not vouch for its result. | Read the log; a scan that failed closed is a failed run, as on a pull request. |
+
+**Cost.** Nothing on a push whose gate passes (the two new jobs are skipped). On a push whose gate
+failed: one build, one tree gate, the `--regenerate` (two passes) and one more scan.
+
+**Option 1 of #1235 is still open.** Requiring branches to be up to date before a merge, or a merge
+queue, are repository settings. They would also catch the same race for every other pair of files that
+must agree (a golden snapshot and the code that makes it), which this repair cannot. They cost about 25
+minutes of CI per merge in a batch. They are the maintainers' decision and are not part of this change.
+
 ## CI
 
 `.github/workflows/ferret-scan.yml` runs this script in block mode: on a pull request over the files
 the PR changes (`--scope changed --files …`, any extension), and over the whole tree on a push to
 `main` and on a manual run with `scan_scope: full-repository` (`--scope tree`; the dispatch default,
 `changed-files`, scans the last commit's files). The script's exit is the gate: 1 for a HIGH finding the
-ledger does not cover, 2 for a scan that failed or did not fully examine a file, both red. The
+ledger does not cover, 2 for a scan that failed or did not fully examine a file, both red. On a push to
+`main`, a failed gate is handed to [the repair](#main-repairs-a-moved-rule), and the run is red unless
+that repaired it. The
 workflow reads `summary.env` for the job summary and the pull-request comment, which show HIGH,
 suppressed and not-examined counts and point here; `cmd/self_scan_workflow_test.go` pins that contract
 and runs the workflow's steps against a checkout with a HIGH fixture in each mode. A copy of the

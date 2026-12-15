@@ -64,6 +64,12 @@ type xlsxCell struct {
 	tagStart, tagEnd int  // the <c ...> start tag
 	vStart, vEnd     int  // the <v>...</v> element, tags included
 	formula          bool // the cell has an <f>; it is kept and the text becomes its cached string result
+
+	// shared is set when the cell's text is the shared string sstIdx (#1277). Rewriting such a cell
+	// leaves that entry in xl/sharedStrings.xml, which the rewrite then settles (see
+	// rewriteOrphanedSharedStrings).
+	shared bool
+	sstIdx int
 }
 
 // boundarySpan maps [at,end) of a view's text to the token tok, whose decoded text it reproduces from dec.
@@ -306,6 +312,7 @@ func xlsxSheetView(part string, content []byte, sst []string, toks *[]boundaryTo
 				text = ""
 				if i, err := strconv.Atoi(strings.TrimSpace(c.vText.String())); err == nil && i >= 0 && i < len(sst) {
 					text = sst[i]
+					c.cell.shared, c.cell.sstIdx = true, i
 				}
 			}
 			if text == "" || c.cell.vEnd <= c.cell.vStart {
@@ -529,16 +536,25 @@ type boundaryPiece struct {
 // An occurrence inside a single node is skipped: the per-node rewrite has already run, so one there is a
 // value that pass chose not to write, and the residue checks own that decision.
 func rewriteAcrossBoundaries(contents *OfficeZipContents, name string, docType OfficeDocumentType, values []string, repl map[string]string, slice bool) map[string][]string {
+	parts, _ := rewriteAcrossBoundariesDetail(contents, name, docType, values, repl, slice)
+	return parts
+}
+
+// rewriteAcrossBoundariesDetail is rewriteAcrossBoundaries, and also returns the values that a rewritten
+// spreadsheet cell left in a shared string it could not settle (#1277): the caller refuses the document
+// for those, because the scanner's reader cannot see an entry no cell points to.
+func rewriteAcrossBoundariesDetail(contents *OfficeZipContents, name string, docType OfficeDocumentType, values []string, repl map[string]string, slice bool) (map[string][]string, []string) {
 	if len(values) == 0 {
-		return nil
+		return nil, nil
 	}
 	names := contents.orderedNames()
 	views, toks := boundaryViews(contents.Files, names, docType, name)
 	if len(views) == 0 {
-		return nil
+		return nil, nil
 	}
 
 	subs := make(map[int][]subEdit)
+	tokVals := make(map[int]map[string]bool) // shared-string cell token -> the values rewritten in it
 	partsFor := make(map[string]map[string]bool)
 
 	// One pass per view finds the occurrences of every value at once: a strings.Replacer over all of them
@@ -554,7 +570,7 @@ func rewriteAcrossBoundaries(contents *OfficeZipContents, name string, docType O
 		}
 	}
 	if len(markArgs) == 0 {
-		return nil
+		return nil, nil
 	}
 	marker := strings.NewReplacer(markArgs...)
 
@@ -641,6 +657,12 @@ func rewriteAcrossBoundaries(contents *OfficeZipContents, name string, docType O
 					continue // a slice that keeps the node's bytes (a kept digit) needs no rewrite
 				}
 				subs[p.tok] = append(subs[p.tok], subEdit{lo: p.lo, hi: p.hi, with: p.with})
+				if toks[p.tok].cell != nil && toks[p.tok].cell.shared {
+					if tokVals[p.tok] == nil {
+						tokVals[p.tok] = make(map[string]bool)
+					}
+					tokVals[p.tok][val] = true
+				}
 				if partsFor[val] == nil {
 					partsFor[val] = make(map[string]bool)
 				}
@@ -649,11 +671,12 @@ func rewriteAcrossBoundaries(contents *OfficeZipContents, name string, docType O
 		}
 	}
 	if len(subs) == 0 {
-		return nil
+		return nil, nil
 	}
 
 	edits := make(map[string][]spanEdit)
 	retyped := make(map[string]map[int]bool) // part -> start of each ODF cell tag already retyped
+	sstRewrites := make(map[int]*sstRewrite)
 	order := make([]int, 0, len(subs))
 	for k := range subs {
 		order = append(order, k)
@@ -679,6 +702,16 @@ func rewriteAcrossBoundaries(contents *OfficeZipContents, name string, docType O
 			with = buf.Bytes()
 		}
 		edits[t.part] = append(edits[t.part], spanEdit{srcStart: t.start, srcEnd: t.end, with: with})
+		if t.cell != nil && t.cell.shared && decoded != t.decoded {
+			r := sstRewrites[t.cell.sstIdx]
+			if r == nil {
+				r = &sstRewrite{text: decoded, vals: make(map[string]bool)}
+				sstRewrites[t.cell.sstIdx] = r
+			}
+			for v := range tokVals[k] {
+				r.vals[v] = true
+			}
+		}
 		if c := t.odfCell; c != nil && decoded != t.decoded {
 			if retyped[t.part] == nil {
 				retyped[t.part] = make(map[int]bool)
@@ -696,6 +729,11 @@ func rewriteAcrossBoundaries(contents *OfficeZipContents, name string, docType O
 		}
 	}
 
+	var sstLeft []string
+	if docType == DocumentTypeXLSX && len(sstRewrites) > 0 {
+		sstLeft = rewriteOrphanedSharedStrings(contents, names, sstRewrites)
+	}
+
 	out := make(map[string][]string, len(partsFor))
 	for val, set := range partsFor {
 		parts := make([]string, 0, len(set))
@@ -705,5 +743,200 @@ func rewriteAcrossBoundaries(contents *OfficeZipContents, name string, docType O
 		sort.Strings(parts)
 		out[val] = parts
 	}
-	return out
+	return out, sstLeft
+}
+
+// sstRewrite is what a rewritten shared-string cell now shows: the text its cell was given, and the
+// reported values that were rewritten in it.
+type sstRewrite struct {
+	text string
+	vals map[string]bool
+}
+
+// sheetPartPrefixes are the parts that hold cells which may point to a shared string.
+var sheetPartPrefixes = []string{"xl/worksheets/", "xl/macrosheets/", "xl/dialogsheets/"}
+
+func isSheetPart(name string) bool {
+	lower := strings.ToLower(name)
+	if !strings.HasSuffix(lower, ".xml") {
+		return false
+	}
+	for _, p := range sheetPartPrefixes {
+		if strings.HasPrefix(lower, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// sharedStringRefs returns which of the wanted shared-string indices some cell of content still points
+// to, by the scanner's own test (a t="s" cell whose first <v> holds the index). ok is false when content
+// does not tokenize, in which case nothing can be said about it.
+func sharedStringRefs(content []byte, wanted map[int]*sstRewrite, into map[int]bool) bool {
+	dec := xml.NewDecoder(bytes.NewReader(content))
+	shared, inV, seenV := false, false, false
+	var text strings.Builder
+	for {
+		start := int(dec.InputOffset())
+		tok, err := dec.Token()
+		if err == io.EOF {
+			return true
+		}
+		if err != nil {
+			return false
+		}
+		end := int(dec.InputOffset())
+		switch t := tok.(type) {
+		case xml.StartElement:
+			switch t.Name.Local {
+			case "c":
+				shared = sharedCellRe.Match(content[start:end])
+				inV, seenV = false, false
+				text.Reset()
+			case "v":
+				if shared && !seenV {
+					inV, seenV = true, true
+				}
+			}
+		case xml.EndElement:
+			switch t.Name.Local {
+			case "v":
+				if inV {
+					inV = false
+					if i, err := strconv.Atoi(strings.TrimSpace(text.String())); err == nil {
+						if _, w := wanted[i]; w {
+							into[i] = true
+						}
+					}
+				}
+			case "c":
+				shared = false
+			}
+		case xml.CharData:
+			if inV {
+				text.Write(t)
+			}
+		}
+	}
+}
+
+// sharedStringSpans returns the byte range of every <si> entry the scanner counts (a bare <si> start
+// tag, the same rule as xlsxSharedStrings), in index order.
+func sharedStringSpans(content []byte) ([][2]int, bool) {
+	var out [][2]int
+	open := -1
+	dec := xml.NewDecoder(bytes.NewReader(content))
+	for {
+		start := int(dec.InputOffset())
+		tok, err := dec.Token()
+		if err == io.EOF {
+			return out, true
+		}
+		if err != nil {
+			return nil, false
+		}
+		end := int(dec.InputOffset())
+		switch t := tok.(type) {
+		case xml.StartElement:
+			if t.Name.Local == "si" && string(content[start:end]) == "<si>" {
+				open = start
+			}
+		case xml.EndElement:
+			if t.Name.Local == "si" && open >= 0 {
+				out = append(out, [2]int{open, end})
+				open = -1
+			}
+		}
+	}
+}
+
+// rewriteOrphanedSharedStrings settles the shared strings that boundary rewrites of spreadsheet cells
+// left behind (#1277).
+//
+// A reported value across cells is rewritten in the cells, each becoming an inline string; the shared
+// string a cell pointed to is in no node of that value, so it is still in xl/sharedStrings.xml, and the
+// scanner's reader never reads it again because no cell points to it. An entry that no cell points to any
+// more gets the text its cell was given, in place: the entry stays, so no index of any sheet moves. An
+// entry another cell still points to keeps its text, which that cell shows and the scanner did not report
+// there. An entry is rewritten whole as one plain run, so a rich-text entry's runs and its phonetic runs
+// go with it; nothing shows it.
+//
+// It returns the reported values whose entry could not be settled and still holds its original text, for
+// the caller to refuse: a sheet that does not tokenize may point to any entry, so nothing is rewritten
+// then, and an entry that reads back other than as written counts as not settled.
+func rewriteOrphanedSharedStrings(contents *OfficeZipContents, names []string, rewrites map[int]*sstRewrite) []string {
+	sstName := ""
+	for _, n := range names {
+		if strings.EqualFold(n, "xl/sharedStrings.xml") {
+			sstName = n
+			break
+		}
+	}
+	unsettled := func(idx map[int]bool) []string {
+		set := make(map[string]bool)
+		for i, r := range rewrites {
+			if idx == nil || idx[i] {
+				for v := range r.vals {
+					set[v] = true
+				}
+			}
+		}
+		out := make([]string, 0, len(set))
+		for v := range set {
+			out = append(out, v)
+		}
+		sort.Strings(out)
+		return out
+	}
+	if sstName == "" {
+		return unsettled(nil)
+	}
+
+	referenced := make(map[int]bool)
+	for _, n := range names {
+		if isSheetPart(n) && !sharedStringRefs(contents.Files[n], rewrites, referenced) {
+			return unsettled(nil)
+		}
+	}
+	content := contents.Files[sstName]
+	spans, ok := sharedStringSpans(content)
+	if !ok {
+		return unsettled(nil)
+	}
+
+	var edits []spanEdit
+	want := make(map[int]string)
+	for i, r := range rewrites {
+		if referenced[i] {
+			continue
+		}
+		if i < 0 || i >= len(spans) {
+			continue // the scanner's table has no such entry either
+		}
+		var b bytes.Buffer
+		b.WriteString(`<si><t xml:space="preserve">`)
+		escapeCharData(&b, r.text)
+		b.WriteString(`</t></si>`)
+		edits = append(edits, spanEdit{srcStart: spans[i][0], srcEnd: spans[i][1], with: b.Bytes()})
+		want[i] = r.text
+	}
+	if len(edits) == 0 {
+		return nil
+	}
+	contents.addFile(sstName, applyEdits(content, edits))
+
+	got, ok := xlsxSharedStrings(contents.Files[sstName])
+	var bad map[int]bool
+	for i, text := range want {
+		if !ok || i >= len(got) || got[i] != text {
+			if bad == nil {
+				bad = make(map[int]bool)
+			}
+			bad[i] = true
+		}
+	}
+	if len(bad) == 0 {
+		return nil
+	}
+	return unsettled(bad)
 }

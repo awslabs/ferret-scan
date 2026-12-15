@@ -4,6 +4,7 @@
 package nationalid
 
 import (
+	"regexp"
 	"strings"
 	"unicode/utf8"
 )
@@ -31,12 +32,24 @@ type label struct {
 	// strict marks an acronym that counts ONLY with such a separator: "NAS" is written in capitals
 	// in English too ("backup to the NAS" before a 3-3-3 number).
 	strict bool
-	// word marks an acronym that is an everyday word in keys and column names: "run" (lastRun,
-	// dryRun, testRun, a "run" or "test run" column). It is read only beside the value as prose
-	// prints it (labelBefore); a key spelling (keylabels.go) or a column header (header.go) ending
-	// in it names nothing, because there the label is all the evidence.
+	// word marks an acronym that is an everyday word in keys, column names and logs: "run" (lastRun,
+	// dryRun, testRun, a "run" or "test run" column, a last_run or dry_run key). It is read only
+	// beside the value as prose prints it (labelBefore), and there only as a word of its own: after
+	// '_' it ends a longer name, as after a letter (last_run, LAST_RUN). Written in capitals it
+	// counts as any acronym does; in lower or mixed case only before a colon, '=', '#' or an ordinal
+	// sign and a value printed in the scheme's own punctuation (shaped), because a run number is a
+	// bare digit run and a RUT is written with its dots (#1219). A key spelling (keylabels.go) or a
+	// column header (header.go) ending in it names nothing, because there the label is all the
+	// evidence.
 	word bool
+	// shaped is the printed form a word label's value must have when the label is not in capitals.
+	shaped *regexp.Regexp
 }
+
+// dottedRUT is the RUT printed with its dots (XX.XXX.XXX-D), the form a lower-case "run" label
+// counts before. The dashed form alone is not enough: a run named by its date and a sequence number
+// (YYYYMMDD-N) has that shape.
+var dottedRUT = regexp.MustCompile(`^\d{1,2}\.\d{3}\.\d{3}-[0-9Kk]$`)
 
 // labelsByType holds each type's labels, long forms with their accented spellings folded.
 var labelsByType = map[string][]label{
@@ -47,7 +60,7 @@ var labelsByType = map[string][]label{
 	},
 	TypeCLRUT: {
 		{text: "rut", abbr: true},
-		{text: "run", abbr: true, word: true},
+		{text: "run", abbr: true, word: true, shaped: dottedRUT},
 		{text: "rol unico tributario"},
 		{text: "rol unico nacional"},
 	},
@@ -320,17 +333,19 @@ func labelWindowStart(line string, start int) int {
 	return from
 }
 
-// labelBefore reports which of the type's labels sits immediately before line[start:], with only
-// filler between, and returns it with that filler. ok is false when none does.
-func labelBefore(line string, start int, dataType string) (l label, gap string, ok bool) {
+// labelBefore reports which of the type's labels sits immediately before the value
+// line[start:valueEnd], with only filler between, and returns it with that filler. ok is false when
+// none does.
+func labelBefore(line string, start, valueEnd int, dataType string) (l label, gap string, ok bool) {
 	prefix := line[labelWindowStart(line, start):start]
+	value := line[start:valueEnd]
 
 	// Try the label as written, then with one filler word stripped, then two: "Social Insurance
 	// Number: 123" ends in a filler word of its own, so the label is tried before each strip.
 	end := len(prefix)
 	for words := 0; ; words++ {
 		end = trimFiller(prefix, end)
-		if l, ok := labelEndingAt(prefix[:end], prefix[end:], dataType); ok {
+		if l, ok := labelEndingAt(prefix[:end], prefix[end:], value, dataType); ok {
 			return l, prefix[end:], true
 		}
 		w := end
@@ -346,8 +361,8 @@ func labelBefore(line string, start int, dataType string) (l label, gap string, 
 }
 
 // labelEndingAt reports which of the type's labels ends head, the text before the value up to its
-// last non-filler byte; gap is the filler between them.
-func labelEndingAt(head, gap, dataType string) (label, bool) {
+// last non-filler byte; gap is the filler between them and value the value after it.
+func labelEndingAt(head, gap, value, dataType string) (label, bool) {
 	headFolded := fold(head)
 	for _, l := range labelsByType[dataType] {
 		if !strings.HasSuffix(headFolded, l.text) {
@@ -356,6 +371,9 @@ func labelEndingAt(head, gap, dataType string) (label, bool) {
 		before := len(headFolded) - len(l.text)
 		if before > 0 && isWordByte(headFolded[before-1]) && l.text[0] < 0x80 {
 			continue // the label is the tail of a longer word ("pasin")
+		}
+		if before > 0 && l.word && headFolded[before-1] == '_' {
+			continue // an everyday word ending a snake_case name (last_run, LAST_RUN) names nothing
 		}
 		if l.abbr {
 			strong := strongSeparator(gap)
@@ -367,8 +385,12 @@ func labelEndingAt(head, gap, dataType string) (label, bool) {
 			if strings.ToLower(written) != l.text {
 				continue // an accented spelling folded onto the acronym ("sín")
 			}
-			if !strong && written != strings.ToUpper(written) {
+			capitals := written == strings.ToUpper(written)
+			if !strong && !capitals {
 				continue
+			}
+			if l.word && !capitals && (l.shaped == nil || !l.shaped.MatchString(value)) {
+				continue // a run number is a bare digit run; a RUT is written with its dots
 			}
 		}
 		return l, true

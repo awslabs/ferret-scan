@@ -1,0 +1,6 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH                  FILE
+------------------------------------------------------------------------------------------------
+[HIGH  ] PERSON_NAME  PERSON_NAME           100.00% line      1:1 Deborah Castillo       line-breaks.docx
+[HIGH  ] ssn          SSN                   100.00% line      4:5 498-62-7315            line-breaks.docx
+[HIGH  ] ssn          SSN                   100.00% line     9:15 524-71-9036            line-breaks.docx
+[LOW   ] email        BUSINESS               53.00% line     6:10 d.castillo@example.com line-breaks.docx
