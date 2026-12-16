@@ -13,8 +13,9 @@ The project uses **GoReleaser** with **GitLab CI** for automated versioning and 
 The system automatically creates new version tags based on conventional commit messages:
 
 - **Major version bump** (`1.0.0` → `2.0.0`):
-  - `BREAKING CHANGE:` in commit message
-  - `feat!:`, `fix!:`, `perf!:` (with exclamation mark)
+  - a `BREAKING CHANGE:` (or `BREAKING-CHANGE:`) footer: the words at the start of a line of the
+    commit message. A sentence that only names the footer does not count
+  - `feat!:`, `fix!:`, `perf!:` (with exclamation mark), scoped or not: `fix(json)!:`
 
 - **Minor version bump** (`1.0.0` → `1.1.0`):
   - `feat:` commits (new features)
