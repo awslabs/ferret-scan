@@ -981,8 +981,9 @@ var (
 	// phoneticRunRe is a phonetic run (<rPh>, a reading guide written after the text it reads). An
 	// inline string is read without it: the reader used to take the first <t> of an inline string,
 	// which is never a phonetic run, so a value followed by a guide in Latin letters
-	// (`<t>234-56-7801</t><rPh><t>ABC</t></rPh>`) was reported, and joining the guide to it
-	// (`234-56-7801ABC`) would stop that. The shared-string reader still joins it, as it always has.
+	// (`<t>VALUE</t><rPh><t>ABC</t></rPh>`) was reported, and joining the guide to it
+	// (`VALUEABC`) would stop a check from seeing it. The shared-string reader still joins it, as it
+	// always has.
 	phoneticRunRe = regexp.MustCompile(`(?s)<` + xmlPrefix + `rPh` + xmlAttrs + `>.*?</` + xmlPrefix + `rPh>`)
 
 	// worksheetRowAnyRe and worksheetCellAnyRe find a row and a cell with a body in a worksheet by
