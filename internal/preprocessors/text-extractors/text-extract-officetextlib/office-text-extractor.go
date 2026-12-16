@@ -485,6 +485,7 @@ func extractXlsxText(files []*zip.File, content *TextContent) (*TextContent, err
 	// each section is written only as far as the room that is left. Anything left out marks the
 	// workbook as cut, and the cut is reported below.
 	cut := false
+	unreadSheets := 0
 	for _, worksheet := range worksheets {
 		// Get sheet name (case-insensitive trim: a capitalized "xl/Worksheets/"
 		// otherwise left the directory in the emitted section label).
@@ -496,8 +497,11 @@ func extractXlsxText(files []*zip.File, content *TextContent) (*TextContent, err
 		}
 
 		// Extract text from worksheet
-		if !extractWorksheetTextInto(&allText, worksheet, sharedStrings, spreadsheetTextLimit) ||
-			!writeWithin(&allText, "\n\n", spreadsheetTextLimit) {
+		complete, unread := extractWorksheetCells(&allText, worksheet, sharedStrings, spreadsheetTextLimit)
+		if unread {
+			unreadSheets++
+		}
+		if !complete || !writeWithin(&allText, "\n\n", spreadsheetTextLimit) {
 			cut = true
 			break
 		}
@@ -533,6 +537,12 @@ func extractXlsxText(files []*zip.File, content *TextContent) (*TextContent, err
 		content.ExtractionWarning = "Excel Spreadsheet was only partly read (the document text limit " +
 			"was reached), so text after the limit was NOT scanned"
 		content.ExtractionCause = coverage.CauseCutShort
+	} else if unreadSheets > 0 {
+		// A worksheet with cells from which no cell text was read is not an empty sheet: the reader
+		// did not understand it. The words carry no value and no name.
+		content.ExtractionWarning = fmt.Sprintf("Excel Spreadsheet: %d worksheet(s) hold cells from which no cell "+
+			"text was read, so their content was NOT scanned", unreadSheets)
+		content.ExtractionCause = coverage.CauseUnparseable
 	}
 
 	// Extract metadata from core.xml if available
@@ -930,40 +940,45 @@ func extractSharedStringsSimple(file *zip.File) []string {
 		}
 
 		// Extract text from <t> elements. Same (?s) requirement, same reason.
-		tMatches := sharedStringTRe.FindAllSubmatch(siMatch[1], -1)
-
-		var combinedText strings.Builder
-		for _, tMatch := range tMatches {
-			if len(tMatch) >= 2 {
-				combinedText.WriteString(decodeXMLEntities(string(tMatch[1])))
-			}
-		}
-
-		result = append(result, combinedText.String())
+		result = append(result, joinRuns(siMatch[1]))
 	}
 
 	return result
 }
 
+// xmlPrefix is the optional namespace prefix of a spreadsheet element's name (`x:` in `<x:c>`), and
+// xmlAttrs the optional attributes of a start tag that is not self-closing. A workbook is free to bind
+// the spreadsheet namespace to a prefix; ClosedXML and the Open XML SDK write `x:`.
+const (
+	xmlPrefix = `(?:[\w.-]+:)?`
+	xmlAttrs  = `(?:\s(?:[^>]*[^/>])?)?`
+)
+
 // Shared-string and worksheet patterns are compiled once at package level rather
 // than inside the per-element loops they are used in; the previous code rebuilt
 // them for every <si> and every <row>.
 var (
-	sharedStringSiRe = regexp.MustCompile(`(?s)<si>(.*?)</si>`)
-	sharedStringTRe  = regexp.MustCompile(`(?s)<t[^>]*>(.*?)</t>`)
+	sharedStringSiRe = regexp.MustCompile(`(?s)<` + xmlPrefix + `si>(.*?)</` + xmlPrefix + `si>`)
+	sharedStringTRe  = regexp.MustCompile(`(?s)<` + xmlPrefix + `t` + xmlAttrs + `>(.*?)</` + xmlPrefix + `t>`)
 
-	worksheetRowRe = regexp.MustCompile(`(?s)<row[^>]*>(.*?)</row>`)
+	worksheetRowRe = regexp.MustCompile(`(?s)<` + xmlPrefix + `row` + xmlAttrs + `>(.*?)</` + xmlPrefix + `row>`)
 
 	// Cells are matched in two stages because Go's RE2 has no lookahead and a
 	// self-closing `<c r="B2"/>` must not be treated as an opening tag. The
 	// attribute group deliberately requires the last character before `>` to not
 	// be `/`, which is the RE2-compatible way to say "not self-closing".
-	worksheetCellRe = regexp.MustCompile(`(?s)<c((?:[^>]*[^/>])?)>(.*?)</c>`)
+	worksheetCellRe = regexp.MustCompile(`(?s)<` + xmlPrefix + `c(` + xmlAttrs + `)>(.*?)</` + xmlPrefix + `c>`)
 
 	// Value extraction inside a single cell body.
-	cellValueRe  = regexp.MustCompile(`(?s)<v>(.*?)</v>`)
-	cellInlineRe = regexp.MustCompile(`(?s)<is>.*?<t[^>]*>(.*?)</t>.*?</is>`)
-	cellTextRe   = regexp.MustCompile(`(?s)<t[^>]*>(.*?)</t>`)
+	cellValueRe  = regexp.MustCompile(`(?s)<` + xmlPrefix + `v>(.*?)</` + xmlPrefix + `v>`)
+	cellInlineRe = regexp.MustCompile(`(?s)<` + xmlPrefix + `is>.*?<` + xmlPrefix + `t` + xmlAttrs + `>(.*?)</` + xmlPrefix + `t>.*?</` + xmlPrefix + `is>`)
+	cellTextRe   = regexp.MustCompile(`(?s)<` + xmlPrefix + `t` + xmlAttrs + `>(.*?)</` + xmlPrefix + `t>`)
+
+	// worksheetRowAnyRe and worksheetCellAnyRe find a row and a cell with a body in a worksheet by
+	// looser rules than the patterns above (any prefix that is a name, any attributes), so that a
+	// worksheet the patterns above could not read from is still seen to have held cells.
+	worksheetRowAnyRe  = regexp.MustCompile(`<(?:[^\s<>/:]+:)?row[\s>]`)
+	worksheetCellAnyRe = regexp.MustCompile(`<(?:[^\s<>/:]+:)?c(?:\s(?:[^>]*[^/>])?)?>`)
 
 	worksheetFormControlRe = regexp.MustCompile(`<formControlPr[^>]*defaultValue="([^"]*)"|<dataValidation[^>]*formula1="([^"]*)"`)
 
@@ -1058,22 +1073,34 @@ func writeWithin(b *strings.Builder, s string, limit int) bool {
 // limit bytes, and reports whether all of it was written. The text is written once, in place: a
 // shared string shown by many cells is cut where the limit falls, not built in full and copied.
 func extractWorksheetTextInto(dst *strings.Builder, file *zip.File, sharedStrings []string, limit int) bool {
+	complete, _ := extractWorksheetCells(dst, file, sharedStrings, limit)
+	return complete
+}
+
+// extractWorksheetCells is extractWorksheetTextInto, and also reports whether the worksheet held rows
+// with cells in them from which no cell was read at all. That is the outcome of a worksheet written in
+// a shape the patterns above do not know, whatever the shape is, and the caller reports it as not
+// fully examined instead of as an empty sheet.
+func extractWorksheetCells(dst *strings.Builder, file *zip.File, sharedStrings []string, limit int) (complete, unread bool) {
 	if file == nil {
-		return true
+		return true, false
 	}
 
 	// Open the worksheet file
 	rc, err := file.Open()
 	if err != nil {
-		return true
+		return true, false
 	}
 	defer rc.Close()
 
 	// Read the content
 	content, err := readZipEntryLimited(rc)
 	if err != nil {
-		return true
+		return true, false
 	}
+
+	// cellsRead counts the cells from which a value, an inline string or a text run was found, empty or not.
+	cellsRead := 0
 
 	// Extract rows
 	// Find rows
@@ -1119,6 +1146,7 @@ func extractWorksheetTextInto(dst *strings.Builder, file *zip.File, sharedString
 			var cellText string
 			switch {
 			case cellValueRe.Match(body):
+				cellsRead++
 				value := string(cellValueRe.FindSubmatch(body)[1])
 				if isSharedString && len(sharedStrings) > 0 {
 					// Shared strings are referenced positionally.
@@ -1130,14 +1158,16 @@ func extractWorksheetTextInto(dst *strings.Builder, file *zip.File, sharedString
 					cellText = decodeXMLEntities(value)
 				}
 			case cellInlineRe.Match(body):
+				cellsRead++
 				cellText = decodeXMLEntities(string(cellInlineRe.FindSubmatch(body)[1]))
 			case cellTextRe.Match(body):
+				cellsRead++
 				cellText = decodeXMLEntities(string(cellTextRe.FindSubmatch(body)[1]))
 			}
 
 			if cellText != "" {
 				if !writeWithin(dst, cellText, limit) || !writeWithin(dst, "\t", limit) {
-					return false
+					return false, false
 				}
 			}
 		}
@@ -1149,7 +1179,7 @@ func extractWorksheetTextInto(dst *strings.Builder, file *zip.File, sharedString
 					formValue := string(formMatch[i])
 					if formValue != "" {
 						if !writeWithin(dst, "[FORM:"+formValue+"]\t", limit) {
-							return false
+							return false, false
 						}
 					}
 				}
@@ -1159,12 +1189,26 @@ func extractWorksheetTextInto(dst *strings.Builder, file *zip.File, sharedString
 		// Add row to result
 		if dst.Len() > rowStart {
 			if !writeWithin(dst, "\n", limit) {
-				return false
+				return false, false
 			}
 		}
 	}
 
-	return true
+	if cellsRead == 0 && worksheetRowAnyRe.Match(content) && worksheetCellAnyRe.Match(content) {
+		return true, true
+	}
+	return true, false
+}
+
+// joinRuns returns the text of a shared-string entry or an inline string: the text of every <t> of its
+// body, joined with nothing between, as the shared-string reader has always done. The text of a
+// phonetic run (<rPh>) is a <t> of the body and is joined with the rest.
+func joinRuns(body []byte) string {
+	var b strings.Builder
+	for _, m := range sharedStringTRe.FindAllSubmatch(body, -1) {
+		b.WriteString(decodeXMLEntities(string(m[1])))
+	}
+	return b.String()
 }
 
 // numericSuffixRe pulls the trailing integer out of an OOXML part name such as
