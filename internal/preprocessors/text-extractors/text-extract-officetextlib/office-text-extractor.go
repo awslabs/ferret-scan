@@ -969,8 +969,10 @@ var (
 	// be `/`, which is the RE2-compatible way to say "not self-closing".
 	worksheetCellRe = regexp.MustCompile(`(?s)<` + xmlPrefix + `c(` + xmlAttrs + `)>(.*?)</` + xmlPrefix + `c>`)
 
-	// Value extraction inside a single cell body.
-	cellValueRe  = regexp.MustCompile(`(?s)<` + xmlPrefix + `v>(.*?)</` + xmlPrefix + `v>`)
+	// Value extraction inside a single cell body. A formula result is written
+	// `<v xml:space="preserve">` when it starts or ends with a space, so <v> takes
+	// attributes as <t> does; `<v/>` holds nothing and is not a value.
+	cellValueRe  = regexp.MustCompile(`(?s)<` + xmlPrefix + `v` + xmlAttrs + `>(.*?)</` + xmlPrefix + `v>`)
 	cellInlineRe = regexp.MustCompile(`(?s)<` + xmlPrefix + `is>.*?<` + xmlPrefix + `t` + xmlAttrs + `>(.*?)</` + xmlPrefix + `t>.*?</` + xmlPrefix + `is>`)
 	cellTextRe   = regexp.MustCompile(`(?s)<` + xmlPrefix + `t` + xmlAttrs + `>(.*?)</` + xmlPrefix + `t>`)
 
