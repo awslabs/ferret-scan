@@ -81,8 +81,8 @@ jobs:
     # ./internal/scorecorpus/ asserts the score corpus's 60s wall-clock budget, which the main suite
     # no longer asserts under -race (#1234). The step's comment says why it runs here.
     env:
-      COMPLEXITY_GUARDS: 'TestValidatorComplexityIsSubQuadratic|TestGrowthRatio|TestAssignLineColumnsMemoIsLoadBearing|TestAssignLineColumnsComplexityDistinctValues|TestManyTextNodesIsSubQuadratic|TestCollapseSpaceIsLinear|TestListTailIsLinearInLineLength|TestCollectionIsLinearInLineLength|TestListGuardRaceGateIsNotTakenWithoutRace|TestQueryParamSplitIsLinear|TestCorpusRunsInReasonableTime'
-      COMPLEXITY_PKGS: './internal/goldencorpus/ ./internal/detector/ ./internal/preprocessors/text-extractors/text-extract-svgtextlib/ ./internal/validators/secrets/ ./internal/scorecorpus/'
+      COMPLEXITY_GUARDS: 'TestValidatorComplexityIsSubQuadratic|TestGrowthRatio|TestAssignLineColumnsMemoIsLoadBearing|TestAssignLineColumnsComplexityDistinctValues|TestManyTextNodesIsSubQuadratic|TestCollapseSpaceIsLinear|TestListTailIsLinearInLineLength|TestCollectionIsLinearInLineLength|TestListGuardRaceGateIsNotTakenWithoutRace|TestQueryParamSplitIsLinear|TestSecretsValidator_ValidateContentScalesLinearly|TestInternationalLineScalesLinearly|TestPersonNameValidator_PerformanceWorstCase|TestSSNValidator_SingleLineDoSRegression|TestURLVetoOnASingleLongLine|TestCorpusRunsInReasonableTime'
+      COMPLEXITY_PKGS: './internal/goldencorpus/ ./internal/detector/ ./internal/preprocessors/text-extractors/text-extract-svgtextlib/ ./internal/validators/secrets/ ./internal/validators/phone/ ./internal/validators/personname/ ./internal/validators/ssn/ ./internal/scorecorpus/'
 
     steps:
       - name: Checkout
@@ -177,6 +177,16 @@ jobs:
         # run read 65.1s there (run 48843886226). Under -race the test now only logs its layers; this
         # step asserts the budget on all three runners, one package at a time, and -v prints the four
         # layers, the total and the margin for each.
+        #
+        # The secrets many-match-lines guard and the phone international-line guard joined both lists
+        # when they became growth ratios. Before that each scanned up to 1 MiB under -race in the main
+        # suite only to skip its timing check there, and ran in no step without -race: 91 s and 103 s
+        # under -race on a 32-core linux/amd64 machine, the two slowest tests of the module, for a
+        # finding count. Under -race each now scans 32 or 64 KiB once; here they take about 5 s each.
+        #
+        # The person-name worst-case guard and the two single-line SSN guards (SSN tokens, and a URL
+        # whose path tails the veto drops) followed for the same reason: 46 s, 23 s and 20 s under -race
+        # on the same machine, each now one 32 KiB scan there and about 4 to 10 s here.
         run: |
           read -r -a pkgs <<< "$COMPLEXITY_PKGS"
           go test -list "$COMPLEXITY_GUARDS" "${pkgs[@]}" > "$RUNNER_TEMP/complexity.list"

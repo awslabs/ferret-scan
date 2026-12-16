@@ -5124,71 +5124,71 @@ rules:
         finding_type: API_KEY_OR_SECRET
         line_number: "426"
     - id: SUP-00000652
-      hash: 5549310f646944bb599376bd4070b5e9b1022c44a31e937cadb7608932d16ab1 # pragma: allowlist secret
+      hash: d976cc0849779e79da66ef66da6df268ec756b1098117b5de00146da3128dafc # pragma: allowlist secret
       reason: "fixture: test input the test asserts is detected or redacted"
       enabled: true
       created_at: 2026-11-09T19:55:18.450560174Z
-      last_seen_at: 2026-11-09T19:55:28.035423036Z
+      last_seen_at: 2026-12-15T21:37:27.348806198Z
       metadata:
         confidence: "92.00"
         filename: validator_test.go
         finding_type: JWT_TOKEN
-        line_number: "294"
+        line_number: "295"
     - id: SUP-00000653
-      hash: e96cc31de55a3b01cbae90ffc991361dc6bfbe1e1ddfbf83739bbb884312c951 # pragma: allowlist secret
+      hash: f1e86dc2a7e0566cb6b374e8508c67c3dc066d8f7cb2053aaaf115b14cac0b48 # pragma: allowlist secret
       reason: "fixture: test input the test asserts is detected or redacted"
       enabled: true
       created_at: 2026-11-09T19:55:18.450560174Z
-      last_seen_at: 2026-11-09T19:55:28.035423036Z
+      last_seen_at: 2026-12-15T21:37:27.348806198Z
       metadata:
         confidence: "92.00"
         filename: validator_test.go
         finding_type: JWT_TOKEN
-        line_number: "752"
+        line_number: "753"
     - id: SUP-00000654
-      hash: ccbdb8345e80d12e5367559865233b26c2b6ea04821d73f490ff1bf882d7c559 # pragma: allowlist secret
+      hash: 9bc1b0304961f9c7ea23383ce1ef81a391cce245bacc51695554509e915b6000 # pragma: allowlist secret
       reason: "fixture: test input the test asserts is detected or redacted"
       enabled: true
       created_at: 2026-11-09T19:55:18.450560174Z
-      last_seen_at: 2026-11-09T19:55:28.035423036Z
+      last_seen_at: 2026-12-15T21:37:27.348806198Z
       metadata:
         confidence: "92.00"
         filename: validator_test.go
         finding_type: JWT_TOKEN
-        line_number: "840"
+        line_number: "841"
     - id: SUP-00000655
-      hash: 864ec4fe29581ca29b4fd5eecc51c9dd1a9f1fe77a802270a105e2d7abbf5b2c # pragma: allowlist secret
+      hash: d66f5751fe5600b9b4451cc190163b2d00d828defea311f0881e09c5ac21bebe # pragma: allowlist secret
       reason: "fixture: test input the test asserts is detected or redacted"
       enabled: true
       created_at: 2026-11-09T19:55:18.450560174Z
-      last_seen_at: 2026-11-09T19:55:28.035423036Z
+      last_seen_at: 2026-12-15T21:37:27.348806198Z
       metadata:
         confidence: "93.00"
         filename: validator_test.go
         finding_type: GITLAB_TOKEN
-        line_number: "1408"
+        line_number: "1409"
     - id: SUP-00000656
-      hash: 62ed6b3ef001376077c708e4d59ca8ef39dbeff9f62daaeb23a38f125cbc4779 # pragma: allowlist secret
+      hash: 64803c75ef8db4391de2edca4df31974f42c5551f4ee7cef76c1618d5680f280 # pragma: allowlist secret
       reason: "fixture: test input the test asserts is detected or redacted"
       enabled: true
       created_at: 2026-11-09T19:55:18.450560174Z
-      last_seen_at: 2026-11-09T19:55:28.035423036Z
+      last_seen_at: 2026-12-15T21:37:27.348806198Z
       metadata:
         confidence: "92.00"
         filename: validator_test.go
         finding_type: DOCKER_TOKEN
-        line_number: "1431"
+        line_number: "1432"
     - id: SUP-00000657
-      hash: 8c402fe1c01547c7d22dd9951416f249c45b190116b37a4f07aba4b09234aae2 # pragma: allowlist secret
+      hash: 8b98d61f401a23934ea3e7b56d76bd043f6ce9324a2267e5e1fd05c19ac71baf # pragma: allowlist secret
       reason: "fixture: test input the test asserts is detected or redacted"
       enabled: true
       created_at: 2026-11-09T19:55:18.450560174Z
-      last_seen_at: 2026-11-09T19:55:28.035423036Z
+      last_seen_at: 2026-12-15T21:37:27.348806198Z
       metadata:
         confidence: "94.00"
         filename: validator_test.go
         finding_type: GOOGLE_CLOUD_API_KEY
-        line_number: "1458"
+        line_number: "1459"
     - id: SUP-00000658
       hash: 086e5836329fc8d86e6400626702491a970e79ba97605546f168367f01bb41ff # pragma: allowlist secret
       reason: "fixture: test input the test asserts is detected or redacted"
