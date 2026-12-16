@@ -224,9 +224,11 @@ func TestXLSXWorksheetsThatHoldNothingAreNotReported(t *testing.T) {
 		"no rows":      `<worksheet xmlns="` + mainNS + `"><sheetData/></worksheet>`,
 		"empty rows":   `<worksheet xmlns="` + mainNS + `"><sheetData><row r="1"/><row r="2" spans="1:3"/></sheetData></worksheet>`,
 		"styled blank": `<worksheet xmlns="` + mainNS + `"><sheetData><row r="1"><c r="A1" s="1"/><c r="B1" s="2"/></row></sheetData></worksheet>`,
-		"numbers":      `<worksheet xmlns="` + mainNS + `"><sheetData><row r="1"><c r="A1"><v>42</v></c></row></sheetData></worksheet>`,
-		"prefixed":     withPrefix(`<worksheet@NS@><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>text</t></is></c></row></sheetData></worksheet>`, "x", mainNS),
-		"a value":      `<worksheet xmlns="` + mainNS + `"><sheetData><row r="1"><c r="A1" t="str"><v> a </v></c></row></sheetData></worksheet>`,
+		// The same blank cells written with an end tag, as some writers do: nothing inside, nothing unread.
+		"styled blank, end tags": withPrefix(`<worksheet@NS@><sheetData><row r="1"><c r="A1" s="1"></c><c r="B1" s="2">`+"\n  "+`</c></row></sheetData></worksheet>`, "x", mainNS),
+		"numbers":                `<worksheet xmlns="` + mainNS + `"><sheetData><row r="1"><c r="A1"><v>42</v></c></row></sheetData></worksheet>`,
+		"prefixed":               withPrefix(`<worksheet@NS@><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>text</t></is></c></row></sheetData></worksheet>`, "x", mainNS),
+		"a value":                `<worksheet xmlns="` + mainNS + `"><sheetData><row r="1"><c r="A1" t="str"><v> a </v></c></row></sheetData></worksheet>`,
 	}
 	for name, sheet := range sheets {
 		got := readWorkbook(t, [][2]string{{"xl/worksheets/sheet1.xml", sheet}})

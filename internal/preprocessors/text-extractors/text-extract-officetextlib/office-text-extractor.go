@@ -978,11 +978,20 @@ var (
 	cellInlineRe = regexp.MustCompile(`(?s)<` + xmlPrefix + `is>(.*?)</` + xmlPrefix + `is>`)
 	cellTextRe   = regexp.MustCompile(`(?s)<` + xmlPrefix + `t` + xmlAttrs + `>(.*?)</` + xmlPrefix + `t>`)
 
+	// phoneticRunRe is a phonetic run (<rPh>, a reading guide written after the text it reads). An
+	// inline string is read without it: the reader used to take the first <t> of an inline string,
+	// which is never a phonetic run, so a value followed by a guide in Latin letters
+	// (`<t>234-56-7801</t><rPh><t>ABC</t></rPh>`) was reported, and joining the guide to it
+	// (`234-56-7801ABC`) would stop that. The shared-string reader still joins it, as it always has.
+	phoneticRunRe = regexp.MustCompile(`(?s)<` + xmlPrefix + `rPh` + xmlAttrs + `>.*?</` + xmlPrefix + `rPh>`)
+
 	// worksheetRowAnyRe and worksheetCellAnyRe find a row and a cell with a body in a worksheet by
 	// looser rules than the patterns above (any prefix that is a name, any attributes), so that a
 	// worksheet the patterns above could not read from is still seen to have held cells.
-	worksheetRowAnyRe  = regexp.MustCompile(`<(?:[^\s<>/:]+:)?row[\s>]`)
-	worksheetCellAnyRe = regexp.MustCompile(`<(?:[^\s<>/:]+:)?c(?:\s(?:[^>]*[^/>])?)?>`)
+	worksheetRowAnyRe = regexp.MustCompile(`<(?:[^\s<>/:]+:)?row[\s>]`)
+	// A cell counts only when an element starts inside it: `<c r="A1" s="1"></c>` is a blank styled
+	// cell written with an end tag, as some writers do, and holds nothing to read.
+	worksheetCellAnyRe = regexp.MustCompile(`<(?:[^\s<>/:]+:)?c(?:\s(?:[^>]*[^/>])?)?>\s*<[^/]`)
 
 	worksheetFormControlRe = regexp.MustCompile(`<formControlPr[^>]*defaultValue="([^"]*)"|<dataValidation[^>]*formula1="([^"]*)"`)
 
@@ -1164,7 +1173,7 @@ func extractWorksheetCells(dst *strings.Builder, file *zip.File, sharedStrings [
 				}
 			} else if m := cellInlineRe.FindSubmatch(body); m != nil {
 				cellsRead++
-				cellText = joinRuns(m[1])
+				cellText = joinRuns(phoneticRunRe.ReplaceAll(m[1], nil))
 			} else if m := cellTextRe.FindSubmatch(body); m != nil {
 				cellsRead++
 				cellText = decodeXMLEntities(string(m[1]))
@@ -1207,7 +1216,8 @@ func extractWorksheetCells(dst *strings.Builder, file *zip.File, sharedStrings [
 
 // joinRuns returns the text of a shared-string entry or an inline string: the text of every <t> of its
 // body, joined with nothing between, as the shared-string reader has always done. The text of a
-// phonetic run (<rPh>) is a <t> of the body and is joined with the rest.
+// phonetic run (<rPh>) is a <t> of the body and is joined with the rest; the inline reader removes
+// phonetic runs before it calls this (phoneticRunRe).
 func joinRuns(body []byte) string {
 	var b strings.Builder
 	for _, m := range sharedStringTRe.FindAllSubmatch(body, -1) {
