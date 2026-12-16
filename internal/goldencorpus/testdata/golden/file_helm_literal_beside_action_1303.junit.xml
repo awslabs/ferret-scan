@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ferret-scan" tests="1" failures="1" errors="0" time="0.000">
+  <testsuite name="security-scan" tests="1" failures="1" errors="0" time="0.000">
+    <testcase name="secret.yaml" classname="security-scan" time="0.001">
+      <failure message="4 security findings detected" type="SECURITY_FINDINGS">Line 3, column 15: API_KEY_OR_SECRET detected with 100.0% confidence (HIGH)&#xA;Match: Wq7rT2mLz9vKx4pB&#xA;Validator: secrets&#xA;Line 4, column 19: API_KEY_OR_SECRET detected with 100.0% confidence (HIGH)&#xA;Match: Wq7rT2mLz9vKx4pB&#xA;Validator: secrets&#xA;Line 5, column 39: API_KEY_OR_SECRET detected with 100.0% confidence (HIGH)&#xA;Match: Jd5tW9cGm3Vr8nPy&#xA;Validator: secrets&#xA;Line 6, column 50: API_KEY_OR_SECRET detected with 100.0% confidence (HIGH)&#xA;Match: Zx8nB3vM1qW5eR7t&#xA;Validator: secrets</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,2 @@
+Filename,Type,Confidence Level,Confidence %,Line Number,Text,Start Column,End Column
+deploy.sh,API_KEY_OR_SECRET,HIGH,100.0,9,$(hostname)Wq7rT2mLz9vKx4pB,21,48

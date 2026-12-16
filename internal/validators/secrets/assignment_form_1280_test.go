@@ -240,10 +240,11 @@ func TestAssignmentFormBoostDecision(t *testing.T) {
 }
 
 // The boost is exactly the 15 points of a Configuration document. A value that scores under 85 shows
-// it: a command substitution is 70 on a plain line among commands and 85 after `export`, as it is 85
-// in a Configuration document. (A value that is 85 or more reaches 100 either way.)
+// it: a passphrase of four words is 70 on a plain line among commands and 85 after `export`, as it is
+// 85 in a Configuration document. (A value that is 85 or more reaches 100 either way.) The fixture was
+// a command substitution until #1303: that is one reference and nothing else, and is not reported.
 func TestAssignmentFormBoostIsFifteenPoints(t *testing.T) {
-	val := `"$(vault read -field=` + join1280("pass", "word") + ` secret/db)"`
+	val := `"correct horse battery staple"`
 	conf := func(line string) float64 {
 		got := scan1280(t, script1280(line), "deploy.sh")
 		if len(got) != 1 {
@@ -257,7 +258,7 @@ func TestAssignmentFormBoostIsFifteenPoints(t *testing.T) {
 		t.Errorf("export line %v, plain line %v: the difference is %v, want 15", boosted, plain, boosted-plain)
 	}
 	if boosted >= 90 {
-		t.Errorf("a command substitution must not become HIGH: %v", boosted)
+		t.Errorf("a four-word passphrase must not become HIGH: %v", boosted)
 	}
 }
 

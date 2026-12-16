@@ -1,0 +1,4 @@
+Filename,Type,Confidence Level,Confidence %,Line Number,Text,Start Column,End Column
+deploy.sh,API_KEY_OR_SECRET,HIGH,97.0,4,$(echo Zx8nB3vM1qW5eR7t),59,83
+deploy.sh,API_KEY_OR_SECRET,HIGH,97.0,5,$(printf '%s' 'Lm4kJ9hG2fD6sA8p'),19,52
+deploy.sh,API_KEY_OR_SECRET,HIGH,97.0,6,$(echo Zx8nB3vM1qW5eR7t | base64),21,54
