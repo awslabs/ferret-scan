@@ -18,6 +18,657 @@ Entries for the next release live as one file per pull request in [`changelog.d/
 and become a dated section below this heading when the release tag is pushed;
 `make changelog-preview` shows that section now. Nothing else goes under this heading.
 
+## [v2.9.1] - 2026-12-16
+
+### 🐛 Bug Fixes
+
+- **pdf (text):** a PDF that sets the gaps between its words as moves of the pen, as TeX and many
+  other typesetters do, now extracts those gaps as spaces and its line moves as newlines, so the
+  values on its pages are found ([#1113](https://github.com/awslabs/ferret-scan/issues/1113)). The
+  text used to come out as one run of words with no space between them: the issue's page of five
+  values set that way reported nothing, and exited 0 with `--enable-redaction` and
+  `--fail-on-incomplete`, where the same page with spaces reports 6 findings. It now reports the
+  same 6 and exits 3. A gap of 0.15 em or more inside a `TJ` array becomes one space. A run of text
+  drawn higher or lower than the run before it by less than half the font size (a superscript, a
+  footnote mark raised with a move or with `Ts`, a value drawn as a run of its own a little apart
+  from its label) stays on the line, after one space; half the font size or more, another writing
+  direction, and `T*`, `'` and `"` start a new line, after one newline. Runs at most 0.05 apart stay
+  on one baseline with nothing between them; the 0.05 is in the page's text space units, not in em
+  (0.05 em when the font size is set in the text matrix, 0.05 pt when it is set with the font). A
+  separator is added only where the page's own text has no white space, and the text keeps the order
+  the page draws it in. Of the 61 public corpus PDFs, 17 extract differently: three TeX documents,
+  two of which came out with under 1% white space and now have 15% and 17%, and 12 Acrobat Distiller
+  or Adobe PDF Library files whose table cells and line ends ran together, among others.
+  LibreOffice, OpenOffice, Microsoft Office, Chrome, Quartz and TCPDF files extract byte for byte as
+  before, and across 560 PDFs (that corpus, pdfcpu's test files and six others) 50 extract
+  differently. The 61 report 691 findings instead of 610. Counted by file, type and matched text,
+  129 are new (55 HIGH, 27 of them trademark lines now matched without the word glued in front) and
+  48 are gone: false matches of glued text, such as an SSN read across two years of a table, glued
+  forms of a value now reported on its own, and two false matches that are no longer reported. Not
+  in this release: a word placed on exactly the same baseline by its own position move still runs
+  into the next one (it needs the font's letter widths), and a page extracted without word
+  separation is not yet disclosed.
+  ⚠ A PDF whose text changes can report findings it did not report before, and a finding never
+  reported before can trip a gate on findings. Run directly on the 61 public PDFs with the published
+  hook's arguments (`--pre-commit-mode --profile precommit --respect-gitignore`) or with
+  `--pre-commit-mode --checks SSN`, ferret-scan stops blocking one file (that false SSN); with
+  `--pre-commit-mode --checks PERSON_NAME` it newly blocks two, and with
+  `--pre-commit-mode --checks EMAIL` one. The hook as published does not pass `.pdf` files to the
+  scanner, because its `files` pattern lists only source and text extensions
+  ([#1256](https://github.com/awslabs/ferret-scan/issues/1256)), so a repository sees these changes
+  only where its own pre-commit configuration passes PDFs to ferret-scan. A value that sat in a long
+  glued line can now be on a line of its own, and a check that scores a finding by the words on its
+  line then sees fewer of them: on the 61, one PERSON_NAME moves from HIGH to MEDIUM and two from
+  MEDIUM to LOW. By design, a value drawn half the font size or more above or below its label is on
+  the next line too, and a check that reads the label on the value's own line then scores it lower.
+  On a page whose value is drawn 0.51 em above its label, or raised 0.6 em with `Ts`, the SSN used
+  to be reported at confidence 100 and is now reported at 60, and ferret-scan run with the published
+  hook's arguments exits 0 on it instead of 1. A suppression rule written for a finding in such a
+  PDF stops matching, because a rule's hash covers the finding's line number, its line and the text
+  around it, and the finding is reported again. The run names those rules in its note that enabled
+  rules `matched no finding`, and counts them in `stats.suppression_rules_unmatched`;
+  `--generate-suppressions` re-anchors the ones whose finding only moved (42 of the 51 rules of one
+  affected public PDF).
+- **redaction (values left in cleartext):** a file that could not be redacted now counts the
+  findings of its parts as values left in cleartext, under `VALUES LEFT IN CLEARTEXT`, in
+  `unredacted[].reported_values` and in `stats.values_not_redacted`: a picture a PDF stores, and a
+  picture or an attached document of an Office file the redactor refused
+  ([#1197](https://github.com/awslabs/ferret-scan/issues/1197)). The count matched findings to
+  files by path, and a part finding is attributed `file.pdf -> page1-Im1.jpg`, so a PDF whose only
+  finding was in one of its pictures was left out of the section, and `--fail-on-incomplete` exited
+  0 while stderr said the values remained in cleartext. Measured with `--enable-redaction` under all
+  three strategies: a PDF whose picture holds a GPS position, and a `.docx` whose attached PDF does,
+  each go from no entry and exit 0 under `--fail-on-incomplete` to one entry with 1 value and exit
+  3; a `.docx` refused for its attached PDF, with two of its three findings in its picture, goes
+  from 1 value to 3. A part finding names only its file's base name, so a part finding of either of
+  two refused files with one base name in two folders is counted for both. ⚠ A run with
+  `--enable-redaction --fail-on-incomplete` can now exit 3 where it exited 0, and the count of
+  values left in cleartext can grow.
+- **output (columns):** a finding of the `DATE_OF_BIRTH`, `PHONE`, `SSN`, `IP_ADDRESS`,
+  `BANK_ACCOUNT`, `VIN` or `MEDICAL_ID` check is now reported at the column of its own value when
+  the same text occurs earlier on its line in a place the check rejects
+  ([#1206](https://github.com/awslabs/ferret-scan/issues/1206)). The column came from searching the
+  line for the finding's text, which finds the first copy, so a date of birth written after an IPv4
+  address ending in the same three groups was reported inside the address; a bank account number, a
+  routing number, a VIN or an NPI written after an ARN holding the same characters was reported
+  inside the ARN; and an SSN or a phone number after a longer digit run holding its digits was
+  reported inside that run. These checks now record the offset of the value they matched. Where the
+  phone check reads the digits inside an ARN as a phone number, its finding now points at those
+  digits, where it pointed at a later copy before. The columns in `json`, `yaml`, `csv`, `text` and
+  `junit`, and the `sarif` region, move for those findings only: 2 of the 15,791 findings on the
+  639-file public corpus, both `PHONE`. Findings, confidence, the pre-commit exit code, suppression
+  hashes, SARIF fingerprints, `gitlab-sast` ids and redacted output are unchanged. The other checks,
+  an SSN assembled from a glued digit run, and a value found only after a dash or a no-break space
+  is normalized keep the searched column.
+- **nationalid (Chile's RUN):** a number after a key that ends in `run` is no longer reported as
+  `CL_RUT` ([#1219](https://github.com/awslabs/ferret-scan/issues/1219)). Every 8 or 9 digit number
+  after `last_run:`, `dry_run=`, `test_run:`, a JSON `"last_run":` or `run:` was a `CL_RUT` finding:
+  of 200 random nine-digit numbers per form, 22 HIGH (the ones whose last digit happens to pass the
+  check digit) and 178 LOW, so a pre-commit hook that runs the `NATIONAL_ID` check failed on CI and
+  job files (the published hook's built-in profile does not run that check). The label `run` now
+  counts only as a word of its own, so a snake_case name ending in it (`last_run`, `LAST_RUN=`,
+  `BUILD_RUN=`) names nothing, and in lower or mixed case only before a colon, `=`, `#` or an
+  ordinal sign and a RUT written with its dots (`run: XX.XXX.XXX-D`). Those forms now report
+  nothing, and so do date-stamped run ids (`run: YYYYMMDD-N`: 12 HIGH and 188 LOW of 200 before).
+  `RUN` in capitals counts as before in every form (`RUN:` before a bare number still gives 22 HIGH
+  and 178 LOW of 200), and so do `RUT`, `rut` and the long forms; their confidence and suppression
+  hashes do not change. No longer reported: a RUT after a lower-case `run` with only its dash
+  (`run: XXXXXXXX-D`), a RUT after a key that ends in `run`, and a lower-case `run:` before a bare
+  digit run; a redacted copy now leaves those in cleartext. `sin` is unchanged. On the public
+  corpus (639 files, 542.6 MB) no finding is new, lost or changed, and the Go 1.27.5 source tree
+  reports no `NATIONAL_ID` finding before or after.
+- **social media (help):** the configuration block that `ferret-scan --help SOCIAL_MEDIA` prints now
+  loads and detects. Copied into a file, the old block failed to load (`yaml: line 5: found unknown
+  escape character`: 19 of its values held a single backslash), and with that repaired its nine
+  `<platform>_patterns` keys were each ignored as an unknown config key, so it found nothing. The new
+  block lists each platform under `platform_patterns`, the key the validator reads: `--check-config`
+  says `config check: OK`, and on 88 lines holding 30 synthetic profile URLs of the nine platforms it
+  lists, each URL is reported once, as its platform. It leaves out what reports one URL twice: a
+  second pattern for the URL without its protocol
+  ([#1227](https://github.com/awslabs/ferret-scan/issues/1227)), a second Facebook pattern for
+  `profile.php?id=` URLs, and the bare `@handle` pattern, which also claimed the `@name` of every
+  YouTube and TikTok profile URL. Its Instagram and TikTok patterns no longer require a trailing
+  slash, and it no longer sets keyword lists, which replace the built-in ones. The help no longer says
+  that the validator has sensible defaults and works without configuration: it ships no patterns and
+  reports nothing without them. Under `--debug`, the example that printed `linkedin_patterns:` and its
+  siblings under `platform_patterns` (it loads, but no platform keyword then applies) is replaced by a
+  pointer to `--help SOCIAL_MEDIA` and `--check-config`. No finding, confidence or suppression hash
+  changes ([#1226](https://github.com/awslabs/ferret-scan/issues/1226)).
+- **otp (recovery codes):** a hyphenated piece of an e-mail address is no longer reported as
+  `RECOVERY_CODES` ([#1229](https://github.com/awslabs/ferret-scan/issues/1229)). On a line that names
+  backup, recovery, emergency, 2fa or mfa, the local part and a domain label of one address each
+  matched the recovery-code pattern when they held a digit or were upper case, and both were reported
+  next to the address. The address is still reported once, by the `EMAIL` check, at its own
+  confidence, and a code written next to an address is unchanged. The check reads the bytes of the
+  line (a local part, one `@` and a dotted domain), so `--checks OTP` alone gives the same answer. On
+  the issue's five-line reproduction this removes the 6 pieces (all LOW) and keeps the 6 e-mail
+  findings. On the private test corpus (77,471 findings, scanned with `main` at f8edf75b) it removes
+  150 findings, 113 LOW, 34 MEDIUM and 3 HIGH, and changes no other: all 150 are the tag of a plus
+  address, such as `abc12-reports` in `name+abc12-reports@…`. The Go source tree (11,339 files)
+  reports the same 727 findings before and after.
+  ⚠ A pre-commit hook that runs the `OTP` check stops blocking a line whose address pieces were its
+  only HIGH findings. The published hook's built-in profile does not run `OTP`, so it is unaffected.
+  When the local part and the first domain label are each three groups of four letters, on a line
+  that names MFA, two-factor and a recovery code, both pieces scored 100 HIGH while the address
+  scored 53 LOW, and such a hook exited 1; it now reports the address alone and exits 0. With
+  `format_preserving` redaction the domain label such a piece covered is no longer masked, as no
+  other address's label is, and under `--checks OTP` alone the address is left as it was, since an
+  address is the `EMAIL` check's.
+  A `+` or a `%` ends the local part, so a code joined to an address by `+` or `%20` in URL-encoded
+  text is still reported, and a code-shaped mailbox name before a `+` is reported as before.
+- **sarif, gitlab-sast (long-line snippet):** with `--show-match`, the snippet of a line longer than
+  1,024 bytes is now centred on the finding's own column, so a value that appears more than once on
+  the line shows each finding its own occurrence
+  ([#1230](https://github.com/awslabs/ferret-scan/issues/1230)). The window was placed by searching
+  the line for the value, which finds the first occurrence: in a one-line 2,488-byte JSON file
+  holding one address at bytes 107 and 2,302, both SARIF snippets and both gitlab-sast context
+  windows were bytes 1 to 1,024, and the second address was in neither. The second now shows the
+  last 1,024 bytes, which hold it. The SARIF `region.snippet` and `contextRegion` and the
+  gitlab-sast `**Context:**` block move together; the 1,024-byte cap, the `...` markers, lines
+  within the cap, a finding at its value's first occurrence and every gitlab-sast `id` stay as they
+  were. On the public corpus (15,791 findings) 3 snippets moved, and one of them did not hold its
+  finding before.
+- **sarif (column unit):** every SARIF run now declares `"columnKind": "utf16CodeUnits"`, and each
+  region's `startColumn` and `endColumn` count UTF-16 code units of the finding's line
+  ([#1230](https://github.com/awslabs/ferret-scan/issues/1230)). They were UTF-8 byte columns with
+  no `columnKind`, which SARIF 2.1.0 §3.14.27 requires and which has no byte unit, so a viewer
+  marked the wrong characters when a non-ASCII character came before a finding: after
+  `Ansprechpartnerin für Rückfragen – Büro München: ` an address starts at character 50, and the
+  region said 56. On the public corpus (639 files, 15,791 findings) 217 regions changed, 121 start
+  columns and 96 end columns after non-ASCII text inside the finding; read in UTF-16, every one of
+  them pointed elsewhere before (175 at other text, 41 past the end of the line, 1 at another copy
+  of the value), and every region now names its finding's text. All other regions are byte for
+  byte the same. UTF-16 rather than code points because GitHub code scanning does not read
+  `columnKind` and its own analyzer, CodeQL, writes `utf16CodeUnits`; the two units differ only
+  after a character outside the Basic Multilingual Plane, such as an emoji. A span that cannot be
+  converted (no line, or a column outside the line or inside a character) is written without
+  columns, which SARIF reads as the whole line. Each byte that is not valid UTF-8 counts as one
+  column, as the report's snippet shows one U+FFFD for it. json, yaml, csv, text and junit still
+  print byte columns, so their columns and SARIF's now differ on such lines.
+- **normalized second pass (two spellings on one line):** a value written twice on one line, once in
+  ASCII and once with a character the pass folds (an en dash, a non-breaking hyphen, a figure dash, a
+  minus sign, a no-break space, a fullwidth digit, a zero-width space), is now two findings, and the
+  redacted copy masks both under `simple`, `format_preserving` and `synthetic`
+  ([#1241](https://github.com/awslabs/ferret-scan/issues/1241)). The pass counted the second spelling
+  as a duplicate of the first because both fold to the same text, so only the ASCII copy was reported
+  and the other stayed in cleartext in the redacted copy, with exit 0 under `--fail-on-incomplete`. A
+  match of the pass is now a duplicate only when a first-pass finding is on the same bytes. The pass
+  also placed a value on the first copy of its text on the line, so when that copy was the digits of a
+  token the check rejects (the value's ASCII digits glued to another digit, then the value with en
+  dashes), it reported and masked the digits inside the token and left the value: the finding is now
+  the value's own copy, at its own column, and the token is left as it is. PHONE reports a number once
+  per line, so a second spelling of a number it reported is now reported as a copy of that finding. A
+  spelling glued to another token is still not reported, as in ASCII. On the public corpus (639 files,
+  542.6 MB) no finding is new, lost or changed; on this repository's Go sources one finding is new, a
+  fullwidth SSN in a test fixture beside its ASCII spellings, which the redacted copy had kept. With
+  only SSN, one line of 8,000 values written with en dashes took 12.3 s and now takes 0.7 s; 1 MiB of
+  documentation with one en dash is unchanged with every check (9.5 s CPU).
+  ⚠ A line holding one value in two spellings now reports two findings, so a gate on findings counts
+  one more and `--generate-suppressions` writes two rules for it. A rule written for the misplaced
+  finding of the wrong-bytes form no longer matches, since that finding now names the value's bytes.
+- **redaction (embedded parts):** a picture or an attached document inside an Office or OpenDocument
+  file is no longer copied through unchanged when it stores a reported value in another form than
+  the one the scan reports. The decision to leave a part alone searched the part's bytes for the
+  reported text, so a GPS position (EXIF fractions, reported as decimal degrees), the UTF-16LE text
+  of an attached `.doc`, `.xls` or `.ppt`, a deflated PNG `zTXt` or `iTXt` chunk, Latin-1 or
+  percent-encoded PNG text, RTF escapes, a UTF-16 `.txt` or `.csv` attachment and a PDF inside an
+  attached document were reported at 100, left in the copy at exit 0, and reported again by a scan
+  of the copy. The container now also reads itself back through the scan's own reader, rewrites a
+  part whose text there holds a reported value, and checks a rewritten part the same way; a picture
+  that holds nothing reported still comes out byte for byte. Measured on 40 synthetic part kinds in
+  `.docx`, `.xlsx`, `.pptx`, `.odt`, `.ods` and `.odp` under the three strategies: 25 kinds were
+  left in the copy before and none are now. The 107 Office and OpenDocument files of the public
+  corpus redact to the same outcome under every strategy, in 5.9 s instead of 5.7 s; a document with
+  200 plain pictures and one finding in its body takes 1.16 s of CPU instead of 0.98 s
+  ([#1251](https://github.com/awslabs/ferret-scan/issues/1251)).
+  ⚠ A document is now refused instead of written when such a part cannot be rewritten: a TIFF
+  picture that holds a position, a legacy attachment whose value is UTF-16LE under `synthetic`, a
+  PDF inside an attached document. No copy is written and the file is named under
+  `redaction incomplete`; none of the 107 public files is.
+- **rtf (routing):** an RTF file whose first 512 bytes hold a picture stored as raw bytes after
+  `\binN` (a letterhead or a logo at the top) is now read. The text check judged those bytes and
+  skipped the file as an unsupported type, with no finding and exit 0 under `--fail-on-incomplete`,
+  or, with only a few raw bytes, refused it as text carrying NUL bytes; the RTF reader, which steps
+  over the picture, never saw it. A file named `.rtf` whose first bytes carry the RTF signature
+  `{\rtf` now goes to the reader whatever follows, with preprocessors on or off. Public corpus: 2 of
+  its 17 RTF files change (one was skipped and one refused; both are now read, with no finding), the
+  other 15 give the same result. A file named `.rtf` without the signature is judged by its bytes as
+  before, except that one whose bytes are not text (a JPEG, a zip, random bytes) is reported as not
+  examined, `cannot parse`, instead of skipped, and an `.rtf` over the 100 MB limit is reported as
+  `file too large to scan` whatever its first bytes hold. The RTF reader now also says so when a
+  group it skips, such as a picture, is still open at the end of the file, which a wrong `\binN`
+  count can leave behind, instead of leaving the rest of the document unread without a word
+  ([#1252](https://github.com/awslabs/ferret-scan/issues/1252)).
+  ⚠ A run over a tree that holds binary files named `.rtf` now exits 3 under `--fail-on-incomplete`
+  where it exited 0 (the Python package's `scan_file`, which always passes that flag, raises
+  `IncompleteScanError` for one), and an RTF file that was skipped can now report findings that fail
+  a hook or a build: ferret-scan run with the published hook's arguments exits 1 on such a file with
+  an SSN where it exited 0.
+- **metadata (blank fields):** a metadata field that holds no value is no longer reported. A field
+  is blank when nothing but white space and ASCII quote marks follows its `:` or `=`: one space, a
+  tab, a no-break space, an ideographic space, `""`, `''` or `" "`. Before, such a field was
+  reported with its label as the text, and the label collected the field's boost: a Word file whose
+  Manager property held one space gave `MANAGER_INFO` 100 HIGH `Manager:`, while the same property
+  holding a name gives 65 MEDIUM, so a hook that runs the METADATA check blocked the empty file,
+  passed the full one, and a redacted copy of the empty file reported the same findings again
+  ([#1253](https://github.com/awslabs/ferret-scan/issues/1253)). Measured sources: Office
+  properties (`.docx`, `.xlsx`), MP3 and WAV tags, PNG text chunks, Exif fields (reported with a
+  blank text), any field holding `""`, and the text of a legacy `.doc` or `.ppt`, where a form line
+  such as `Reviewer's Comments:` was reported at 100 HIGH. A placeholder (`-`, `N/A`, `none`,
+  `unknown`) and a zero-width character are values and are reported as before, and so is a line
+  with no separator, which is all value. Measured on the 639-file public corpus: 27 findings in 12
+  files are gone, 9 of them HIGH, each a field with nothing after its separator; the other 1,565
+  METADATA findings keep their type, text and confidence, and nothing is new. The published
+  pre-commit hook does not run METADATA and is not affected. **Suppression hashes:** no finding gets
+  a new text or hash. A rule written for one of the findings that are gone matches nothing, and a
+  run with every check names it in the `matched no finding` note.
+- **encoding (UTF-8 with a stray byte):** a UTF-8 text file with a few bytes that are not valid
+  UTF-8 is now read as UTF-8, each such byte as one U+FFFD, instead of as a single-byte file
+  ([#1255](https://github.com/awslabs/ferret-scan/issues/1255)). One byte anywhere but in the last
+  three made the whole file read byte for byte, so every multi-byte character became two or three:
+  an SSN written with en dashes or in fullwidth digits went from `SSN 100` to no finding and
+  ferret-scan run with the published hook's arguments from exit 1 to exit 0, and a name written with
+  accents became an `INTELLECTUAL_PROPERTY` finding at 70. Content is UTF-8 when it holds at least
+  as many well-formed multi-byte characters as bytes that belong to none (a character cut at the
+  very end does not count); the eleven corpus text files that are not valid UTF-8 hold none, 1
+  against 1,013, or 14 against 107, and are read as before with the same findings. A file, standard
+  input, `--web`, `pkg/scan.ScanText` and `pkg/redact` make this one decision, so they report the
+  same findings for the same bytes: `ScanText` handed the bytes over as they were (a finding's
+  `Text` could hold one, and a key holding one went unreported) and `pkg/redact` wrote one U+FFFD
+  for each run. The 512-byte sniff that decides whether a file with no known extension is text uses
+  the same rule, so a Chinese or Russian UTF-8 file with one stray byte in it is no longer skipped
+  as binary.
+  ⚠ Such files can now report, and block a commit on, values they did not before: of the 13
+  placements of a stray byte measured in #1255, 12 now report the SSN and exit 1, where 8 did.
+  ⚠ Text that is mostly single-byte stays single-byte, so `pkg/redact` and `ScanText` now read a
+  short text with more damaged bytes than multi-byte characters byte for byte, as the CLI always
+  did, and a single-byte file that holds at least as many accidental UTF-8 runs (`Ã©` typed in
+  Latin-1) as other bytes above 127 is read as UTF-8, its own accented letters becoming U+FFFD.
+- **redaction (encoding of the copy):** the redacted copy of a text file is written in the encoding
+  the scan read the file in, with each byte that is not valid UTF-8 written back where it was, so
+  the copy differs from the original in the masked values only
+  ([#1254](https://github.com/awslabs/ferret-scan/issues/1254)). The writer decided the encoding
+  again on the file's first 512 bytes: a Latin-1 or Windows-1252 file whose first 512 bytes are
+  ASCII came back as UTF-8, its bytes above 127 doubled (6 of the 8 public corpus text files that
+  are not valid UTF-8 and get a copy), and a UTF-8 file with one bad byte after them came back with
+  every non-ASCII character encoded twice, both at exit 0 with no note. A file and the redacted
+  stream of `--stdin` keep such bytes: every byte outside a masked value comes back as it went in.
+  The two library entries now return valid UTF-8 for every input: `pkg/redact` always did (one
+  U+FFFD for a run of such bytes), while `pkg/scan.RedactText` handed the input's own bytes back with
+  its values masked, and the context fields of a `ScanText` finding could hold them. What they
+  return is the text as the checks read it, with its values masked. A single-byte text (Latin-1,
+  Windows-1252) comes back as its letters, not as U+FFFD, and in any other text each byte that is
+  not valid UTF-8 is one U+FFFD (a run of three is three, where `pkg/redact` wrote one for the run).
+  A caller who needs its own bytes back has them, and can mask them at the findings it holds, or
+  redact a file or standard input with the CLI.
+  ⚠ A program that reads a Latin-1 file, calls `ScanText` and `pkg/scan.RedactText` and writes the
+  result back now gets a UTF-8 file, and a stray byte comes back as U+FFFD (three bytes) where it
+  came back as the byte; the name in that file is now found and masked. A byte order mark in front
+  of text that is not valid UTF-8 is dropped, as `pkg/redact` always did. To get a file back byte
+  for byte, redact it with the CLI (`--file` or `--stdin`), which writes every byte outside a masked
+  value back as it came in.
+- **pre-commit (published hook):** the hook is handed every staged text file, whatever its name
+  (`types: [text]`), instead of only files with one of 31 extensions
+  ([#1256](https://github.com/awslabs/ferret-scan/issues/1256)). `.env`, key files with no extension
+  (`id_rsa`), `.pem`, `.key`, `.tfvars`, `.tf`, `.properties`, `.ini`, `.conf`, `.toml`, `.csv`,
+  `.log`, `.html`, `Dockerfile`, `Makefile`, `.ipynb` and the like never reached the scanner, and
+  the hook reported Passed. Its arguments now end with `--`, so a staged file whose name starts
+  with a dash is read as a file name; it used to exit 2 and block the commit. Documents, pictures,
+  audio and video are not handed over yet: the time the scanner needs to read a PDF at commit time
+  is not bounded yet, so PDFs follow in a second step, once reading one has a bound, and Office and
+  OpenDocument files, which can carry other documents inside them, follow in the same step.
+  ⚠ A configuration that sets its own `files` pattern keeps it, and `types: [text]` now applies
+  with it. If that pattern names documents (`files: '\.(pdf|docx)$'`), the hook is no longer
+  handed them after the upgrade, and a commit of a PDF it used to block goes through: add
+  `types: [file]` next to the pattern to keep handing them over.
+  ⚠ A commit that passed can now be blocked by a finding in a file the hook did not see before.
+  Measured with real commits through pre-commit, one hook process at a time: the first commit of
+  the Go 1.27.5 source tree hands 9,354 names instead of 7,561 and takes 50.7 s instead of 47.4 s,
+  and 85 more files would block it (31 `.pem`, 11 `.s`, 9 `.patch`); caddy hands 581 instead of 297
+  (4.9 s instead of 4.3 s, 12 more files would block, among them two test private keys);
+  terraform-aws-eks 182 instead of 62 (1.3 s instead of 1.1 s, 3 more); the Python Data Science
+  Handbook 188 instead of 16 (42.5 s instead of 0.4 s, 11 more: notebooks, two `.csv`, a
+  `Makefile`). A notebook whose cells hold pictures is the slowest kind: 21 s for one 2.1 MB
+  notebook. A commit of four changed files takes 0.7 s or less in all four trees, as before.
+- **redaction (Office custom properties):** a custom document property of a `.docx`, `.xlsx` or
+  `.pptx` is now reported as the value Office shows and removed from the redacted copy. A property
+  whose name holds a colon (`Records:Owner`) was reported as `Owner: <value>`, a value written with
+  `&`, `<`, a character reference or a CDATA section was reported in its stored spelling
+  (`Okonkwo &amp; Brandt`), and a value of 989 bytes or more was not read at all. Each was left in
+  the copy at exit 0, with `--fail-on-incomplete` and under all three strategies, and a scan of the
+  copy reported it again. The reader now decodes the value and reads it whole, a colon in the name
+  is shown as `꞉` (U+A789) so the value stays the value, and a custom property finding whose text
+  the property part does not hold refuses the document instead of being written past. The 357
+  files with findings of the public corpus redact to the same 272 copies, byte for byte, under
+  `simple` and `format_preserving` ([#1262](https://github.com/awslabs/ferret-scan/issues/1262)).
+  ⚠ For such a property the reported text changes (`Owner: Tobias Achterberg` becomes
+  `Tobias Achterberg`, `&amp;` becomes `&`), so a suppression rule written for it has to be
+  regenerated. A long value is now scanned, so what it holds is reported: an SSN in a 989-byte
+  property takes ferret-scan run with the published hook's arguments from exit 0 to exit 1. Each
+  line of a multi-line value, and each element of a `vt:vector`, is now its own `CUSTOM_PROPERTY`
+  finding.
+- **secrets (unquoted value with `#`, `;` or `,`):** in a file whose unquoted right-hand side is a
+  literal, an unquoted value now runs on through a `#`, `;` or `,` glued to more of it, or a run of
+  them (`#;`, `,,`), at any position from its second byte, instead of ending there. Before, a `.env`
+  password of 17 bytes with a `#` after its third byte, or after its seventh, reported nothing, and
+  with the `#` after its tenth byte reported the first ten bytes, and the redacted copy kept the
+  other seven while the run said it was complete. Now each reports the whole value, and the copy
+  holds none of it under `simple`, `format_preserving` and `synthetic`. The files: `.env`, `.env.*`,
+  `*.env`, `.envrc`, `.properties`, `.ini`, `.cfg`, `.conf`, `.cnf`, `.yaml` and `.yml` (all three
+  bytes), and shell scripts, `Dockerfile` and `Containerfile` (`#` and `,`; a `;` there ends the
+  command). A `;` or `,` before the next `key=` pair or a `$NAME` reference still ends the value, and
+  so does one between two credentials of a list (`KEY=<v1>,<v2>`), which report what they did; a
+  list of short identifiers (`sha256,pbkdf2,bcrypt`) is no new finding. A finding reported before
+  keeps its type, its ceilings and at least its confidence; only its text and the span the redactor
+  masks grow. A token another check types (GitHub, Stripe, Slack, a JWT, the AWS secret key) keeps
+  its own span, so a tail glued to it stays in the copy as before, and a placeholder that was dropped
+  stays dropped. Program text, JSON, markup, prose and input with no file name are unchanged
+  ([#1268](https://github.com/awslabs/ferret-scan/issues/1268)).
+  ⚠ A commit that passed the hook can now be blocked: by a password the scanner did not see before,
+  or by one that was MEDIUM only because the piece before the glued byte was short and is HIGH as a
+  whole (`Tr0ub4dor;3xyzQ` goes from 75 to 100). A finding whose reported text grows gets a new
+  suppression hash: a rule written for the shorter text no longer matches it and has to be
+  regenerated.
+- **rtf (fields, text boxes, comments):** the RTF reader now reads the result of a field (the shown
+  text of a hyperlink, a mail-merge value, what was typed into a Word form field), the text of a text
+  box (`\shptxt`) and the text of a comment (`\*\annotation`), as the `.docx` reader reads them. All
+  three were dropped, so a Social Security number typed into a form field, merged into a letter or
+  written in a text box or a comment gave `SSN` 100 HIGH in the `.docx` and no finding in the `.rtf`,
+  and an e-mail address typed in Word, which Word turns into a hyperlink, was never reported. The
+  result of a generated field (`PAGE`, `NUMPAGES`, `SECTIONPAGES`, `PAGEREF`, `DATE`, `TIME`,
+  `CREATEDATE`, `SAVEDATE`, `PRINTDATE`, `EDITTIME`, `TOC`) is still not read, since a table of
+  contents repeats the headings of the body, and neither are a field's instruction, the shape
+  properties and the Word 95 copy of a text box, which would report its text twice. The text of a
+  text box and of a comment is set off from the text around it by a line break. Public corpus, 17 RTF
+  files: no finding added, lost or moved, and no suppression rule changes. 588 RTF files from the
+  LibreOffice, Tika and pandoc test suites: 2 findings added (`PERSON_NAME` 92 HIGH and
+  `DATE_OF_BIRTH` 5 LOW, both in a field result) and 3 moved to another line in 2 files, so 5
+  suppression rules there stop matching and 7 new ones are generated
+  ([#1270](https://github.com/awslabs/ferret-scan/issues/1270), steps 1 to 4; the document
+  properties are step 5).
+  ⚠ An RTF file can now report values it did not: ferret-scan run with the published hook's arguments
+  exits 1 on a file whose SSN is in a field result, a text box or a comment, where it exited 0.
+  Regenerate the suppression rules for findings in RTF files that hold such text
+  (`--generate-suppressions`), since their line numbers change.
+- **rtf (redaction):** a redacted RTF copy is now refused when it still holds a reported value in any
+  group. The check of the copy read only what the scan reads, so a value reported in the body and
+  written again somewhere else was left in the copy, which was written at exit 0: a name with a
+  letter outside ASCII (`Jos\'e9`) in the author and last editor of the properties, a repeat written
+  in two formatting runs in a text box or a comment (now redacted, since that text is read), the Word
+  95 copy of a text box, a style name, or the target of a `mailto:` link that writes `@` as `%40`.
+  The check now also reads every group except pictures, embedded objects and other hex or binary
+  data, field instructions included, and reads percent-escapes in them. Such a copy is not written;
+  the run says which type is left, as it does for any value the redactor cannot remove, and exits 3
+  under `--fail-on-incomplete`. In the issue's files, `repeat.rtf` and `letter.rtf` now get a copy
+  without the number with every strategy, and `author.rtf` is refused, where all three were written
+  with a value in them.
+  ⚠ A run that wrote such a copy now writes none and says so. Public corpus and test-suite files:
+  no copy that was written is refused.
+- **redaction (Office):** a value that a `.docx`, `.pptx` or `.xlsx` stores across two text runs is
+  now removed from the redacted copy also when the redactor's own reading of the text sees it whole:
+  when the run boundary is next to a space, when the value is in a header, a footer, a footnote or
+  another part after the first text part, or when the same value is also written whole in that part.
+  Such a document was refused (`still present in the document's own parts`, exit 3 under
+  `--fail-on-incomplete`), or, when a shorter reported value such as the author's first name sat
+  inside one of the runs, a copy was written at exit 0 that kept the rest of the value (the surname),
+  under all three strategies; an OpenDocument text got the same partial copy. On 1,548 public Word
+  documents, 10 of the 34 refused with those words now get a copy and 1 is refused for another value
+  instead; of the 1,403 copies written before, one changes (it no longer keeps two letters of a
+  value) and the others are byte for byte the same. The public corpus gives the same 272 copies, one
+  of which, a presentation, no longer keeps a surname
+  ([#1274](https://github.com/awslabs/ferret-scan/issues/1274)). Under `format_preserving`, such a
+  value in a slide or an OpenDocument file that was already removed now has its mask whole in the
+  first run instead of cut at the run boundary, as a split value in a Word file already had.
+- **rtf (characters):** the RTF reader now reads the characters an RTF file writes as control words,
+  control symbols and `\'hh` bytes, as the `.docx` and `.txt` readers read them: typographic dashes,
+  quotes and the bullet (`\emdash`, `\endash`, `\bullet`, `\lquote`, `\rquote`, `\ldblquote`,
+  `\rdblquote`) as those characters, `\~` and the em, en and quarter-em spaces as a space, `\_` as a
+  non-breaking hyphen, and `\tab` as a tab instead of a line break. They were deleted, so a value
+  beside one joined the next word (an SSN followed by `\emdash on file` gave no finding where the
+  `.docx` and `.txt` twins gave `SSN` 100 HIGH), and a label and its value typed with a tab between
+  them landed on two lines (`SSN` 60 MEDIUM and `DATE_OF_BIRTH` 5 LOW instead of 100 and 90 HIGH). A
+  `\'hh` byte, and a byte above 0x7F written as itself, now reads in the code page of its font
+  (`\fcharsetN` or `\cpgN` in the font table) or of the document (`\ansicpgN`), else 1252, instead of
+  as Latin-1, so `\'96` is an en dash and `\'99` a trademark sign; the four double-byte code pages
+  keep a lead byte and its trail byte together and read the pair as U+FFFD. `\ucN` now ends with its
+  group, and a `\uN` escape's fallback is redacted with it. A value that holds one of these
+  characters, a tab included (a first name, `\tab` and a last name are one `PERSON_NAME`, as in the
+  `.docx` and `.txt` twins), is redacted with it. Public corpus, 17 RTF files: no finding
+  added or lost, but 58 of their 59 findings move to another line or column in the 4 files that hold
+  tabs, so 58 of the 59 suppression rules generated for them stop matching. 588 RTF files from the
+  LibreOffice, Tika and pandoc test suites: 4 `INTELLECTUAL_PROPERTY` HIGH added (a `\'99`), 2
+  `PERSON_NAME` MEDIUM gone (a Cyrillic company name that was read as Latin-1 letters), 2 `PHONE`
+  findings from 70 to 85, both MEDIUM, and 8 moved
+  ([#1276](https://github.com/awslabs/ferret-scan/issues/1276)).
+  ⚠ An RTF file can now report values it did not, and higher: ferret-scan run with the published
+  hook's arguments exits 1 on such a file with an SSN beside a tab, a dash or a bullet where it exited
+  0. Regenerate the suppression rules for findings in RTF files that hold tabs
+  (`--generate-suppressions`), since their line numbers change.
+- **rtf (unclosed groups):** a group the RTF reader skips (the font table, the document properties, a
+  picture) whose `}` is missing no longer takes the rest of the document with it. Such a file ends
+  with a group open, and a paragraph mark inside a group that cannot hold one shows where the group
+  was meant to end, so the reader now reads on from there; a hex escape cut to one digit no longer
+  swallows the `}` after it. One `}` deleted from the font table read 0 of a 32-word document, with
+  the SSN unreported and exit 0 under `--fail-on-incomplete`; it now reads all 32 words and reports
+  the SSN. A file that ends inside a group, cut short or missing a `}`, is now reported as not fully
+  examined (coverage cut short) with a note that says so. Public corpus: 0 of the 17 RTF files get
+  the note; of the 588 test-suite files, 1 gets it that did not (a `\bin10` whose ten bytes include
+  the picture's closing brace) ([#1264](https://github.com/awslabs/ferret-scan/issues/1264)).
+  ⚠ A run over such a file now exits 3 under `--fail-on-incomplete` where it exited 0, and the
+  Python package's `scan_file`, which always passes that flag, raises `IncompleteScanError` for it.
+- **redaction (Excel):** a value the scanner reads across the cells of a worksheet, such as a first
+  name in one column and a last name in the next (`Margaret<TAB>Thompson`), a house number and its
+  street, or a copyright notice read together with the next cell, is now removed from
+  `xl/sharedStrings.xml` of the redacted copy too. The redactor masked the cells and left the
+  original text in the shared string they had pointed to, in a copy written at exit 0 under every
+  strategy, with nothing on stderr, and a scan of the copy reported nothing. A shared string that no
+  cell points to after the redaction now takes the text its cell was given; the entry stays, so no
+  cell index changes, and a shared string that another cell still shows keeps its text. On the public
+  corpus one of 22 workbooks (`poi--Tables.xlsx`) changes, from two reported values left in
+  `xl/sharedStrings.xml` to none, and the other 271 copies are byte for byte the same
+  ([#1277](https://github.com/awslabs/ferret-scan/issues/1277)).
+  ⚠️ A workbook in which cells were rewritten across a boundary and another sheet cannot be parsed
+  is now refused (`could not locate ... reported value(s)`) where a copy that kept the text was
+  written before.
+- **Word reader:** a Word document is now read the way Word shows it. (1) The position and size
+  numbers of a floating picture or text box (`wp:posOffset`, `wp14:pctWidth`, `wp14:pctHeight`, the
+  alignment words, the link details of an embedded object) are no longer read as text. They stood
+  in front of the first word of the paragraph the drawing was anchored in, so an SSN, a card number
+  or an address that started or ended the paragraph was not reported (the hook's arguments exited 0
+  where the same paragraph with the picture inline exits 1), and the numbers themselves were reported
+  as cards or phone numbers, which made the redaction of the document refuse. Only the text
+  elements are read (`w:t`, `w:delText`, the field instructions, and the text of equations and
+  shapes), and a space stands where a drawing, a picture or an embedded object stood
+  ([#1278](https://github.com/awslabs/ferret-scan/issues/1278)). (2) A spelling or grammar mark
+  (`w:proofErr`), a raised or lowered run (`w:position`), an editable range, a content control's
+  placeholder and a positional tab no longer end the line: only `w:p` is a paragraph, and `w:ptab`
+  is a tab. A surname that Word flagged as misspelled is read with its first name again, and an SSN
+  whose label was flagged is HIGH instead of MEDIUM
+  ([#1279](https://github.com/awslabs/ferret-scan/issues/1279)). On 1,548 public Word documents: 41
+  findings are lost in 26 files (33 of them numbers of drawings, 7 names and one date), 19 are added
+  in 5 files, 5 move to a higher band, and 22 of the 34 files whose redaction was refused with "still
+  present in the document's own parts" now get a copy; the 1,408 copies that were written before are
+  the same bytes, and 5 differ because their findings changed. The public corpus changes in one
+  finding, which is on another line.
+  ⚠ Findings in Word documents with paragraph properties or drawings move to another line (622
+  findings in 82 files of the sample), so their suppression rules no longer match once: regenerate
+  them (677 of the sample's 7,185 rules, in 101 files). ⚠ A document whose body holds only a
+  floating picture is now listed as "no body text" (74 more files of the sample): a plain scan
+  still exits 0, `--fail-on-incomplete` exits 3 (it was 0), and the published hook's arguments
+  still exit 0 and print the "not examined" note. ⚠ A name whose two words stand on the two sides
+  of a drawing, an embedded object or a positional tab is now reported (it was not), and its
+  redaction is refused with the words of a value across a boundary, as for a name across a tab.
+  ⚠ A value with an inline picture inside it (`498-62-`, picture, `7315`) was reported and is not
+  any more, because the picture now reads as a space; the hook's arguments go from exit 1 to 0 on
+  that shape. Text that stood directly in a run outside `w:t`, and the tail of a picture's
+  alternative text after a `>`, were read by accident and are not any more. A value split by a
+  spelling mark is reported and its copy is written clean.
+- **secrets (a password after `export`, `ENV` or `ARG`, in a list item or under a dotted key):** a
+  password written `export DB_PASSWORD=<pw>`, `declare -x`, `typeset`, `readonly`, `local`, `set`
+  (also `set "K=v"` in a batch file), `ENV` or `ARG`, as a YAML list item that holds a key
+  (`- DB_PASSWORD=<pw>`), or under a key with a `.` or a `-` (`spring.datasource.password=<pw>`,
+  `db-password: <pw>`) is now 100 HIGH, as the same value after `DB_PASSWORD=` in a short `.env` is.
+  Before, it was 85 MEDIUM wherever the file's other lines were commands: the 15 points of a
+  `Configuration` document are decided once per file from the share of its lines that start with
+  `identifier=` or `identifier:`, and none of those forms does, so ferret-scan run with the published
+  hook's arguments exited 0 on a `deploy.sh`, a Dockerfile, a batch file or a Spring file that held a
+  password. The candidate's own line now adds the same 15 points when it is one of those forms, holds a
+  secret keyword of its own, the document type added nothing, and the file has no programming-language
+  extension (`.go`, `.py`, `.js`, `.java` and the others score as before). The prefix words are
+  matched in lower case or upper case, with flags and several assignments (`ENV A=1 DB_PASSWORD=<pw>`);
+  a plain `DB_PASSWORD=<pw>` among commands, a flag (`mysql --password=<pw>`), an assignment after a
+  command, a commented line and a sentence are unchanged. The redacted copies, the suppression
+  rules' hashes and every other check are unchanged. On 6,510 configuration files, scripts and
+  Dockerfiles from 25 public repositories, 3 findings go from MEDIUM to HIGH (two Python lines of a
+  Helm template and the literal default of a Spring `${NAME:default}` placeholder, none a live
+  credential) and 2 findings that scored just under the reporting floor appear at MEDIUM.
+  Part of [#1280](https://github.com/awslabs/ferret-scan/issues/1280); a plain `KEY=<value>` line in a
+  script of commands (`DB_PASSWORD=<pw>` among `cd` and `./run`) stays 85 MEDIUM and is left to a
+  second change.
+  ⚠ A hook that runs the SECRETS check, and ferret-scan run with the published hook's arguments, now
+  exit 1 on a line of these forms that they let through before. A suppression rule keeps matching: its
+  hash does not include the confidence.
+- **secrets (lists under a plural key):** every credential of a list under a plural key is now
+  reported, as under the singular key. `API_KEYS=<k1>,<k2>`, `TOKENS=<k1>,<k2>,<k3>`,
+  `PASSWORDS=<k1>;<k2>`, `JWT_SECRETS=<k1>,<k2>`, `api_keys: <k1>, <k2>` in YAML and INI, and the same
+  lines in a `.txt`, a `.properties` file, a script or a Dockerfile reported `<k1>` alone. A JSON report
+  counted one finding, and every redacted copy (`simple`, `format_preserving`, `synthetic`) kept the
+  later keys in clear text while `--fail-on-incomplete` exited 0. Each member is now reported in the band
+  of the first and masked in every copy. A list in the word of an expansion is read as for a singular
+  key (#1282): `API_KEYS=${API_KEYS:-<k1>,<k2>}` reports `<k1>` and `<k2>` instead of `-<k1>`, and the
+  copy keeps the operator and the brace. Lists under a singular key, bracketed collections and YAML
+  block sequences report what they did. On 6,510 configuration files, scripts and Dockerfiles from 25
+  public repositories and on the public corpus no finding changes
+  ([#1281](https://github.com/awslabs/ferret-scan/issues/1281)).
+  ⚠ A file with such a list now reports one finding per member, so a pipeline that counts findings
+  sees more, and a hook that runs the SECRETS check can block on a later member where the first member
+  is below the band it blocks on. A finding inside an expansion under a plural key gets a new text
+  (`-<k1>` becomes `<k1>`), and with it a new suppression hash, so a rule written for it has to be
+  regenerated.
+- **secrets (`${NAME:-word}` expansions):** the name and `:` of an expansion are no longer read as a
+  key and a delimiter, with the operator and the closing brace taken as part of the value. The word
+  after the operator is judged as the value of a plain assignment instead, and reports what the same
+  value after `KEY=` reports. A word that is a reference and nothing else
+  (`${DB_PASSWORD:-$POSTGRES_PASSWORD}`, `${TOKEN:-$(read_token NAME)}`, `${A_PASSWORD:-${B_TOKEN}}`),
+  a `:?` message (`${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set}`), a placeholder and a rooted path
+  now report nothing, as `DB_PASSWORD=$POSTGRES_PASSWORD` does. Before, each was `API_KEY_OR_SECRET`,
+  most at 100 HIGH, and the hook's arguments exited 1 on an `entrypoint.sh` or a `docker-compose.yml`
+  that holds no credential. A literal word is reported as the word alone (`${DB_PASSWORD:-<pw>}`, the
+  nested `${DB_PASSWORD:-${POSTGRES_PASSWORD:-<pw>}}`, Compose's `${DB_PASSWORD:-$$<pw>}`, Spring's
+  `${DB_PASSWORD:<pw>}`), in the band it had. The mask then covers the word alone, and the redacted
+  copy keeps the operator and every closing brace (`${DB_PASSWORD:-[API_KEY_OR_SECRET-REDACTED]}`),
+  so the copy of a script still parses. A word that starts with a reference and goes on
+  (`${ENV_NAME}<pw>`, `$(hostname)<pw>`, `${B:-<pw>}_dev`) keeps the reading it had. `$$` is Compose's
+  literal dollar sign only in a configuration file (`.env`, YAML, properties, INI); in a shell script,
+  a Dockerfile and a file whose name does not say, it is the process id
+  (`${SESSION_TOKEN:-$$-$RANDOM-session}` stays 75 MEDIUM). On 6,510
+  configuration files, scripts and Dockerfiles from 25 public repositories, 319 findings go (174
+  HIGH, 145 MEDIUM, in 210 files), none of them a credential, and 70 files are no longer blocked by
+  the hook's profile. One literal word goes (`-invalid}`: the word `invalid` is too short), and one
+  Spring default that the brace had hidden is new at 85 MEDIUM, as its plain form reports
+  ([#1282](https://github.com/awslabs/ferret-scan/issues/1282)).
+  ⚠ A suppression rule written for a finding inside an expansion stops matching. A rule for a
+  reference or a message is no longer needed. A rule for a literal word has to be regenerated,
+  because the finding's text, and with it the rule's hash, is now the word without the operator and
+  the brace. A literal word whose first `#`, `;` or `,` follows one to six bytes is now reported where
+  `DB_PASSWORD=<v>` with the same value is (#1268: `.env`, `.yaml`, `.properties` and the other
+  configuration files, and for `#` and `,` scripts and Dockerfiles), so a commit can be blocked that
+  passed before. Two costs: the word of `:?` is a message and is never reported
+  (`${DB_PASSWORD:?<pw>}` reports nothing), and a tail glued after the closing brace of a reported
+  word (`${DB_PASSWORD:-<8 bytes>}<tail>`) stays in the redacted copy.
+- **pdf (text):** the text reader now reads a page's content itself, with the streams of a
+  `/Contents` array read as one stream, as the PDF standard defines them. A page that its producer
+  divides between two streams inside an array, as some Adobe InDesign, Acrobat Distiller and
+  QuarkXPress files are written, is now read with its text; the scan of a file with such a page did
+  not finish. A string divided between two streams is read whole. Of 264 public PDFs (the 61 of the
+  public corpus and 203 research papers) three papers have such a page and are now read, with
+  11,250, 9,198 and 1,678 words; the other 261 extract byte for byte as before, and every check
+  reports the same findings on the public corpus. The reader works to the limits listed in the
+  extractor's README, among them 64 MiB of decoded content for one page, 32 MiB of text for one
+  document, 4 MiB for one string and 524,288 values between two operators
+  ([#1289](https://github.com/awslabs/ferret-scan/pull/1289)).
+  ⚠ A page past one of these limits is reported as a page that could not be read, so
+  `--fail-on-incomplete` exits 3 and none of its text is scanned as if it were complete, where a
+  page that large was read before. None of the 264 public PDFs has one.
+- **pdf (library):** `github.com/ledongthuc/pdf` moves from its version of 2025-05-11 to its head of
+  2026-12-09 (`5d80f2d4`), 61 commits. A document encrypted with RC4 whose pages the old version
+  could not decrypt is now read: one of 264 public PDFs goes from 6 words to 183 and reports one
+  more `DATE_OF_BIRTH` LOW finding. A document whose cross-reference data or object nesting the old
+  version could not get through now ends as a normal run, with its text or with a note that it
+  could not be read. The library's debug line (`DEBUG: ... Skip dict`), which went into
+  `--preprocess-only` output, is no longer printed. The other 263 public PDFs give the same text
+  and the same findings with every check
+  ([#1290](https://github.com/awslabs/ferret-scan/pull/1290)).
+  ⚠ A PDF that could not be decrypted before can now report findings it did not report.
+- **Word reader:** a manual line break (Shift+Enter, `w:br` of any type, and `w:cr`) now ends the
+  line, in the body and in headers, footers, footnotes, endnotes and comments. The reader dropped it
+  and glued the text on its two sides into one word, so a value that ended a line was read as the
+  start of the next word and was not reported (an SSN line, a break and a second sentence gave
+  nothing, and the same two lines as paragraphs give SSN 100 HIGH), an e-mail address was reported
+  with the next word attached (BUSINESS 55 LOW instead of 100 HIGH), and an address block written
+  with breaks was mostly lost. A redacted copy lost the word after the break too, and now keeps it.
+  ferret-scan run with the published hook's arguments exits 1 instead of 0 on a document with an
+  SSN, a card number or an e-mail address before a break
+  ([#1293](https://github.com/awslabs/ferret-scan/issues/1293)). A paragraph's tab-stop list
+  (`w:tabs`) is no longer read as tab characters: a paragraph with one stop started with two tabs,
+  which made a serial number after a label read as SSN 70 MEDIUM instead of 30 LOW. On 1,548 public
+  Word documents: 41 findings are new in 2 files (36 of them names written one per line), 4 are gone
+  in 2 files (one is an e-mail address that was reported with the next word attached), 450 move to
+  another line or column in 17 files, 14 serial numbers in one file go from SSN HIGH to LOW, and no
+  file is newly refused for redaction (1,435 copies before and after, 2 of them differ). The
+  public corpus changes in nothing.
+  ⚠ Findings in a Word document with breaks or tab-stop lists move to another line, so their
+  suppression rules no longer match once: regenerate them (440 of the sample's 7,163 rules, in 9
+  files).
+  ⚠ A name or a label whose neighbouring line stood on the same line before is read with less
+  context: a label, a break and its value is two lines, as with two paragraphs (an `SSN:` label, a
+  break and the number is SSN 60 MEDIUM, it was 100 HIGH, and `password:`, break, the value is no
+  longer reported), and on a private set of 377 real Word documents 8 names went from HIGH to
+  MEDIUM.
+  ⚠ A value split in two by a break (`498-62-`, break, `7315`) was reported and is not any more, as
+  with two paragraphs. A non-breaking hyphen (`w:noBreakHyphen`) is still read as nothing: a value
+  typed with them is reported without its hyphens.
+- **office (spreadsheets):** the limit on the text read from one document (200 MB) now holds while a
+  worksheet is read, not only between worksheets, so the text of one worksheet can no longer pass it.
+  A workbook cut at the limit is now reported as not fully examined (coverage cut short), as other
+  cut documents are. ⚠ A workbook whose text passes the limit can newly end a run at exit 3 with
+  `--fail-on-incomplete`; before, the cut was not reported. The text of a workbook under the limit is
+  unchanged byte for byte, and the findings on 1,110 public workbooks are identical.
+- **office (old formats):** the text recovered from a `.doc`, `.xls` or `.ppt` file is held to the same
+  limit.
+
+### ⚡ Performance
+
+- **secrets (line gate from the patterns):** SECRETS runs its keyword patterns only on a line that
+  holds a provider prefix, a JWT or PEM marker, or a keyword stem beside an `=` or a `:`, which is
+  what every one of those patterns needs. Three looser admits are gone: a hand list of substrings
+  (`key`, `api`, `pass`, `auth`) beside an `=` or `:`, and any line of 20 bytes or more with a quote,
+  or with an `=` or `:`. They sent 27% of the lines of 1 MiB of this repository's documentation, 33%
+  of 1 MiB of its Go source and every line of a 1 MiB `key=value` log through those patterns, which
+  found nothing on them; now 0.8%, 0.3% and none. Measured CPU of a scan with only SECRETS: 2.48 s to
+  0.77 s on the documentation, 2.31 s to 0.63 s on the Go source, 3.89 s to 0.53 s on the log and
+  2.60 s to 0.63 s on a 1 MiB JSON catalog. With every check: 7.17 s to 5.27 s of CPU on the
+  documentation, and 3.10 s to 1.38 s of wall time on 16 cores, where SECRETS had been the longest
+  check; one `10–12` line in that file now costs 1.12x the CPU of the file without it, down from 1.35x.
+  The gate is built from the stem lists the patterns are compiled from, so a pattern added later is
+  gated with no second edit, and a test walks every pattern's syntax tree to prove each one needs
+  what the gate checks. No finding, confidence or suppression hash changes (part of
+  [#1114](https://github.com/awslabs/ferret-scan/issues/1114)).
+
+### 🔨 Internal
+
+- **ci**: a push to `main` whose tree self-scan fails only because a suppressed line moved is now
+  repaired by the workflow instead of leaving `main` red until someone re-anchors the ledger by hand.
+  Two pull requests that are each green can do this together: one adds lines above a line the other
+  has a rule for (on 2026-12-11, 19 merges left `main` red for 1 h 38 min). The new job
+  `repair-ledger` runs `scripts/ledger-repair.sh`, which commits the re-anchored ledger, and nothing
+  else, as `github-actions[bot]` with `[skip ci]`, only when `--regenerate` reports no new finding and
+  no renamed rule, only reasons-preserving anchor changes differ, and the candidate ledger scans HIGH 0.
+  A finding that is really new still fails and nothing is committed. The job is the only one with
+  `contents: write` and runs for a push to `main` of this repository alone; see
+  [docs/testing/SELF_SCAN.md](docs/testing/SELF_SCAN.md). Fixes
+  [#1235](https://github.com/awslabs/ferret-scan/issues/1235).
+
 ## [v2.9.0] - 2026-12-11
 
 ### 🔒 Security

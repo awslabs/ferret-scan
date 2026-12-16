@@ -2429,302 +2429,302 @@ rules:
         finding_type: IP_ADDRESS
         line_number: "1115"
     - id: SUP-00000317
-      hash: 86f72b7d82f160d2f3035b7e6ea7e985916bc06126591c8071bf94c07c43c4ca # pragma: allowlist secret
+      hash: 18a7c50939e6491e1658084b8b5bf02d1abf6344d24ef21ef197e2e7f78abcd1 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: ABA_ROUTING
-        line_number: "3234"
+        line_number: "3885"
     - id: SUP-00000318
-      hash: f35550b2530a58b5495dd753d2552f8a3875fcb594e01898bda088ead9929d8e # pragma: allowlist secret
+      hash: 0f2a5913e18335722ac2c9330c9c116f6398ff4e4f5d528348cf2ede24a47984 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: ABA_ROUTING
-        line_number: "3234"
+        line_number: "3885"
     - id: SUP-00000319
-      hash: 7c8a43799c13d77958f8ab1478e6a4e26d463eba417d53cf3df5185aad5c2493 # pragma: allowlist secret
+      hash: 518cacf485eb0d252f39313b6853538dc5ecbf25f412bc014a07a725cda6039f # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: ABA_ROUTING
-        line_number: "3234"
+        line_number: "3885"
     - id: SUP-00000320
-      hash: 7a64dfdfa54f9c4ccc20e5a2f03c62a6eedecfbc3e2f4ebcb7a5196503014b1d # pragma: allowlist secret
+      hash: 801883c0f72c56abdc242f28ebdf67cbef3cf5d91652d98503a40f1309b9e835 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "95.00"
         filename: CHANGELOG.md
         finding_type: DRIVERS_LICENSE
-        line_number: "3397"
+        line_number: "4048"
     - id: SUP-00000321
-      hash: dcaa7db149eae1829292d66c5f6dc444619fde27f61cf6bd2d3f705f29e2f47c # pragma: allowlist secret
+      hash: e942c83896e76f5c85c200efc247a08fd2363ab94c1693bec484d6673f09d450 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: BUSINESS
-        line_number: "3989"
+        line_number: "4640"
     - id: SUP-00000322
-      hash: c38fcd77bc6a012675d7ebb735d9ee07fa427a866b58d920a7fc38de408b40a8 # pragma: allowlist secret
+      hash: a7811a33bdf26c438326c8ef2a43bded059a2562e1a4da477a118c4f82561c8a # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: BUSINESS
-        line_number: "3989"
+        line_number: "4640"
     - id: SUP-00000323
-      hash: e71379627aef1dc99c8680f61cb804107368531e19b0d3234ed93e789b941624 # pragma: allowlist secret
+      hash: 62f03b17a64582b30e60457f2f91266d9fe4ce737f2ea4c6d7e0be6dc2fa3782 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: EMAIL
-        line_number: "3989"
+        line_number: "4640"
     - id: SUP-00000324
-      hash: 602631970e5aec492f5706cff2735b18f43b739508fab1327fee09f345ab749e # pragma: allowlist secret
+      hash: 20415ce69854796735dad789c649dbc2f0eb0fd54f5ae4928bb64b39f9eefb07 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: EMAIL
-        line_number: "3989"
+        line_number: "4640"
     - id: SUP-00000325
-      hash: e0bd66716a418e9d66896201fa10ec618aa181820141ce481cb8e7b2ee230131 # pragma: allowlist secret
+      hash: 6189cfdf469b5b4141e0509d4c6c6611a307e49f4aa68e7dff54247e3421d4c7 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "98.00"
         filename: CHANGELOG.md
         finding_type: INTELLECTUAL_PROPERTY
-        line_number: "3475"
+        line_number: "4126"
     - id: SUP-00000326
-      hash: b3b4382d983c1570955a8bc9c4c7e49fa8c8c509c68d3c5eee3dc127a2b6de00 # pragma: allowlist secret
+      hash: 876daf275520d1c834540c578a3efef6e876de0a56bc9c6244aa7e4bcc9f60b5 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: IP_ADDRESS
-        line_number: "3233"
+        line_number: "3884"
     - id: SUP-00000327
-      hash: d5f65e701bc2c99e1058a467846c460e90a69c041834b2820c68a2d9ed81c865 # pragma: allowlist secret
+      hash: ad524ecdb6d675cccf98c8bc38aea6bf5eb90f1f7f2cd930e5f14f51b9d927d0 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: IP_ADDRESS
-        line_number: "3251"
+        line_number: "3902"
     - id: SUP-00000328
-      hash: 640586c6c346893cdf5e53be24f3d2c18bf8eb4f7444d25cc76890a231d6469a # pragma: allowlist secret
+      hash: e8c388c3f2cfb5d067f8cd308fcc5e6c3c0a8426e151d325bfa941dfb7b0e533 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: IP_ADDRESS
-        line_number: "3593"
+        line_number: "4244"
     - id: SUP-00000329
-      hash: 77ee37776f9d4e1c33596f1ffe0101690e676c780ccff789238e7af99b57852d # pragma: allowlist secret
+      hash: b063b3be852901cc66334424d4ba2507ca601b910ecc72d85d4b93683897dc75 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: IP_ADDRESS
-        line_number: "3594"
+        line_number: "4245"
     - id: SUP-00000330
-      hash: b9378d3f2f0946337b78b57ac248f65e20ac2cf655d334971f5cbf5d321939ee # pragma: allowlist secret
+      hash: e1c3b007ff22ed0ce3d79eb542914782c4abe46028c98a054ebb4a7e8229d6f1 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: IP_ADDRESS
-        line_number: "3603"
+        line_number: "4254"
     - id: SUP-00000331
-      hash: 02e7d1ad35e9c5706e7a085922c8da2404f531c6f712f1544297f7d2af43105c # pragma: allowlist secret
+      hash: c814a75d07ba28cd3c71a36c5c2b533d5b166a66773915ad8a954ac200b8c62e # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: IP_ADDRESS
-        line_number: "3605"
+        line_number: "4256"
     - id: SUP-00000332
-      hash: 16e5b0812acee855ffb70f2dd2c734e46a3edba1f2e9cece2cf323938ae9bab2 # pragma: allowlist secret
+      hash: 26a7c02c9e71b63bc16364d7ea6f7cfb4ad422e3cc6eedce62972736ebc527b3 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PASSPORT
-        line_number: "3373"
+        line_number: "4024"
     - id: SUP-00000333
-      hash: 1db06b896cef2ff5dc5018717f2bd2047c3d702cb6cc89c5b2b94f199e2b9f6e # pragma: allowlist secret
+      hash: a54dd1e7d5d07f0d9d2b865d3a2976b20dda5baa22ae007ebef98238347a5542 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PASSPORT
-        line_number: "3373"
+        line_number: "4024"
     - id: SUP-00000334
-      hash: 0ca864163fa0f9aca8203a9954019234b92eeff9605ac55c2834e18f8d31b30c # pragma: allowlist secret
+      hash: 797a280d4e2dd104bbf32d404a36859283d0e1f2bd57e1a65178ac25c9cd1270 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PASSPORT
-        line_number: "3373"
+        line_number: "4024"
     - id: SUP-00000335
-      hash: 0910f050d4fe899618a6ca0ff50d57f94d97339e3baf0a13fb0ac680d573d810 # pragma: allowlist secret
+      hash: f5a258893ac40592158b742c0a861cac2a648276d7febb3cf679e468a5d2dbc6 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PERSON_NAME
-        line_number: "2955"
+        line_number: "3606"
     - id: SUP-00000342
-      hash: 71413cca978ca7f18b91b95ebe16d358a02166c83e99811e0a389f051f4cef4b # pragma: allowlist secret
+      hash: 5905810ed0d1d46617803a2ffe1760ff7b9ea7288f4211879ae1884611713fae # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "96.00"
         filename: CHANGELOG.md
         finding_type: PERSON_NAME
-        line_number: "3375"
+        line_number: "4026"
     - id: SUP-00000343
-      hash: 616c46f69fd7f83aceaaa24e8a8ef9c0904db862f33f78216bba4d845b2f2a76 # pragma: allowlist secret
+      hash: c3e2cd328012975f80fd469e0812b2df5ebf7541081aaa54f6397f9daa4364ef # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PERSON_NAME
-        line_number: "3376"
+        line_number: "4027"
     - id: SUP-00000344
-      hash: 7d5833403bd3a68a7f03dbab02a01fff32196e5bd80ff7b2cdca519e21cee2c8 # pragma: allowlist secret
+      hash: 1218c2187169386c43cb4d4a146980fe90134034e7bc4ccbe119f145c6203f5a # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "93.00"
         filename: CHANGELOG.md
         finding_type: PERSON_NAME
-        line_number: "3417"
+        line_number: "4068"
     - id: SUP-00000347
-      hash: 25b487997b8d4f31bbd0fbaa4f19227509664d462157533b0f0f7574994c6ab8 # pragma: allowlist secret
+      hash: 3ba184d1e6470d0c48184701db6b0754e2517fa78561bcd2a61973bf6fbb599e # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PHONE
-        line_number: "3218"
+        line_number: "3869"
     - id: SUP-00000348
-      hash: 1e884630ab448330e8e375a5b415a9a4e7e893f752f65dbef4b1e65dd32ca029 # pragma: allowlist secret
+      hash: d16cb0e611b5f5fc604425fd9a1d658620a34ad13a7b34df7cbe5bb5167d9d0d # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PHONE
-        line_number: "3290"
+        line_number: "3941"
     - id: SUP-00000349
-      hash: 37b2f0edb7e0e58838a0761d374618fb828de74171b239719d7b5aba05f38e4d # pragma: allowlist secret
+      hash: f83bdea6fad2961820248a48f9cafa3685a116cd2fefed857aa46d47b95784ba # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: SSN
-        line_number: "3239"
+        line_number: "3890"
     - id: SUP-00000350
-      hash: 824cbe5800c51a062ed8d1f0e409f3e66fc34862ba0f0eefa2f58260694fe9a2 # pragma: allowlist secret
+      hash: aa3879367671da372592325c152d4924562fe9b583e01e7e707aee96b8ce85fc # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: SSN
-        line_number: "3273"
+        line_number: "3924"
     - id: SUP-00000351
-      hash: 0de2402066de746dfcd9327db60d918a2ae29d16853bc107ceb23ca9d8a5dff0 # pragma: allowlist secret
+      hash: fcfd44455d81663452ffe4ac5e26380dec34c8cb3a1e3d828b36becc19a90e9e # pragma: allowlist secret
       reason: "detector FP: #939"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: SSN
-        line_number: "3296"
+        line_number: "3947"
     - id: SUP-00000352
       hash: 4f6d5e290de098d40dee5131bea3af41811ef667633406b7a23f634470146202 # pragma: allowlist secret
       reason: "fixture: example value in a pattern comment or keyword table of the validator"
@@ -5267,434 +5267,434 @@ rules:
         finding_type: SSH_PRIVATE_KEY
         line_number: "94"
     - id: SUP-00000667
-      hash: 8ff646f255b3d7e5381dd84410d2f54b7272b92844b82af6d707e3a7ab07ac0a # pragma: allowlist secret
+      hash: 7c318d681c0c661cdd41bd7c386a5301e59093ae96325deca2117990a18b8c30 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: SWIFT_BIC
-        line_number: "1726"
+        line_number: "2377"
     - id: SUP-00000668
-      hash: 0f72d375eaf940d4f173110cb4c481a4802cff539c3d1bee784a55ac2488f924 # pragma: allowlist secret
+      hash: 8184ab6461b4f54f0ce3ef9a8f60154c7029ef8cce6794cea635734ed4a3bc98 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: SWIFT_BIC
-        line_number: "1726"
+        line_number: "2377"
     - id: SUP-00000669
-      hash: acd189a523b47ed8de6692c163d3811984c634aca59812920a14e8447eff1c22 # pragma: allowlist secret
+      hash: ad1f7bdedd8d93e91391b3b5747cd7e49df7205b1bf748131d85d31cecfb484b # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: SWIFT_BIC
-        line_number: "1726"
+        line_number: "2377"
     - id: SUP-00000670
-      hash: b053b2b3449b151f6a356620c7e5ced739e1856c44aa6b8cc977c94af1b4e2f2 # pragma: allowlist secret
+      hash: 3d5720f596d7615df8f8e896580870d6acff4e4feff59ddb98728ffe4b4ccaf7 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: SWIFT_BIC
-        line_number: "1730"
+        line_number: "2381"
     - id: SUP-00000671
-      hash: 983424608e7ac44d0c9c8d7f9239795bfa88f4aea37a16e2834109bac20a4a4f # pragma: allowlist secret
+      hash: 9a0cadcf56c7f9f4d8d37137c8a9015e008cd9d8114ec11f205c78033918603e # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: US_BANK_ACCOUNT
-        line_number: "1787"
+        line_number: "2438"
     - id: SUP-00000672
-      hash: 2b21b8ed4770b33bcbc9d4930bcddcce32cc8db9ee11e288704f88076f467cd4 # pragma: allowlist secret
+      hash: 6dc7a1e27a8ea7a31c8b28c7ac8fcdd9c10c32c069ea588fb244fd5adbc02ba0 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: US_BANK_ACCOUNT
-        line_number: "2164"
+        line_number: "2815"
     - id: SUP-00000673
-      hash: 603533e65aa130b869e6623901c51c7f4cc691f0e80b7afcc3185693718c79af # pragma: allowlist secret
+      hash: bfe2b5e9c0a2b1648920a94e6bcd98ad5e6aab222f7add88c74ecc34b26cc7d2 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: VISA
-        line_number: "1748"
+        line_number: "2399"
     - id: SUP-00000674
-      hash: 45952510e8b9a429405cb93f6ed51159cf44db7c9fc0c502ecd79808acb5700b # pragma: allowlist secret
+      hash: ae361be1296ce30ae473531ba68915cffea60297fc74d88de9a11ead6f7f56bc # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "90.00"
         filename: CHANGELOG.md
         finding_type: DATE_OF_BIRTH
-        line_number: "1907"
+        line_number: "2558"
     - id: SUP-00000675
-      hash: ba3f5f2b5a636515a9efe2cd233b66c03c15edf5c129dcd88c21c463391b6a0e # pragma: allowlist secret
+      hash: 054c32223b818b3fa342ba178eb5c51dcce3daaea740861301c59fcfb9d38e7f # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "95.00"
         filename: CHANGELOG.md
         finding_type: DRIVERS_LICENSE
-        line_number: "1973"
+        line_number: "2624"
     - id: SUP-00000676
-      hash: c87eb27118772d4fcdca9668700190d44edb49eb1e016ccf51765f7162872789 # pragma: allowlist secret
+      hash: a66deddb02c39206e8bdbdd18bb0e06f14a0d8f36a944ee68c0fe28d14d54d42 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "90.00"
         filename: CHANGELOG.md
         finding_type: CHI_NUMBER
-        line_number: "1445"
+        line_number: "2096"
     - id: SUP-00000677
-      hash: 201a5917c020a934c6ef919cd6692c9322837814e044e2f89cfa7344a19d48f0 # pragma: allowlist secret
+      hash: 98e8e487a79724bfc82ba71690b2effc50e7321302b839bfbf5c62cc434f96b7 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "90.00"
         filename: CHANGELOG.md
         finding_type: CHI_NUMBER
-        line_number: "1446"
+        line_number: "2097"
     - id: SUP-00000678
-      hash: 131f7a16c6f45e7de74d70aae6fbd87153a728c2f21e3416b0b8df202801bc41 # pragma: allowlist secret
+      hash: 4498fb88b7eb81d40ccd734c6dbb1d1cdd492c85e0c2b58a08340d2d744d121e # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "90.00"
         filename: CHANGELOG.md
         finding_type: NPI
-        line_number: "1798"
+        line_number: "2449"
     - id: SUP-00000679
-      hash: 6f02a70523048df6cf61ce39f03b64b63f671358652968afe949c8858c8073d2 # pragma: allowlist secret
+      hash: edae0b287c94e63c0ac6be27230344d32d40464d20a465a42f3a60ea39a78902 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "90.00"
         filename: CHANGELOG.md
         finding_type: NPI
-        line_number: "1798"
+        line_number: "2449"
     - id: SUP-00000680
-      hash: 6113762d892739b03474f4c23b7bc04e9718894230dc15b69eeca12f9890c359 # pragma: allowlist secret
+      hash: 08051832361e45f7f08c7bc704eb051a5e2827f3756d2e338e14a26065c0e7f9 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "90.00"
         filename: CHANGELOG.md
         finding_type: NPI
-        line_number: "1798"
+        line_number: "2449"
     - id: SUP-00000681
-      hash: ad614c146e65288d54cc6903fc03d12fea9869d8af9541faf25a4d284518eb49 # pragma: allowlist secret
+      hash: 5a70c36767d7b8bc8f9e9856131c536c9300e479f880a14d35c46b3ec5cad4b6 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "95.00"
         filename: CHANGELOG.md
         finding_type: DEA_NUMBER
-        line_number: "1924"
+        line_number: "2575"
     - id: SUP-00000682
-      hash: ae9a687c06e919206f092565e8823ad7ee6ce12fc7579366b2d0680ce11a14c3 # pragma: allowlist secret
+      hash: 86939e1e189fe85670e1ad09df6175393e25a4d5ee65c5f6526a9e42c053f9e5 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "90.00"
         filename: CHANGELOG.md
         finding_type: INSURANCE_MEMBER_ID
-        line_number: "1934"
+        line_number: "2585"
     - id: SUP-00000683
-      hash: 4d917916ad9406e36748eab339e7698aafcfe3fc94110daf45d69501c05b2a75 # pragma: allowlist secret
+      hash: 60b5e579a2db17b3039df2c6898859a5f91259e5a5168bd4a086a7c91bb4bbc2 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PASSPORT
-        line_number: "1649"
+        line_number: "2300"
     - id: SUP-00000684
-      hash: ca0c38c476447b71f3825c87f327ef840e63daf1462fc7f531777352e167800b # pragma: allowlist secret
+      hash: 959eea767b52c65af1f6f52a4c3d5f9f61c6f030670ecaf5245b63606a760058 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PASSPORT
-        line_number: "2236"
+        line_number: "2887"
     - id: SUP-00000685
-      hash: f5dd629224824f3d102ae49f9fea9443921fb8ac7577d39be6b049aaddcc655a # pragma: allowlist secret
+      hash: 57b06bcecdbe9aebcf7bb0c0a2192141c19dbe2fc40349902419decce98e1a86 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PASSPORT
-        line_number: "2236"
+        line_number: "2887"
     - id: SUP-00000687
-      hash: b83e471b5141aa0a5ac3a8b46b2b7cee1b825c7d7f3c2b05c7d9bad889e4754f # pragma: allowlist secret
+      hash: 24e1f33ac42c332ef0b29d5dc05a63562cf2b5609246e5bd7e1271f993e26528 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "92.00"
         filename: CHANGELOG.md
         finding_type: PERSON_NAME
-        line_number: "2201"
+        line_number: "2852"
     - id: SUP-00000688
-      hash: 8e62d0dcac54905b130d20bc55462e77f471b09d0c280bbbf18e1c1bed7aed2c # pragma: allowlist secret
+      hash: 0c59ec054f581ba80bd3628136098fb3dbc48190bec08a483bc6f3e1eee5d1df # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "93.00"
         filename: CHANGELOG.md
         finding_type: PERSON_NAME
-        line_number: "2201"
+        line_number: "2852"
     - id: SUP-00000689
-      hash: 668639ba7c1c7b0c5d350d65a6710103831fb44d57c90130e5ada6ce05f7cab9 # pragma: allowlist secret
+      hash: bf6cc0a0c5d2793237ee71e7422c3a13ea5dc206925a865237968899ed58288a # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "97.00"
         filename: CHANGELOG.md
         finding_type: PERSON_NAME
-        line_number: "2201"
+        line_number: "2852"
     - id: SUP-00000690
-      hash: 3e71e3845e17189c4246c6531e01ba583e788adc7adaf86cca9a13bba285baee # pragma: allowlist secret
+      hash: 55cf99268c16cb76beef2b2ce211a20fa6418dd33cd9f7c295843f616e6287ac # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PHONE
-        line_number: "1396"
+        line_number: "2047"
     - id: SUP-00000691
-      hash: 196319344ffd38369fbd9e518679d8d53212484e28525c26a0235dbb96fb6760 # pragma: allowlist secret
+      hash: b40b6e48e51f619d26dff62dd1fe0cff393f08907858c9670b4c65bb8c0e1ea3 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PHONE
-        line_number: "1396"
+        line_number: "2047"
     - id: SUP-00000692
-      hash: e4b279fdfaa41a268a05d3c63d6e88ac565268fd0c5c8774265ebf2685070fdc # pragma: allowlist secret
+      hash: 332ff32fbc359df6f970d26547c8f2540c5db05b2a189b6056c8bb3cf887798f # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PHONE
-        line_number: "1396"
+        line_number: "2047"
     - id: SUP-00000693
-      hash: 46effc86453ae30914e148f73d3a1d3f868becfd2728ff651be905f222db1dd7 # pragma: allowlist secret
+      hash: 459e418f9a73eeaacc31b50e87269255112016d54a1e0e5bd9373e4e6d63302e # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PHONE
-        line_number: "2153"
+        line_number: "2804"
     - id: SUP-00000694
-      hash: 4471615c43d328c4af4fd0c2f022c22fe1b00d7913637c369a9f0af648adfef0 # pragma: allowlist secret
+      hash: ef039eb817e483c1e072a289992350f13b0c74d9cdc5efed5d77db28bf98a8e8 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PHONE
-        line_number: "2244"
+        line_number: "2895"
     - id: SUP-00000695
-      hash: af87144128ebe09dd176c0f6690a5f39c6a4e6cbe66be6d63f5df0aa39bcd7e2 # pragma: allowlist secret
+      hash: 4d4e23b8d5e3a2ad731d487fa7ce9a6b2451f5eb5afadd2a2bc12ffa19ac94e9 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PHONE
-        line_number: "2245"
+        line_number: "2896"
     - id: SUP-00000696
-      hash: 182873877ddbafd5a48bb6b13a5db7438f35e080755099d6b3636e2be85856f1 # pragma: allowlist secret
+      hash: adaf2e561fbfe1ef1311999d91364d7fb2e04a004b5ea614dc84481dd1f8e7e1 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PHONE
-        line_number: "2246"
+        line_number: "2897"
     - id: SUP-00000697
-      hash: 335d0d0a43869fe5cf4b7ba4f1d007e97528431e80b1f51d237cb471d26fe4d7 # pragma: allowlist secret
+      hash: 7dcee3ebb640997bf5775ff976de3ce193f1e15505ba86c6f124b71aca70932b # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PHONE
-        line_number: "2246"
+        line_number: "2897"
     - id: SUP-00000698
-      hash: 7f6238d53e47c7020ff80d8aa34ec40cfad20e1598349c72103e6b01d1416b25 # pragma: allowlist secret
+      hash: 764e77c14274391f82f6bb9952e3afc6ff249ba82ab4c7035338cc15c5e755b8 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PHONE
-        line_number: "2246"
+        line_number: "2897"
     - id: SUP-00000699
-      hash: 05f995b493b8ef54821f22f2810f0e6931719f8cc05eac95d12967f7a8f7c85f # pragma: allowlist secret
+      hash: 7e6533b9718e9e35272c9e49fc815a426d9af2a76e91338cf86ff7d1a7788b97 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PHONE
-        line_number: "2265"
+        line_number: "2916"
     - id: SUP-00000700
-      hash: 6a22a05b2a51ad7bddf1dcff0ad545807c56bed83860996febae80d69644f057 # pragma: allowlist secret
+      hash: 61b33bef2b2b60ea29e9cae901d3fb71bb4c6a63e73876ee15b1e01abec83bcb # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "95.00"
         filename: CHANGELOG.md
         finding_type: US_STREET_ADDRESS
-        line_number: "1642"
+        line_number: "2293"
     - id: SUP-00000701
-      hash: ac965cf05c1c5b2396b74de5be939dfa676b3f58910a254b13434d7bb55328f6 # pragma: allowlist secret
+      hash: e64c8253b36a8a93381ffad39591b47a3d70f549c9c2886c80539b56fc8b7473 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: ITIN
-        line_number: "1475"
+        line_number: "2126"
     - id: SUP-00000702
-      hash: 04032fcd71005efbd0641330be7f9a53dafe677d503cbe798fa08b26ca5a6d32 # pragma: allowlist secret
+      hash: cfe5870b73ab47da7f6402e9677782fa7eb265f39cb0d3f2402325a5a9a50a4a # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: ITIN
-        line_number: "1476"
+        line_number: "2127"
     - id: SUP-00000703
-      hash: c4703472ca162ab5910f5f2ed22f73e49709ff5ac1af6bb4873523f8b8c8df95 # pragma: allowlist secret
+      hash: d593f8a9b4d6dbac04a35ac09aa2b3c51e5c0461cca436e15e73a04f6305401e # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "95.00"
         filename: CHANGELOG.md
         finding_type: SSN
-        line_number: "1764"
+        line_number: "2415"
     - id: SUP-00000704
-      hash: 601ac45b0552dd625028d7be7a93ef60cc36cfcdaa3cdbd38c017bc806da4ed5 # pragma: allowlist secret
+      hash: 07f530dd6ed93d6627e332caa7fa4b23e96f91cdb05a95e9e4c3bea26df13f2b # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: VIN
-        line_number: "1945"
+        line_number: "2596"
     - id: SUP-00000705
-      hash: c57d4b7d2a0296693867ad15b249dfdc02d5f7fbc537ede58816d480136078ab # pragma: allowlist secret
+      hash: 774a32f064b92988a0434d853e036f08fb4c9f7722505146719807dd9b44000d # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T14:11:45.259707375Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: VIN
-        line_number: "1946"
+        line_number: "2597"
     - id: SUP-00000706
-      hash: 4cb4f5823b007b9252e0e20e20cd030a5c06c4262b9d2f764fb887527ca16176 # pragma: allowlist secret
+      hash: fa96741563628ac25e0416ee13243eb935668fd9e5e429c26e7e3ab8333ed2c7 # pragma: allowlist secret
       reason: "fixture: release note quotes the example value a change reports or demotes"
       enabled: true
       created_at: 2026-11-11T22:13:45.685097562Z
-      last_seen_at: 2026-12-11T20:22:24.234633121Z
+      last_seen_at: 2026-12-16T13:42:40.296618385Z
       metadata:
         confidence: "100.00"
         filename: CHANGELOG.md
         finding_type: PERSON_NAME
-        line_number: "3417"
+        line_number: "4068"
     - id: SUP-00000709
       hash: 9348a4bd39577f55cddf172134180ad84baa340e983f44582baa8b97486a231c # pragma: allowlist secret
       reason: "public: the README's attribution of the project logo's artwork, published since the initial commit (cd551d8d) and restored after 099a4a46 dropped it"
