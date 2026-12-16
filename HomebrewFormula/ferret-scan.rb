@@ -5,41 +5,41 @@
 class FerretScan < Formula
   desc "Find and redact sensitive data before it leaks — PII, secrets, credit cards, metadata"
   homepage "https://github.com/awslabs/ferret-scan"
-  version "2.9.0"
+  version "2.9.1"
   license "Apache-2.0"
 
   on_macos do
     if Hardware::CPU.intel?
-      url "https://github.com/awslabs/ferret-scan/releases/download/v2.9.0/ferret-scan_2.9.0_darwin_amd64"
-      sha256 "4bc6ac2e80304c2301db21386834bfb04e4d91d05563b6366ce827d5b4f513d7"
+      url "https://github.com/awslabs/ferret-scan/releases/download/v2.9.1/ferret-scan_2.9.1_darwin_amd64"
+      sha256 "abde472dd1289a5836b5f6bea3b91f9885788815f2d19bb3143f4de83ab8d559"
 
       define_method(:install) do
-        bin.install "ferret-scan_2.9.0_darwin_amd64" => "ferret-scan"
+        bin.install "ferret-scan_2.9.1_darwin_amd64" => "ferret-scan"
       end
     end
     if Hardware::CPU.arm?
-      url "https://github.com/awslabs/ferret-scan/releases/download/v2.9.0/ferret-scan_2.9.0_darwin_arm64"
-      sha256 "83fd7878dbc23a2caf946ef53ced62d3ee5052e15efcb4c42505c91f3dce0843"
+      url "https://github.com/awslabs/ferret-scan/releases/download/v2.9.1/ferret-scan_2.9.1_darwin_arm64"
+      sha256 "4a44d9d57311ed678cb2d20773f59c21a92824fd20fa036e821a84d9b1d99a46"
 
       define_method(:install) do
-        bin.install "ferret-scan_2.9.0_darwin_arm64" => "ferret-scan"
+        bin.install "ferret-scan_2.9.1_darwin_arm64" => "ferret-scan"
       end
     end
   end
 
   on_linux do
     if Hardware::CPU.intel? && Hardware::CPU.is_64_bit?
-      url "https://github.com/awslabs/ferret-scan/releases/download/v2.9.0/ferret-scan_2.9.0_linux_amd64"
-      sha256 "b3979c240fcdd55aecfb67872c183a01504a3d097e1152cfb820530e5c84c34a"
+      url "https://github.com/awslabs/ferret-scan/releases/download/v2.9.1/ferret-scan_2.9.1_linux_amd64"
+      sha256 "995803c9aa86bb30be3350ef59e369035310f6b21303b947f0b9f70534c0808a"
       define_method(:install) do
-        bin.install "ferret-scan_2.9.0_linux_amd64" => "ferret-scan"
+        bin.install "ferret-scan_2.9.1_linux_amd64" => "ferret-scan"
       end
     end
     if Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
-      url "https://github.com/awslabs/ferret-scan/releases/download/v2.9.0/ferret-scan_2.9.0_linux_arm64"
-      sha256 "f12dc92a5116dbbaa3525ad7830b09f151c9764a2e5e835dc60d52b4cefacf46"
+      url "https://github.com/awslabs/ferret-scan/releases/download/v2.9.1/ferret-scan_2.9.1_linux_arm64"
+      sha256 "ff197852c27667d3d779bb02466ddbda9562e3d66638da9bdf82c889be0f457c"
       define_method(:install) do
-        bin.install "ferret-scan_2.9.0_linux_arm64" => "ferret-scan"
+        bin.install "ferret-scan_2.9.1_linux_arm64" => "ferret-scan"
       end
     end
   end
