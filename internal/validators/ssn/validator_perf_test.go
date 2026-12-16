@@ -23,14 +23,14 @@ import (
 //
 // After hoisting the line-global work out of the per-match loop and caching the
 // first-occurrence offset of each token, the line is linear. The guard is a growth
-// ratio: 64 KiB of tokens against 4x that, 256 KiB, on the CPU clock
+// ratio: 128 KiB of tokens against 4x that, 512 KiB, on the CPU clock
 // (perfguard.Measure, minimum of DefaultPairs readings), with a ceiling on the larger
 // scan that only catches a hang. It runs without -race, in CI's complexity step
 // (COMPLEXITY_GUARDS in .github/workflows/go-test.yml). It used to scan a 1 MiB line
 // under -race in the main suite, 23 s on a 32-core linux/amd64 machine, with its
 // ceiling loosened to 180 s there, and no step ran it without -race.
 //
-// Linear on this input: 4x the input measured 4.2x to 4.7x from 32 KiB to 256 KiB
+// Linear on this input: 4x the input measured 4.1x to 4.7x at bases from 32 KiB to 256 KiB
 // (linux/amd64), so the bound has the repository's 1.5x margin. A hang is reported by
 // go test's own timeout with the stack of the stuck goroutine, so the scan runs on the
 // test's goroutine and needs no watchdog of its own.
@@ -72,10 +72,15 @@ func TestSSNValidator_SingleLineDoSRegression(t *testing.T) {
 	}
 
 	const maxGrowth = 8.0
-	// Generous: the 256 KiB scan takes about 1 s on linux/amd64. The ratio is what catches a
+	// Generous: the 512 KiB scan takes about 2 s on linux/amd64. The ratio is what catches a
 	// quadratic path; this catches a hang that still ends.
+	//
+	// The sizes set what the ratio can see. A quadratic term has to cost half the linear work at
+	// the base size before 4x the input reads 8x, so a larger base sees a cheaper one. A byte loop
+	// over a prefix of the line for every finding, which takes the 1 MiB line from 3 s to 22 s,
+	// read 7.9x at 64 KiB and 256 KiB and passed; at these sizes it reads over 9x.
 	const ceiling = 30 * time.Second
-	base, big := line(64<<10), line(256<<10)
+	base, big := line(128<<10), line(512<<10)
 	var nBase, nBig int
 	g, err := perfguard.Measure(perfguard.DefaultPairs,
 		func() { nBase = scan(base) },
