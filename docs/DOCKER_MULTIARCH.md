@@ -103,7 +103,12 @@ The workflow includes several security enhancements:
 ### Software Bill of Materials (SBOM)
 - Generates SPDX-format SBOM
 - Tracks all dependencies and components
-- Available as workflow artifact
+- Available as workflow artifact (`sbom`)
+- On a release tag, attached to the GitHub release as `awslabs-ferret-scan_<version>.spdx.json`
+  (the version with `_` for `.`, for example `awslabs-ferret-scan_2_9_1.spdx.json`). The job
+  `release-sbom` uploads it with `scripts/attach-release-asset.sh` and fails the run when the
+  release does not serve the file, so a release without its SBOM shows as a red run. Re-running
+  that job alone attaches the file again; it builds and pushes nothing.
 
 ### Image Signing (Optional)
 To enable image signing with Cosign, add these steps to your workflow:
