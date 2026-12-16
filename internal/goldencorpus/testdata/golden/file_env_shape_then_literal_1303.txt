@@ -1,0 +1,5 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH                          FILE
+--------------------------------------------------------------------------------------------------------
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     2:13 CHANGE_ME_NOW#Zx8nB3vM1qW5eR7t .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     3:11 /etc/app/x#Zx8nB3vM1qW5eR7t    .env
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     4:15 %OTHER_VALUE%#Lm4kJ9hG2fD6sA8p .env

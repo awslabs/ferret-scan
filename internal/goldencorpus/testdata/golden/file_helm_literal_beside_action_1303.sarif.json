@@ -1,0 +1,275 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/refs/heads/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "columnKind": "utf16CodeUnits",
+      "originalUriBaseIds": {
+        "%SRCROOT%": {
+          "uri": "file://<TMPDIR>/"
+        }
+      },
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "secret.yaml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "  b-password: \n  b-password: Wq7rT2mLz9vKx4pB"
+                  },
+                  "startLine": 3
+                },
+                "region": {
+                  "endColumn": 31,
+                  "snippet": {
+                    "text": "  b-password: Wq7rT2mLz9vKx4pB"
+                  },
+                  "startColumn": 15,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Secret or API Key Detected in secret.yaml at line 3 (confidence: 100.0% - HIGH). Matched text: 'Wq7rT2mLz9vKx4pB'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "1af83fa99495c23b533664b45ede9a6f1dc34f5914cda366cab041d0d3749a46"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "detection_method": "keyword_pattern",
+              "environment_type": "production",
+              "original_confidence": 100,
+              "secret_type": "API_KEY_OR_SECRET",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "assignment_form_boost": true,
+                "has_entropy": true,
+                "min_length": true,
+                "not_common_word": true,
+                "not_test_data": true,
+                "prod_environment_boost": true,
+                "specific_pattern": false,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "secrets"
+          },
+          "rank": 95,
+          "ruleId": "API_KEY_OR_SECRET"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "secret.yaml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "  d-password: {{ \"\n  d-password: {{ \"Wq7rT2mLz9vKx4pB\" | b64enc }}\n\" | b64enc }}"
+                  },
+                  "startLine": 4
+                },
+                "region": {
+                  "endColumn": 35,
+                  "snippet": {
+                    "text": "  d-password: {{ \"Wq7rT2mLz9vKx4pB\" | b64enc }}"
+                  },
+                  "startColumn": 19,
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Secret or API Key Detected in secret.yaml at line 4 (confidence: 100.0% - HIGH). Matched text: 'Wq7rT2mLz9vKx4pB'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "ce0d70dc5717bdfe4734bb88baf6d9f33123c3f1b18f00e7e5e8259cb2d9cfa2"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "detection_method": "keyword_pattern",
+              "environment_type": "production",
+              "original_confidence": 100,
+              "secret_type": "API_KEY_OR_SECRET",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "assignment_form_boost": true,
+                "has_entropy": true,
+                "min_length": true,
+                "not_common_word": true,
+                "not_test_data": true,
+                "prod_environment_boost": true,
+                "specific_pattern": false,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "secrets"
+          },
+          "rank": 95,
+          "ruleId": "API_KEY_OR_SECRET"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "secret.yaml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "  e-password: {{ .Values.e | default \"\n  e-password: {{ .Values.e | default \"Jd5tW9cGm3Vr8nPy\" }}\n\" }}"
+                  },
+                  "startLine": 5
+                },
+                "region": {
+                  "endColumn": 55,
+                  "snippet": {
+                    "text": "  e-password: {{ .Values.e | default \"Jd5tW9cGm3Vr8nPy\" }}"
+                  },
+                  "startColumn": 39,
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Secret or API Key Detected in secret.yaml at line 5 (confidence: 100.0% - HIGH). Matched text: 'Jd5tW9cGm3Vr8nPy'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "85d851514ff1574ea9c96955f2800c21d134590b42edd455dd2b94330e6d073a"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "detection_method": "keyword_pattern",
+              "environment_type": "production",
+              "original_confidence": 100,
+              "secret_type": "API_KEY_OR_SECRET",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "assignment_form_boost": true,
+                "has_entropy": true,
+                "min_length": true,
+                "not_common_word": true,
+                "not_test_data": true,
+                "prod_environment_boost": true,
+                "specific_pattern": false,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "secrets"
+          },
+          "rank": 95,
+          "ruleId": "API_KEY_OR_SECRET"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "secret.yaml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "  f-password: {{ include \"tpl\" (dict \"password\" \"\n  f-password: {{ include \"tpl\" (dict \"password\" \"Zx8nB3vM1qW5eR7t\") }}\n\") }}"
+                  },
+                  "startLine": 6
+                },
+                "region": {
+                  "endColumn": 66,
+                  "snippet": {
+                    "text": "  f-password: {{ include \"tpl\" (dict \"password\" \"Zx8nB3vM1qW5eR7t\") }}"
+                  },
+                  "startColumn": 50,
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Secret or API Key Detected in secret.yaml at line 6 (confidence: 100.0% - HIGH). Matched text: 'Zx8nB3vM1qW5eR7t'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "bde3c6fd697fe181f2de29af9c80f51a002f16a4be2dfa862482dd79eed3e5bd"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "detection_method": "keyword_pattern",
+              "environment_type": "production",
+              "original_confidence": 100,
+              "secret_type": "API_KEY_OR_SECRET",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "assignment_form_boost": true,
+                "has_entropy": true,
+                "min_length": true,
+                "not_common_word": true,
+                "not_test_data": true,
+                "prod_environment_boost": true,
+                "specific_pattern": false,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "secrets"
+          },
+          "rank": 95,
+          "ruleId": "API_KEY_OR_SECRET"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "informationUri": "https://github.com/awslabs/ferret-scan",
+          "name": "Ferret Scan",
+          "rules": [
+            {
+              "fullDescription": {
+                "text": "A potential secret, API key, password, or authentication token was detected in the scanned content. Exposed secrets can lead to unauthorized access and security breaches."
+              },
+              "help": {
+                "text": "Secrets, API keys, and passwords should never be stored in source code or version control. Remove this secret immediately and rotate it if it has been committed. Use secret management systems like AWS Secrets Manager, HashiCorp Vault, or environment variables for storing sensitive credentials. Implement pre-commit hooks to prevent future secret commits."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#api_key_or_secret",
+              "id": "API_KEY_OR_SECRET",
+              "shortDescription": {
+                "text": "Secret or API Key Detected"
+              }
+            }
+          ],
+          "semanticVersion": "0.0.0-development",
+          "version": "0.0.0-development"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

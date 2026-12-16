@@ -1,0 +1,5 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH                FILE
+----------------------------------------------------------------------------------------------
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line    15:15 image_pull_secrets   values.yaml
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line    16:11 my-database-password values.yaml
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line    17:17 Wq7rT2mLz9vKx4pB     values.yaml

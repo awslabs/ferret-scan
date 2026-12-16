@@ -1,0 +1,4 @@
+Filename,Type,Confidence Level,Confidence %,Line Number,Text,Start Column,End Column
+.env,API_KEY_OR_SECRET,HIGH,100.0,2,CHANGE_ME_NOW#Zx8nB3vM1qW5eR7t,13,43
+.env,API_KEY_OR_SECRET,HIGH,100.0,3,/etc/app/x#Zx8nB3vM1qW5eR7t,11,38
+.env,API_KEY_OR_SECRET,HIGH,100.0,4,%OTHER_VALUE%#Lm4kJ9hG2fD6sA8p,15,45
