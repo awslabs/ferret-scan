@@ -2834,6 +2834,8 @@ func (v *Validator) processScopedCandidates(matches []scopedCandidate, line stri
 	formBoost := v.assignmentFormBoost(line, originalPath, contextInsights, ownKw)
 	// Whether the #753 gate parses this file; see nonLiteralValue's expressions rule.
 	gatedSource := sourceLanguageFor(originalPath) != langNone
+	// What the line's candidates share for notACredential (#1303); computed on the first that needs it.
+	var shapes lineShapes
 
 	for _, cand := range matches {
 		match := cand.text
@@ -2854,6 +2856,11 @@ func (v *Validator) processScopedCandidates(matches []scopedCandidate, line stri
 		// not a literal and carries no secret byte (#931). Value-intrinsic; the structural sources'
 		// grammars already decide what their values are. See non_literal_values.go.
 		if !cand.structural && nonLiteralValue(match, !cand.gateable || !gatedSource || cand.literal) {
+			continue
+		}
+		// A template action, ciphertext, a pointer into a secret store, a reference, a name or a
+		// piece of code is not a credential either (#1303). See not_a_literal.go.
+		if !cand.structural && notACredential(cand, line, govKeyLine, !cand.gateable || !gatedSource || cand.literal, &shapes) != "" {
 			continue
 		}
 

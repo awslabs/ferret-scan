@@ -861,3 +861,46 @@ its word is judged as a singular key's word is (#1282): `${API_KEYS:-<k1>,<k2>}`
 does not run on through a glued `#`, `;` or `,` in a configuration file or a script, as a singular key's
 value does (#1268), so `API_KEYS=<k1>#x,<k2>` reports `<k1>` and the copy keeps `#x,<k2>`; and a key whose
 stem the patterns do not know (`KEYS=`, `SECRET_KEY_FALLBACKS=`) is not read.
+
+## Values that point at a credential, hide one or name one (#1303)
+
+`notACredential` (`not_a_literal.go`) is the second value-intrinsic filter, applied once per candidate
+right after `nonLiteralValue`. It reads the candidate's own bytes and, for a name, the key directly
+before the value. One named rule per shape:
+
+| Rule | Not reported | Still reported |
+|---|---|---|
+| `template-action` | a candidate inside `{{ ... }}`, `{% ... %}` or `<% ... %>` on the same line (`password: {{ .Values.smtp.password \| b64enc }}`) | a one-word string literal that is the value (`{{ "word" \| b64enc }}`, `default "word"`, `print "word"`); a generated-looking word anywhere in an action (`(dict "password" "Zx8nB3vM1qW5eR7t")`); a literal beside or after an action |
+| `ciphertext` | `ENC(...)`, `ENC[AES256_GCM,...`, `vault:v<N>:...`, `{cipher}...`, an `AQICAH...` or `AQECAH...` blob | `ENC(` with no closing `)`, a short body |
+| `secret-store-pointer` | `ref+<store>://...`, `op://<vault>/<item>/...`, `vault:<path>/...#<key>` | a value that only starts like one |
+| `single-reference` | `$NAME`, `${NAME}`, `%NAME%`, and a whole `$(...)`, Compose `$$(...)` or backtick command that carries no literal (`$(mktemp)`, `$(vault read -field=password secret/db)`, `$(echo "$OTHER")`) | a reference with a literal beside it, `${NAME:-word}` (#1282); a command that carries the value: a generated-looking word anywhere in it (`$(echo Zx8nB3vM1qW5eR7t)`, `$(printf '%s' 'Lm4kJ9hG2fD6sA8p')`), or a literal argument of `echo` or `printf` (`$(echo "admin:hunter2" \| base64)`) |
+| `cut-command-substitution` | `$(tr -d ` (a substitution cut at its first quote) whose command, read on from the line, carries no literal | the same head when the command carries one |
+| `upper-identifier` | two or more upper-case words of letters (`YOUR_APP_SECRET`) | words with digits |
+| `name-under-reference-key` | a lower-case kebab or snake name with a secret word under a key that holds the name of a Kubernetes Secret (`existing...Secret` such as `existingSecret` and `existingPasswordSecret`, `...tlsSecret`, `<secret word>SecretKey` such as `keystorePasswordSecretKey`); a name that ends in `creds` or `credentials` under `<secret word>Credentials` (`KAFKA_SSL_KEYSTORE_CREDENTIALS: kafka_keystore_creds`) | a weak or sample secret under a key that holds the secret (the keys `secret`, `client_secret`, `clientSecret`, `JWT_SECRET`, `SECRET_KEY`, `JWT_SECRET_KEY`, `credentials` and `ADMIN_CREDENTIALS`); a random value under any key |
+| `name-list-item` | the same name as a bare list item under `secrets:` (`- db-password`) | an item under `passwords:`, `tokens:`, `credentials:` or `client_secrets:` |
+| `rooted-path` | `/etc/kafka/secrets`: two or more lower-case segments | a path with a generated-looking segment |
+| `oauth-urn` | a `urn:` value of the OAuth grant types, and the part of one the `oauth` stem leaves | |
+| `angle-placeholder` | `<my-registration-token>`, `<YOUR_RECAPTCHA_PRIVATE_KEY>` | `<Sup3r-S3cret-w0rd>` |
+| `key-fingerprint` | 40 upper-case hex digits under `key` or a key named `...fingerprint` | the same under `api_key` |
+| `cut-call` | `substr($0`, `RLENGTH)`, and a dotted call with more `(` than `)` whose arguments are identifier words (`StreamUtils.copyToString(resource.getInputStream()`); not in a file the #753 gate parses, except for a value the gate kept as text | a callee with no dot (`Pa55(word`), a dotted call that closes, a call that holds a quote, a backtick or a generated-looking argument |
+| `shell-pipeline`, `query-fragment` | a value with ` \| word` that carries no literal (`cat /run/secrets/x \| base64 -d`), `&name=value`; not in a file the #753 gate parses | a pipeline that carries the value (`$(echo Zx8nB3vM1qW5eR7t \| base64)`) |
+
+Only `ciphertext`, `secret-store-pointer` and `key-fingerprint`, whose shapes are generated-looking by
+nature, apply to a candidate that holds a generated-looking word. Every other rule reads a candidate as a
+reference, a name or code, and leaves such a candidate as it was: a generated literal inside a template
+action, a query fragment whose value is one, a path with a generated segment. A value that runs on
+through a glued `#`, `;` or `,` (#1268) is judged whole, so an upper-case identifier with a `#` and a
+password after it is reported.
+
+A key is read by its words (`keystorePasswordSecretKey` is keystore, password, secret, key), so
+`MONKEY_SECRET_KEY` is not a key that ends in the word `key` before `secret key`. A word looks
+generated when it has eight or more characters and its characters change class (lower-case letter,
+upper-case letter, digit) at five places or more and at two of every five neighbouring pairs or more:
+`Zx8nB3vM1qW5eR7t` and `kTmQzLwXvB2nRpYa` do, `Le_PKCS8Password`, `copyToStringFromInputStream`,
+`secp384r1`, `base64` and `ami-0abcdef1234567890` do not.
+
+Each rule gives up a class of real credential: a password that starts with `ENC(` and ends with `)`, an
+upper-case two-word password of letters, a lower-case passphrase of words that holds a secret word under
+`existingSecret`, `tlsSecret` or a `...PasswordSecretKey`, and the other rows above. The reference rules
+do not cover a candidate that runs past what they match: a `{{ .Release.Name }}-suffix` value is read as
+before.
