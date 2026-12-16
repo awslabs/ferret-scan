@@ -972,8 +972,10 @@ var (
 	// Value extraction inside a single cell body. A formula result is written
 	// `<v xml:space="preserve">` when it starts or ends with a space, so <v> takes
 	// attributes as <t> does; `<v/>` holds nothing and is not a value.
-	cellValueRe  = regexp.MustCompile(`(?s)<` + xmlPrefix + `v` + xmlAttrs + `>(.*?)</` + xmlPrefix + `v>`)
-	cellInlineRe = regexp.MustCompile(`(?s)<` + xmlPrefix + `is>.*?<` + xmlPrefix + `t` + xmlAttrs + `>(.*?)</` + xmlPrefix + `t>.*?</` + xmlPrefix + `is>`)
+	cellValueRe = regexp.MustCompile(`(?s)<` + xmlPrefix + `v` + xmlAttrs + `>(.*?)</` + xmlPrefix + `v>`)
+	// An inline string is read whole: group 1 is the body of <is>, whose runs are joined with
+	// sharedStringTRe as a shared string's are.
+	cellInlineRe = regexp.MustCompile(`(?s)<` + xmlPrefix + `is>(.*?)</` + xmlPrefix + `is>`)
 	cellTextRe   = regexp.MustCompile(`(?s)<` + xmlPrefix + `t` + xmlAttrs + `>(.*?)</` + xmlPrefix + `t>`)
 
 	// worksheetRowAnyRe and worksheetCellAnyRe find a row and a cell with a body in a worksheet by
@@ -1161,7 +1163,7 @@ func extractWorksheetCells(dst *strings.Builder, file *zip.File, sharedStrings [
 				}
 			case cellInlineRe.Match(body):
 				cellsRead++
-				cellText = decodeXMLEntities(string(cellInlineRe.FindSubmatch(body)[1]))
+				cellText = joinRuns(cellInlineRe.FindSubmatch(body)[1])
 			case cellTextRe.Match(body):
 				cellsRead++
 				cellText = decodeXMLEntities(string(cellTextRe.FindSubmatch(body)[1]))
