@@ -1147,11 +1147,12 @@ func extractWorksheetCells(dst *strings.Builder, file *zip.File, sharedStrings [
 			// cell type.
 			isSharedString := sharedStringTypeRe.Match(attrs)
 
+			// The first of the three shapes the cell holds. Each pattern runs once: a match is
+			// kept, not tested and then run again.
 			var cellText string
-			switch {
-			case cellValueRe.Match(body):
+			if m := cellValueRe.FindSubmatch(body); m != nil {
 				cellsRead++
-				value := string(cellValueRe.FindSubmatch(body)[1])
+				value := string(m[1])
 				if isSharedString && len(sharedStrings) > 0 {
 					// Shared strings are referenced positionally.
 					index, err := strconv.Atoi(strings.TrimSpace(value))
@@ -1161,12 +1162,12 @@ func extractWorksheetCells(dst *strings.Builder, file *zip.File, sharedStrings [
 				} else {
 					cellText = decodeXMLEntities(value)
 				}
-			case cellInlineRe.Match(body):
+			} else if m := cellInlineRe.FindSubmatch(body); m != nil {
 				cellsRead++
-				cellText = joinRuns(cellInlineRe.FindSubmatch(body)[1])
-			case cellTextRe.Match(body):
+				cellText = joinRuns(m[1])
+			} else if m := cellTextRe.FindSubmatch(body); m != nil {
 				cellsRead++
-				cellText = decodeXMLEntities(string(cellTextRe.FindSubmatch(body)[1]))
+				cellText = decodeXMLEntities(string(m[1]))
 			}
 
 			if cellText != "" {
