@@ -999,27 +999,27 @@ rules:
         finding_type: SSN
         line_number: "172"
     - id: SUP-00000163
-      hash: e653b63a269e0921e94f7f8b3809d1ae7da3aeb52de6dfb46a9175f9c2c49e3d # pragma: allowlist secret
+      hash: 58b252ee9a4256a36355c418fd7c6f08aeb9fe97d379edd9c64636e38e3629eb # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-16T18:27:10.057341839Z
+      last_seen_at: 2026-12-16T19:54:42.311663997Z
       metadata:
         confidence: "100.00"
         filename: office-text-extractor.go
         finding_type: PHONE
-        line_number: "1477"
+        line_number: "1488"
     - id: SUP-00000164
-      hash: 9446025903003d88ac0b6aaf2d5f6556fc0eeb7b1e876ca412f36c4d00e76877 # pragma: allowlist secret
+      hash: 3702715c9839ae600a66778ed963b5140a072127c734b877df3cc802618836a8 # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-12-16T18:27:10.057341839Z
+      last_seen_at: 2026-12-16T19:54:42.311663997Z
       metadata:
         confidence: "100.00"
         filename: office-text-extractor.go
         finding_type: PHONE
-        line_number: "1477"
+        line_number: "1488"
     - id: SUP-00000165
       hash: 2b6e52c157d2d492fd111786b7f906c4af46d11cddc59f32d251c590de6b3450 # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
