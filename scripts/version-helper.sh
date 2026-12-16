@@ -39,15 +39,34 @@ get_current_version() {
     echo "$tag" | sed 's/-.*$//'
 }
 
-# Get commits since last tag: subject lines PLUS bodies.
+# Subjects of the commits since the last tag, newest first, one per line.
 #
-# --oneline shows subjects only, so a "BREAKING CHANGE:" footer — the conventional-commits way to
-# mark a breaking change without the ! shorthand — never reached the grep below. The format keeps
-# the short sha in front of each SUBJECT so the type regexes can anchor on it; body lines carry no
-# sha, so a body line beginning "feat:" cannot be mistaken for a commit type.
-get_commits_since_tag() {
+# A commit's type is read from here and from nowhere else. Subjects used to come in one text with
+# the bodies, "<short sha> <subject>" and then the body, with the sha as the mark of a subject
+# line. A body line that starts with a word of hex letters and a space ("a fix(scan): entry would
+# be ...", "bad feat(scan): entries ...") carries that mark too: such a line in a docs commit
+# proposed a minor, and `status` listed body lines as commits.
+get_subjects_since_tag() {
     local last_tag=$(get_current_version)
-    git log ${last_tag}..HEAD --no-merges --format='%h %s%n%b'
+    git log "${last_tag}..HEAD" --no-merges --format='%s'
+}
+
+# Whole messages of the same commits, subject and body: where a breaking-change footer is looked
+# for. A squash commit's body holds the messages of the commits it squashed, each unindented, so a
+# footer of one of them starts a line here.
+get_messages_since_tag() {
+    local last_tag=$(get_current_version)
+    git log "${last_tag}..HEAD" --no-merges --format='%B'
+}
+
+# The newest ten of those commits, "<short sha> <subject>" each, for `status` and the tag message.
+#
+# git cuts the list itself (-n 10). `... | head -10` closes the pipe after ten lines, the writer is
+# ended by SIGPIPE when it has more to write, and under `set -o pipefail` that is the pipeline's
+# status: with 37 commits since v2.9.0, `status` printed its list and ended there with exit 141.
+get_recent_commits() {
+    local last_tag=$(get_current_version)
+    git log "${last_tag}..HEAD" --no-merges -n 10 --format='%h %s'
 }
 
 # Determine version bump type from conventional-commit subjects.
@@ -58,19 +77,29 @@ get_commits_since_tag() {
 # function answered "none" — `make version-next` proposed the CURRENT tag. The release that
 # followed was hand-cut as v2.5.1, shipping a breaking change under a patch bump.
 #
-# The scope group `(\([^)]*\))?` accepts both forms. Anchoring to the start of the subject
-# (--oneline puts the short sha first, so after "<sha> ") stops a prefix inside prose — a subject
-# QUOTING "feat:" — from counting as one. `!` before the colon is breaking regardless of type,
-# per the conventional-commits spec.
+# The scope group `(\([^)]*\))?` accepts both forms. Anchoring to the start of the subject stops a
+# prefix inside prose — a subject QUOTING "feat:" — from counting as one. `!` before the colon is
+# breaking regardless of type, per the conventional-commits spec. The footer is anchored to the
+# start of a line of a message for the same reason: a sentence that names "BREAKING CHANGE:"
+# proposed a major. A subject that IS the footer ("BREAKING CHANGE: drop the old flag") still
+# does. BREAKING-CHANGE is the spec's other spelling of the footer.
+#
+# Each grep reads a here-string, never `echo "$text" | grep -q`. grep -q ends at its first match;
+# echo, still writing a text larger than the pipe holds, is then ended by SIGPIPE, and under
+# `set -o pipefail` the pipeline FAILS, so the branch that matched is not taken. Measured on
+# 2026-12-16: 38 commits and 143 KB of messages sat between v2.9.0 and HEAD, 27 of them fix or
+# perf, and this function answered "none" — `make version-next` proposed v2.9.0, the CURRENT tag.
+# A match near the END of the text was still found (grep had read it all), so a long history with
+# a breaking change in its newest commit and a feat in its oldest was proposed as a minor.
 determine_bump_type() {
-    local commits=$(get_commits_since_tag)
-    local subject_re='^[0-9a-f]+ '
+    local subjects=$(get_subjects_since_tag)
+    local messages=$(get_messages_since_tag)
 
-    if echo "$commits" | grep -qE "BREAKING CHANGE|${subject_re}[a-z]+(\([^)]*\))?!:"; then
+    if grep -qE '^[a-z]+(\([^)]*\))?!:' <<< "$subjects" || grep -qE '^BREAKING[ -]CHANGE:' <<< "$messages"; then
         echo "major"
-    elif echo "$commits" | grep -qE "${subject_re}feat(\([^)]*\))?:"; then
+    elif grep -qE '^feat(\([^)]*\))?:' <<< "$subjects"; then
         echo "minor"
-    elif echo "$commits" | grep -qE "${subject_re}(fix|perf|refactor)(\([^)]*\))?:"; then
+    elif grep -qE '^(fix|perf|refactor)(\([^)]*\))?:' <<< "$subjects"; then
         echo "patch"
     else
         echo "none"
@@ -118,7 +147,7 @@ show_status() {
 
     echo ""
     echo "📝 Commits since last tag:"
-    get_commits_since_tag | grep -E '^[0-9a-f]+ ' | head -10
+    get_recent_commits
 
     if [ "$bump_type" = "none" ]; then
         print_warning "No significant changes found - no release needed"
@@ -140,7 +169,7 @@ create_tag() {
     print_info "Creating tag: $version"
 
     # Create annotated tag with changelog
-    local commits=$(get_commits_since_tag | grep -E '^[0-9a-f]+ ' | head -10)
+    local commits=$(get_recent_commits)
     git tag -a "$version" -m "Release $version
 
 Changes in this release:
@@ -154,7 +183,10 @@ $commits"
 push_and_release() {
     local version="$1"
 
-    if ! git tag -l | grep -q "^$version$"; then
+    # Asked of git by name. `git tag -l | grep -q` is the pipeline determine_bump_type explains: with
+    # more tag names than the pipe holds and the wanted one early in the list, git is ended by
+    # SIGPIPE and an existing tag reads as missing.
+    if ! git rev-parse -q --verify "refs/tags/$version" >/dev/null; then
         print_error "Tag $version does not exist locally"
         return 1
     fi
@@ -163,10 +195,19 @@ push_and_release() {
     git push origin "$version"
 
     print_status "Tag pushed! GitLab CI will now build and release automatically"
-    print_info "Monitor progress at: $CI_PIPELINE_URL"
+    # CI_PIPELINE_URL is set only inside a pipeline. Unset, `set -u` ended the script on the next
+    # line with exit 1, AFTER the tag was pushed: the release was under way and the command said
+    # it had failed.
+    if [ -n "${CI_PIPELINE_URL:-}" ]; then
+        print_info "Monitor progress at: $CI_PIPELINE_URL"
+    fi
 }
 
 # Main command handling
+#
+# No `local` in this block: it is not inside a function, where bash refuses the word ("local: can
+# only be used in a function") and `set -e` ends the script. `bump`, `release` and `push` with no
+# version each began with one, so none of the three ever got past its first line.
 case "${1:-status}" in
     "status")
         show_status
@@ -175,8 +216,8 @@ case "${1:-status}" in
         calculate_next_version
         ;;
     "bump")
-        local next_version=$(calculate_next_version)
-        local bump_type=$(determine_bump_type)
+        next_version=$(calculate_next_version)
+        bump_type=$(determine_bump_type)
 
         if [ "$bump_type" = "none" ]; then
             print_warning "No significant changes found - no release needed"
@@ -186,8 +227,8 @@ case "${1:-status}" in
         create_tag "$next_version"
         ;;
     "release")
-        local next_version=$(calculate_next_version)
-        local bump_type=$(determine_bump_type)
+        next_version=$(calculate_next_version)
+        bump_type=$(determine_bump_type)
 
         if [ "$bump_type" = "none" ]; then
             print_warning "No significant changes found - no release needed"
@@ -206,7 +247,7 @@ case "${1:-status}" in
         ;;
     "push")
         if [ -z "${2:-}" ]; then
-            local next_version=$(calculate_next_version)
+            next_version=$(calculate_next_version)
             push_and_release "$next_version"
         else
             push_and_release "$2"
