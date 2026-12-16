@@ -292,22 +292,30 @@ var complexityTargets = []struct {
 		// #1303: the same line made of references (`%NAME%`, a quoted backtick command), which the
 		// single-reference rule judges by reading the value alone. No `$` on this line, for the reason
 		// genReferencesLine gives.
+		//
+		// 600 repetitions at the base, 2,400 at 4x (about 256 KiB), a quarter of the template row.
+		// That row is large because the template rule keeps state for the line (lineShapes), and
+		// only a long line shows a rescan per candidate. This rule and the name rules keep none:
+		// each reads the candidate and a bounded walk beside it, and each bound has a row in
+		// not_a_literal_test.go that fails when it is lifted. At about 1 MiB these two rows took
+		// 40 s and 46 s of this guard's 167 s on ubuntu-24.04.
 		name:            "secrets_not_a_literal_references",
 		new:             func() validatorUnderTest { return secrets.NewValidator() },
 		gen:             genReferencesLine,
-		baseReps:        2400,
-		minMatches:      2000,
+		baseReps:        600,
+		minMatches:      500,
 		wantMatchGrowth: true,
 		threshold:       15 * time.Second,
 	},
 	{
 		// #1303: the same line made of names, which the name rules judge by the key before each value
-		// (a bounded walk back) and by the value's own bytes.
+		// (a bounded walk back) and by the value's own bytes. Sized as the references row, for the
+		// same reason.
 		name:            "secrets_not_a_literal_names",
 		new:             func() validatorUnderTest { return secrets.NewValidator() },
 		gen:             genNamesLine,
-		baseReps:        2400,
-		minMatches:      2000,
+		baseReps:        600,
+		minMatches:      500,
 		wantMatchGrowth: true,
 		threshold:       15 * time.Second,
 	},
