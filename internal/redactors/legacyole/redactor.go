@@ -235,9 +235,11 @@ func (r *LegacyOLERedactor) RedactDocument(originalPath string, outputPath strin
 		}
 		zeroed, zeroText := zeroTypedValues(modified, layout, logical, typed, m.Text)
 		if n+zeroed == 0 {
-			if u.group.IsGroup() {
-				// A group is several reported values sharing bytes. Leaving it is not a disclosed
-				// limitation of one value, it is a partial redaction of several, so the file is refused.
+			if u.group.IsGroup() && reportedIn(m, originalPath) && !inOriginal(m.Text) {
+				// A group is several reported values sharing bytes. One that was reported in this
+				// file and whose union is in none of its streams cannot be written whole, and
+				// leaving it is not a disclosed limitation of one value but a partial redaction of
+				// several, so the file is refused (#773).
 				// Types only: this message reaches stderr and every output format.
 				return nil, fmt.Errorf("refusing to write %s: an overlapping group of %d findings (types %s) was not found verbatim in any stream",
 					filepath.Base(outputPath), len(u.group.Members), strings.Join(u.group.MemberTypes(matches), ", "))
