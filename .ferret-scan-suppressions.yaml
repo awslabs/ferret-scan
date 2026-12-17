@@ -1230,16 +1230,16 @@ rules:
         finding_type: SSN
         line_number: "2079"
     - id: SUP-00000188
-      hash: 846be248b33a876b92eaea72c07d1452680e786c39c63cdc15e8b19c508fc8cd # pragma: allowlist secret
+      hash: bd292c2a7e28220e4d88ebe8c434ee430bf1765281d2e7625e24d3dd8eff9b9b # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
       enabled: true
       created_at: 2026-11-09T19:55:15.405018783Z
-      last_seen_at: 2026-11-11T14:02:39.325106773Z
+      last_seen_at: 2026-12-17T20:50:14.33263932Z
       metadata:
         confidence: "100.00"
         filename: spanredact.go
         finding_type: SSN
-        line_number: "329"
+        line_number: "376"
     - id: SUP-00000189
       hash: f1f549bcd0147de39d8012936740eb7ad281ab33610e5188af56ef1cd3c99ce9 # pragma: allowlist secret
       reason: "fixture: example value in a source comment"
