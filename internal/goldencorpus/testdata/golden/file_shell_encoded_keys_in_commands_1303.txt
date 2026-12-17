@@ -1,0 +1,5 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH                          FILE
+--------------------------------------------------------------------------------------------------------
+[MEDIUM] secrets      API_KEY_OR_SECRET      85.00% line     4:19 $(unwrap --key 70065cf388cf... deploy.sh
+[MEDIUM] secrets      API_KEY_OR_SECRET      85.00% line     5:21 $(decrypt --value=ed608afb1... deploy.sh
+[MEDIUM] secrets      API_KEY_OR_SECRET      85.00% line     6:19 $(oathtool --totp -b NFPGXE... deploy.sh
