@@ -191,6 +191,66 @@ func TestResolveOverlaps_SameLineNumberDifferentSourceNeverGroup(t *testing.T) {
 	}
 }
 
+// #1266: every part of an Office package (each picture, audio clip or attached document) numbers its
+// own lines from 1, and its findings carry "<file> -> <part>" as their Filename. Two pictures that
+// hold one value are on one line number with one line text, yet they share no bytes, so they must
+// not become one group.
+func mkPartMatch(dataType, text, fullLine string, line int, file string) detector.Match {
+	m := mkMatch(dataType, text, fullLine, line)
+	m.Filename = file
+	return m
+}
+
+func TestResolveOverlaps_SameLineSameTextDifferentFilenameNeverGroup(t *testing.T) {
+	line := "Artist: Jordan Example"
+	a := mkPartMatch("AUTHOR_INFO", "Jordan Example", line, 1, "report.docx -> image1.jpg")
+	b := mkPartMatch("AUTHOR_INFO", "Jordan Example", line, 1, "report.docx -> image2.jpg")
+	c := mkPartMatch("AUTHOR_INFO", "Jordan Example", line, 1, "report.docx -> image3.jpg")
+	// Adjacent findings of two files: the memo for the preceding line must not carry one id across.
+	got := assertGroups(t, []detector.Match{a, b, c}, []groupShape{
+		{GroupSingle, []string{"AUTHOR_INFO"}, "Jordan Example", "AUTHOR_INFO"},
+		{GroupSingle, []string{"AUTHOR_INFO"}, "Jordan Example", "AUTHOR_INFO"},
+		{GroupSingle, []string{"AUTHOR_INFO"}, "Jordan Example", "AUTHOR_INFO"},
+	})
+	for _, g := range got {
+		if g.IsGroup() {
+			t.Fatalf("a finding of one part joined a finding of another: %+v", g)
+		}
+	}
+}
+
+func TestResolveOverlaps_SameLineSameTextSameFilenameStillGroups(t *testing.T) {
+	// The same two findings from ONE file are one identical group: #773 is not given up.
+	line := "Artist: Jordan Example"
+	a := mkPartMatch("AUTHOR_INFO", "Jordan Example", line, 1, "report.docx -> image1.jpg")
+	b := mkPartMatch("AUTHOR_INFO", "Jordan Example", line, 1, "report.docx -> image1.jpg")
+	assertGroups(t, []detector.Match{a, b}, []groupShape{
+		{GroupIdentical, []string{"AUTHOR_INFO", "AUTHOR_INFO"}, "Jordan Example", "AUTHOR_INFO"},
+	})
+}
+
+func TestResolveOverlaps_TwoChecksTwoPartsGroupPerPart(t *testing.T) {
+	// Two checks report the name in each of two pictures. Per picture the two findings are one
+	// identical group; across pictures nothing joins, whatever order the findings arrive in.
+	line := "Artist: Jordan Example"
+	mk := func(typ, file string) detector.Match { return mkPartMatch(typ, "Jordan Example", line, 1, file) }
+	f1, f2 := "report.docx -> image1.jpg", "report.docx -> image2.jpg"
+	for _, ms := range [][]detector.Match{
+		{mk("AUTHOR_INFO", f1), mk("PERSON_NAME", f1), mk("AUTHOR_INFO", f2), mk("PERSON_NAME", f2)},
+		{mk("AUTHOR_INFO", f1), mk("AUTHOR_INFO", f2), mk("PERSON_NAME", f1), mk("PERSON_NAME", f2)},
+	} {
+		got := ResolveOverlaps(ms)
+		if len(got) != 2 {
+			t.Fatalf("want one group per picture, got %+v", shapes(ms, got))
+		}
+		for _, g := range got {
+			if g.Kind != GroupIdentical || len(g.Members) != 2 || ms[g.Members[0]].Filename != ms[g.Members[1]].Filename {
+				t.Fatalf("a group must hold the two findings of one picture: %+v", shapes(ms, got))
+			}
+		}
+	}
+}
+
 func TestResolveOverlaps_UnresolvablePositionStaysSingle(t *testing.T) {
 	// No FullLine context: position can't be resolved, so it is its own group and absorbs nothing.
 	ms := []detector.Match{
