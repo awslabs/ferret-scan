@@ -73,7 +73,9 @@ jobs:
   docker:
     runs-on: ubuntu-24.04
     permissions:
-      contents: write # Needed for SBOM action to attach to releases
+      # Read only. This job holds the role that pushes the release image; the one write to the
+      # repository this workflow makes, the SBOM on a release, is the job release-sbom below.
+      contents: read
       packages: write # Required for GHCR push
       id-token: write # Required for AWS OIDC
       security-events: write
@@ -355,6 +357,12 @@ jobs:
           image: ${{ env.GHCR_REGISTRY }}/${{ env.GHCR_REPOSITORY }}:${{ steps.meta.outputs.version }}
           format: spdx-json
           output-file: sbom.spdx.json
+          # The action does not attach the file to the release: the job release-sbom does, from the
+          # `sbom` artifact uploaded below, and fails when the release ends without it. The action's
+          # own attach step fetches the artifact it has just stored back through the REST API, and
+          # on v2.9.1 that request was answered "Not Found"; under continue-on-error the step, the
+          # job and the run read "success" and the release was published without its SBOM.
+          upload-release-assets: false
         continue-on-error: true # Don't fail workflow if SBOM generation fails
 
       - name: Upload SBOM
@@ -498,3 +506,51 @@ jobs:
           sarif_file: ${{ steps.scan-ghcr.outputs.sarif }}
           category: "grype-container-scan"
         continue-on-error: true # Don't fail the workflow if SARIF upload fails
+
+  # The SBOM of a release, attached to the release of the tag (tag runs only).
+  #
+  # WHY A JOB OF ITS OWN, AND NOT A STEP OF docker.
+  #   - It fails the run without holding anything back. The images are pushed before the SBOM
+  #     exists, and security-scan needs docker, not this job: a red result here says the release has
+  #     no SBOM and skips no scan.
+  #   - It can be run again alone. "Re-run failed jobs" takes the `sbom` artifact of the same run
+  #     (kept 30 days) and attaches it; re-running docker for it would build and push the images
+  #     of a published tag a second time.
+  #   - It is the only job of this workflow that may write to the repository, and it holds nothing
+  #     else: no registry, no AWS role, no security-events.
+  #
+  # The script does the work and carries the guards (scripts/attach-release-asset.sh): it uploads
+  # the file and ends with success only when the release serves the same bytes.
+  # scripts/releaseasset/attach_release_asset_test.go runs the script, and reads this file.
+  release-sbom:
+    runs-on: ubuntu-24.04
+    needs: docker
+    if: startsWith(github.ref, 'refs/tags/')
+    timeout-minutes: 15
+    permissions:
+      contents: write # one asset on the release of this tag
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the SBOM the docker job generated
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sbom
+          path: sbom
+
+      # The asset keeps the name the releases up to v2.9.1 carry, awslabs-ferret-scan_2_9_1.spdx.json:
+      # the image repository with `-` for `/`, then the image version with `_` for `.`. The tag and
+      # the version reach the shell through env, never through ${{ }} inside `run:`.
+      - name: Attach the SBOM to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          IMAGE_VERSION: ${{ needs.docker.outputs.image_version }}
+        run: |
+          scripts/attach-release-asset.sh "$GITHUB_REPOSITORY" "$RELEASE_TAG" sbom/sbom.spdx.json \
+            "${GHCR_REPOSITORY//\//-}_${IMAGE_VERSION//./_}.spdx.json"
+        shell: bash
