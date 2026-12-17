@@ -43,6 +43,18 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Tag runs only, before anything is built or published (#1315). .pre-commit-hooks.yaml names
+      # the scanner version the pre-commit hook installs; at a release tag it has to be that
+      # release's, or a hook pinned with `rev: <tag>` runs another scanner. The same step opens
+      # every job a release tag starts (changelog-promote.yml, docker-multiarch.yml,
+      # python-package.yml), so a tag whose hook file names another version publishes nothing.
+      # scripts/hookversion tests the script and this wiring.
+      - name: Check the hook's scanner pin against the tag
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: scripts/hook-version.sh check-tag "$RELEASE_TAG"
+
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:

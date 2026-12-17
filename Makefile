@@ -827,6 +827,20 @@ check-go-version:
 	@echo "🔍 Checking Go version consistency..."
 	@./scripts/go-version.sh check
 
+# The scanner version the published pre-commit hook installs (.pre-commit-hooks.yaml, #1315). A hook
+# pinned with `rev: vX.Y.Z` has to run scanner X.Y.Z, so the commit a release is tagged on names that
+# release: `make set-hook-version VERSION=X.Y.Z` writes the line before the tag, and
+# `make check-hook-version VERSION=X.Y.Z` says whether the tree is ready to be tagged as X.Y.Z (with
+# no VERSION: whether the file pins one release at all). Every workflow a release tag starts runs the
+# same check as its first step. docs/RELEASE_PROCESS.md has the order of the steps.
+.PHONY: check-hook-version set-hook-version
+check-hook-version:
+	@./scripts/hook-version.sh $(if $(VERSION),check-tag "v$(patsubst v%,%,$(VERSION))",check)
+
+set-hook-version:
+	@test -n "$(VERSION)" || { echo "usage: make set-hook-version VERSION=X.Y.Z" >&2; exit 2; }
+	@./scripts/hook-version.sh set "$(VERSION)"
+
 # Sync Go version across all project files
 # Render the changelog.d/ fragments into a dated CHANGELOG.md section below [Unreleased] and git rm
 # them (#647, #821). Normally run by .github/workflows/changelog-promote.yml when a release tag is

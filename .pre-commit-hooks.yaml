@@ -3,7 +3,13 @@
   description: Run Ferret Scan to detect secrets and sensitive data
   entry: ferret-scan
   language: python
-  additional_dependencies: ['ferret-scan']
+  # The scanner this hook runs is the release this file was tagged with: `rev: vX.Y.Z` installs
+  # scanner X.Y.Z, not whatever is newest on PyPI when pre-commit builds the hook's environment
+  # (#1315). scripts/hook-version.sh writes the line before a release is tagged
+  # (`make set-hook-version VERSION=X.Y.Z`), and every workflow a release tag starts stops at its
+  # first step when the line names another version. A user's own `additional_dependencies` under
+  # the hook id replaces this list.
+  additional_dependencies: ['ferret-scan==2.9.1']
   # Every staged text file, whatever its name. `.env`, key files with no
   # extension (`id_rsa`), `.tfvars`, `.properties`, `.ini`, `.csv`, `.log`,
   # `Dockerfile` and the like are the files a secret is committed in by mistake,

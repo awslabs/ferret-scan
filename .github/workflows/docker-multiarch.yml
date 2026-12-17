@@ -90,6 +90,15 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Tag runs only, before anything is built or pushed (#1315): a release tag whose
+      # .pre-commit-hooks.yaml names another scanner version publishes nothing, here or in the other
+      # workflows the tag starts. The reasons are in release.yml, at the same step.
+      - name: Check the hook's scanner pin against the tag
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: scripts/hook-version.sh check-tag "$RELEASE_TAG"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 

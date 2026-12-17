@@ -31,6 +31,24 @@ If the repository keeps its own `ferret.yaml` (or `config.yaml`, `.ferret-scan.y
 `--allow-project-config` to `args` (before the closing `--`), or the hook refuses the file and
 exits 1: see [A project config in a hook](#a-project-config-in-a-hook).
 
+#### Which scanner the hook runs
+
+From the first release after v2.9.1, `rev:` pins the scanner as well as the hook: the hook at
+`rev: vX.Y.Z` installs `ferret-scan==X.Y.Z`. Moving `rev:` (or running `pre-commit autoupdate`)
+moves both, and nothing else does.
+
+At `rev: v2.9.1` and earlier the hook asks for `ferret-scan` with no version, so pre-commit installs
+whatever is newest on PyPI when it builds the hook's environment: the same `rev:` can run one
+scanner on a machine that built its environment last month and another on a machine that builds it
+today. To hold the scanner at one of those releases, name it under the hook id:
+
+```yaml
+      - id: ferret-scan
+        additional_dependencies: ['ferret-scan==2.9.1']
+```
+
+The same key replaces the pinned scanner on any release.
+
 #### Which staged files the hook is handed
 
 Every staged text file, whatever its name: `types: [text]` is pre-commit's own test of the file's

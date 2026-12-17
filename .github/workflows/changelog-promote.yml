@@ -53,6 +53,20 @@ jobs:
           # meantime, and rebasing from a shallow clone fails with "unshallow" errors.
           fetch-depth: 0
 
+      # A tag push only, before the notes of the release are promoted (#1315): a release tag whose
+      # .pre-commit-hooks.yaml names another scanner version publishes nothing in the other workflows
+      # the tag starts, so its notes stay where they are for the release that follows. This job
+      # checks out main, so the file is read from the tag, not from the working tree. A manual run
+      # for a tag (workflow_dispatch) repairs a release that exists and is not checked. The reasons
+      # are in release.yml, at the same step.
+      - name: Check the hook's scanner pin against the tag
+        if: github.event_name == 'push'
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          git show "${RELEASE_TAG}:.pre-commit-hooks.yaml" > "${RUNNER_TEMP}/pre-commit-hooks-at-tag.yaml"
+          scripts/hook-version.sh check-tag "${RELEASE_TAG}" "${RUNNER_TEMP}/pre-commit-hooks-at-tag.yaml"
+
       # The renderer is Go; same pinned action and version source as changelog-check.yml.
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
