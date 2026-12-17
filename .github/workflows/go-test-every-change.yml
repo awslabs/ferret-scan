@@ -24,10 +24,11 @@ name: Go Tests (every change)
 #
 # WHAT IT IS NOT. Not the matrix: one runner, no race detector, no growth-ratio report. A change to
 # Go code still starts go-test.yml, and this job then runs beside it and repeats, without the race
-# detector, the tests of its Linux leg: 170 s for the tests on four cores of a development machine,
-# three runs alike. A change to this file starts go-test.yml as well, whose paths name it, so that
-# the test of this workflow (scripts/workflowguard/) runs on a pull request that would stop this
-# job from starting.
+# detector, the tests of its Linux leg: 4 min 21 s to 5 min 41 s for the tests on a GitHub runner
+# in its first three runs (tests/integration takes 62 to 76 s of that), and under 6 minutes for the
+# job. A change to this file starts go-test.yml as well, whose paths name it, so that the test of
+# this workflow (scripts/workflowguard/) runs on a pull request that would stop this job from
+# starting.
 on:
   pull_request:
   push:
