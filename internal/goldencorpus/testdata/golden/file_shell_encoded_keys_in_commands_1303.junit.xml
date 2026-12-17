@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ferret-scan" tests="1" failures="1" errors="0" time="0.000">
+  <testsuite name="security-scan" tests="1" failures="1" errors="0" time="0.000">
+    <testcase name="deploy.sh" classname="security-scan" time="0.001">
+      <failure message="3 security findings detected" type="SECURITY_FINDINGS">Line 4, column 19: API_KEY_OR_SECRET detected with 85.0% confidence (MEDIUM)&#xA;Match: $(unwrap --key 70065cf388cff1482427635907571785)&#xA;Validator: secrets&#xA;Line 5, column 21: API_KEY_OR_SECRET detected with 85.0% confidence (MEDIUM)&#xA;Match: $(decrypt --value=ed608afb149b691cfcd6d74c517548b4dbad4115)&#xA;Validator: secrets&#xA;Line 6, column 19: API_KEY_OR_SECRET detected with 85.0% confidence (MEDIUM)&#xA;Match: $(oathtool --totp -b NFPGXEWCNN6X3TB4)&#xA;Validator: secrets</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
