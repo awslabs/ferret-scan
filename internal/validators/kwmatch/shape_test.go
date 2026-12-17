@@ -341,3 +341,71 @@ func TestInsideEmailAddressReadsOnlyNearTheSpan(t *testing.T) {
 		t.Fatal("no span was inside an address: the lines do not exercise the predicate")
 	}
 }
+
+// #1246: a match that begins inside another host name is not a profile address. The edges are the ones the
+// definition names: the byte before, the byte the match begins with, and the line's ends.
+func TestStartsInsideHostLabel(t *testing.T) {
+	tests := []struct {
+		name, line, sub string
+		want            bool
+	}{
+		{"tail of nginx.com", "Docs: https://nginx.com/resources", "x.com/resources", true},
+		{"tail of mytwitter.com", "https://mytwitter.com/jane", "twitter.com/jane", true},
+		{"after a hyphen", "ID-linkedin.com/in/jane-roe", "linkedin.com/in/jane-roe", true},
+		{"after a digit", "9linkedin.com/in/jane-roe", "linkedin.com/in/jane-roe", true},
+		{"after an upper case letter", "NOTlinkedin.com/in/jane-roe", "linkedin.com/in/jane-roe", true},
+		{"a digit starts the match", "ab9.com/x", "9.com/x", true},
+		{"after a dot is a sub-domain", "https://uk.linkedin.com/in/jane-roe", "linkedin.com/in/jane-roe", false},
+		{"after a dot, www", "see www.linkedin.com/in/jane-roe", "linkedin.com/in/jane-roe", false},
+		{"after a space", "see linkedin.com/in/jane-roe", "linkedin.com/in/jane-roe", false},
+		{"after a bracket", "(linkedin.com/in/jane-roe)", "linkedin.com/in/jane-roe", false},
+		{"after an equals sign", "url=linkedin.com/in/jane-roe", "linkedin.com/in/jane-roe", false},
+		{"after a colon", "see:linkedin.com/in/jane-roe", "linkedin.com/in/jane-roe", false},
+		{"after a slash", "https://linkedin.com/in/jane-roe", "linkedin.com/in/jane-roe", false},
+		{"after an at sign", "x@linkedin.com/in/jane-roe", "linkedin.com/in/jane-roe", false},
+		{"after an underscore", "my_linkedin.com/in/jane-roe", "linkedin.com/in/jane-roe", false},
+		{"after a quote", `"linkedin.com/in/jane-roe"`, "linkedin.com/in/jane-roe", false},
+		{"after a multi-byte character", "私のlinkedin.com/in/jane-roe", "linkedin.com/in/jane-roe", false},
+		{"start of the line", "linkedin.com/in/jane-roe", "linkedin.com/in/jane-roe", false},
+		{"escape: line break", `"a\nlinkedin.com/in/jane-roe"`, "linkedin.com/in/jane-roe", false},
+		{"escape: tab", `"a\tlinkedin.com/in/jane-roe"`, "linkedin.com/in/jane-roe", false},
+		{"escape: carriage return", `a\rlinkedin.com/in/jane-roe`, "linkedin.com/in/jane-roe", false},
+		{"escape: three backslashes", `a\\\nlinkedin.com/in/jane-roe`, "linkedin.com/in/jane-roe", false},
+		{"an escaped backslash then a host", `C:\\nlinkedin.com/in/jane-roe`, "linkedin.com/in/jane-roe", true},
+		{"a backslash then a letter that is no escape", `a\xlinkedin.com/in/jane-roe`, "linkedin.com/in/jane-roe", true},
+		{"a letter of an escape without a backslash", "anlinkedin.com/in/jane-roe", "linkedin.com/in/jane-roe", true},
+		{"a backslash before a digit", `a\9linkedin.com/in/jane-roe`, "linkedin.com/in/jane-roe", true},
+		{"a handle after a hyphen", "ab-@jane_roe", "@jane_roe", false},
+		{"a handle after a letter", "ab@jane_roe", "@jane_roe", false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			s, _ := spanOf(t, tc.line, tc.sub)
+			if got := StartsInsideHostLabel(tc.line, s); got != tc.want {
+				t.Errorf("StartsInsideHostLabel(%q, %d) = %v, want %v", tc.line, s, got, tc.want)
+			}
+		})
+	}
+	for _, off := range []int{-1, 0, 5, 6, 100} {
+		if StartsInsideHostLabel("abc-d", off) && (off <= 0 || off >= 5) {
+			t.Errorf("offset %d outside the line or at its start reported true", off)
+		}
+	}
+}
+
+// A very long run of backslashes before an escape letter is not counted, so the cost per call stays
+// bounded; the match is kept.
+func TestStartsInsideHostLabelBackslashRunIsBounded(t *testing.T) {
+	line := strings.Repeat(`\`, maxBackslashRun+10) + "nlinkedin.com/in/x"
+	s := strings.Index(line, "linkedin")
+	if StartsInsideHostLabel(line, s) {
+		t.Error("a run longer than the bound was counted")
+	}
+	short := strings.Repeat(`\`, 4) + "nlinkedin.com/in/x"
+	if !StartsInsideHostLabel(short, strings.Index(short, "linkedin")) {
+		t.Error(`four backslashes are two escaped backslashes: "nlinkedin.com" is a host`)
+	}
+	if n := testing.AllocsPerRun(100, func() { StartsInsideHostLabel(line, s) }); n != 0 {
+		t.Fatalf("%v allocations per run, want 0", n)
+	}
+}
