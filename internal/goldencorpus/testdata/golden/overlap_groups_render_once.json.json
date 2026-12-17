@@ -3,6 +3,35 @@
     {
       "confidence": 100,
       "confidence_level": "HIGH",
+      "end_column": 49,
+      "filename": "<golden:overlap_groups_render_once>",
+      "line_number": 5,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "detection_method": "keyword_pattern",
+        "environment_type": "test",
+        "original_confidence": 100,
+        "secret_type": "API_KEY_OR_SECRET",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "assignment_form_boost": true,
+          "has_entropy": true,
+          "min_length": true,
+          "not_common_word": true,
+          "not_test_data": true,
+          "specific_pattern": false,
+          "valid_format": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 13,
+      "text": "Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org",
+      "type": "API_KEY_OR_SECRET",
+      "validator": "secrets"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
       "end_column": 61,
       "filename": "<golden:overlap_groups_render_once>",
       "line_number": 4,
@@ -314,34 +343,6 @@
       "text": "Renée Müller García",
       "type": "PERSON_NAME",
       "validator": "PERSON_NAME"
-    },
-    {
-      "confidence": 85,
-      "confidence_level": "MEDIUM",
-      "end_column": 49,
-      "filename": "<golden:overlap_groups_render_once>",
-      "line_number": 5,
-      "metadata": {
-        "confidence_adjustment": 0,
-        "detection_method": "keyword_pattern",
-        "environment_type": "test",
-        "original_confidence": 85,
-        "secret_type": "API_KEY_OR_SECRET",
-        "source": "preprocessed_content",
-        "validation_checks": {
-          "has_entropy": true,
-          "min_length": true,
-          "not_common_word": true,
-          "not_test_data": true,
-          "specific_pattern": false,
-          "valid_format": true
-        },
-        "validation_path": "document"
-      },
-      "start_column": 13,
-      "text": "Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org",
-      "type": "API_KEY_OR_SECRET",
-      "validator": "secrets"
     },
     {
       "confidence": 75,

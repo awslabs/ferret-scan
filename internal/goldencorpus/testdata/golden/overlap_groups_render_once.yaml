@@ -1,4 +1,29 @@
 results:
+    - text: Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org
+      line_number: 5
+      start_column: 13
+      end_column: 49
+      type: API_KEY_OR_SECRET
+      confidence: 100
+      confidence_level: HIGH
+      filename: <golden:overlap_groups_render_once>
+      validator: secrets
+      metadata:
+        confidence_adjustment: 0
+        detection_method: keyword_pattern
+        environment_type: test
+        original_confidence: 100
+        secret_type: API_KEY_OR_SECRET
+        source: preprocessed_content
+        validation_checks:
+            assignment_form_boost: true
+            has_entropy: true
+            min_length: true
+            not_common_word: true
+            not_test_data: true
+            specific_pattern: false
+            valid_format: true
+        validation_path: document
     - text: '%B4532015112830366^DOE/JANE^2912101000000000000000?'
       line_number: 4
       start_column: 10
@@ -272,30 +297,6 @@ results:
             proper_case: true
             reasonable_length: true
             valid_pattern: true
-        validation_path: document
-    - text: Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org
-      line_number: 5
-      start_column: 13
-      end_column: 49
-      type: API_KEY_OR_SECRET
-      confidence: 85
-      confidence_level: MEDIUM
-      filename: <golden:overlap_groups_render_once>
-      validator: secrets
-      metadata:
-        confidence_adjustment: 0
-        detection_method: keyword_pattern
-        environment_type: test
-        original_confidence: 85
-        secret_type: API_KEY_OR_SECRET
-        source: preprocessed_content
-        validation_checks:
-            has_entropy: true
-            min_length: true
-            not_common_word: true
-            not_test_data: true
-            specific_pattern: false
-            valid_format: true
         validation_path: document
     - text: "4532015112830366"
       line_number: 4

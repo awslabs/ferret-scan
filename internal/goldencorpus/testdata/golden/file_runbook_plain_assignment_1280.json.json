@@ -1,0 +1,146 @@
+{
+  "results": [
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 29,
+      "filename": "runbook.txt",
+      "line_number": 10,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "detection_method": "keyword_pattern",
+        "environment_type": "test",
+        "original_confidence": 100,
+        "secret_type": "API_KEY_OR_SECRET",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "assignment_form_boost": true,
+          "has_entropy": true,
+          "min_length": true,
+          "not_common_word": true,
+          "not_test_data": true,
+          "specific_pattern": false,
+          "valid_format": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 13,
+      "text": "Wq7rT2mLz9vKx4pB",
+      "type": "API_KEY_OR_SECRET",
+      "validator": "secrets"
+    },
+    {
+      "confidence": 100,
+      "confidence_level": "HIGH",
+      "end_column": 27,
+      "filename": "runbook.txt",
+      "line_number": 14,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "detection_method": "keyword_pattern",
+        "environment_type": "test",
+        "original_confidence": 100,
+        "secret_type": "API_KEY_OR_SECRET",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "assignment_form_boost": true,
+          "has_entropy": true,
+          "min_length": true,
+          "not_common_word": true,
+          "not_test_data": true,
+          "specific_pattern": false,
+          "valid_format": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 11,
+      "text": "Wq7rT2mLz9vKx4pB",
+      "type": "API_KEY_OR_SECRET",
+      "validator": "secrets"
+    },
+    {
+      "confidence": 85,
+      "confidence_level": "MEDIUM",
+      "end_column": 35,
+      "filename": "runbook.txt",
+      "line_number": 18,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "detection_method": "keyword_pattern",
+        "environment_type": "test",
+        "original_confidence": 85,
+        "secret_type": "API_KEY_OR_SECRET",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "has_entropy": true,
+          "min_length": true,
+          "not_common_word": true,
+          "not_test_data": true,
+          "specific_pattern": false,
+          "valid_format": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 19,
+      "text": "Wq7rT2mLz9vKx4pB",
+      "type": "API_KEY_OR_SECRET",
+      "validator": "secrets"
+    },
+    {
+      "confidence": 85,
+      "confidence_level": "MEDIUM",
+      "end_column": 60,
+      "filename": "runbook.txt",
+      "line_number": 19,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "detection_method": "keyword_pattern",
+        "environment_type": "test",
+        "original_confidence": 85,
+        "secret_type": "API_KEY_OR_SECRET",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "has_entropy": true,
+          "min_length": true,
+          "not_common_word": true,
+          "not_test_data": true,
+          "specific_pattern": false,
+          "valid_format": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 44,
+      "text": "Wq7rT2mLz9vKx4pB",
+      "type": "API_KEY_OR_SECRET",
+      "validator": "secrets"
+    },
+    {
+      "confidence": 85,
+      "confidence_level": "MEDIUM",
+      "end_column": 47,
+      "filename": "runbook.txt",
+      "line_number": 20,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "detection_method": "keyword_pattern",
+        "environment_type": "test",
+        "original_confidence": 85,
+        "secret_type": "API_KEY_OR_SECRET",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "has_entropy": true,
+          "min_length": true,
+          "not_common_word": true,
+          "not_test_data": true,
+          "specific_pattern": false,
+          "valid_format": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 31,
+      "text": "Wq7rT2mLz9vKx4pB",
+      "type": "API_KEY_OR_SECRET",
+      "validator": "secrets"
+    }
+  ]
+}

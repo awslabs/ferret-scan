@@ -1,0 +1,8 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH            FILE
+------------------------------------------------------------------------------------------
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     3:13 Wq7rT2mLz9vKx4pB provision.sh
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     4:12 Wq7rT2mLz9vKx4pB provision.sh
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line     9:18 Wq7rT2mLz9vKx4pB provision.sh
+[MEDIUM] secrets      API_KEY_OR_SECRET      85.00% line    12:26 Wq7rT2mLz9vKx4pB provision.sh
+[MEDIUM] secrets      API_KEY_OR_SECRET      85.00% line    13:18 Wq7rT2mLz9vKx4pB provision.sh
+[MEDIUM] secrets      API_KEY_OR_SECRET      85.00% line    14:15 Wq7rT2mLz9vKx4pB provision.sh

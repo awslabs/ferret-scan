@@ -72,9 +72,11 @@ var singular1281 = strings.NewReplacer("API_KEYS", "API_KEY", "api_keys", "api_k
 // runs on through a glued `,` (#1268, literal_value.go), which a plural head's value does not, as before
 // this change.
 //
-// The band is the validator's own. Without the document context the CLI adds, a line of three members or
-// with a hole reads 85 MEDIUM under the plural and the singular key alike, where the CLI reads 100 HIGH;
-// the golden case file_env_plural_key_lists_1281 records the CLI's reading.
+// The band is the validator's own. A line of three members or with a hole holds two commas, which types
+// a one-line file CSV, and a CSV document adds nothing here (the CLI adds its points afterwards). Such a
+// line read 85 MEDIUM here and 100 HIGH in the CLI until the line's own points (#1280, step 3): a plain
+// `KEY=value` line now reads 100 HIGH in both. The golden case file_env_plural_key_lists_1281 records
+// the CLI's reading, which did not move.
 func TestIssue1281Tables(t *testing.T) {
 	v := NewValidator()
 	a, b, c := k1281a, k1281b, k1281c
@@ -103,7 +105,7 @@ func TestIssue1281Tables(t *testing.T) {
 	}{
 		// The issue's first table: every member is reported, at the band of the first.
 		{"first", "plural/.env", line("API_KEYS", "=", ",", a, b), high(a, b), false},
-		{"first", "three/.env", line("API_KEYS", "=", ",", a, b, c), medium(a, b, c), false},
+		{"first", "three/.env", line("API_KEYS", "=", ",", a, b, c), high(a, b, c), false},
 		{"first", "tokens/.env", line("TOKENS", "=", ",", a, b), high(a, b), false},
 		{"first", "passwords/.env", line("PASSWORDS", "=", ";", a, b), high(a, b), false},
 		{"first", "jwt/.env", line("JWT_SECRETS", "=", ",", a, b), high(a, b), false},
@@ -140,10 +142,10 @@ func TestIssue1281Tables(t *testing.T) {
 		{"decoys", "next-pair/.env", line("API_KEYS", "=", ",", a, "NEXT_KEY=on"), high(a), false},
 		{"decoys", "reference/.env", line("API_KEYS", "=", ",", a, "$OTHER_KEYS"), high(a), false},
 		{"decoys", "word/.env", line("API_KEYS", "=", ",", a, "primary"), high(a), true},
-		{"decoys", "hole/.env", line("API_KEYS", "=", ",", a, "", b), medium(a, b), false},
-		{"decoys", "brace-reference/.env", line("API_KEYS", "=", ",", a, "${OLD_KEY}", b), medium(a, b), false},
+		{"decoys", "hole/.env", line("API_KEYS", "=", ",", a, "", b), high(a, b), false},
+		{"decoys", "brace-reference/.env", line("API_KEYS", "=", ",", a, "${OLD_KEY}", b), high(a, b), false},
 		{"decoys", "comment/.env", line("API_KEYS", "=", ",", a, b+" # rotated"), high(a, b), false},
-		{"decoys", "placeholder/.env", line("API_KEYS", "=", ",", a, "PLACEHOLDER", b), medium(a, b), false},
+		{"decoys", "placeholder/.env", line("API_KEYS", "=", ",", a, "PLACEHOLDER", b), high(a, b), false},
 		{"decoys", "flag/run.sh", "#!/bin/sh\nstart --" + line("tokens", "=", ",", a, "--verbose"), medium(a), false},
 		{"decoys", "zeros/.env", line("API_KEYS", "=", ",", a, strings.Repeat("0", 16)), high(a), true},
 		{"decoys", "zeros/notes.txt", line("API_KEYS", "=", ",", a, strings.Repeat("0", 16)), high(a), false},

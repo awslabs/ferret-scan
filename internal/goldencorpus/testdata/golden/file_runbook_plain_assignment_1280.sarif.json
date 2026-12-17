@@ -1,0 +1,326 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/refs/heads/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "columnKind": "utf16CodeUnits",
+      "originalUriBaseIds": {
+        "%SRCROOT%": {
+          "uri": "file://<TMPDIR>/"
+        }
+      },
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "runbook.txt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "DB_PASSWORD=\nDB_PASSWORD=Wq7rT2mLz9vKx4pB"
+                  },
+                  "startLine": 10
+                },
+                "region": {
+                  "endColumn": 29,
+                  "snippet": {
+                    "text": "DB_PASSWORD=Wq7rT2mLz9vKx4pB"
+                  },
+                  "startColumn": 13,
+                  "startLine": 10
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Secret or API Key Detected in runbook.txt at line 10 (confidence: 100.0% - HIGH). Matched text: 'Wq7rT2mLz9vKx4pB'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "4e67d601117687055323457d9754706ac631bb2ea53302031e8f4923f5846164"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "detection_method": "keyword_pattern",
+              "environment_type": "test",
+              "original_confidence": 100,
+              "secret_type": "API_KEY_OR_SECRET",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "assignment_form_boost": true,
+                "has_entropy": true,
+                "min_length": true,
+                "not_common_word": true,
+                "not_test_data": true,
+                "specific_pattern": false,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "secrets"
+          },
+          "rank": 95,
+          "ruleId": "API_KEY_OR_SECRET"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "runbook.txt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Password: \nPassword: Wq7rT2mLz9vKx4pB"
+                  },
+                  "startLine": 14
+                },
+                "region": {
+                  "endColumn": 27,
+                  "snippet": {
+                    "text": "Password: Wq7rT2mLz9vKx4pB"
+                  },
+                  "startColumn": 11,
+                  "startLine": 14
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Secret or API Key Detected in runbook.txt at line 14 (confidence: 100.0% - HIGH). Matched text: 'Wq7rT2mLz9vKx4pB'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "4cb1fc90e6198118f923f701ab5ceb58eb779cae56d581a636276469ceb6c20a"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "detection_method": "keyword_pattern",
+              "environment_type": "test",
+              "original_confidence": 100,
+              "secret_type": "API_KEY_OR_SECRET",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "assignment_form_boost": true,
+                "has_entropy": true,
+                "min_length": true,
+                "not_common_word": true,
+                "not_test_data": true,
+                "specific_pattern": false,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "secrets"
+          },
+          "rank": 95,
+          "ruleId": "API_KEY_OR_SECRET"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "runbook.txt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Example: password=\nExample: password=Wq7rT2mLz9vKx4pB"
+                  },
+                  "startLine": 18
+                },
+                "region": {
+                  "endColumn": 35,
+                  "snippet": {
+                    "text": "Example: password=Wq7rT2mLz9vKx4pB"
+                  },
+                  "startColumn": 19,
+                  "startLine": 18
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Secret or API Key Detected in runbook.txt at line 18 (confidence: 85.0% - MEDIUM). Matched text: 'Wq7rT2mLz9vKx4pB'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "964470ea03d856f0e593c9a97f093c3c51116daa5fb7892cf99b623aa13b31fd"
+          },
+          "properties": {
+            "confidence": 85,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "detection_method": "keyword_pattern",
+              "environment_type": "test",
+              "original_confidence": 85,
+              "secret_type": "API_KEY_OR_SECRET",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "has_entropy": true,
+                "min_length": true,
+                "not_common_word": true,
+                "not_test_data": true,
+                "specific_pattern": false,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "secrets"
+          },
+          "rank": 87.5,
+          "ruleId": "API_KEY_OR_SECRET"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "runbook.txt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "https://console.example.com/login?password=\nhttps://console.example.com/login?password=Wq7rT2mLz9vKx4pB"
+                  },
+                  "startLine": 19
+                },
+                "region": {
+                  "endColumn": 60,
+                  "snippet": {
+                    "text": "https://console.example.com/login?password=Wq7rT2mLz9vKx4pB"
+                  },
+                  "startColumn": 44,
+                  "startLine": 19
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Secret or API Key Detected in runbook.txt at line 19 (confidence: 85.0% - MEDIUM). Matched text: 'Wq7rT2mLz9vKx4pB'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "c0a64d7de985dd2fc00475621abc42bb746b8199ee314144a33132bc03f6ca33"
+          },
+          "properties": {
+            "confidence": 85,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "detection_method": "keyword_pattern",
+              "environment_type": "test",
+              "original_confidence": 85,
+              "secret_type": "API_KEY_OR_SECRET",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "has_entropy": true,
+                "min_length": true,
+                "not_common_word": true,
+                "not_test_data": true,
+                "specific_pattern": false,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "secrets"
+          },
+          "rank": 87.5,
+          "ruleId": "API_KEY_OR_SECRET"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "runbook.txt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "INFO: login user=bob password=\nINFO: login user=bob password=Wq7rT2mLz9vKx4pB ok\n ok"
+                  },
+                  "startLine": 20
+                },
+                "region": {
+                  "endColumn": 47,
+                  "snippet": {
+                    "text": "INFO: login user=bob password=Wq7rT2mLz9vKx4pB ok"
+                  },
+                  "startColumn": 31,
+                  "startLine": 20
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Secret or API Key Detected in runbook.txt at line 20 (confidence: 85.0% - MEDIUM). Matched text: 'Wq7rT2mLz9vKx4pB'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "23b072143eab6dceb424b4bda236ba6026e28b9928a0d395c893caa19b462e4e"
+          },
+          "properties": {
+            "confidence": 85,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "detection_method": "keyword_pattern",
+              "environment_type": "test",
+              "original_confidence": 85,
+              "secret_type": "API_KEY_OR_SECRET",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "has_entropy": true,
+                "min_length": true,
+                "not_common_word": true,
+                "not_test_data": true,
+                "specific_pattern": false,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "secrets"
+          },
+          "rank": 87.5,
+          "ruleId": "API_KEY_OR_SECRET"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "informationUri": "https://github.com/awslabs/ferret-scan",
+          "name": "Ferret Scan",
+          "rules": [
+            {
+              "fullDescription": {
+                "text": "A potential secret, API key, password, or authentication token was detected in the scanned content. Exposed secrets can lead to unauthorized access and security breaches."
+              },
+              "help": {
+                "text": "Secrets, API keys, and passwords should never be stored in source code or version control. Remove this secret immediately and rotate it if it has been committed. Use secret management systems like AWS Secrets Manager, HashiCorp Vault, or environment variables for storing sensitive credentials. Implement pre-commit hooks to prevent future secret commits."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#api_key_or_secret",
+              "id": "API_KEY_OR_SECRET",
+              "shortDescription": {
+                "text": "Secret or API Key Detected"
+              }
+            }
+          ],
+          "semanticVersion": "0.0.0-development",
+          "version": "0.0.0-development"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

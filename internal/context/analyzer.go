@@ -423,6 +423,48 @@ keyEnd:
 	return listItem || punct
 }
 
+// PlainAssignmentLine reports the assignment that the Configuration line pattern of DetectStructure
+// does count: an identifier at the start of the line, after indentation, then `=` or `:`
+// (`DB_PASSWORD=v`, `db_password = v`, `password: v`). It returns that delimiter and the offset just
+// past it, or 0 and -1 for any other line.
+//
+// The share of such lines decides whether a document is Configuration, so the same line stood in one
+// band in a file of settings and in another among the commands of a script (#1280). The secrets
+// validator reads this to judge the line a candidate is on, where the document as a whole said nothing.
+//
+// The two delimiters are returned apart because they are not equally sure. A line that starts
+// `NAME=` is an assignment in every format that writes one with `=`. A `:` after the first word is
+// also how prose writes a label (`Note:`, `Example:`), a URL its scheme and a log line its level.
+//
+// Only the first assignmentFormMaxHead bytes are read, so a line whose delimiter stands past them is
+// not one. Within them the function takes exactly the lines the pattern does. Pure: no allocation.
+func PlainAssignmentLine(line string) (delim byte, valueAt int) {
+	if len(line) > assignmentFormMaxHead {
+		line = line[:assignmentFormMaxHead]
+	}
+	i := skipLineSpace(line, 0)
+	if i >= len(line) || !(isASCIILetter(line[i]) || line[i] == '_') {
+		return 0, -1
+	}
+	for i < len(line) && (isASCIILetter(line[i]) || line[i] == '_' || line[i] >= '0' && line[i] <= '9') {
+		i++
+	}
+	i = skipLineSpace(line, i)
+	if i >= len(line) || line[i] != '=' && line[i] != ':' {
+		return 0, -1
+	}
+	return line[i], i + 1
+}
+
+// skipLineSpace skips what `\s` of the Configuration line pattern takes inside a line: a blank, a tab,
+// a form feed and a carriage return.
+func skipLineSpace(s string, i int) int {
+	for i < len(s) && (s[i] == ' ' || s[i] == '\t' || s[i] == '\f' || s[i] == '\r') {
+		i++
+	}
+	return i
+}
+
 func skipBlanks(s string, i int) int {
 	for i < len(s) && (s[i] == ' ' || s[i] == '\t') {
 		i++

@@ -201,8 +201,20 @@ one shared core function called from the orchestration sites. Consequences accep
    stood at 85 MEDIUM wherever the file's other lines were commands. A candidate gets the points
    when its line is one of those forms (`context.AssignmentFormLine`) and holds a secret keyword of
    its own, the document type added nothing (not `Configuration`, `Code` or `JSON`), and the file has
-   no programming-language extension (`context.IsSourcePath`). A plain `KEY=<value>` line among
-   commands is not one of the forms and keeps its score (the second part of #1280).
+   no programming-language extension (`context.IsSourcePath`).
+
+   The plain line gets them the same way (the third step of #1280). A `KEY=<value>` or `key: <value>`
+   line is the line the type is decided from, so the same password stood at 100 HIGH in a file of
+   settings and at 85 MEDIUM among the commands of a script or the sentences of a runbook, and the
+   commit hook let the second through. Under the conditions above, a candidate on a line that starts
+   with `identifier=` gets the points wherever it stands on the line (`A=1 DB_PASSWORD=<pw> ./run`),
+   and on a line that starts with `identifier:` only the value of that key does
+   (`context.PlainAssignmentLine`, `isValueAt`): a `:` after the first word is also a label in prose
+   (`Example: password=<pw>`), the scheme of a URL and the level of a log line, and an assignment
+   further along such a line keeps its score. An assignment after a command (`cd /srv; K=<pw>`), a
+   flag (`--password=<pw>`), a comment and a `RUN K=<pw> ./configure` are not lines of either kind
+   and keep theirs. With this, whether a credential on an assignment line gets the `Configuration`
+   points no longer depends on how many of the file's other lines are settings, outside source files.
 
    What bounds their reach is the type decision, so it is a property of the whole content (#788,
    #849): every line of a document up to 32 KiB and 2000 lines, and beyond that 16 evenly spaced
