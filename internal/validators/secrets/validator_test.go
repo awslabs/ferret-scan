@@ -12,6 +12,7 @@ import (
 
 	"github.com/awslabs/ferret-scan/v2/internal/context"
 	"github.com/awslabs/ferret-scan/v2/internal/detector"
+	"github.com/awslabs/ferret-scan/v2/internal/perfguard"
 )
 
 // contextInsightsForTest builds a minimal ContextInsights with the given
@@ -1748,10 +1749,22 @@ func TestSecretsValidator_GenericContextBoostCapped(t *testing.T) {
 // many-matching-line file (one secret per line, tens of thousands of lines) that
 // is quadratic in the file size.
 //
-// The worst-case shape is MULTI-LINE: ~1MB of identical "api_key = \"<entropy>\""
-// lines, so every line yields both an entropy and a keyword candidate. Before the
-// fix this took minutes; after the fix it is sub-second. The ceiling is generous
-// (5s) so the test only fires on a genuine quadratic regression, not on slow CI.
+// The worst-case shape is MULTI-LINE: identical "api_key = \"<entropy>\"" lines, so
+// every line yields both an entropy and a keyword candidate. Before the fix 1 MiB of
+// it took minutes.
+//
+// The guard is a growth ratio: 64 KiB of lines against 4x that, 256 KiB, on the CPU
+// clock (perfguard.Measure, minimum of DefaultPairs readings), with a ceiling on the
+// larger scan that only catches a hang. It runs without -race, in CI's complexity step
+// (COMPLEXITY_GUARDS in .github/workflows/go-test.yml). It used to be a 5 s ceiling on
+// one 1 MiB scan: a 1 MiB scan now takes about 4.2 s on linux/amd64, linearly (4x the
+// input measured 4.00x to 4.16x from 32 KiB to 1 MiB), so the ceiling was close to
+// firing on a slower runner while saying nothing about growth. And it never ran in CI:
+// the main suite runs only with -race, which skipped the ceiling after the 1 MiB scan
+// (91 s of the package's time there), and no step ran the test without it.
+//
+// Under -race the main suite scans 32 KiB once, so the race detector still sees the
+// validator on this input, and returns.
 func TestSecretsValidator_ValidateContentScalesLinearly(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping performance regression test in -short mode")
@@ -1759,39 +1772,58 @@ func TestSecretsValidator_ValidateContentScalesLinearly(t *testing.T) {
 
 	v := NewValidator()
 
-	// Build ~1MB of worst-case multi-line content: every line is a keyword secret
-	// whose quoted value is also a high-entropy string.
-	const targetBytes = 1024 * 1024
-	line := `api_key = "aB3xK9mZ1qW7eR4tY6uI8oP0sD2fG5hJ"` + "\n"
-	var b strings.Builder
-	b.Grow(targetBytes + len(line))
-	for b.Len() < targetBytes {
-		b.WriteString(line)
+	// Worst-case multi-line content: every line is a keyword secret whose quoted value is
+	// also a high-entropy string.
+	lines := func(targetBytes int) string {
+		line := `api_key = "aB3xK9mZ1qW7eR4tY6uI8oP0sD2fG5hJ"` + "\n"
+		var b strings.Builder
+		b.Grow(targetBytes + len(line))
+		for b.Len() < targetBytes {
+			b.WriteString(line)
+		}
+		return b.String()
 	}
-	content := b.String()
-
-	start := time.Now()
-	matches, err := v.ValidateContent(content, "config.json")
-	elapsed := time.Since(start)
-
-	if err != nil {
-		t.Fatalf("ValidateContent returned error: %v", err)
-	}
-	if len(matches) == 0 {
-		t.Fatalf("expected matches on worst-case input, got 0 (test corpus invalid)")
+	scan := func(content string) int {
+		matches, err := v.ValidateContent(content, "config.json")
+		if err != nil {
+			t.Fatalf("ValidateContent returned error: %v", err)
+		}
+		return len(matches)
 	}
 
-	// Generous ceiling: linear behavior completes in well under a second; the
-	// pre-fix quadratic behavior took minutes on this 1MB input.
-	const maxDuration = 5 * time.Second
 	if raceEnabled {
-		// -race inflates wall-clock 5-20x; the scan ran above (so -race checks
-		// for data races), but the timing ceiling is skipped.
-		t.Logf("ValidateContent on ~1MB worst-case input: %d matches (timing assertion skipped under -race)", len(matches))
+		if n := scan(lines(32 << 10)); n == 0 {
+			t.Fatalf("expected matches on worst-case input, got 0 (test corpus invalid)")
+		}
+		t.Logf("timing guard runs without -race, in CI's complexity step")
 		return
 	}
-	if elapsed > maxDuration {
-		t.Fatalf("ValidateContent on ~1MB many-match input took %s (limit %s) — likely an O(n^2) regression", elapsed, maxDuration)
+
+	const maxGrowth = 8.0
+	// Generous: the 256 KiB scan takes about 1.05 s on linux/amd64. The ratio is what catches a
+	// quadratic path; this catches a hang.
+	const ceiling = 5 * time.Second
+	base, big := lines(64<<10), lines(256<<10)
+	var nBase, nBig int
+	g, err := perfguard.Measure(perfguard.DefaultPairs,
+		func() { nBase = scan(base) },
+		func() { nBig = scan(big) })
+	if err != nil {
+		t.Fatalf("measuring: %v", err)
 	}
-	t.Logf("ValidateContent on ~1MB worst-case input: %d matches in %s", len(matches), elapsed)
+	if nBase == 0 || nBig <= nBase {
+		t.Fatalf("vacuous measurement: %d and %d matches, want non-zero and more on the larger input", nBase, nBig)
+	}
+	t.Logf("%d -> %d bytes, %d -> %d matches: 4x the input costs %s", len(base), len(big), nBase, nBig, g)
+	if g.BigWallMin > ceiling {
+		t.Errorf("ValidateContent on %d bytes of many-match lines took %v (limit %v): likely a hang", len(big), g.BigWallMin, ceiling)
+	}
+	if _, ok := g.Ticks(); !ok {
+		t.Logf("growth ratio NOT asserted: %s", g.ResolutionNote())
+		return
+	}
+	perfguard.ReportMargin(t, "secrets many-match lines", g, maxGrowth, perfguard.StayBelow)
+	if g.Ratio > maxGrowth {
+		t.Errorf("4x the input cost %s, want at most %.0fx: likely an O(n^2) regression", g, maxGrowth)
+	}
 }

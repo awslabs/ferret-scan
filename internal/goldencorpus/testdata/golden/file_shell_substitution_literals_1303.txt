@@ -1,0 +1,5 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH                          FILE
+--------------------------------------------------------------------------------------------------------
+[HIGH  ] secrets      API_KEY_OR_SECRET      97.00% line     4:59 $(echo Zx8nB3vM1qW5eR7t)       deploy.sh
+[HIGH  ] secrets      API_KEY_OR_SECRET      97.00% line     5:19 $(printf '%s' 'Lm4kJ9hG2fD6... deploy.sh
+[HIGH  ] secrets      API_KEY_OR_SECRET      97.00% line     6:21 $(echo Zx8nB3vM1qW5eR7t | b... deploy.sh

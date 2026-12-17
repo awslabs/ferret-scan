@@ -5,6 +5,7 @@ package goldencorpus
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/awslabs/ferret-scan/v2/internal/config"
@@ -234,4 +235,38 @@ func genURIUserinfoNoTerminator(i int) string {
 		return "x://a@h:"
 	}
 	return "a@h:"
+}
+
+// lettersOf1303 spells i in lower-case letters, so a name made from it holds no digit.
+func lettersOf1303(i int) string {
+	b := []byte{}
+	for n := i + 1; n > 0; n = (n - 1) / 26 {
+		b = append(b, byte('a'+(n-1)%26))
+	}
+	return string(b)
+}
+
+// genTemplateActionsLine emits, per index, a Helm action that holds a distinct value path and a
+// pipeline, then a distinct made-up literal in its own assignment (#1303). The action's candidate is
+// not reported and the literal is: one finding per repetition.
+func genTemplateActionsLine(i int) string {
+	return fmt.Sprintf("smtp-password: {{ .Values.smtp%s.password | b64enc | quote }} token=Kq%08dZtR ", lettersOf1303(i), i)
+}
+
+// genReferencesLine emits, per index, a `%NAME%` reference and a quoted backtick command, then a
+// made-up literal (#1303). The references are not reported and the literal is. No `$`: a line with a
+// `$` is read for shell variables once per candidate by code older than #1303, and that cost, which
+// main has as well, would hide what the single-reference rule costs.
+func genReferencesLine(i int) string {
+	return fmt.Sprintf("SMTP_PASSWORD=%%OTHER_PASSWORD_%s%% API_TOKEN=\"`vault read -field=token secret/db%s`\" token=Kq%08dZtR ",
+		lettersOf1303(i), lettersOf1303(i), i)
+}
+
+// genNamesLine emits, per index, the name of a secret under a key that names one, an upper-case
+// identifier and a rooted path, then a made-up literal (#1303). The names are not reported and the
+// literal is.
+func genNamesLine(i int) string {
+	return fmt.Sprintf("existing"+"Secret"+": my-database-"+"password-%s app_"+"secret"+"=YOUR_APP_%s_SECRET "+
+		"tokenFile=/run/secrets/db-%s token=Kq%08dZtR ",
+		lettersOf1303(i), strings.ToUpper(lettersOf1303(i)), lettersOf1303(i), i)
 }

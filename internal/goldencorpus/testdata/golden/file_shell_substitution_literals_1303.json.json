@@ -1,0 +1,94 @@
+{
+  "results": [
+    {
+      "confidence": 97,
+      "confidence_level": "HIGH",
+      "end_column": 83,
+      "filename": "deploy.sh",
+      "line_number": 4,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "detection_method": "keyword_pattern",
+        "environment_type": "unknown",
+        "original_confidence": 97,
+        "secret_type": "API_KEY_OR_SECRET",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "config_file_boost": true,
+          "financial_domain_boost": true,
+          "has_entropy": true,
+          "min_length": true,
+          "not_common_word": true,
+          "not_test_data": true,
+          "specific_pattern": false,
+          "valid_format": false
+        },
+        "validation_path": "document"
+      },
+      "start_column": 59,
+      "text": "$(echo Zx8nB3vM1qW5eR7t)",
+      "type": "API_KEY_OR_SECRET",
+      "validator": "secrets"
+    },
+    {
+      "confidence": 97,
+      "confidence_level": "HIGH",
+      "end_column": 52,
+      "filename": "deploy.sh",
+      "line_number": 5,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "detection_method": "keyword_pattern",
+        "environment_type": "unknown",
+        "original_confidence": 97,
+        "secret_type": "API_KEY_OR_SECRET",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "config_file_boost": true,
+          "financial_domain_boost": true,
+          "has_entropy": true,
+          "min_length": true,
+          "not_common_word": true,
+          "not_test_data": true,
+          "specific_pattern": false,
+          "valid_format": false
+        },
+        "validation_path": "document"
+      },
+      "start_column": 19,
+      "text": "$(printf '%s' 'Lm4kJ9hG2fD6sA8p')",
+      "type": "API_KEY_OR_SECRET",
+      "validator": "secrets"
+    },
+    {
+      "confidence": 97,
+      "confidence_level": "HIGH",
+      "end_column": 54,
+      "filename": "deploy.sh",
+      "line_number": 6,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "detection_method": "keyword_pattern",
+        "environment_type": "unknown",
+        "original_confidence": 97,
+        "secret_type": "API_KEY_OR_SECRET",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "config_file_boost": true,
+          "financial_domain_boost": true,
+          "has_entropy": true,
+          "min_length": true,
+          "not_common_word": true,
+          "not_test_data": true,
+          "specific_pattern": false,
+          "valid_format": false
+        },
+        "validation_path": "document"
+      },
+      "start_column": 21,
+      "text": "$(echo Zx8nB3vM1qW5eR7t | base64)",
+      "type": "API_KEY_OR_SECRET",
+      "validator": "secrets"
+    }
+  ]
+}
