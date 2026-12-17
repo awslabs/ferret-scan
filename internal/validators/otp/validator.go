@@ -513,6 +513,12 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 			// Offset of the explicit recovery-code label, resolved at the first
 			// prose-shaped block so a line of code-shaped blocks never pays for it.
 			labelAt, labelResolved := -1, false
+			labelOffset := func() int {
+				if !labelResolved {
+					labelAt, labelResolved = recoveryLabelAt(lc.lower), true
+				}
+				return labelAt
+			}
 			// Multiple recovery-code-shaped blocks on the same line with context
 			for i, loc := range recoveryLocs {
 				if execguard.LineLoopCancelled(ctx, i) {
@@ -523,9 +529,19 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 				if kwmatch.InsideARNToken(line, loc[0], loc[1]) || kwmatch.InsideEmailAddress(line, loc[0], loc[1]) {
 					continue
 				}
-				// Skip UUIDs, partial UUIDs, and hex-only dash blocks
-				if reUUID.MatchString(code) || rePartialUUID.MatchString(code) || reHexDashBlock.MatchString(code) {
+				// Skip UUIDs and partial UUIDs.
+				if reUUID.MatchString(code) || rePartialUUID.MatchString(code) {
 					continue
+				}
+				// Skip a hex-only or digit-only block (#1245), except one that an explicit
+				// "recovery codes" / "backup codes" label precedes on its line and whose
+				// groups are not all a patterned run ("1234-5678", "abcde-12345").
+				// Without a label such a block is a hash piece, a date range, a phone or
+				// ZIP+4 number or a part number, and stays silent.
+				if reHexDashBlock.MatchString(code) {
+					if at := labelOffset(); at < 0 || at >= loc[0] || isPatternedCode(code) {
+						continue
+					}
 				}
 				// A hyphenated word is not a code unless a label says it is (#798).
 				//
@@ -558,10 +574,7 @@ func (v *Validator) ValidateContentCtx(ctx stdctx.Context, content string, origi
 					shape = code[1:]
 				}
 				if isProseShapedCode(shape) {
-					if !labelResolved {
-						labelAt, labelResolved = recoveryLabelAt(lc.lower), true
-					}
-					if labelAt < 0 || labelAt >= loc[0] || !v.hasUniformBlockLength(strings.Split(shape, "-")) {
+					if at := labelOffset(); at < 0 || at >= loc[0] || !v.hasUniformBlockLength(strings.Split(shape, "-")) {
 						continue
 					}
 				}
@@ -844,6 +857,66 @@ func recoveryLabelAt(lower string) int {
 		}
 	}
 	return at
+}
+
+// isPatternedCode reports whether every dash-separated group of a hex-only block is
+// a patterned run: one character repeated ("0000"), or characters that step by 1 or
+// 2 in value, up or down, wrapping at the end of the alphabet ("1234", "8765",
+// "2468", "1357", "9012", "abcde", "def01"). Those are the
+// placeholders a page or a note uses for a code ("1234-5678 8765-4321"). A code
+// drawn at random seldom has such a group (about 1 in 300 four-digit groups), and
+// seldom has one in every group.
+func isPatternedCode(code string) bool {
+	for _, group := range strings.Split(code, "-") {
+		if !isPatternedGroup(group) {
+			return false
+		}
+	}
+	return true
+}
+
+func isPatternedGroup(group string) bool {
+	if len(group) < 2 {
+		return false
+	}
+	// A group of digits wraps at 10 ("9012"), a group with a letter wraps at 16 ("def01").
+	base := 10
+	for i := 0; i < len(group); i++ {
+		if group[i] > '9' {
+			base = 16
+		}
+	}
+	diff := func(i int) int {
+		d := (hexValue(group[i]) - hexValue(group[i-1]) + base) % base
+		if d > base/2 {
+			d -= base
+		}
+		return d
+	}
+	step := diff(1)
+	if step < -2 || step > 2 {
+		return false
+	}
+	for i := 2; i < len(group); i++ {
+		if diff(i) != step {
+			return false
+		}
+	}
+	return true
+}
+
+// hexValue is the value of a hex digit. Any other byte gets a value that never
+// continues a run in either base.
+func hexValue(c byte) int {
+	switch {
+	case c >= '0' && c <= '9':
+		return int(c - '0')
+	case c >= 'a' && c <= 'f':
+		return int(c-'a') + 10
+	case c >= 'A' && c <= 'F':
+		return int(c-'A') + 10
+	}
+	return 7
 }
 
 // isProseShapedCode reports whether a recovery-code-shaped block is spelled like
