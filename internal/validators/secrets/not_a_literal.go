@@ -18,15 +18,18 @@ import (
 //   - a template action (`{{ .Values.smtp.password | b64enc }}`, `{% ... %}`, `<% ... %>`): the text
 //     of the tool that fills a value in, not the value;
 //   - ciphertext and pointers into a secret store (`ENC(...)`, `ENC[AES256_GCM,...]`,
-//     `vault:v1:...`, `{cipher}...`, `ref+vault://...`, `op://...`): the bytes are not the secret;
-//   - a value that is one reference and nothing else (`$NAME`, `${NAME}`, `%NAME%`, and a `$(...)` or
-//     backtick command whose value is not in the file);
+//     `vault:v1:...`, `{cipher}...`, `ref+vault://...`, `op://...`, and an ARN or the part of one a
+//     secret word leaves as the value): the bytes are not the secret;
+//   - a value that is one reference and nothing else (`$NAME`, `${NAME}`, `%NAME%`, a `$(...)` or
+//     backtick command whose value is not in the file, and a tool's own lookup of the environment,
+//     `os.environ/NAME` and `%env(NAME)%`), and such a reference after a literal too short to be
+//     reported on its own (`AWS4$AWS_SECRET_ACCESS_KEY`);
 //   - a name: of a secret or of a key inside one under a key that holds such a name
 //     (`existingSecret: name-of-existing-secret`), an upper-case identifier of two or more words, a
 //     rooted path, an OAuth URN, a placeholder in angle brackets, a signing key's fingerprint under the
-//     key that names it;
-//   - a piece of code the cut left behind (`substr($0`, `RLENGTH)`), a shell pipeline, a query
-//     fragment.
+//     key that names it, the host of a URL after an empty password;
+//   - a piece of code the cut left behind (`substr($0`, `RLENGTH)`, `get_secret_value(`), a shell
+//     pipeline, a query fragment.
 //
 // notACredential is applied once per candidate in processScopedCandidates, to every candidate except
 // the structural sources, whose grammars already decide what a value is. Each rule reads the
@@ -80,11 +83,13 @@ var notALiteralRules = []notALiteralRule{
 	{name: "ciphertext", match: ruleCiphertext, generated: true},
 	{name: "secret-store-pointer", match: ruleSecretStorePointer, generated: true},
 	{name: "single-reference", match: ruleSingleReference},
+	{name: "literal-before-reference", match: ruleLiteralBeforeReference},
 	{name: "upper-identifier", match: ruleUpperIdentifier},
 	{name: "name-under-reference-key", match: ruleNameUnderReferenceKey},
 	{name: "name-list-item", match: ruleNameListItem},
 	{name: "rooted-path", match: ruleRootedPath},
 	{name: "oauth-urn", match: ruleOAuthURN},
+	{name: "url-host", match: ruleURLHost},
 	{name: "angle-placeholder", match: ruleAnglePlaceholder},
 	{name: "key-fingerprint", match: ruleKeyFingerprint, generated: true},
 	{name: "cut-command-substitution", match: ruleCutCommandSubstitution},
@@ -342,6 +347,11 @@ var (
 	reRefStore     = regexp.MustCompile(`^ref\+[a-z0-9]+://\S+$`)
 	reOnePassword  = regexp.MustCompile(`^op://[^\s/]+/[^\s/]+(?:/\S+)*$`)
 	reVaultPath    = regexp.MustCompile(`^vault:[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+(?:#[A-Za-z0-9_.-]+)?$`)
+	// reARNHead is how an ARN starts: `arn:`, a partition (`aws`, `aws-cn`, `aws-us-gov`), a service, a
+	// region and an account, each closed by a colon. The region and the account may be empty, a
+	// wildcard or a placeholder in upper case (`arn:aws:iam::123456789012:`, `arn:aws:s3:::`,
+	// `arn:aws:secretsmanager:REGION:ACCOUNT_ID:`).
+	reARNHead = regexp.MustCompile(`^arn:aws(?:-[a-z]+)*:[a-z0-9-]+:[A-Za-z0-9_*-]*:[A-Za-z0-9_*-]*:`)
 )
 
 // ruleCiphertext: Jasypt `ENC(...)`, SOPS `ENC[AES256_GCM,...`, Vault transit `vault:v1:...`, Spring
@@ -364,8 +374,11 @@ func ruleCiphertext(in *shapeInput) bool {
 	return false
 }
 
-// ruleSecretStorePointer: `ref+vault://...`, `op://vault/item/field`, `vault:secret/data/db#key`. Gives
-// up a password with one of these prefixes and the shape of a path.
+// ruleSecretStorePointer: `ref+vault://...`, `op://vault/item/field`, `vault:secret/data/db#key`, and
+// an ARN (`arn:aws:secretsmanager:us-east-1:123456789012:secret:prod/db-AbCdEf`) or the part of one
+// that the word `secret` in it leaves as the value (`prod/db-AbCdEf`): an ARN names a resource. Gives
+// up a password with one of these prefixes and the shape of a path, and one written in the same word
+// as the head of an ARN.
 func ruleSecretStorePointer(in *shapeInput) bool {
 	v := trimValueContext(in.text)
 	switch {
@@ -376,7 +389,35 @@ func ruleSecretStorePointer(in *shapeInput) bool {
 	case strings.HasPrefix(v, "vault:"):
 		return reVaultPath.MatchString(v)
 	}
-	return false
+	return !strings.ContainsAny(v, " \t") && inARN(in.line, in.start)
+}
+
+// inARN reports whether the value that starts at line[start] is an ARN or lies in one: it starts as
+// an ARN does (reARNHead), or the nearest `arn:` before it does, within maxURNScan bytes, and no
+// blank or quote stands between that head and the value. The `arn:` is the start of a word: after
+// a letter or a digit (`barn:`) it is not one. Whatever stands before the ARN does not matter, so
+// one in a Markdown code span or in a table is read as one in a quoted string is.
+func inARN(line string, start int) bool {
+	if start > len(line) {
+		return false
+	}
+	if (start == 0 || !isLetterOrDigit(line[start-1])) && reARNHead.MatchString(line[start:]) {
+		return true
+	}
+	from := max(0, start-maxURNScan)
+	p := strings.LastIndex(line[from:start], "arn:")
+	if p < 0 {
+		return false
+	}
+	p += from
+	if p > 0 && isLetterOrDigit(line[p-1]) {
+		return false
+	}
+	return !strings.ContainsAny(line[p:start], " \t\"'") && reARNHead.MatchString(line[p:])
+}
+
+func isLetterOrDigit(c byte) bool {
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
 }
 
 // ---------------------------------------------------------------- one reference and nothing else
@@ -386,6 +427,14 @@ var (
 	reBraceName    = regexp.MustCompile(`^\$\{[A-Za-z_][A-Za-z0-9_]*\}$`)
 	rePercentName  = regexp.MustCompile(`^%[A-Za-z_][A-Za-z0-9_]*%$`)
 	reBacktickOnly = regexp.MustCompile("^`[a-z][a-z0-9_./-]* [^`]+`$")
+	// reSymfonyEnv is Symfony's lookup of an environment variable, with its processors:
+	// `%env(APP_SECRET)%`, `%env(resolve:DATABASE_URL)%`, `%env(default:fallback:NAME)%`.
+	reSymfonyEnv = regexp.MustCompile(`^%env\((?:[a-z0-9_]+:)*[A-Za-z_][A-Za-z0-9_]*\)%$`)
+	// reLiteLLMEnv is LiteLLM's: `os.environ/OPENAI_API_KEY`.
+	reLiteLLMEnv = regexp.MustCompile(`^os\.environ/[A-Za-z_][A-Za-z0-9_]*$`)
+	// reEnvReference is a reference to a name written as an environment variable is, in upper case
+	// and of two or more words: `$AWS_SECRET_ACCESS_KEY`, `${CI_JOB_TOKEN}`.
+	reEnvReference = regexp.MustCompile(`^\$(?:[A-Z]{2,}(?:_[A-Z]{2,})+|\{[A-Z]{2,}(?:_[A-Z]{2,})+\})$`)
 )
 
 // ruleSingleReference: the value is `$NAME`, `${NAME}`, `$(...)` whole, a backtick command whole, or
@@ -397,8 +446,11 @@ var (
 // A command substitution is a reference only when the value is not in the file. `$(mktemp)` and
 // `$(vault read -field=password secret/db)` are; `$(echo Zx8nB3vM1qW5eR7t)` and
 // `$(printf '%s' 'Lm4kJ9hG2fD6sA8p')` carry the value and keep the reading they had
-// (substitutionHoldsLiteral). Gives up nothing a person can write as one reference and mean as a
-// password, except `%NAME%` and a backtick pair.
+// (substitutionHoldsLiteral).
+//
+// Two tools write their own lookup of an environment variable, and it is one reference too:
+// Symfony's `%env(APP_SECRET)%` and LiteLLM's `os.environ/OPENAI_API_KEY`. Gives up nothing a person
+// can write as one reference and mean as a password, except `%NAME%`, a backtick pair and these two.
 func ruleSingleReference(in *shapeInput) bool {
 	v := in.text
 	if v == "" {
@@ -415,11 +467,50 @@ func ruleSingleReference(in *shapeInput) bool {
 		}
 		return wholeCommandSubstitution(v) && !substitutionHoldsLiteral(v[2:len(v)-1])
 	case '%':
-		return rePercentName.MatchString(v)
+		return rePercentName.MatchString(v) || reSymfonyEnv.MatchString(v)
 	case '`':
 		return reBacktickOnly.MatchString(v) && !substitutionHoldsLiteral(v[1:len(v)-1])
+	case 'o':
+		return reLiteLLMEnv.MatchString(v)
 	}
 	return false
+}
+
+// ruleLiteralBeforeReference: a reference after a literal that is too short to be reported on its
+// own. `AWS4$AWS_SECRET_ACCESS_KEY` is the head of a signing key and the name of the variable that
+// holds the secret, `Bearer $(kubectl get secret ...)` the name of a scheme and a command: the file
+// holds fewer bytes of the value than generatedWordMin, the shortest value the check reports. The
+// reference runs to the end of the value and is one of two kinds:
+//
+//   - `$NAME` or `${NAME}` whose name is written as an environment variable is, in upper case and of
+//     two or more words (reEnvReference). A `$` and a word inside a password (`Pass$Word1`,
+//     `Admin$ECRET`) is not that;
+//   - a command substitution that starts with a lower-case command word and a blank, whole or cut by
+//     a quote, whose command carries no literal (substitutionHoldsLiteral), as for
+//     ruleCutCommandSubstitution. `x$(echo Zx8nB3vM1qW5eR7t)` keeps the reading it had.
+//
+// A literal of generatedWordMin bytes or more before the reference is a value on its own, weak or
+// not, and keeps its reading (`hunter22$SUFFIX_NAME`), and so does anything after the reference
+// (`a$SOME_NAME-b`). Gives up a password of fewer than eight bytes before a `$` and an upper-case
+// name of two or more words, or before `$(`, a command word and a blank.
+func ruleLiteralBeforeReference(in *shapeInput) bool {
+	v := in.text
+	p := strings.IndexByte(v, '$')
+	if p <= 0 || p >= generatedWordMin || v[p-1] == '\\' {
+		return false
+	}
+	ref := v[p:]
+	// The punctuation a capture carries in from its context (trimValueContext) is not part of the name.
+	if reEnvReference.MatchString(strings.TrimRight(ref, "`;,)")) {
+		return true
+	}
+	if !reCutSubstitution.MatchString(ref) {
+		return false
+	}
+	if end := substitutionEnd(ref); end != -1 && end != len(ref) {
+		return false // the substitution closes and the value goes on: a literal after a reference
+	}
+	return !substitutionHoldsLiteral(substitutionOnLine(in.line, in.start+p))
 }
 
 var (
@@ -723,11 +814,18 @@ var keyWordsOfASecret = map[string]bool{
 	"keystore": true, "truststore": true, "cert": true, "certificate": true,
 }
 
+// secretHoldsWords are the words that, right before `secret` at the end of a key, say what a
+// Kubernetes Secret holds, where that is no credential: `initScriptsSecret` and
+// `startdbScriptsSecret` name the Secret that holds scripts, `certificatesSecret` the one that holds
+// certificates, `extraEnvVarsSecret` the one that holds environment variables. `passwords` is not
+// here: a key that ends `passwords secret` can be the secret passwords are hashed with.
+var secretHoldsWords = map[string]bool{"scripts": true, "certificates": true, "vars": true}
+
 // referenceKey classifies the key before a value, given lower case without separators (key) and as
 // words (words):
 //
-//   - `existing...Secret(s)` (`existingSecret`, `existingPasswordSecret`) and `...tlsSecret(s)`: the
-//     name of a Kubernetes Secret;
+//   - `existing...Secret(s)` (`existingSecret`, `existingPasswordSecret`), `...tlsSecret(s)` and
+//     `...<scripts, certificates, vars>Secret(s)` (secretHoldsWords): the name of a Kubernetes Secret;
 //   - `<secret word>SecretKey` (`keystorePasswordSecretKey`): the name of the key inside a Secret that
 //     holds that password. `SECRET_KEY`, `JWT_SECRET_KEY` and `AWS_SECRET_KEY` hold the secret;
 //   - `<secret word>Credentials` or `...Creds` (`KAFKA_SSL_KEYSTORE_CREDENTIALS`): the name of a
@@ -744,7 +842,7 @@ func referenceKey(key string, words []string) referenceKeyKind {
 		return namesASecret
 	case last == "tlssecret" || last == "tlssecrets":
 		return namesASecret
-	case n >= 2 && (last == "secret" || last == "secrets") && words[n-2] == "tls":
+	case n >= 2 && (last == "secret" || last == "secrets") && (words[n-2] == "tls" || secretHoldsWords[words[n-2]]):
 		return namesASecret
 	case n >= 3 && last == "key" && words[n-2] == "secret" && keyWordsOfASecret[words[n-3]]:
 		return namesASecret
@@ -785,8 +883,8 @@ func ruleUpperIdentifier(in *shapeInput) bool {
 }
 
 // ruleNameUnderReferenceKey: a lower-case kebab or snake name under a key that holds a name and not a
-// secret (referenceKey): a name with a secret word under `existingSecret`, `tlsSecret` or
-// `keystorePasswordSecretKey`, and a name that ends in `creds` or `credentials` under
+// secret (referenceKey): a name with a secret word under `existingSecret`, `tlsSecret`,
+// `initScriptsSecret` or `keystorePasswordSecretKey`, and a name that ends in `creds` or `credentials` under
 // `..._KEYSTORE_CREDENTIALS`. A kebab word under a key that holds the secret (`password:`,
 // `client_secret:`, `JWT_SECRET=`, `SECRET_KEY=`, `credentials:`) is not this: a weak secret is still a
 // secret. Gives up a lower-case passphrase of words that holds one of secretWords under one of the
@@ -846,11 +944,50 @@ found:
 		!strings.ContainsAny(v, " \t")
 }
 
+// ruleURLHost: the host of a URL, read as a value because the user before it is a reference with a
+// secret word and the password is empty: `https://$AD_API_KEY:@api.alwaysdata.com/v1` gives
+// `@api.alwaysdata.com/v1`. The candidate starts at the `@` that ends the user info, the byte before
+// it is the `:` of the empty password, and the user info goes back to `://` with no blank, quote, `/`
+// or `@` in it, over maxURNScan bytes at most. What follows the `@` starts a host and holds no
+// second `@`, so a password that begins with `@` (`://user:@Passw0rd@host`) is not this, and neither
+// is one under a key (`password: @Passw0rd`). Gives up nothing: a URL has no other reading of these
+// bytes.
+func ruleURLHost(in *shapeInput) bool {
+	v := in.text
+	if len(v) < 2 || v[0] != '@' || !isLetterOrDigit(v[1]) || strings.ContainsAny(v[1:], "@ \t\"'") {
+		return false
+	}
+	i := in.start
+	if i < 4 || i > len(in.line) || in.line[i-1] != ':' {
+		return false
+	}
+	for i--; i > 0 && in.start-i < maxURNScan; i-- {
+		switch in.line[i-1] {
+		case '/':
+			return i >= 3 && in.start-i >= 2 && in.line[i-3:i] == "://"
+		case ' ', '\t', '"', '\'', '@':
+			return false
+		}
+	}
+	return false
+}
+
+// reAngleWord is one word of letters in one case between angle brackets.
+var reAngleWord = regexp.MustCompile(`^<(?:[a-z]+|[A-Z]+)>$`)
+
 // ruleAnglePlaceholder: `<my-registration-token>`, `<YOUR_RECAPTCHA_PRIVATE_KEY>`: two or more words
-// in one case. `<Sup3r-S3cret>` is not one.
+// in one case, or one word that is a secret word (`<PASSWORD>`, `<token>`): the placeholder says what
+// kind of value goes there. `<Sup3r-S3cret>` is not one, and neither is one word that is no secret
+// word (`<secretvalue>`). Gives up a password that is a secret word between angle brackets.
 func ruleAnglePlaceholder(in *shapeInput) bool {
 	v := in.text
-	return len(v) > 4 && v[0] == '<' && (reAngleLower.MatchString(v) || reAngleUpper.MatchString(v))
+	if len(v) <= 4 || v[0] != '<' {
+		return false
+	}
+	if reAngleLower.MatchString(v) || reAngleUpper.MatchString(v) {
+		return true
+	}
+	return reAngleWord.MatchString(v) && secretWords[strings.ToLower(v[1:len(v)-1])]
 }
 
 // fingerprintKeys are the keys (normalised) under which 40 upper-case hex digits are a key's
@@ -912,7 +1049,8 @@ func substitutionOnLine(line string, start int) string {
 }
 
 // ruleCutCall: the call `substr($0` the cut left without its closer, the closer `RLENGTH)` left
-// without its call, and a call of a dotted chain of identifier words that holds more `(` than `)` and
+// without its call, a call cut at the quote of its first argument (`get_secret_value(`,
+// cutAtFirstArgument), and a call of a dotted chain of identifier words that holds more `(` than `)` and
 // whose arguments are identifier words too (`StreamUtils.copyToString(resource.getInputStream()`): the
 // value ends at a `;` inside the call. An undotted callee (`Pa55(word`) is not enough, as for
 // isDottedCall, and an argument that is anything but identifier words is not either: a quote or a
@@ -926,6 +1064,9 @@ func ruleCutCall(in *shapeInput) bool {
 	if reCutCallOpen.MatchString(in.text) || reCutCallClose.MatchString(in.text) {
 		return true
 	}
+	if cutAtFirstArgument(in) {
+		return true
+	}
 	open := strings.IndexByte(in.text, '(')
 	if open <= 0 || !isMemberChain(in.text[:open]) || strings.Count(in.text, "(") <= strings.Count(in.text, ")") {
 		return false
@@ -936,6 +1077,27 @@ func ruleCutCall(in *shapeInput) bool {
 		}
 	}
 	return true
+}
+
+// reCalleeAndParen is a function name of two or more words, in snake case or camel case, and the
+// parenthesis that opens its call: `get_secret_value(`, `getSecretValue(`.
+var reCalleeAndParen = regexp.MustCompile(`^(?:[a-z]+(?:_[a-z]+)+|[a-z]+(?:[A-Z][a-z]+)+)\($`)
+
+// cutAtFirstArgument reports a call cut at the quote of its first argument:
+// `db_password = get_secret_value("hub.db.password", None)` gives `get_secret_value(`. The value is
+// such a name and its parenthesis (reCalleeAndParen), it is not inside quotes, and the next byte of
+// the line is the quote that opens the argument. A callee of one word is not enough (`secret(`,
+// `Pa55(`), and a value in quotes is text: `"get_secret_value("` keeps its reading. Gives up an
+// unquoted password that is two or more words in snake or camel case and a `(`, with a quote right
+// after it.
+func cutAtFirstArgument(in *shapeInput) bool {
+	if !reCalleeAndParen.MatchString(in.text) || in.end >= len(in.line) || in.start > len(in.line) {
+		return false
+	}
+	if next := in.line[in.end]; next != '"' && next != '\'' {
+		return false
+	}
+	return in.start == 0 || in.line[in.start-1] != '"' && in.line[in.start-1] != '\''
 }
 
 // ruleShellPipeline: a value that holds ` | ` and a word after it (`.Values.x | b64enc | quote`,
