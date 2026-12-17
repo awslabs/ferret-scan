@@ -77,8 +77,12 @@ func (omp *OfficeMetadataPreprocessor) processOfficeMetadata(filePath string) (*
 	// Log file system information for observability (excluded from validator content)
 	omp.LogFileSystemInfo(meta.Filename, meta.FileSize, meta.MimeType)
 
-	// Convert Office metadata to text format for validation
-	text := omp.formatOfficeMetadata(meta)
+	// Convert Office metadata to text format for validation. A legacy file's own text sits inside
+	// the block at its sorted place; it is the document's text, not a property, so it is split out
+	// and declared as body below (#1267). The three parts joined are the text this reader has
+	// always written, byte for byte, so every other check sees the same text and line numbers.
+	head, legacyBody, tail := omp.formatOfficeMetadataParts(meta)
+	text := head + legacyBody + tail
 
 	// Process embedded media through router if available
 	embeddedText, embeddedSections, embeddedWarnings := omp.processEmbeddedMedia(filePath)
@@ -90,14 +94,7 @@ func (omp *OfficeMetadataPreprocessor) processOfficeMetadata(filePath string) (*
 	//
 	// Built here rather than in the router because only this function knows the
 	// split point: the router sees one opaque string from this preprocessor.
-	sections := []ContentSection{{
-		Name:       omp.GetName(),
-		Kind:       SectionKindMetadata,
-		Type:       ProcessorTypeOfficeMetadata,
-		SourceFile: filePath,
-		Text:       text,
-		LineOffset: 0,
-	}}
+	sections := officeSections(omp.GetName(), filePath, head, legacyBody, tail)
 	if embeddedText != "" {
 		// The embedded sections were anchored relative to embeddedText, which is
 		// appended after the property block.
@@ -131,8 +128,57 @@ func (omp *OfficeMetadataPreprocessor) processOfficeMetadata(filePath string) (*
 	return content, nil
 }
 
+// officeSections declares the structure of the property block: the properties before the text of a
+// legacy file are metadata, the text is body, and the properties after it are metadata again. Each
+// section carries the line of the text where it starts. A file that holds no text is one metadata
+// section.
+func officeSections(name, filePath, head, legacyBody, tail string) []ContentSection {
+	metadata := func(text string, line int) ContentSection {
+		return ContentSection{
+			Name:       name,
+			Kind:       SectionKindMetadata,
+			Type:       ProcessorTypeOfficeMetadata,
+			SourceFile: filePath,
+			Text:       text,
+			LineOffset: line,
+		}
+	}
+	if legacyBody == "" {
+		return []ContentSection{metadata(head+tail, 0)}
+	}
+	// The recovered text of a legacy file: scanned by every check but read by the METADATA check as
+	// nothing. The check reads a line as a field when it holds a field word anywhere, so a sentence
+	// gave MANAGER_INFO 90 and a heading gave DOCUMENT_COMMENTS 90 (#1267).
+	bodyLine := strings.Count(head, "\n")
+	sections := []ContentSection{
+		metadata(head, 0),
+		{
+			Name:       name,
+			Kind:       SectionKindBody,
+			SourceFile: filePath,
+			Text:       legacyBody,
+			LineOffset: bodyLine,
+		},
+	}
+	if tail != "" {
+		// A property whose name sorts after the body's label: still a property.
+		sections = append(sections, metadata(tail, bodyLine+strings.Count(legacyBody, "\n")))
+	}
+	return sections
+}
+
 // formatOfficeMetadata formats Office metadata into text format for validation
 func (omp *OfficeMetadataPreprocessor) formatOfficeMetadata(meta *meta_extract_officelib.Metadata) string {
+	head, body, tail := omp.formatOfficeMetadataParts(meta)
+	return head + body + tail
+}
+
+// formatOfficeMetadataParts renders the same text as formatOfficeMetadata in three parts: what comes
+// before the text of a legacy file, that text as the line block "LegacyBodyText: ..." (empty for any
+// other file), and what comes after it. The extra properties are written in sorted key order and the
+// text has its place among them, so a property whose key sorts after "LegacyBodyText" is in the third
+// part.
+func (omp *OfficeMetadataPreprocessor) formatOfficeMetadataParts(meta *meta_extract_officelib.Metadata) (head, body, tail string) {
 	formatter := omp.GetUtilities().Formatter
 	var result strings.Builder
 
@@ -204,9 +250,26 @@ func (omp *OfficeMetadataPreprocessor) formatOfficeMetadata(meta *meta_extract_o
 
 	// Additional properties (excluding already displayed ones)
 	excludeKeys := []string{"CreationDate", "ModificationDate", "Template"}
-	result.WriteString(formatter.FormatPropertiesMap(meta.Properties, excludeKeys))
-
-	return result.String()
+	legacyText := meta.LegacyBody
+	before := make(map[string]string, len(meta.Properties))
+	after := make(map[string]string)
+	for key, value := range meta.Properties {
+		switch {
+		case key == meta_extract_officelib.LegacyBodyKey:
+			if legacyText == "" {
+				legacyText = value // a Metadata built by hand, with the text in the map only
+			}
+		case key < meta_extract_officelib.LegacyBodyKey:
+			before[key] = value
+		default:
+			after[key] = value
+		}
+	}
+	result.WriteString(formatter.FormatPropertiesMap(before, excludeKeys))
+	head = result.String()
+	body = formatter.FormatMetadataField(meta_extract_officelib.LegacyBodyKey, legacyText)
+	tail = formatter.FormatPropertiesMap(after, excludeKeys)
+	return head, body, tail
 }
 
 // customNameColon stands for a colon in a custom property's name: U+A789 MODIFIER LETTER COLON, which
