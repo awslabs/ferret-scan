@@ -14,6 +14,63 @@
                 },
                 "contextRegion": {
                   "snippet": {
+                    "text": "password = \"\npassword = \"Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org\"\n\""
+                  },
+                  "startLine": 5
+                },
+                "region": {
+                  "endColumn": 49,
+                  "snippet": {
+                    "text": "password = \"Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org\""
+                  },
+                  "startColumn": 13,
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Secret or API Key Detected in <golden:overlap_groups_render_once> at line 5 (confidence: 100.0% - HIGH). Matched text: 'Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "a8900bc64ccb9287465409722c80fd9b0976287d497d0d64340d0c3b2db5aabc"
+          },
+          "properties": {
+            "confidence": 100,
+            "confidenceLevel": "HIGH",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "detection_method": "keyword_pattern",
+              "environment_type": "test",
+              "original_confidence": 100,
+              "secret_type": "API_KEY_OR_SECRET",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "assignment_form_boost": true,
+                "has_entropy": true,
+                "min_length": true,
+                "not_common_word": true,
+                "not_test_data": true,
+                "specific_pattern": false,
+                "valid_format": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "secrets"
+          },
+          "rank": 95,
+          "ruleId": "API_KEY_OR_SECRET"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:overlap_groups_render_once>"
+                },
+                "contextRegion": {
+                  "snippet": {
                     "text": "Track 1: \nTrack 1: %B4532015112830366^DOE/JANE^2912101000000000000000?"
                   },
                   "startLine": 4
@@ -548,62 +605,6 @@
           },
           "rank": 76.5,
           "ruleId": "PERSON_NAME"
-        },
-        {
-          "level": "error",
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "<golden:overlap_groups_render_once>"
-                },
-                "contextRegion": {
-                  "snippet": {
-                    "text": "password = \"\npassword = \"Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org\"\n\""
-                  },
-                  "startLine": 5
-                },
-                "region": {
-                  "endColumn": 49,
-                  "snippet": {
-                    "text": "password = \"Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org\""
-                  },
-                  "startColumn": 13,
-                  "startLine": 5
-                }
-              }
-            }
-          ],
-          "message": {
-            "text": "Secret or API Key Detected in <golden:overlap_groups_render_once> at line 5 (confidence: 85.0% - MEDIUM). Matched text: 'Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org'"
-          },
-          "partialFingerprints": {
-            "ferretFindingIdentity/v1": "a8900bc64ccb9287465409722c80fd9b0976287d497d0d64340d0c3b2db5aabc"
-          },
-          "properties": {
-            "confidence": 85,
-            "confidenceLevel": "MEDIUM",
-            "metadata": {
-              "confidence_adjustment": 0,
-              "detection_method": "keyword_pattern",
-              "environment_type": "test",
-              "original_confidence": 85,
-              "secret_type": "API_KEY_OR_SECRET",
-              "source": "preprocessed_content",
-              "validation_checks": {
-                "has_entropy": true,
-                "min_length": true,
-                "not_common_word": true,
-                "not_test_data": true,
-                "specific_pattern": false,
-                "valid_format": true
-              },
-              "validation_path": "document"
-            },
-            "validator": "secrets"
-          },
-          "rank": 87.5,
-          "ruleId": "API_KEY_OR_SECRET"
         },
         {
           "level": "error",

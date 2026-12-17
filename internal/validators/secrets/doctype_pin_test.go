@@ -42,10 +42,16 @@ func doctypeConfidences(t *testing.T, content, path string) []float64 {
 func TestDoctypeGuessDoesNotMoveSourceFindings(t *testing.T) {
 	below, above := doctypeLayout(29), doctypeLayout(31) // Configuration share 0.29 and 0.31
 
-	// Control: on a path with no language the guess flips and so does the confidence.
+	// Control: on a path with no language the guess flips. Until step 3 of #1280 the confidence of the
+	// candidate flipped with it (85, then 100). Its line is a plain assignment, which now earns the 15
+	// points of a Configuration document on its own, so the guess no longer moves it there either.
+	an := NewValidator().contextAnalyzer
+	if tb, ta := an.AnalyzeContext(below, "notes.txt").DocumentType, an.AnalyzeContext(above, "notes.txt").DocumentType; tb == "Configuration" || ta != "Configuration" {
+		t.Fatalf("control: notes.txt is typed %q then %q, want the guess to flip to Configuration", tb, ta)
+	}
 	cb, ca := doctypeConfidences(t, below, "notes.txt"), doctypeConfidences(t, above, "notes.txt")
-	if len(cb) == 0 || len(cb) != len(ca) || cb[0] >= ca[0] {
-		t.Fatalf("control: notes.txt confidences %v then %v, want the second higher (Configuration +15)", cb, ca)
+	if len(cb) != 1 || len(ca) != 1 || cb[0] != 100 || ca[0] != 100 {
+		t.Fatalf("control: notes.txt confidences %v then %v, want 100 under either guess", cb, ca)
 	}
 
 	for _, path := range []string{"validator_test.go", "helper.py", "app.ts"} {

@@ -1,0 +1,7 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH            FILE
+------------------------------------------------------------------------------------------
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line    10:13 Wq7rT2mLz9vKx4pB runbook.txt
+[HIGH  ] secrets      API_KEY_OR_SECRET     100.00% line    14:11 Wq7rT2mLz9vKx4pB runbook.txt
+[MEDIUM] secrets      API_KEY_OR_SECRET      85.00% line    18:19 Wq7rT2mLz9vKx4pB runbook.txt
+[MEDIUM] secrets      API_KEY_OR_SECRET      85.00% line    19:44 Wq7rT2mLz9vKx4pB runbook.txt
+[MEDIUM] secrets      API_KEY_OR_SECRET      85.00% line    20:31 Wq7rT2mLz9vKx4pB runbook.txt

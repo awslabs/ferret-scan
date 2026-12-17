@@ -29,6 +29,32 @@
     {
       "category": "sast",
       "confidence": "High",
+      "description": "Ferret Scan detected secret or api key in this file.\n\n**Location:** <golden:overlap_groups_render_once> (line 5)\n**Confidence:** HIGH (100.0%)\n**Detected by:** secrets validator\n\n**Context:**\n```\npassword = \"Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org\"\n```\n\n**Additional Information:**\n- source: preprocessed_content\n\n**Remediation:**\nTreat the value as compromised: rotate or revoke the credential first, then remove it from the file. Deleting the text does not undo the exposure. Store the replacement in a secret manager or an environment variable, never in source or logs.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "API_KEY_OR_SECRET"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "secrets"
+        }
+      ],
+      "location": {
+        "end_line": 5,
+        "file": "<golden:overlap_groups_render_once>",
+        "start_line": 5
+      },
+      "message": "Secret or API key detected: [HIDDEN] (confidence: HIGH)",
+      "name": "Secret/API Key Detected",
+      "severity": "Critical"
+    },
+    {
+      "category": "sast",
+      "confidence": "High",
       "description": "Ferret Scan detected card track data in this file.\n\n**Location:** <golden:overlap_groups_render_once> (line 4)\n**Confidence:** HIGH (100.0%)\n**Detected by:** creditcard validator\n\n**Context:**\n```\nTrack 1: %B4532015112830366^DOE/JANE^2912101000000000000000?\n```\n\n**Additional Information:**\n- card_type: VISA\n- context_impact: 15\n- source: preprocessed_content\n\n**Remediation:**\nDelete the track data: PCI DSS forbids keeping it after authorisation, even encrypted, so tokenisation is not a remedy. Stop the process that wrote it.",
       "id": "ferret-<HASH>",
       "identifiers": [
@@ -233,32 +259,6 @@
       "message": "Personal name detected: [HIDDEN] (confidence: HIGH)",
       "name": "Person Name Detected",
       "severity": "Critical"
-    },
-    {
-      "category": "sast",
-      "confidence": "High",
-      "description": "Ferret Scan detected secret or api key in this file.\n\n**Location:** <golden:overlap_groups_render_once> (line 5)\n**Confidence:** MEDIUM (85.0%)\n**Detected by:** secrets validator\n\n**Context:**\n```\npassword = \"Xq7Rj2Lp9Vw4Ns8Kd3Hf6Tb1@example.org\"\n```\n\n**Additional Information:**\n- source: preprocessed_content\n\n**Remediation:**\nTreat the value as compromised: rotate or revoke the credential first, then remove it from the file. Deleting the text does not undo the exposure. Store the replacement in a secret manager or an environment variable, never in source or logs.",
-      "id": "ferret-<HASH>",
-      "identifiers": [
-        {
-          "name": "Ferret Scan Check Type",
-          "type": "ferret_scan_check_type",
-          "value": "API_KEY_OR_SECRET"
-        },
-        {
-          "name": "Ferret Scan Validator",
-          "type": "ferret_scan_validator",
-          "value": "secrets"
-        }
-      ],
-      "location": {
-        "end_line": 5,
-        "file": "<golden:overlap_groups_render_once>",
-        "start_line": 5
-      },
-      "message": "Secret or API key detected: [HIDDEN] (confidence: MEDIUM)",
-      "name": "Secret/API Key Detected",
-      "severity": "High"
     },
     {
       "category": "sast",

@@ -2766,26 +2766,61 @@ func normalizePlaceholder(s string) string {
 }
 
 // assignmentFormBoost is the 15 points of a Configuration document (#1280) for the candidates of a
-// line that is an assignment DetectStructure does not count (context.AssignmentFormLine) and holds a
-// secret keyword of its own, or 0. A line whose only keyword is its governing key's (a list item under
-// `passwords:`) is left as it is. Source files are left as they are, and so is a document whose type
-// already adds something.
-func (v *Validator) assignmentFormBoost(line, originalPath string, insights context.ContextInsights, ownKw lineKeywordState) float64 {
+// line that is an assignment and holds a secret keyword of its own, or 0. The document type is decided
+// once per file from the share of its lines that are `key=value`, so a password stood in one band in
+// a file of settings and in another where the other lines are commands or prose. The line is:
+//
+//   - an assignment DetectStructure does not count (context.AssignmentFormLine): `export K=v`,
+//     `ENV K=v`, `- K=v`, `a.b.password=v`;
+//   - the plain assignment it does count (context.PlainAssignmentLine): `K=v` and `key: v`.
+//
+// ownValueAt is -1 when every candidate of the line gets the points. For a plain `key: v` line it is
+// the offset at which the value of that key starts (past the `:` and the blanks after it), and only
+// the candidate that is that value gets them (isValueAt): a `:` after the first word is also a label
+// in prose (`Example: password=v`), the scheme of a URL and the level of a log line, and what follows
+// those is not the value of a key.
+//
+// A line whose only keyword is its governing key's (a list item under `passwords:`) is left as it is.
+// Source files are left as they are, and so is a document whose type already adds something.
+func (v *Validator) assignmentFormBoost(line, originalPath string, insights context.ContextInsights, ownKw lineKeywordState) (points float64, ownValueAt int) {
 	switch insights.DocumentType {
 	case "Configuration", "Code", "JSON":
-		return 0
+		return 0, -1
 	}
 	if ownKw != lineKeywordPresent && !lineHasJoinedStem(line) {
-		return 0
+		return 0, -1
 	}
-	if context.IsSourcePath(originalPath) || !context.AssignmentFormLine(line) {
-		return 0
+	if context.IsSourcePath(originalPath) {
+		return 0, -1
 	}
-	return assignmentFormBoostPoints
+	if context.AssignmentFormLine(line) {
+		return assignmentFormBoostPoints, -1
+	}
+	switch delim, valueAt := context.PlainAssignmentLine(line); delim {
+	case '=':
+		return assignmentFormBoostPoints, -1
+	case ':':
+		// Found once for the line, so that asking it of each candidate costs nothing (isValueAt).
+		for valueAt < len(line) && (line[valueAt] == ' ' || line[valueAt] == '\t') {
+			valueAt++
+		}
+		return assignmentFormBoostPoints, valueAt
+	}
+	return 0, -1
 }
 
 // assignmentFormBoostPoints equals the points a Configuration document adds.
 const assignmentFormBoostPoints = 15.0
+
+// isValueAt reports whether a candidate that starts at line[start] is the value that starts at
+// line[at]: it starts there, or just past one opening quote that stands there. Constant time, since
+// it is asked of every candidate of the line.
+func isValueAt(line string, at, start int) bool {
+	if at < 0 || at >= len(line) {
+		return false
+	}
+	return start == at || start == at+1 && (line[at] == '"' || line[at] == '\'')
+}
 
 // processScopedCandidates is a unified method for processing both entropy and
 // keyword matches. This eliminates code duplication between the two detection
@@ -2829,9 +2864,10 @@ func (v *Validator) processScopedCandidates(matches []scopedCandidate, line stri
 	// candidate that needs it, so a line with no candidate, or one a positive keyword already
 	// corroborates, pays nothing for it.
 	joined := lineKeywordUnknown
-	// The boost of an assignment form (#1280), decided once per line, and only where it can matter:
-	// the document type added nothing and the file is not a source file.
-	formBoost := v.assignmentFormBoost(line, originalPath, contextInsights, ownKw)
+	// The boost of an assignment (#1280), decided once per line, and only where it can matter: the
+	// document type added nothing and the file is not a source file. On a plain `key: v` line it is
+	// for the value of that key alone, which is asked of each candidate below.
+	lineBoost, ownValueAt := v.assignmentFormBoost(line, originalPath, contextInsights, ownKw)
 	// Whether the #753 gate parses this file; see nonLiteralValue's expressions rule.
 	gatedSource := sourceLanguageFor(originalPath) != langNone
 	// What the line's candidates share for notACredential (#1303); computed on the first that needs it.
@@ -2875,6 +2911,11 @@ func (v *Validator) processScopedCandidates(matches []scopedCandidate, line stri
 			if joined == lineKeywordPresent && !pathRootedValue(match) {
 				candKw = lineKeywordPresent
 			}
+		}
+
+		formBoost := lineBoost
+		if ownValueAt >= 0 && !isValueAt(line, ownValueAt, cand.start) {
+			formBoost = 0
 		}
 
 		// PERFORMANCE: pass the known line as the nearby-keyword hint so the
@@ -3305,9 +3346,10 @@ func (v *Validator) calculateEnhancedConfidenceWithCacheAndEnvAndLine(match, ful
 		checks["structured_config_boost"] = true
 	}
 
-	// The same points for an assignment that DetectStructure does not count (#1280): the document
-	// type is decided once per file from the share of its lines that are `key=value`, so a password
-	// written `export K=v`, `ENV K=v`, `- K=v` or `a.b.password=v` stood at 85 whatever the file was.
+	// The same points for an assignment on the candidate's own line (#1280): the document type is
+	// decided once per file from the share of its lines that are `key=value`, so a password written
+	// `export K=v`, `ENV K=v`, `- K=v` or `a.b.password=v` stood at 85 whatever the file was, and one
+	// written `K=v` stood at 85 wherever the other lines were commands or prose.
 	// formBoost is non-zero only for a candidate whose own line is such an assignment and holds a
 	// secret keyword, in a file that is not a source file, and in a document whose type added nothing
 	// (assignmentFormBoost), so no finding gets the points twice.

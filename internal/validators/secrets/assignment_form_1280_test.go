@@ -96,13 +96,12 @@ func TestAssignmentFormsReachHigh(t *testing.T) {
 	}
 }
 
-// What the boost leaves alone: a plain line among commands (step 3 of the issue, a change of its own),
-// commands and sentences that merely hold an assignment, comments, and a document that already earned
-// its points.
+// What the boost leaves alone: commands and sentences that merely hold an assignment, comments, and a
+// document that already earned its points. (The plain line among commands was one of them until step
+// 3 of the issue: see plain_assignment_1280_test.go.)
 func TestAssignmentFormBoostDecoys(t *testing.T) {
 	key := join1280("DB_", "PASSWORD")
 	rows := []struct{ name, path, content string }{
-		{"plain line among commands", "deploy.sh", script1280(key + "=" + pw1280)},
 		{"command flag", "deploy.sh", script1280("mysql --" + join1280("pass", "word") + "=" + pw1280 + " -u root app")},
 		{"assignment after a command", "deploy.sh", script1280("cd /srv/app; " + key + "=" + pw1280)},
 		{"word export inside a sentence", "notes.txt", "We export " + join1280("pass", "word") + "=" + pw1280 + " to the vault\n"},
@@ -152,6 +151,10 @@ func TestAssignmentFormBoostSkipsSourceFiles(t *testing.T) {
 		join1280("spring.datasource.", "password") + "=" + pw1280,
 		"- " + key + "=" + pw1280,
 		"ENV " + key + "=" + pw1280,
+		// Step 3: the plain line, with each delimiter.
+		key + "=" + pw1280,
+		key + ` = "` + pw1280 + `"`,
+		join1280("pass", "word") + `: "` + pw1280 + `"`,
 	}
 	for _, ext := range []string{"go", "py", "js", "ts", "java", "rb", "php", "cs", "rs", "kt", "scala", "swift", "c", "cpp", "lua", "pl"} {
 		for _, l := range lines {
@@ -214,35 +217,54 @@ func TestAssignmentFormBoostDecision(t *testing.T) {
 	v := NewValidator()
 	line := "export " + join1280("DB_", "PASSWORD") + "=" + pw1280
 	ins := func(docType string) context.ContextInsights { return context.ContextInsights{DocumentType: docType} }
+	plain := join1280("DB_", "PASSWORD") + "=" + pw1280
+	colon := join1280("pass", "word") + ": " + pw1280
 	cases := []struct {
 		name, line, path, docType string
 		kw                        lineKeywordState
 		want                      float64
+		// ownValueAt is -1 when every candidate of the line gets the points (see assignmentFormBoost).
+		ownValueAt int
 	}{
-		{"unknown type, script", line, "deploy.sh", "Unknown", lineKeywordPresent, 15},
-		{"log type", line, "deploy.sh", "Log", lineKeywordPresent, 15},
-		{"no path", line, "", "Unknown", lineKeywordPresent, 15},
-		{"Configuration", line, "deploy.sh", "Configuration", lineKeywordPresent, 0},
-		{"Code", line, "deploy.sh", "Code", lineKeywordPresent, 0},
-		{"JSON", line, "deploy.sh", "JSON", lineKeywordPresent, 0},
-		{"source file", line, "x/main.go", "Unknown", lineKeywordPresent, 0},
-		{"source file upper case", line, "X/MAIN.PY", "Unknown", lineKeywordPresent, 0},
-		{"no keyword", line, "deploy.sh", "Unknown", lineKeywordAbsent, 0},
-		{"keyword not decided", line, "deploy.sh", "Unknown", lineKeywordUnknown, 0},
-		{"plain line", join1280("DB_", "PASSWORD") + "=" + pw1280, "deploy.sh", "Unknown", lineKeywordPresent, 0},
-		{"joined stem only", "export " + join1280("API", "KEY") + "=" + pw1280, "deploy.sh", "Unknown", lineKeywordAbsent, 15},
+		{"unknown type, script", line, "deploy.sh", "Unknown", lineKeywordPresent, 15, -1},
+		{"log type", line, "deploy.sh", "Log", lineKeywordPresent, 15, -1},
+		{"no path", line, "", "Unknown", lineKeywordPresent, 15, -1},
+		{"Configuration", line, "deploy.sh", "Configuration", lineKeywordPresent, 0, -1},
+		{"Code", line, "deploy.sh", "Code", lineKeywordPresent, 0, -1},
+		{"JSON", line, "deploy.sh", "JSON", lineKeywordPresent, 0, -1},
+		{"source file", line, "x/main.go", "Unknown", lineKeywordPresent, 0, -1},
+		{"source file upper case", line, "X/MAIN.PY", "Unknown", lineKeywordPresent, 0, -1},
+		{"no keyword", line, "deploy.sh", "Unknown", lineKeywordAbsent, 0, -1},
+		{"keyword not decided", line, "deploy.sh", "Unknown", lineKeywordUnknown, 0, -1},
+		{"joined stem only", "export " + join1280("API", "KEY") + "=" + pw1280, "deploy.sh", "Unknown", lineKeywordAbsent, 15, -1},
+		// Step 3: the plain line. With `=` every candidate of the line, with `:` the value of the key.
+		{"plain line", plain, "deploy.sh", "Unknown", lineKeywordPresent, 15, -1},
+		{"plain line, indented", "\t" + plain, "deploy.sh", "Unknown", lineKeywordPresent, 15, -1},
+		{"plain line, joined stem only", join1280("API", "KEY") + "=" + pw1280, "deploy.sh", "Unknown", lineKeywordAbsent, 15, -1},
+		{"plain line with a colon", colon, "runbook.md", "Unknown", lineKeywordPresent, 15, len(join1280("pass", "word")) + 2},
+		{"plain line with a colon, indented", "  " + colon, "runbook.md", "Unknown", lineKeywordPresent, 15, len(join1280("pass", "word")) + 4},
+		{"plain line, Configuration", plain, "deploy.sh", "Configuration", lineKeywordPresent, 0, -1},
+		{"plain line, Code", plain, "deploy.sh", "Code", lineKeywordPresent, 0, -1},
+		{"plain line, JSON", colon, "deploy.sh", "JSON", lineKeywordPresent, 0, -1},
+		{"plain line, source file", plain, "x/settings.py", "Unknown", lineKeywordPresent, 0, -1},
+		{"plain line, no keyword", plain, "deploy.sh", "Unknown", lineKeywordAbsent, 0, -1},
+		{"plain line, keyword not decided", plain, "deploy.sh", "Unknown", lineKeywordUnknown, 0, -1},
+		{"an assignment after a command", "cd /srv/app; " + plain, "deploy.sh", "Unknown", lineKeywordPresent, 0, -1},
+		{"a command flag", "mysql --" + join1280("pass", "word") + "=" + pw1280, "deploy.sh", "Unknown", lineKeywordPresent, 0, -1},
 	}
 	for _, c := range cases {
-		if got := v.assignmentFormBoost(c.line, c.path, ins(c.docType), c.kw); got != c.want {
-			t.Errorf("%s: boost %v, want %v", c.name, got, c.want)
+		got, at := v.assignmentFormBoost(c.line, c.path, ins(c.docType), c.kw)
+		if got != c.want || at != c.ownValueAt {
+			t.Errorf("%s: boost %v for the value at %d, want %v at %d", c.name, got, at, c.want, c.ownValueAt)
 		}
 	}
 }
 
 // The boost is exactly the 15 points of a Configuration document. A value that scores under 85 shows
-// it: a passphrase of four words is 70 on a plain line among commands and 85 after `export`, as it is
-// 85 in a Configuration document. (A value that is 85 or more reaches 100 either way.) The fixture was
-// a command substitution until #1303: that is one reference and nothing else, and is not reported.
+// it: a passphrase of four words is 70 in an assignment that follows a command, which is no form, and
+// 85 after `export` and on a plain line, as it is 85 in a Configuration document. (A value that is 85
+// or more reaches 100 either way.) The fixture was a command substitution until #1303: that is one
+// reference and nothing else, and is not reported.
 func TestAssignmentFormBoostIsFifteenPoints(t *testing.T) {
 	val := `"correct horse battery staple"`
 	conf := func(line string) float64 {
@@ -253,12 +275,20 @@ func TestAssignmentFormBoostIsFifteenPoints(t *testing.T) {
 		return got[0].conf
 	}
 	key := join1280("DB_", "PASSWORD")
-	plain, boosted := conf(key+"="+val), conf("export "+key+"="+val)
-	if boosted-plain != 15 {
-		t.Errorf("export line %v, plain line %v: the difference is %v, want 15", boosted, plain, boosted-plain)
+	unboosted := conf("cd /srv/app; " + key + "=" + val)
+	for name, line := range map[string]string{"export": "export " + key + "=" + val, "plain": key + "=" + val} {
+		boosted := conf(line)
+		if boosted-unboosted != 15 {
+			t.Errorf("%s line %v, an assignment after a command %v: the difference is %v, want 15", name, boosted, unboosted, boosted-unboosted)
+		}
+		if boosted >= 90 {
+			t.Errorf("%s line: a four-word passphrase must not become HIGH: %v", name, boosted)
+		}
 	}
-	if boosted >= 90 {
-		t.Errorf("a four-word passphrase must not become HIGH: %v", boosted)
+	// In a Configuration document the same line scores the same, from the document's points.
+	settings := "APP_ENV=prod\nAPP_NAME=shop\n" + key + "=" + val + "\n"
+	if got := scan1280(t, settings, "settings.env"); len(got) != 1 || got[0].conf != unboosted+15 || got[0].boosts {
+		t.Errorf("in a Configuration document: %+v, want one finding at %v from the document's points", got, unboosted+15)
 	}
 }
 

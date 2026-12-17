@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ferret-scan" tests="1" failures="1" errors="0" time="0.000">
+  <testsuite name="security-scan" tests="1" failures="1" errors="0" time="0.000">
+    <testcase name="provision.sh" classname="security-scan" time="0.001">
+      <failure message="6 security findings detected" type="SECURITY_FINDINGS">Line 3, column 13: API_KEY_OR_SECRET detected with 100.0% confidence (HIGH)&#xA;Match: Wq7rT2mLz9vKx4pB&#xA;Validator: secrets&#xA;Line 4, column 12: API_KEY_OR_SECRET detected with 100.0% confidence (HIGH)&#xA;Match: Wq7rT2mLz9vKx4pB&#xA;Validator: secrets&#xA;Line 9, column 18: API_KEY_OR_SECRET detected with 100.0% confidence (HIGH)&#xA;Match: Wq7rT2mLz9vKx4pB&#xA;Validator: secrets&#xA;Line 12, column 26: API_KEY_OR_SECRET detected with 85.0% confidence (MEDIUM)&#xA;Match: Wq7rT2mLz9vKx4pB&#xA;Validator: secrets&#xA;Line 13, column 18: API_KEY_OR_SECRET detected with 85.0% confidence (MEDIUM)&#xA;Match: Wq7rT2mLz9vKx4pB&#xA;Validator: secrets&#xA;Line 14, column 15: API_KEY_OR_SECRET detected with 85.0% confidence (MEDIUM)&#xA;Match: Wq7rT2mLz9vKx4pB&#xA;Validator: secrets</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
