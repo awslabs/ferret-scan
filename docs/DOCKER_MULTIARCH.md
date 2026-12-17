@@ -198,7 +198,7 @@ The registry targets are defined at the top of `docker-multiarch.yml`:
 2. **Use Specific Tags**
    ```bash
    # Prefer specific versions over 'latest'
-   docker pull public.ecr.aws/awslabs/ferret-scan:1.2.3
+   docker pull public.ecr.aws/awslabs/ferret-scan:2.9.1
    ```
 
 3. **Monitor Build Times**

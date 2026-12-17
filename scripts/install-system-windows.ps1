@@ -226,8 +226,8 @@ function Setup-PrecommitIntegration {
     Write-Host ""
     Write-Info "Or use the Python package:"
     Write-Host "  repos:"
-    Write-Host "    - repo: https://github.com/your-org/ferret-scan"
-    Write-Host "      rev: v1.0.0"
+    Write-Host "    - repo: https://github.com/awslabs/ferret-scan"
+    Write-Host "      rev: v2.9.1"
     Write-Host "      hooks:"
     Write-Host "        - id: ferret-scan"
 }

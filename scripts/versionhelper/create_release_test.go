@@ -144,6 +144,9 @@ next)
     [ -z "${STANDIN_NEXT_FAILS:-}" ] || exit 3
     echo "${STANDIN_NEXT:-}"
     ;;
+check-pin)
+    [ -z "${STANDIN_PIN_FAILS:-}" ] || exit 1
+    ;;
 *)
     exit 64
     ;;
@@ -156,7 +159,8 @@ esac
 }
 
 // The version shown is the helper's answer, whatever the commits are; and an answer that is not a
-// bump type or a version ends the script before the prompt, so a `y` typed ahead tags nothing.
+// bump type or a version ends the script before the prompt, so a `y` typed ahead tags nothing. The
+// last thing asked is whether the commit may be tagged as that version (check-pin, #1315).
 func TestCreateReleaseAsksTheHelper(t *testing.T) {
 	scriptPath(t)
 	cases := []struct {
@@ -167,10 +171,10 @@ func TestCreateReleaseAsksTheHelper(t *testing.T) {
 		says   string
 		asked  string // the commands the helper was asked, in order
 	}{
-		{"a minor", []string{"STANDIN_TYPE=minor", "STANDIN_NEXT=v9.9.9"}, 0, "v9.9.9", "Minor version bump detected", "bump-type next"},
-		{"a major", []string{"STANDIN_TYPE=major", "STANDIN_NEXT=v9.0.0"}, 0, "v9.0.0", "Major version bump detected", "bump-type next"},
-		{"a patch", []string{"STANDIN_TYPE=patch", "STANDIN_NEXT=v8.7.6"}, 0, "v8.7.6", "Patch version bump detected", "bump-type next"},
-		{"no release: a patch of the last tag, and next is not asked", []string{"STANDIN_TYPE=none", "STANDIN_NEXT=v7.7.7"}, 0, "v1.0.1", "defaulting to patch bump", "bump-type"},
+		{"a minor", []string{"STANDIN_TYPE=minor", "STANDIN_NEXT=v9.9.9"}, 0, "v9.9.9", "Minor version bump detected", "bump-type next check-pin v9.9.9"},
+		{"a major", []string{"STANDIN_TYPE=major", "STANDIN_NEXT=v9.0.0"}, 0, "v9.0.0", "Major version bump detected", "bump-type next check-pin v9.0.0"},
+		{"a patch", []string{"STANDIN_TYPE=patch", "STANDIN_NEXT=v8.7.6"}, 0, "v8.7.6", "Patch version bump detected", "bump-type next check-pin v8.7.6"},
+		{"no release: a patch of the last tag, and next is not asked", []string{"STANDIN_TYPE=none", "STANDIN_NEXT=v7.7.7"}, 0, "v1.0.1", "defaulting to patch bump", "bump-type check-pin v1.0.1"},
 		{"a type that is not one", []string{"STANDIN_TYPE=banana", "STANDIN_NEXT=v9.9.9"}, 1, "", "'banana', which is not a bump type", "bump-type"},
 		{"no type", []string{"STANDIN_NEXT=v9.9.9"}, 1, "", "which is not a bump type", "bump-type"},
 		{"the type cannot be read", []string{"STANDIN_TYPE_FAILS=1"}, 1, "", "could not read the commits since v1.0.0", "bump-type"},
@@ -207,6 +211,15 @@ func TestCreateReleaseAsksTheHelper(t *testing.T) {
 		})
 	}
 
+	// The helper says the commit does not name that version: the version was shown, and nothing is tagged.
+	refused := newRepoWithRemote(t)
+	refused.commits("fix(scan): correct a column")
+	script, log := standInHelper(t, refused)
+	out, status := refused.createRelease(script, "y", []string{"STANDIN_TYPE=patch", "STANDIN_NEXT=v8.7.6", "STANDIN_PIN_FAILS=1", "STANDIN_LOG=" + log})
+	if status != 1 || proposed(out) != "v8.7.6" || !strings.Contains(out, "No tag was created") || refused.tags(false) != "v1.0.0" || refused.tags(true) != "" {
+		t.Errorf("a refused pin: exit %d, proposed %q, tags %q, want exit 1 and no tag:\n%s", status, proposed(out), refused.tags(false), out)
+	}
+
 	// With no helper beside it the script decides nothing by itself.
 	r := newRepoWithRemote(t)
 	r.commits("feat(scan): accept a new input")
@@ -218,7 +231,7 @@ func TestCreateReleaseAsksTheHelper(t *testing.T) {
 	if err := os.WriteFile(alone, real, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	out, status := r.createRelease(alone, "y", nil)
+	out, status = r.createRelease(alone, "y", nil)
 	if status != 1 || !strings.Contains(out, "Cannot find") || proposed(out) != "" || r.tags(false) != "v1.0.0" {
 		t.Errorf("no helper: exit %d, tags %q, want exit 1 and no tag:\n%s", status, r.tags(false), out)
 	}
