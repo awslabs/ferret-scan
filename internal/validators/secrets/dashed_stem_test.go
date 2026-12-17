@@ -181,7 +181,13 @@ func TestDashedStemPatternsOnlyAdd(t *testing.T) {
 	}
 	var lines []string
 	g := gateSecrets{r: &gateRand{x: 764200}}
-	for i := 0; i < 1500; i++ {
+	// The race detector makes the 1500-round sweep take about 34 s, so it runs 150 rounds there.
+	// The dashed twins below are added in full either way, and the full sweep runs without it.
+	rounds := 1500
+	if raceEnabled {
+		rounds = 150
+	}
+	for i := 0; i < rounds; i++ {
 		lines = append(lines, g.plantedLine(), g.inShapeLine(), g.shortAssignmentLine())
 	}
 	for i, twin := range dashedTwins(keywordPassStems()) {
