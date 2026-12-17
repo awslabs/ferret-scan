@@ -335,7 +335,8 @@ func TestCodeRulesAreOffInAGatedSource(t *testing.T) {
 	}
 }
 
-// Every rule of the list is exercised by the table above, and no two rules share a name.
+// Every rule of the list is exercised by the table above, or by the table of the second round
+// (not_a_literal_more_test.go) for the two rules that round adds, and no two rules share a name.
 func TestEveryRuleHasACase(t *testing.T) {
 	seen := map[string]bool{}
 	for _, r := range notALiteralRules {
@@ -346,7 +347,8 @@ func TestEveryRuleHasACase(t *testing.T) {
 	}
 	want := []string{"template-action", "ciphertext", "secret-store-pointer", "single-reference", "upper-identifier",
 		"name-under-reference-key", "name-list-item", "rooted-path", "oauth-urn", "angle-placeholder",
-		"key-fingerprint", "cut-command-substitution", "cut-call", "shell-pipeline", "query-fragment"}
+		"key-fingerprint", "cut-command-substitution", "cut-call", "shell-pipeline", "query-fragment",
+		"literal-before-reference", "url-host"}
 	if len(seen) != len(want) {
 		t.Errorf("%d rules, the table names %d", len(seen), len(want))
 	}

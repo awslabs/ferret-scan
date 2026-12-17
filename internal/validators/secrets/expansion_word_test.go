@@ -108,8 +108,12 @@ func TestIssue1282Tables(t *testing.T) {
 		{"more", "m02/docker-compose.yml", compose + `      DB_PASSWORD: "${DB_PASSWORD:-$POSTGRES_PASSWORD}"` + "\n", nil},
 		{"more", "m03/values.yaml", "db:\n  host: db.internal\n  password: ${DB_PASSWORD:-$POSTGRES_PASSWORD}\n", nil},
 		{"more", "m04/task.json", `{"command": "export PGPASSWORD=${PGPASSWORD:-$POSTGRES_PASSWORD}; pg_dump app"}` + "\n", nil},
-		// A literal before a reference is judged like the same value after `DB_PASSWORD=`, 100 HIGH on main.
-		{"more", "m05/.env", env + "DB_PASSWORD=${DB_PASSWORD:-pre" + "fix-$SUFFIX_VALUE}\n", high(join1282("pre", "fix-$SUFFIX_VALUE"))},
+		// A literal before a reference is judged like the same value after `DB_PASSWORD=`: 100 HIGH when
+		// the literal has the eight bytes of a value on its own. Seven bytes before a reference to an
+		// upper-case name of two words was 100 HIGH too until the second round of #1303
+		// (ruleLiteralBeforeReference): the file holds less of it than the shortest value reported.
+		{"more", "m05/.env", env + "DB_PASSWORD=${DB_PASSWORD:-pre" + "fix-$SUFFIX_VALUE}\n", nil},
+		{"more", "m05b/.env", env + "DB_PASSWORD=${DB_PASSWORD:-pre" + "fixes-$SUFFIX_VALUE}\n", high(join1282("pre", "fixes-$SUFFIX_VALUE"))},
 		{"more", "m06/Dockerfile", "FROM alpine:3.20\nARG DEFAULT_DB_PASSWORD\nENV DB_PASSWORD=${DB_PASSWORD:-$DEFAULT_DB_PASSWORD}\n", nil},
 		{"more", "m07/.gitlab-ci.yml", "deploy:\n  script:\n    - export CI_REGISTRY_PASSWORD=${CI_REGISTRY_PASSWORD:-${CI_JOB_TOKEN}}\n    - make push\n", nil},
 		{"more", "m08/README.md", "# Setup\n\nSet the password with `DB_PASSWORD=${DB_PASSWORD:-$POSTGRES_PASSWORD}` in your shell.\n", nil},
@@ -178,6 +182,7 @@ func TestIssue1282WordIsJudgedAsItsPlainForm(t *testing.T) {
 		{".env", env + "TLS_PRIVATE_KEY=${TLS_PRIVATE_KEY:-/etc/ssl/private/server.key}\n", env + "TLS_PRIVATE_KEY=/etc/ssl/private/server.key\n"},
 		{".env", env + "DB_PASSWORD=${DB_PASSWORD:-changeme}\n", env + "DB_PASSWORD=changeme\n"},
 		{".env", env + "DB_PASSWORD=${DB_PASSWORD:-pre" + "fix-$SUFFIX_VALUE}\n", env + "DB_PASSWORD=pre" + "fix-$SUFFIX_VALUE\n"},
+		{".env", env + "DB_PASSWORD=${DB_PASSWORD:-pre" + "fixes-$SUFFIX_VALUE}\n", env + "DB_PASSWORD=pre" + "fixes-$SUFFIX_VALUE\n"},
 		{"docker-compose.yml", "services:\n  app:\n    environment:\n      - API_KEY=${API_KEY:-invalid}\n", "services:\n  app:\n    environment:\n      - API_KEY=invalid\n"},
 		{"entrypoint.sh", "#!/bin/sh\npg_dump ${PGPASSWORD:+--pass" + "word=$PGPASSWORD} app\n", "#!/bin/sh\npg_dump PGPASSWORD=--pass" + "word=$PGPASSWORD app\n"},
 		{"application.properties", "spring.datasource.password=${DB_PASSWORD:" + pw + "}\n", "spring.datasource.password=" + pw + "\n"},
