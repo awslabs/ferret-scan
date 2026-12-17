@@ -30,6 +30,7 @@ Welcome to the comprehensive documentation for Ferret Scan - a sensitive data de
 
 - [GitLab CI Testing Tracker](testing/GITLAB_CI_TESTING_TRACKER.md) - Status of the GitLab CI test suite
 - [Cross-platform Go Test Workflow](../.github/workflows/go-test.yml) - GitHub Actions matrix that runs `go test -race -count=1 ./...` on `ubuntu-latest`, `macos-latest`, and `windows-latest`. The `tests/integration/` package is excluded from the test step (Windows-only files have separate pre-existing bugs); `vet` and `build` still cover them. Run locally with `make test` (which targets `./internal/...`).
+- [Go Tests on Every Change](../.github/workflows/go-test-every-change.yml) - one Linux job that runs `go test -count=1 ./...` on every pull request and every push to `main`, with no path filter and `tests/integration/` included. The matrix above starts only when Go code changes; this job is what runs the tests that read a script, a workflow, `config.yaml`, the suppression ledger or a page of these docs when a pull request changes only one of those.
 
 ### 🚀 Deployment & CI/CD
 - [GitLab Integration](GITLAB_INTEGRATION.md) - GitLab Ultimate integration guide

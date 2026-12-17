@@ -13,6 +13,10 @@ on:
       - 'go.mod'
       - 'go.sum'
       - '.github/workflows/go-test.yml'
+      # go-test-every-change.yml runs every test once on every pull request, whatever this list
+      # leaves out. A change to it starts this matrix too, so that its test (scripts/workflowguard/)
+      # runs on a pull request that would stop that workflow from starting.
+      - '.github/workflows/go-test-every-change.yml'
       # The score baseline is data, not code, so it does not match '**.go' — and a
       # baseline-only commit is exactly the commit that most needs checking, because
       # it is how a quality regression gets blessed. Without this line, editing
@@ -29,6 +33,8 @@ on:
       - 'go.mod'
       - 'go.sum'
       - '.github/workflows/go-test.yml'
+      # As above: a change to the workflow that runs every test once starts this matrix too.
+      - '.github/workflows/go-test-every-change.yml'
       # The score baseline is data, not code, so it does not match '**.go' — and a
       # baseline-only commit is exactly the commit that most needs checking, because
       # it is how a quality regression gets blessed. Without this line, editing
