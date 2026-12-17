@@ -23,8 +23,9 @@ import (
 //   - git log ran at the head of a pipeline, so the loop at its tail decided the exit status, and a
 //     range git could not read (a typo, or HEAD~1 in a one-commit or shallow clone) passed.
 //
-// Like the version-helper test beside it, each case builds a scratch repository and runs the real
-// script against it. The script is executed directly, the way the docs and the Makefile run it.
+// Like the version-helper tests (scripts/versionhelper), each case builds a scratch repository and
+// runs the real script against it. The script is executed directly, the way the docs and the
+// Makefile run it.
 func TestCheckCommitFormatChecksEveryCommitAndFailsOnABadOne(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("drives a bash script; contributors run it from a POSIX shell")

@@ -10,6 +10,7 @@ import (
 
 	"github.com/awslabs/ferret-scan/v2/internal/context"
 	"github.com/awslabs/ferret-scan/v2/internal/detector"
+	"github.com/awslabs/ferret-scan/v2/internal/perfguard"
 )
 
 // TestPersonNameValidator_ValidNames tests detection of valid person names
@@ -1200,18 +1201,30 @@ func TestPersonNameValidator_ParkSurnameSurfaces(t *testing.T) {
 // minutes for ~1MB of input (a single 200KB line took ~6 minutes; 1MB timed out).
 //
 // After hoisting the per-line work out of the per-match loop and making dedup
-// per-line, both shapes are linear and finish in ~1s. We assert a generous 5s
-// ceiling so the test is not flaky on slow/loaded CI while still catching any
-// reintroduction of quadratic behavior (which would blow far past 5s).
+// per-line, both shapes are linear. Each shape is a growth ratio: 128 KiB against
+// 4x that, 512 KiB, on the CPU clock (perfguard.Measure, minimum of DefaultPairs
+// readings), with a ceiling on the larger scan that only catches a hang. It runs
+// without -race, in CI's complexity step (COMPLEXITY_GUARDS in
+// .github/workflows/go-test.yml). It used to scan 1 MB twice under -race in the main
+// suite, 46 s on a 32-core linux/amd64 machine, and skip its 5 s ceiling there, and
+// no step ran it without -race.
+//
+// Linear on both shapes: 4x the input measured 4.0x to 4.7x from 32 KiB to 256 KiB
+// (linux/amd64), so the bound has the repository's 1.5x margin.
+//
+// Under -race the main suite scans 32 KiB of each shape once, so the race detector
+// still sees the validator on both inputs, and returns.
 func TestPersonNameValidator_PerformanceWorstCase(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping performance regression test in -short mode")
 	}
 
-	const ceiling = 5 * time.Second
-	const targetBytes = 1_000_000
+	const maxGrowth = 8.0
+	// Generous on purpose: the 512 KiB scan takes about 1 to 2 s on linux/amd64. The ratio
+	// is what catches a quadratic path; the ceiling only catches a hang.
+	const ceiling = 30 * time.Second
 
-	build := func(unit string) string {
+	build := func(unit string, targetBytes int) string {
 		var b strings.Builder
 		for b.Len() < targetBytes {
 			b.WriteString(unit)
@@ -1220,36 +1233,64 @@ func TestPersonNameValidator_PerformanceWorstCase(t *testing.T) {
 	}
 
 	cases := []struct {
-		name    string
-		content string
+		name string
+		unit string
+		// grows: the number of findings grows with the input. The single long line holds one
+		// name repeated, which deduplication reduces to the same findings at every size.
+		grows bool
 	}{
 		// One very long line packed with (mostly duplicate) name matches: this is
 		// what made deduplicateMatches and the per-match line scans quadratic.
-		{name: "single_long_line", content: build("John Smith ")},
+		{name: "single_long_line", unit: "John Smith ", grows: false},
 		// Many lines with one match each (tens of thousands of lines): this is what
 		// made the cross-line dedup comparison quadratic.
-		{name: "many_lines", content: build("John Smith\n")},
+		{name: "many_lines", unit: "John Smith\n", grows: true},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			v := NewValidator()
-			start := time.Now()
-			if _, err := v.ValidateContent(tc.content, "perf.txt"); err != nil {
-				t.Fatalf("ValidateContent returned error: %v", err)
+			scan := func(content string) int {
+				ms, err := v.ValidateContent(content, "perf.txt")
+				if err != nil {
+					t.Fatalf("ValidateContent returned error: %v", err)
+				}
+				return len(ms)
 			}
-			elapsed := time.Since(start)
-			t.Logf("%s: %d bytes processed in %s", tc.name, len(tc.content), elapsed)
 			if raceEnabled {
-				// The race detector adds large, variable wall-clock overhead, so the
-				// ceiling would be meaningless. We still run the scan above (so -race
-				// can detect any data race in the cached/shared per-line state) but
-				// skip the timing assertion.
+				if n := scan(build(tc.unit, 32<<10)); n == 0 {
+					t.Fatalf("vacuous input: no findings on the 32 KiB %s", tc.name)
+				}
+				t.Logf("timing guard runs without -race, in CI's complexity step")
 				return
 			}
-			if elapsed > ceiling {
-				t.Errorf("%s: ValidateContent took %s, exceeding %s ceiling (possible O(n^2) regression)",
-					tc.name, elapsed, ceiling)
+
+			base, big := build(tc.unit, 128<<10), build(tc.unit, 512<<10)
+			var nBase, nBig int
+			g, err := perfguard.Measure(perfguard.DefaultPairs,
+				func() { nBase = scan(base) },
+				func() { nBig = scan(big) })
+			if err != nil {
+				t.Fatalf("measuring: %v", err)
+			}
+			if nBase == 0 || nBig < nBase || (tc.grows && nBig <= nBase) {
+				t.Fatalf("vacuous measurement: %d and %d findings, want non-zero and (growing=%v) more on the larger input",
+					nBase, nBig, tc.grows)
+			}
+			t.Logf("%s: %d -> %d bytes, %d -> %d findings: 4x the input costs %s",
+				tc.name, len(base), len(big), nBase, nBig, g)
+			if g.BigWallMin > ceiling {
+				t.Errorf("%s: ValidateContent on %d bytes took %v, want under %v: likely a hang",
+					tc.name, len(big), g.BigWallMin, ceiling)
+			}
+			if _, ok := g.Ticks(); !ok {
+				t.Logf("growth ratio NOT asserted: %s", g.ResolutionNote())
+				return
+			}
+			perfguard.ReportMargin(t, "personname "+tc.name, g, maxGrowth, perfguard.StayBelow)
+			if g.Ratio > maxGrowth {
+				t.Errorf("%s: 4x the input cost %s, want at most %.0fx: possible O(n^2) regression",
+					tc.name, g, maxGrowth)
 			}
 		})
 	}

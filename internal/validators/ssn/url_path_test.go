@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/awslabs/ferret-scan/v2/internal/perfguard"
 )
 
 // Every test here goes through ValidateContent, so this file compiles against main's code and
@@ -229,43 +231,98 @@ func TestURLVetoIsDecidedPerOccurrence(t *testing.T) {
 	}
 }
 
-// The scheme scan is one forward pass per line. A 1MB single line holding one URL with ~87K slug
-// tails must finish inside the same ceiling as TestSSNValidator_SingleLineDoSRegression and report
-// nothing; a backward search from each candidate would be quadratic here.
+// The scheme scan is one forward pass per line. A single line holding one URL with tens of
+// thousands of slug tails must report nothing at either size and cost no more than 8x for 4x the
+// input; a backward search from each candidate would be quadratic here.
+//
+// The guard is a growth ratio: 128 KiB of tails against 4x that, 512 KiB, on the CPU clock
+// (perfguard.Measure, minimum of DefaultPairs readings), with a ceiling on the larger scan that
+// only catches a hang. It runs without -race, in CI's complexity step (COMPLEXITY_GUARDS in
+// .github/workflows/go-test.yml). It used to scan 1 MiB under -race in the main suite, 20 s on a
+// 32-core linux/amd64 machine, with its ceiling loosened to 180 s there, and no step ran it
+// without -race. Under -race the main suite scans 32 KiB once, so the race detector still sees the
+// veto, and returns. A hang is reported by go test's own timeout with a stack, so the scan needs
+// no watchdog of its own.
+//
+// Linear on this input: 4x the input measured 4.0x to 4.1x from 32 KiB to 256 KiB (linux/amd64),
+// so the bound has the repository's 1.5x margin.
 //
 // The tail is 291135150 because it scores on its own. A repdigit run such as 219099999 is
 // already dropped on main as an obvious test sequence, which would make this test pass there for
-// a reason unrelated to the URL.
+// a reason unrelated to the URL. The same line without its scheme is reported, one finding per
+// tail, so it is the veto that removes them.
 func TestURLVetoOnASingleLongLine(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping timing test in -short mode")
 	}
 
-	const targetBytes = 1 << 20
-	var sb strings.Builder
-	sb.Grow(targetBytes + 32)
-	sb.WriteString("https://a.invalid/")
-	for sb.Len() < targetBytes {
-		sb.WriteString("x-291135150/")
-	}
-
-	ceiling := 30 * time.Second
-	if raceEnabled {
-		ceiling = 180 * time.Second
+	const tail = "x-291135150/"
+	line := func(prefix string, targetBytes int) string {
+		var sb strings.Builder
+		sb.Grow(targetBytes + 32)
+		sb.WriteString(prefix)
+		for sb.Len() < targetBytes {
+			sb.WriteString(tail)
+		}
+		return sb.String()
 	}
 
 	v := NewValidator()
-	start := time.Now()
-	got, err := v.ValidateContent(sb.String(), "long.txt")
-	elapsed := time.Since(start)
+	scan := func(content string) int {
+		if strings.Contains(content, "\n") {
+			t.Fatal("the input must be a single line")
+		}
+		got, err := v.ValidateContent(content, "long.txt")
+		if err != nil {
+			t.Fatalf("ValidateContent: %v", err)
+		}
+		return len(got)
+	}
+	// The input is not vacuous: without the scheme every tail is a candidate and is reported.
+	notVacuous := func(size int) {
+		t.Helper()
+		bare := line("a.invalid/", size)
+		if n, want := scan(bare), strings.Count(bare, tail); n != want {
+			t.Fatalf("the line without its scheme has %d findings, want %d (one per tail): the input would pass for another reason", n, want)
+		}
+	}
+
+	if raceEnabled {
+		notVacuous(32 << 10)
+		if n := scan(line("https://a.invalid/", 32<<10)); n != 0 {
+			t.Errorf("%d URL path components on one line were reported as SSNs", n)
+		}
+		t.Logf("timing guard runs without -race, in CI's complexity step")
+		return
+	}
+
+	const maxGrowth = 8.0
+	// Generous: the 512 KiB scan takes about 0.7 s on linux/amd64. The ratio is what catches a
+	// quadratic path; this catches a hang that still ends.
+	const ceiling = 30 * time.Second
+	notVacuous(128 << 10)
+	base, big := line("https://a.invalid/", 128<<10), line("https://a.invalid/", 512<<10)
+	nBase, nBig := -1, -1
+	g, err := perfguard.Measure(perfguard.DefaultPairs,
+		func() { nBase = scan(base) },
+		func() { nBig = scan(big) })
 	if err != nil {
-		t.Fatalf("ValidateContent: %v", err)
+		t.Fatalf("measuring: %v", err)
 	}
-	if len(got) != 0 {
-		t.Errorf("%d URL path components on one line were reported as SSNs", len(got))
+	if nBase != 0 || nBig != 0 {
+		t.Errorf("URL path components on one line were reported as SSNs: %d findings at %d bytes, %d at %d bytes, want 0 at both",
+			nBase, len(base), nBig, len(big))
 	}
-	if elapsed > ceiling {
-		t.Errorf("1MB single URL line took %v (> %v ceiling)", elapsed, ceiling)
+	t.Logf("%d -> %d bytes, %d -> %d findings: 4x the input costs %s", len(base), len(big), nBase, nBig, g)
+	if g.BigWallMin > ceiling {
+		t.Errorf("the %d-byte single URL line took %v, want under %v: likely a hang", len(big), g.BigWallMin, ceiling)
 	}
-	t.Logf("1MB single URL line: %d findings in %v", len(got), elapsed)
+	if _, ok := g.Ticks(); !ok {
+		t.Logf("growth ratio NOT asserted: %s", g.ResolutionNote())
+		return
+	}
+	perfguard.ReportMargin(t, "ssn url veto line", g, maxGrowth, perfguard.StayBelow)
+	if g.Ratio > maxGrowth {
+		t.Errorf("4x the input cost %s, want at most %.0fx: super-linear", g, maxGrowth)
+	}
 }

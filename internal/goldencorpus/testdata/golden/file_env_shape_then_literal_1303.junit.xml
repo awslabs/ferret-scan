@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ferret-scan" tests="1" failures="1" errors="0" time="0.000">
+  <testsuite name="security-scan" tests="1" failures="1" errors="0" time="0.000">
+    <testcase name=".env" classname="security-scan" time="0.001">
+      <failure message="3 security findings detected" type="SECURITY_FINDINGS">Line 2, column 13: API_KEY_OR_SECRET detected with 100.0% confidence (HIGH)&#xA;Match: CHANGE_ME_NOW#Zx8nB3vM1qW5eR7t&#xA;Validator: secrets&#xA;Line 3, column 11: API_KEY_OR_SECRET detected with 100.0% confidence (HIGH)&#xA;Match: /etc/app/x#Zx8nB3vM1qW5eR7t&#xA;Validator: secrets&#xA;Line 4, column 15: API_KEY_OR_SECRET detected with 100.0% confidence (HIGH)&#xA;Match: %OTHER_VALUE%#Lm4kJ9hG2fD6sA8p&#xA;Validator: secrets</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

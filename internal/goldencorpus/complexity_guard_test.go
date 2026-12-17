@@ -275,6 +275,51 @@ var complexityTargets = []struct {
 		threshold:       15 * time.Second,
 	},
 	{
+		// #1303: the not-a-credential rules run once per candidate (secrets/not_a_literal.go). On one long
+		// line of template actions each candidate asks whether it lies inside an action, and a rule that
+		// looked for the action's opener by scanning the line again for each candidate would be quadratic
+		// here. A made-up literal after each action is the finding the line keeps, so the match count is
+		// real and grows with the input. 2,400 repetitions at the base, 9,600 at 4x (about 1 MiB).
+		name:            "secrets_not_a_literal_template_actions",
+		new:             func() validatorUnderTest { return secrets.NewValidator() },
+		gen:             genTemplateActionsLine,
+		baseReps:        2400,
+		minMatches:      2000,
+		wantMatchGrowth: true,
+		threshold:       15 * time.Second,
+	},
+	{
+		// #1303: the same line made of references (`%NAME%`, a quoted backtick command), which the
+		// single-reference rule judges by reading the value alone. No `$` on this line, for the reason
+		// genReferencesLine gives.
+		//
+		// 600 repetitions at the base, 2,400 at 4x (about 256 KiB), a quarter of the template row.
+		// That row is large because the template rule keeps state for the line (lineShapes), and
+		// only a long line shows a rescan per candidate. This rule and the name rules keep none:
+		// each reads the candidate and a bounded walk beside it, and each bound has a row in
+		// not_a_literal_test.go that fails when it is lifted. At about 1 MiB these two rows took
+		// 40 s and 46 s of this guard's 167 s on ubuntu-24.04.
+		name:            "secrets_not_a_literal_references",
+		new:             func() validatorUnderTest { return secrets.NewValidator() },
+		gen:             genReferencesLine,
+		baseReps:        600,
+		minMatches:      500,
+		wantMatchGrowth: true,
+		threshold:       15 * time.Second,
+	},
+	{
+		// #1303: the same line made of names, which the name rules judge by the key before each value
+		// (a bounded walk back) and by the value's own bytes. Sized as the references row, for the
+		// same reason.
+		name:            "secrets_not_a_literal_names",
+		new:             func() validatorUnderTest { return secrets.NewValidator() },
+		gen:             genNamesLine,
+		baseReps:        600,
+		minMatches:      500,
+		wantMatchGrowth: true,
+		threshold:       15 * time.Second,
+	},
+	{
 		// #766: the URI user-info source parses every authority on a line. Dense: distinct
 		// credentialed URIs on ONE line, each reporting its password, so what grows is the per-URI
 		// work -- the scheme walk-back, the authority scan, the last-@ split, the grammar checks,
