@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/awslabs/ferret-scan/v2/internal/coverage"
@@ -379,6 +380,17 @@ func (tp *TextPreprocessor) processRTF(filePath string, content *ProcessedConten
 			content.ExtractionWarning = rtfContent.ExtractionWarning
 			content.ExtractionCause = rtfContent.ExtractionCause
 		}
+		if content.ExtractionCause == coverage.CauseTooLarge {
+			// The reader's own size cap, on a file that is well-formed RTF (#1272). The router lists a
+			// file that every preprocessor failed on from the bytes it finds ("contents do not match
+			// the .rtf format") and drops the cause, so the refusal is returned the way a reader that
+			// read a file and found no text returns it: successful, with no text, and with its cause
+			// and its note, which the router carries to the report unchanged. The file is listed as
+			// too large, with this reader's limit, and nothing is scanned.
+			content.Success = true
+			content.Format = "Rich Text Format"
+			return content, nil
+		}
 		if !content.ExtractionCause.Known() {
 			content.ExtractionCause = coverage.CauseUnparseable
 		}
@@ -390,9 +402,9 @@ func (tp *TextPreprocessor) processRTF(filePath string, content *ProcessedConten
 	// is the wrong reading of it. Measured on the SVG precedent this mirrors: a plain text file
 	// holding an SSN renamed to .svg went from 2 findings to 0 once the name routed it to a
 	// prose-only reader. Recovering precision on real documents must not cost recall on a renamed
-	// one, so the raw bytes are scanned instead.
+	// one, so the file is scanned as the text it is instead (readMislabelledText).
 	if rtfContent.NotRTF {
-		raw, readErr := os.ReadFile(filepath.Clean(filePath)) // #nosec G304 -- path already vetted by the router
+		text, _, readErr := readMislabelledText(filePath)
 		if readErr != nil {
 			content.ExtractionCause = coverage.CauseUnreadable
 			content.ExtractionWarning = fmt.Sprintf(
@@ -401,7 +413,7 @@ func (tp *TextPreprocessor) processRTF(filePath string, content *ProcessedConten
 			content.Error = fmt.Errorf("failed to read mislabelled RTF: %w", readErr)
 			return content, content.Error
 		}
-		content.Text = string(raw)
+		content.Text = text
 		content.Format = "Text (file named .rtf is not an RTF document)"
 	} else {
 		content.Text = rtfContent.Text
@@ -428,6 +440,45 @@ func (tp *TextPreprocessor) processRTF(filePath string, content *ProcessedConten
 	return content, nil
 }
 
+// readMislabelledText reads a file that is named for a markup format (.rtf, .svg) and is not in it, as
+// the plain-text reader reads the same bytes: through DecodeText, the one decision on how a file's
+// bytes are text. Scanning the raw bytes instead left UTF-16 text (what Windows PowerShell 5.1 writes)
+// with a NUL byte between its characters, so no validator found anything in it, and a single-byte
+// file reached the validators as invalid UTF-8 (#1265).
+func readMislabelledText(filePath string) (string, TextDecoding, error) {
+	raw, err := os.ReadFile(filepath.Clean(filePath)) // #nosec G304 -- path already vetted by the router
+	if err != nil {
+		return "", TextDecoding{}, err
+	}
+	text, dec := DecodeText(raw)
+	return text, dec, nil
+}
+
+func isUTF16Encoding(e TextEncoding) bool {
+	switch e {
+	case EncodingUTF16LE, EncodingUTF16BE, EncodingUTF16LENoBOM, EncodingUTF16BENoBOM:
+		return true
+	}
+	return false
+}
+
+// xmlDeclEncoding finds the encoding named by an XML declaration at the start of a text.
+var xmlDeclEncoding = regexp.MustCompile(`^(\s*<\?xml\s[^>]*?\bencoding\s*=\s*)("[^"]*"|'[^']*')`)
+
+// svgFromUTF16 reads a UTF-16 file named .svg as the drawing it may be. The file is XML, and UTF-16 is
+// an encoding every XML reader accepts, but the SVG reader looks for the root element in the bytes and
+// cannot find it behind a NUL byte after each character. text is the file as DecodeText read it: UTF-8,
+// which no longer matches the encoding its declaration names, so the declaration is read as UTF-8
+// (Go's XML parser refuses any other name). ok is false when the text is not an SVG drawing.
+func svgFromUTF16(filePath, text string) (*textextractsvgtextlib.TextContent, bool) {
+	text = xmlDeclEncoding.ReplaceAllString(text, `${1}"UTF-8"`)
+	c, err := textextractsvgtextlib.ExtractFromBytes(filePath, []byte(text))
+	if err != nil || c == nil || c.NotSVG {
+		return nil, false
+	}
+	return c, true
+}
+
 func (tp *TextPreprocessor) processSVG(filePath string, content *ProcessedContent) (*ProcessedContent, error) {
 	svgContent, err := textextractsvgtextlib.ExtractText(filePath)
 	if err != nil {
@@ -451,11 +502,20 @@ func (tp *TextPreprocessor) processSVG(filePath string, content *ProcessedConten
 	// Measured before this arm existed, on a plain text file holding an SSN and an
 	// email renamed to .svg: 2 findings through the plaintext preprocessor (which
 	// claimed it on a byte sniff), and 0 once .svg routed here. Recovering precision on
-	// real drawings must not cost recall on a renamed file, so the raw bytes are
-	// scanned instead -- the same argument plaintext_preprocessor.go's
+	// real drawings must not cost recall on a renamed file, so the file is read as text
+	// instead -- the same argument plaintext_preprocessor.go's
 	// containerExtensions makes for a text file named .docx.
+	//
+	// A drawing saved as UTF-16 is the exception: it is an SVG, and it is read as one (#1265).
+	notSVGText := ""
 	if svgContent.NotSVG {
-		raw, readErr := os.ReadFile(filepath.Clean(filePath)) // #nosec G304 -- path already vetted by the router
+		text, decoding, readErr := readMislabelledText(filePath)
+		if readErr == nil && isUTF16Encoding(decoding.Encoding) {
+			if drawing, ok := svgFromUTF16(filePath, text); ok {
+				svgContent = drawing
+			}
+		}
+		notSVGText = text
 		if readErr != nil {
 			content.ExtractionCause = coverage.CauseUnreadable
 			content.ExtractionWarning = fmt.Sprintf(
@@ -464,7 +524,9 @@ func (tp *TextPreprocessor) processSVG(filePath string, content *ProcessedConten
 			content.Error = fmt.Errorf("failed to read mislabelled SVG: %w", readErr)
 			return content, content.Error
 		}
-		content.Text = string(raw)
+	}
+	if svgContent.NotSVG {
+		content.Text = notSVGText
 		content.Format = "Text (file named .svg is not an SVG document)"
 	} else {
 		content.Text = svgContent.Text

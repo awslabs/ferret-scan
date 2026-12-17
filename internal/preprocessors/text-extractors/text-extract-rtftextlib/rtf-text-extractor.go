@@ -98,7 +98,7 @@ type TextContent struct {
 	// extraction of a MISLABELLED file loses recall outright. #573 measured a plain text file
 	// holding an SSN and an email renamed to .svg — 2 findings through the plaintext path, 0 once
 	// the name routed it to a prose-only reader. Recovering precision on real documents must not
-	// cost recall on a renamed one, so the caller scans the raw bytes instead.
+	// cost recall on a renamed one, so the caller reads the file as the text it is instead.
 	NotRTF bool
 }
 
@@ -324,7 +324,7 @@ func ExtractText(filePath string) (*TextContent, error) {
 		return nil, fmt.Errorf("stat %s: %w", filePath, err)
 	}
 	if info.Size() > maxRTFBytes {
-		return nil, fmt.Errorf("rtf file too large to parse: %d bytes exceeds %d", info.Size(), maxRTFBytes)
+		return tooLarge(fmt.Sprintf("rtf file too large to parse: %d bytes exceeds %d", info.Size(), maxRTFBytes))
 	}
 	data, err := os.ReadFile(filePath) // #nosec G304 -- a path the caller already resolved and stat'd
 	if err != nil {
@@ -336,7 +336,7 @@ func ExtractText(filePath string) (*TextContent, error) {
 // ExtractFromBytes extracts prose from RTF bytes already in memory, for embedded parts.
 func ExtractFromBytes(name string, data []byte) (*TextContent, error) {
 	if len(data) > maxRTFBytes {
-		return nil, fmt.Errorf("rtf content too large to parse: %d bytes exceeds %d", len(data), maxRTFBytes)
+		return tooLarge(fmt.Sprintf("rtf content too large to parse: %d bytes exceeds %d", len(data), maxRTFBytes))
 	}
 	if !HasSignature(data) {
 		// Reported, not refused. See TextContent.NotRTF.
@@ -371,8 +371,8 @@ func extractFromBytes(data []byte, every bool) *TextContent {
 // optionally behind a UTF-8 BOM.
 //
 // Checked on the BYTES rather than trusting the extension. A file named .rtf without it is not parsed
-// as RTF: ExtractFromBytes returns NotRTF, and the caller scans the file's raw bytes as text instead of
-// handing back empty text, which would read as "scanned, nothing found".
+// as RTF: ExtractFromBytes returns NotRTF, and the caller reads the file as text, as the plain-text reader
+// does, instead of handing back empty text, which would read as "scanned, nothing found".
 //
 // Exported because the router decides on the same answer (#1252). It reads at most the first 8 bytes,
 // so the router can ask it about the 512-byte prefix it reads for its text sniff, and the two cannot
@@ -998,4 +998,16 @@ func isHex(c byte) bool {
 // returns an empty word for it, so it cannot be matched by name.
 func isIgnorableMarker(s string, i int) bool {
 	return i >= 0 && i < len(s) && s[i] == '*'
+}
+
+// tooLarge is the refusal of an input over maxRTFBytes. It returns the error together with a content
+// that says why, so that the caller can report the file as too large, with this reader's own limit,
+// and not as a file whose contents do not match the format (#1272). The file is well-formed; it is the
+// reader's cap that refuses it.
+func tooLarge(msg string) (*TextContent, error) {
+	return &TextContent{
+		ExtractionCause: coverage.CauseTooLarge,
+		ExtractionWarning: fmt.Sprintf("RTF over %d MiB is not read, so file content was NOT scanned",
+			maxRTFBytes>>20),
+	}, fmt.Errorf("%s", msg)
 }
