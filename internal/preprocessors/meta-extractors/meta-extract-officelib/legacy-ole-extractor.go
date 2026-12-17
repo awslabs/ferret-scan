@@ -476,6 +476,10 @@ func recoverPrintableRuns(b []byte) string {
 	return out.String()
 }
 
+// LegacyBodyKey is the Properties key under which the recovered text of a legacy file is also kept, and the
+// label the text is rendered under in the text the checks read.
+const LegacyBodyKey = "LegacyBodyText"
+
 // minLegacyRun is the shortest printable run treated as text. Eight characters
 // is long enough that binary structure bytes rarely produce one by accident, and
 // short enough to keep values a scanner cares about — an SSN is 11 characters, a
@@ -484,8 +488,9 @@ const minLegacyRun = 8
 
 // extractLegacyOfficeMetadataOnly adapts extractLegacyOfficeMetadata to the
 // metadata-only signature the format dispatch uses. The recovered body text is
-// carried in Properties["LegacyBodyText"] rather than discarded, so the
-// preprocessor can hand it to the document path.
+// carried in LegacyBody (and in Properties[LegacyBodyKey], the same string) rather
+// than discarded, so the preprocessor can hand it to the document path. It is the
+// document's text and not a property, which is why it has a field of its own.
 func extractLegacyOfficeMetadataOnly(filePath string, metadata *Metadata) (*Metadata, error) {
 	md, body, err := extractLegacyOfficeMetadata(filePath, metadata)
 	if err != nil {
@@ -495,7 +500,8 @@ func extractLegacyOfficeMetadataOnly(filePath string, metadata *Metadata) (*Meta
 		if md.Properties == nil {
 			md.Properties = make(map[string]string)
 		}
-		md.Properties["LegacyBodyText"] = body
+		md.Properties[LegacyBodyKey] = body
+		md.LegacyBody = body
 	}
 	return md, nil
 }
