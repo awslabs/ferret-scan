@@ -1,0 +1,11 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH       FILE
+-------------------------------------------------------------------------------------
+[MEDIUM] otp          RECOVERY_CODES         60.00% line     1:41 0c9e2-b7d43 <golden:otp_hex_digit_recovery_codes>
+[MEDIUM] otp          RECOVERY_CODES         60.00% line     1:17 7d3a0-f2c91 <golden:otp_hex_digit_recovery_codes>
+[MEDIUM] otp          RECOVERY_CODES         60.00% line     1:29 e84b6-1a5fd <golden:otp_hex_digit_recovery_codes>
+[MEDIUM] otp          RECOVERY_CODES         60.00% line     2:15 3819-2047   <golden:otp_hex_digit_recovery_codes>
+[MEDIUM] otp          RECOVERY_CODES         60.00% line     2:25 5562-9031   <golden:otp_hex_digit_recovery_codes>
+[MEDIUM] otp          RECOVERY_CODES         60.00% line     2:35 7740-1286   <golden:otp_hex_digit_recovery_codes>
+[MEDIUM] otp          RECOVERY_CODES         60.00% line     3:17 4f9k2-8xq3m <golden:otp_hex_digit_recovery_codes>
+[MEDIUM] otp          RECOVERY_CODES         60.00% line     3:29 7b2n9-k4p8w <golden:otp_hex_digit_recovery_codes>
+[MEDIUM] otp          RECOVERY_CODES         60.00% line     3:41 a3m7q-9x2k5 <golden:otp_hex_digit_recovery_codes>

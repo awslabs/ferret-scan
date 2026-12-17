@@ -1,0 +1,220 @@
+{
+  "results": [
+    {
+      "confidence": 60,
+      "confidence_level": "MEDIUM",
+      "end_column": 52,
+      "filename": "<golden:otp_hex_digit_recovery_codes>",
+      "line_number": 1,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 0,
+        "original_confidence": 60,
+        "original_file": "<golden:otp_hex_digit_recovery_codes>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "format": true,
+          "not_excluded": true,
+          "valid_chars": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 41,
+      "text": "0c9e2-b7d43",
+      "type": "RECOVERY_CODES",
+      "validator": "otp"
+    },
+    {
+      "confidence": 60,
+      "confidence_level": "MEDIUM",
+      "end_column": 28,
+      "filename": "<golden:otp_hex_digit_recovery_codes>",
+      "line_number": 1,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 0,
+        "original_confidence": 60,
+        "original_file": "<golden:otp_hex_digit_recovery_codes>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "format": true,
+          "not_excluded": true,
+          "valid_chars": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 17,
+      "text": "7d3a0-f2c91",
+      "type": "RECOVERY_CODES",
+      "validator": "otp"
+    },
+    {
+      "confidence": 60,
+      "confidence_level": "MEDIUM",
+      "end_column": 40,
+      "filename": "<golden:otp_hex_digit_recovery_codes>",
+      "line_number": 1,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 0,
+        "original_confidence": 60,
+        "original_file": "<golden:otp_hex_digit_recovery_codes>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "format": true,
+          "not_excluded": true,
+          "valid_chars": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 29,
+      "text": "e84b6-1a5fd",
+      "type": "RECOVERY_CODES",
+      "validator": "otp"
+    },
+    {
+      "confidence": 60,
+      "confidence_level": "MEDIUM",
+      "end_column": 24,
+      "filename": "<golden:otp_hex_digit_recovery_codes>",
+      "line_number": 2,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 0,
+        "original_confidence": 60,
+        "original_file": "<golden:otp_hex_digit_recovery_codes>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "format": true,
+          "not_excluded": true,
+          "valid_chars": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 15,
+      "text": "3819-2047",
+      "type": "RECOVERY_CODES",
+      "validator": "otp"
+    },
+    {
+      "confidence": 60,
+      "confidence_level": "MEDIUM",
+      "end_column": 34,
+      "filename": "<golden:otp_hex_digit_recovery_codes>",
+      "line_number": 2,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 0,
+        "original_confidence": 60,
+        "original_file": "<golden:otp_hex_digit_recovery_codes>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "format": true,
+          "not_excluded": true,
+          "valid_chars": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 25,
+      "text": "5562-9031",
+      "type": "RECOVERY_CODES",
+      "validator": "otp"
+    },
+    {
+      "confidence": 60,
+      "confidence_level": "MEDIUM",
+      "end_column": 44,
+      "filename": "<golden:otp_hex_digit_recovery_codes>",
+      "line_number": 2,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 0,
+        "original_confidence": 60,
+        "original_file": "<golden:otp_hex_digit_recovery_codes>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "format": true,
+          "not_excluded": true,
+          "valid_chars": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 35,
+      "text": "7740-1286",
+      "type": "RECOVERY_CODES",
+      "validator": "otp"
+    },
+    {
+      "confidence": 60,
+      "confidence_level": "MEDIUM",
+      "end_column": 28,
+      "filename": "<golden:otp_hex_digit_recovery_codes>",
+      "line_number": 3,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 0,
+        "original_confidence": 60,
+        "original_file": "<golden:otp_hex_digit_recovery_codes>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "format": true,
+          "not_excluded": true,
+          "valid_chars": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 17,
+      "text": "4f9k2-8xq3m",
+      "type": "RECOVERY_CODES",
+      "validator": "otp"
+    },
+    {
+      "confidence": 60,
+      "confidence_level": "MEDIUM",
+      "end_column": 40,
+      "filename": "<golden:otp_hex_digit_recovery_codes>",
+      "line_number": 3,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 0,
+        "original_confidence": 60,
+        "original_file": "<golden:otp_hex_digit_recovery_codes>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "format": true,
+          "not_excluded": true,
+          "valid_chars": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 29,
+      "text": "7b2n9-k4p8w",
+      "type": "RECOVERY_CODES",
+      "validator": "otp"
+    },
+    {
+      "confidence": 60,
+      "confidence_level": "MEDIUM",
+      "end_column": 52,
+      "filename": "<golden:otp_hex_digit_recovery_codes>",
+      "line_number": 3,
+      "metadata": {
+        "confidence_adjustment": 0,
+        "context_impact": 0,
+        "original_confidence": 60,
+        "original_file": "<golden:otp_hex_digit_recovery_codes>",
+        "source": "preprocessed_content",
+        "validation_checks": {
+          "format": true,
+          "not_excluded": true,
+          "valid_chars": true
+        },
+        "validation_path": "document"
+      },
+      "start_column": 41,
+      "text": "a3m7q-9x2k5",
+      "type": "RECOVERY_CODES",
+      "validator": "otp"
+    }
+  ]
+}
