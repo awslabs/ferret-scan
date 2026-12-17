@@ -6,8 +6,17 @@
 
 # Manual release creation script
 # Usage: ./scripts/create-release.sh [version]
+#
+# With no version, the version is the one scripts/version-helper.sh proposes from the commits since
+# the last tag. This script adds what a release cut by hand needs around it: the branch and
+# clean-tree checks, the prompt, and a patch when no commit calls for a release by its type (a
+# dependency update, say), which the helper alone would not release. scripts/versionhelper tests
+# both scripts.
 
 set -euo pipefail
+
+# The script that decides a version, beside this one.
+HELPER="$(cd "$(dirname "$0")" && pwd)/version-helper.sh"
 
 # Colors for output
 GREEN='\033[0;32m'
@@ -51,15 +60,21 @@ fi
 LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.1.0")
 print_info "Current version: $LAST_TAG"
 
-# Get commits since last tag
-COMMITS=$(git log ${LAST_TAG}..HEAD --oneline --no-merges)
-if [ -z "$COMMITS" ]; then
+# Commits since the last tag: counted, and the ten newest listed, by git itself.
+#
+# The list used to be held in a variable and cut with `echo "$COMMITS" | head -10`. head closes the
+# pipe after ten lines, echo is ended by SIGPIPE when it still has more to write than the pipe
+# holds, and under `set -o pipefail` that is the pipeline's status: with 2,000 commits since the tag
+# the script printed ten of them and ended there with exit 141, before it proposed anything (#1313).
+COMMIT_COUNT=$(git rev-list --count --no-merges "${LAST_TAG}..HEAD")
+if [ "$COMMIT_COUNT" -eq 0 ]; then
     print_warning "No new commits since last tag. Nothing to release."
     exit 0
 fi
+RECENT_COMMITS=$(git log "${LAST_TAG}..HEAD" --no-merges -n 10 --format='%h %s')
 
-print_info "Commits since last tag:"
-echo "$COMMITS" | head -10
+print_info "Commits since last tag ($COMMIT_COUNT, the newest first):"
+echo "$RECENT_COMMITS"
 
 # Determine version bump or use provided version
 if [ -n "${1:-}" ]; then
@@ -70,42 +85,54 @@ if [ -n "${1:-}" ]; then
     fi
     print_info "Using provided version: $NEW_VERSION"
 else
-    # Auto-determine version bump
-    if echo "$COMMITS" | grep -q "BREAKING CHANGE\|feat!\|fix!\|perf!"; then
-        BUMP="major"
-        print_info "🚨 Major version bump detected (breaking changes)"
-    elif echo "$COMMITS" | grep -q "feat:"; then
-        BUMP="minor"
-        print_info "✨ Minor version bump detected (new features)"
-    elif echo "$COMMITS" | grep -q "fix:\|perf:\|refactor:"; then
-        BUMP="patch"
-        print_info "🔧 Patch version bump detected (fixes/improvements)"
-    else
-        BUMP="patch"
-        print_warning "No conventional commits found, defaulting to patch bump"
+    # The version is scripts/version-helper.sh's to decide, not this script's (#1313).
+    #
+    # This script used to read the commits itself, with patterns of its own. They named unscoped
+    # types (`feat:`, `fix!`), and every commit of this repository is scoped: `feat(scan): ...`
+    # and the breaking `fix(json)!: ...` were both proposed as a patch, under "No conventional
+    # commits found". They read subjects only, so a `BREAKING CHANGE:` footer was never seen. And
+    # they matched anywhere, so a subject that quotes `feat:` in prose was a minor. The helper had
+    # the same patterns until #723 and was fixed alone; two copies of one rule drift. There is one
+    # copy now.
+    if [ ! -f "$HELPER" ]; then
+        print_error "Cannot find $HELPER, which decides the version. Give the version as an argument."
+        exit 1
     fi
-
-    # Calculate new version
-    CURRENT_VERSION=${LAST_TAG#v}
-    # Remove any pre-release suffixes
-    CLEAN_VERSION=$(echo "$CURRENT_VERSION" | sed 's/-.*$//')
-
-    if [[ "$CLEAN_VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
-        MAJOR=${BASH_REMATCH[1]}
-        MINOR=${BASH_REMATCH[2]}
-        PATCH=${BASH_REMATCH[3]}
-    else
-        # Fallback for malformed versions
-        MAJOR=0
-        MINOR=1
-        PATCH=0
+    if ! BUMP=$(bash "$HELPER" bump-type); then
+        print_error "scripts/version-helper.sh could not read the commits since $LAST_TAG"
+        exit 1
     fi
-
-    case $BUMP in
-        major) NEW_VERSION="v$((MAJOR+1)).0.0" ;;
-        minor) NEW_VERSION="v${MAJOR}.$((MINOR+1)).0" ;;
-        patch) NEW_VERSION="v${MAJOR}.${MINOR}.$((PATCH+1))" ;;
+    case "$BUMP" in
+        major) print_info "🚨 Major version bump detected (breaking changes)" ;;
+        minor) print_info "✨ Minor version bump detected (new features)" ;;
+        patch) print_info "🔧 Patch version bump detected (fixes/improvements)" ;;
+        none) print_warning "No fix, feat, perf, refactor or breaking commit since $LAST_TAG, defaulting to patch bump" ;;
+        *)
+            print_error "scripts/version-helper.sh answered '$BUMP', which is not a bump type"
+            exit 1
+            ;;
     esac
+
+    if [ "$BUMP" = "none" ]; then
+        # The helper proposes no release for such a history. A release asked for by hand goes
+        # ahead as a patch, and the prompt below is where it is declined.
+        CLEAN_VERSION=${LAST_TAG#v}
+        # Remove any pre-release suffixes
+        CLEAN_VERSION=${CLEAN_VERSION%%-*}
+        if [[ "$CLEAN_VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
+            NEW_VERSION="v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3]+1))"
+        else
+            # Fallback for malformed versions
+            NEW_VERSION="v0.1.1"
+        fi
+    elif ! NEW_VERSION=$(bash "$HELPER" next); then
+        print_error "scripts/version-helper.sh could not propose a version"
+        exit 1
+    fi
+    if [[ ! "$NEW_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        print_error "scripts/version-helper.sh answered '$NEW_VERSION', which is not a version"
+        exit 1
+    fi
 fi
 
 print_info "🎯 New version will be: $NEW_VERSION"
@@ -120,11 +147,10 @@ if [[ ! $REPLY =~ ^[Yy]$ ]]; then
 fi
 
 # Create annotated tag
-CHANGELOG_ENTRY=$(echo "$COMMITS" | head -10)
 git tag -a "$NEW_VERSION" -m "Release $NEW_VERSION
 
 Changes in this release:
-$CHANGELOG_ENTRY"
+$RECENT_COMMITS"
 
 print_status "Tag $NEW_VERSION created locally"
 

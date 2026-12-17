@@ -215,6 +215,12 @@ case "${1:-status}" in
     "next")
         calculate_next_version
         ;;
+    "bump-type")
+        # The type alone: major, minor, patch or none. For a caller that has to say which it is and
+        # what to do with none (scripts/create-release.sh, #1313), so that it asks this script and
+        # does not read the commits a second time with rules of its own.
+        determine_bump_type
+        ;;
     "bump")
         next_version=$(calculate_next_version)
         bump_type=$(determine_bump_type)
@@ -262,6 +268,7 @@ case "${1:-status}" in
         echo "Commands:"
         echo "  status    - Show current version status and next version"
         echo "  next      - Show next version number"
+        echo "  bump-type - Show what the commits since the last tag call for: major, minor, patch or none"
         echo "  bump      - Create next version tag locally"
         echo "  release   - Create and push next version tag (triggers CI)"
         echo "  tag <ver> - Create specific version tag locally"
