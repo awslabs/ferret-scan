@@ -3,9 +3,9 @@
 - **office (docx):** a value written with non-breaking hyphens in a Word document is now read, reported
   and redacted as it is typed ([#1295](https://github.com/awslabs/ferret-scan/issues/1295)). A
   non-breaking hyphen (Ctrl+Shift+Hyphen) is an empty element, `<w:noBreakHyphen/>`, between two pieces
-  of text, and the reader wrote nothing for it: `Deborah Castillo-Reyes` was read as `Deborah
-  CastilloReyes` and `1984-07-19` as `19840719`. On the issue's seven values, each beside a twin typed
-  with ordinary hyphens, the hyphenated name (`PERSON_NAME` 91 HIGH) and the labelled date of birth
+  of text, and the reader wrote nothing for it: a hyphenated surname was read with its hyphen gone,
+  and a date written `1984-07-19` as `19840719`. On the issue's seven values, each beside a twin typed with
+  ordinary hyphens, the hyphenated name (`PERSON_NAME` 91 HIGH) and the labelled date of birth
   (`DATE_OF_BIRTH` 90 HIGH) were not reported at all and got no redacted copy, an SSN with no label was
   reported at 50 LOW instead of 60 MEDIUM, and the labelled SSN, the card number, the phone number and
   the e-mail address were reported with a text the document does not show (`498627315`). All seven
