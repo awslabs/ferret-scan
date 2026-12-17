@@ -69,6 +69,12 @@ If no tags exist in the repository:
 ./scripts/create-release.sh v1.2.3
 ```
 
+With no version, the script proposes the one `./scripts/version-helper.sh next` gives for the
+commits since the last tag, and asks before it creates and pushes the tag. When no commit since
+the last tag is a `fix`, `feat`, `perf`, `refactor` or breaking change (only a dependency update,
+say), the helper proposes no release; this script then proposes a patch and says that it is a
+default.
+
 ### Check Version Status
 ```bash
 ./scripts/version-helper.sh status
