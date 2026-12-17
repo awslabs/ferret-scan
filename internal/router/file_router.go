@@ -300,10 +300,10 @@ func (fr *FileRouter) CanProcessFile(filePath string, enablePreprocessors bool) 
 	if err != nil {
 		return false, fmt.Sprintf("%s: %v", ReasonUnreadable, err)
 	}
-	switch verdict {
-	case preprocessors.TextSniffText:
+	switch outcomeOfVerdict(verdict) {
+	case sniffProcessable:
 		return true, "Text file"
-	case preprocessors.TextSniffTextWithNUL:
+	case sniffRefused:
 		// Read fine, and it IS text — it just carries NUL bytes, which the text pipeline cannot
 		// take. That is a file the tool was supposed to scan and did not, so it must not be
 		// reported as an unsupported type. See ReasonRefusedNotText.
@@ -367,11 +367,13 @@ func CanProcessType(filePath string, enablePreprocessors bool) bool {
 	// reported as not-processable here: the caller is deciding whether to mention a
 	// SIZE refusal, and a file that also cannot be opened is a separate diagnostic
 	// raised through the unreadable channel.
-	isText, err := isTextFile(filePath)
+	verdict, err := sniffTextFile(filePath)
 	if err != nil {
 		return false
 	}
-	return isText
+	// Text with NUL bytes is a refused TEXT file (CanProcessFile says so below the limit), so
+	// its size refusal is a coverage loss too, not an unsupported type (#1273).
+	return outcomeOfVerdict(verdict) != sniffUnsupported
 }
 
 // DescribeFileMode names the non-regular kind a path turned out to be, so the skip
@@ -1017,16 +1019,9 @@ func getMetadataTypeForExtension(ext string) string {
 	}
 }
 
-func isTextFile(filePath string) (bool, error) {
-	buffer, err := readSniffPrefix(filePath)
-	if err != nil {
-		return false, err
-	}
-	return classifyPrefix(filePath, buffer) == preprocessors.TextSniffText, nil
-}
-
-// classifyPrefix is the router's one verdict on a file's leading bytes. isTextFile and sniffTextFile
-// both answer through it, so the size-refusal decision (CanProcessType) and the routing decision
+// classifyPrefix is the router's one verdict on a file's leading bytes. sniffTextFile answers
+// through it, and outcomeOfVerdict turns the verdict into the one decision both
+// CanProcessFile and CanProcessType read, so the size-refusal decision (CanProcessType) and the routing decision
 // (CanProcessFile) cannot disagree about a file.
 //
 // An empty file (nil buffer) is text: readable, and there is nothing undetected in it.
@@ -1050,10 +1045,37 @@ func classifyPrefix(filePath string, buffer []byte) preprocessors.TextSniffVerdi
 	return preprocessors.ClassifyTextBytes(buffer)
 }
 
+// sniffOutcome is what the router does with a file of a given sniff verdict.
+type sniffOutcome int
+
+const (
+	// sniffProcessable: text the pipeline reads.
+	sniffProcessable sniffOutcome = iota
+	// sniffRefused: text the tool was supposed to scan and cannot (it carries NUL bytes). A coverage
+	// loss at any size: refused when the file fits the limit, a listed size refusal when it does not.
+	sniffRefused
+	// sniffUnsupported: not text; a type the tool does not read.
+	sniffUnsupported
+)
+
+// outcomeOfVerdict is the one mapping from a sniff verdict to what the router does. CanProcessFile
+// (a file within the size limit) and CanProcessType (the size refusal of a file over it) both read
+// it, so they cannot disagree about the same 512 bytes again (#1273). A new verdict must be placed
+// here; the default is unsupported.
+func outcomeOfVerdict(v preprocessors.TextSniffVerdict) sniffOutcome {
+	switch v {
+	case preprocessors.TextSniffText:
+		return sniffProcessable
+	case preprocessors.TextSniffTextWithNUL:
+		return sniffRefused
+	default:
+		return sniffUnsupported
+	}
+}
+
 // readSniffPrefix reads the leading bytes used to decide whether a file is text.
 //
-// Returns (nil, nil) for an empty file: readable, with nothing in it. Extracted so isTextFile and
-// sniffTextFile read the SAME prefix through the same code — two readers with slightly different
+// Returns (nil, nil) for an empty file: readable, with nothing in it. Extracted so sniffTextFile reads the SAME prefix through the same code — two readers with slightly different
 // window sizes or EOF handling could classify one file two ways, and the ledger decision and the
 // routing decision would then disagree about it.
 func readSniffPrefix(filePath string) ([]byte, error) {
@@ -1099,11 +1121,8 @@ func readSniffPrefix(filePath string) ([]byte, error) {
 	return buffer[:n], nil
 }
 
-// sniffTextFile is isTextFile, keeping the REASON the sniff reached.
-//
-// Separate from isTextFile rather than replacing it because isTextFile's boolean answer is what the
-// metadata-routing path wants, and only the ledger decision needs the reason. Both read the same
-// prefix through the same helper, so they cannot disagree about a file.
+// sniffTextFile returns the verdict the sniff reached on a file's leading bytes. CanProcessFile and
+// CanProcessType both read it, through outcomeOfVerdict, so they cannot disagree about a file.
 func sniffTextFile(filePath string) (preprocessors.TextSniffVerdict, error) {
 	buffer, err := readSniffPrefix(filePath)
 	if err != nil {
