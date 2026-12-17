@@ -1,0 +1,66 @@
+name: Go Tests (every change)
+
+# Every pull request, and every push to main, runs every Go test of the module once, on Linux.
+#
+# WHY. go-test.yml, the full matrix (three runners, the race detector, the growth-ratio guards),
+# starts only when a Go file, go.mod, go.sum, its own file or one of two testdata folders changes.
+# Many tests read files that are none of those: the shell scripts under scripts/ that the tests of
+# scripts/ and tests/integration/ run, the workflows (cmd/self_scan_workflow_test.go,
+# scripts/selfscan/), .pre-commit-hooks.yaml (internal/precommithook/), config.yaml
+# (internal/config/, internal/validators/socialmedia/), the suppression ledger
+# (internal/suppressions/) and pages of docs/ (cmd/, internal/coverage/, internal/parallel/,
+# internal/router/, internal/suppressions/). A pull request that changed only such a file ran no Go
+# test, on the pull request and again on main when it was merged: the test written to catch the
+# change did not run until some later pull request changed a Go file, and failed there.
+#
+# tests/integration/ ran in no workflow at all. go-test.yml leaves the package out on all three
+# runners, because of its Windows-only files. This job runs it on Linux, where those files are not
+# built.
+#
+# WHY NO PATH FILTER. A filter is a list of the files the tests are known to read, and the list has
+# been short each time it was written: the score baseline, then the golden snapshots (#1050), now
+# the scripts, the workflows and the rest above. A test can open any file of the repository, so
+# the only list that is never short is no list.
+#
+# WHAT IT IS NOT. Not the matrix: one runner, no race detector, no growth-ratio report. A change to
+# Go code still starts go-test.yml, and this job then runs beside it and repeats, without the race
+# detector, the tests of its Linux leg: 170 s for the tests on four cores of a development machine,
+# three runs alike. A change to this file starts go-test.yml as well, whose paths name it, so that
+# the test of this workflow (scripts/workflowguard/) runs on a pull request that would stop this
+# job from starting.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One run per pull request: a newer push cancels the run of the head it replaced, as in go-test.yml
+# (#1155). A push to main is a group of its own (the run id) and is never cancelled.
+concurrency:
+  group: go-test-every-change-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  every-test:
+    name: every test, once (ubuntu-24.04)
+    # Pinned as in go-test.yml, and moved with it.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: '.go-version'
+
+      - name: Every test, once
+        # ./... and nothing taken out: tests/integration/ is part of it. -count=1 because the test
+        # cache does not see a file that a script run by a test opens. -timeout 20m is go-test.yml's
+        # bound for one package.
+        run: go test -count=1 -timeout 20m ./...
