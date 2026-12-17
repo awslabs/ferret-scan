@@ -241,9 +241,17 @@ func asODFStringCell(tag []byte) []byte {
 // cell's start tag), so the two agree on which cells hold an index.
 var sharedCellRe = regexp.MustCompile(`\bt="s"`)
 
+// sstEntryTagRe and sstTextTagRe are the scanner's own tests for the start tag of a shared-string entry
+// and of a run of text in it, with the namespace prefix a workbook may write on every element (`<x:si>`,
+// `<x:t>`): the same bytes the scanner's patterns match, so the two agree on which entries they count.
+var (
+	sstEntryTagRe = regexp.MustCompile(`^<(?:[\w.-]+:)?si>$`)
+	sstTextTagRe  = regexp.MustCompile(`^<(?:[\w.-]+:)?t[\s>/]`)
+)
+
 // xlsxSharedStrings reads the shared-string table the way the scanner does: one entry per <si>, its
-// text every <t> inside it concatenated. Only a bare <si> start tag counts, because that is what the
-// scanner's pattern matches, and an entry it skipped would shift every index after it.
+// text every <t> inside it concatenated. Only a <si> start tag with no attributes counts, with or
+// without a prefix, because that is what the scanner's pattern matches, and an entry it skipped would shift every index after it.
 func xlsxSharedStrings(content []byte) ([]string, bool) {
 	var out []string
 	var cur strings.Builder
@@ -262,10 +270,10 @@ func xlsxSharedStrings(content []byte) ([]string, bool) {
 		switch t := tok.(type) {
 		case xml.StartElement:
 			switch {
-			case t.Name.Local == "si" && string(content[start:end]) == "<si>":
+			case t.Name.Local == "si" && sstEntryTagRe.Match(content[start:end]):
 				inSI, inT = true, 0
 				cur.Reset()
-			case t.Name.Local == "t" && inSI && bytes.HasPrefix(content[start:end], []byte("<t")):
+			case t.Name.Local == "t" && inSI && sstTextTagRe.Match(content[start:end]):
 				inT++
 			}
 		case xml.EndElement:
@@ -429,23 +437,43 @@ func withCellType(tag []byte, typ string) []byte {
 	return append(out, tag[end:]...)
 }
 
+// tagPrefix returns the namespace prefix of the element a start tag opens, with its colon (`x:` for
+// `<x:c r="A1">`), or "" for an unprefixed one. An element the redactor writes into a prefixed part
+// takes the prefix of the element it sits in, since the part binds no default namespace.
+func tagPrefix(tag []byte) string {
+	name := tag
+	if len(name) > 0 && name[0] == '<' {
+		name = name[1:]
+	}
+	for i, ch := range name {
+		if ch == ':' {
+			return string(name[:i+1])
+		}
+		if ch == '>' || ch == '/' || ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n' {
+			break
+		}
+	}
+	return ""
+}
+
 // rewriteXLSXCell returns the bytes replacing [tagStart,vEnd) of a cell whose text becomes text.
 func rewriteXLSXCell(content []byte, c *xlsxCell, text string) []byte {
 	var b bytes.Buffer
 	b.Grow(c.vEnd - c.tagStart + len(text) + 48)
+	pfx := tagPrefix(content[c.tagStart:c.tagEnd])
 	if c.formula {
 		b.Write(withCellType(content[c.tagStart:c.tagEnd], "str"))
 		b.Write(content[c.tagEnd:c.vStart])
-		b.WriteString("<v>")
+		b.WriteString("<" + pfx + "v>")
 		escapeCharData(&b, text)
-		b.WriteString("</v>")
+		b.WriteString("</" + pfx + "v>")
 		return b.Bytes()
 	}
 	b.Write(withCellType(content[c.tagStart:c.tagEnd], "inlineStr"))
 	b.Write(content[c.tagEnd:c.vStart])
-	b.WriteString(`<is><t xml:space="preserve">`)
+	b.WriteString("<" + pfx + "is><" + pfx + `t xml:space="preserve">`)
 	escapeCharData(&b, text)
-	b.WriteString(`</t></is>`)
+	b.WriteString("</" + pfx + "t></" + pfx + "is>")
 	return b.Bytes()
 }
 
@@ -820,8 +848,8 @@ func sharedStringRefs(content []byte, wanted map[int]*sstRewrite, into map[int]b
 	}
 }
 
-// sharedStringSpans returns the byte range of every <si> entry the scanner counts (a bare <si> start
-// tag, the same rule as xlsxSharedStrings), in index order.
+// sharedStringSpans returns the byte range of every <si> entry the scanner counts (a <si> start
+// tag without attributes, the same rule as xlsxSharedStrings), in index order.
 func sharedStringSpans(content []byte) ([][2]int, bool) {
 	var out [][2]int
 	open := -1
@@ -838,7 +866,7 @@ func sharedStringSpans(content []byte) ([][2]int, bool) {
 		end := int(dec.InputOffset())
 		switch t := tok.(type) {
 		case xml.StartElement:
-			if t.Name.Local == "si" && string(content[start:end]) == "<si>" {
+			if t.Name.Local == "si" && sstEntryTagRe.Match(content[start:end]) {
 				open = start
 			}
 		case xml.EndElement:
@@ -914,9 +942,10 @@ func rewriteOrphanedSharedStrings(contents *OfficeZipContents, names []string, r
 			continue // the scanner's table has no such entry either
 		}
 		var b bytes.Buffer
-		b.WriteString(`<si><t xml:space="preserve">`)
+		pfx := tagPrefix(content[spans[i][0]:spans[i][1]])
+		b.WriteString("<" + pfx + "si><" + pfx + `t xml:space="preserve">`)
 		escapeCharData(&b, r.text)
-		b.WriteString(`</t></si>`)
+		b.WriteString("</" + pfx + "t></" + pfx + "si>")
 		edits = append(edits, spanEdit{srcStart: spans[i][0], srcEnd: spans[i][1], with: b.Bytes()})
 		want[i] = r.text
 	}
