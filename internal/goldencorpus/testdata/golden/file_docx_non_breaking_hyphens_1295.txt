@@ -1,0 +1,5 @@
+LEVEL    VALIDATOR    TYPE                 CONF%    LINE       MATCH                  FILE
+------------------------------------------------------------------------------------------------
+[HIGH  ] ssn          SSN                   100.00% line     3:15 498-62-7315            non-breaking-hyphens.docx
+[HIGH  ] PERSON_NAME  PERSON_NAME            91.00% line     1:14 Deborah Castillo-Reyes non-breaking-hyphens.docx
+[HIGH  ] dob          DATE_OF_BIRTH          90.00% line     5:16 1984-07-19             non-breaking-hyphens.docx
