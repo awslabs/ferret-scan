@@ -137,6 +137,15 @@ fi
 
 print_info "🎯 New version will be: $NEW_VERSION"
 
+# The commit about to be tagged has to name this version as the scanner the pre-commit hook
+# installs (#1315): the release workflows publish nothing from a tag whose hook file names another
+# version, and by then the tag's number is spent. The helper beside this script knows the rule; a
+# copy of this script with no helper beside it asks nothing, and the workflows still do.
+if [ -f "$HELPER" ] && ! bash "$HELPER" check-pin "$NEW_VERSION"; then
+    print_error "No tag was created"
+    exit 1
+fi
+
 # Confirm with user
 echo ""
 read -p "Create and push tag $NEW_VERSION? (y/N): " -n 1 -r

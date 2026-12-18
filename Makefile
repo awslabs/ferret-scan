@@ -827,19 +827,22 @@ check-go-version:
 	@echo "🔍 Checking Go version consistency..."
 	@./scripts/go-version.sh check
 
-# The scanner version the published pre-commit hook installs (.pre-commit-hooks.yaml, #1315). A hook
-# pinned with `rev: vX.Y.Z` has to run scanner X.Y.Z, so the commit a release is tagged on names that
-# release: `make set-hook-version VERSION=X.Y.Z` writes the line before the tag, and
-# `make check-hook-version VERSION=X.Y.Z` says whether the tree is ready to be tagged as X.Y.Z (with
-# no VERSION: whether the file pins one release at all). Every workflow a release tag starts runs the
-# same check as its first step. docs/RELEASE_PROCESS.md has the order of the steps.
-.PHONY: check-hook-version set-hook-version
-check-hook-version:
-	@./scripts/hook-version.sh $(if $(VERSION),check-tag "v$(patsubst v%,%,$(VERSION))",check)
+# The release version, in every place the repository names one for a user to copy: the scanner the
+# published pre-commit hook installs (.pre-commit-hooks.yaml, #1315), every `rev: vX.Y.Z` of this
+# hook in the README, the guides, the examples and the install scripts, and every image tag in a
+# guide. A hook pinned with `rev: vX.Y.Z` has to run scanner X.Y.Z, so the commit a release is tagged
+# on names that release: `make set-release-version VERSION=X.Y.Z` writes every place before the tag,
+# and `make check-release-version VERSION=X.Y.Z` says whether the tree is ready to be tagged as X.Y.Z
+# (with no VERSION: whether every place names the release the hook installs). Every workflow a
+# release tag starts checks the hook file as its first step, and release-version-check.yml checks
+# every place on each pull request. docs/RELEASE_PROCESS.md has the order of the steps.
+.PHONY: check-release-version set-release-version
+check-release-version:
+	@./scripts/release-version.sh check $(if $(VERSION),"v$(patsubst v%,%,$(VERSION))")
 
-set-hook-version:
-	@test -n "$(VERSION)" || { echo "usage: make set-hook-version VERSION=X.Y.Z" >&2; exit 2; }
-	@./scripts/hook-version.sh set "$(VERSION)"
+set-release-version:
+	@test -n "$(VERSION)" || { echo "usage: make set-release-version VERSION=X.Y.Z" >&2; exit 2; }
+	@./scripts/release-version.sh set "$(VERSION)"
 
 # Sync Go version across all project files
 # Render the changelog.d/ fragments into a dated CHANGELOG.md section below [Unreleased] and git rm

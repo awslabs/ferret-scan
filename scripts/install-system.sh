@@ -138,8 +138,8 @@ setup_pre_commit_integration() {
     echo ""
     print_info "Or use the Python package:"
     echo "  repos:"
-    echo "    - repo: https://github.com/your-org/ferret-scan"
-    echo "      rev: v1.0.0"
+    echo "    - repo: https://github.com/awslabs/ferret-scan"
+    echo "      rev: v2.9.1"
     echo "      hooks:"
     echo "        - id: ferret-scan"
 }

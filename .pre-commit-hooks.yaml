@@ -5,8 +5,8 @@
   language: python
   # The scanner this hook runs is the release this file was tagged with: `rev: vX.Y.Z` installs
   # scanner X.Y.Z, not whatever is newest on PyPI when pre-commit builds the hook's environment
-  # (#1315). scripts/hook-version.sh writes the line before a release is tagged
-  # (`make set-hook-version VERSION=X.Y.Z`), and every workflow a release tag starts stops at its
+  # (#1315). The line is written before a release is tagged, with every documented pin
+  # (`make set-release-version VERSION=X.Y.Z`), and every workflow a release tag starts stops at its
   # first step when the line names another version. A user's own `additional_dependencies` under
   # the hook id replaces this list.
   additional_dependencies: ['ferret-scan==2.9.1']
