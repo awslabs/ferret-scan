@@ -73,8 +73,8 @@ func TestHyphenatedWordsAreNotRecoveryCodes(t *testing.T) {
 
 // The controls #798 named, which must come through exactly as before: real-shaped codes are found
 // at the same confidence, and obvious examples are not. The two known misses are all-hex and
-// all-digit codes, which reHexDashBlock drops whatever the context. That trade is recorded by the
-// issue rather than changed by it, and pinned here so it stays visible.
+// all-digit codes, which reHexDashBlock dropped whatever the context until #1245; they are now
+// reported after an explicit label.
 func TestRecoveryCodeControlsAreUnchanged(t *testing.T) {
 	cases := []struct {
 		name, line string
@@ -87,10 +87,12 @@ func TestRecoveryCodeControlsAreUnchanged(t *testing.T) {
 			"Backup codes: 1234-5678 8765-4321 2468-1357", "[]"},
 		{"an all-hex example beside a real-shaped code",
 			"GitHub recovery codes: abcde-12345 fghij-67890", "[fghij-67890=60]"},
-		{"known miss: random all-hex codes",
-			"Recovery codes: 7d3a0-f2c91 e84b6-1a5fd 0c9e2-b7d43", "[]"},
-		{"known miss: random all-digit codes",
-			"Backup codes: 3819-2047 5562-9031 7740-1286", "[]"},
+		{"random all-hex codes after the label (#1245)",
+			"Recovery codes: 7d3a0-f2c91 e84b6-1a5fd 0c9e2-b7d43",
+			"[0c9e2-b7d43=60 7d3a0-f2c91=60 e84b6-1a5fd=60]"},
+		{"random all-digit codes after the label (#1245)",
+			"Backup codes: 3819-2047 5562-9031 7740-1286",
+			"[3819-2047=60 5562-9031=60 7740-1286=60]"},
 		{"uppercase letters carry no lowercase",
 			"Your recovery codes: ABCD-EFGH-IJKL MNOP-QRST-UVWX", "[ABCD-EFGH-IJKL=70 MNOP-QRST-UVWX=70]"},
 		{"a bare topic word still admits codes with digits",
