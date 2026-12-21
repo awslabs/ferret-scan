@@ -463,6 +463,17 @@ var complexityTargets = []struct {
 		wantMatchGrowth: true,
 		threshold:       5 * time.Second,
 	},
+	{
+		name: "dob-dotted-2y",
+		new:  func() validatorUnderTest { return dob.NewValidator() },
+		// The dotted two-digit-year path (x.y.zz, shaped like a semver string) tests
+		// the whole line for version words once per candidate on main 200b4841: 18.9 s
+		// for 4,000 values on one line, #1242. genDOB does not reach it.
+		gen:             genDOBDotted,
+		threshold:       5 * time.Second,
+		minMatches:      300,
+		wantMatchGrowth: true,
+	},
 }
 
 // TestValidatorComplexityIsSubQuadratic checks that a 4x input step does not roughly sixteen-fold
