@@ -75,6 +75,12 @@ the last tag is a `fix`, `feat`, `perf`, `refactor` or breaking change (only a d
 say), the helper proposes no release; this script then proposes a patch and says that it is a
 default.
 
+Before it asks, the script checks that the commit names the version it is about to tag as the
+scanner the pre-commit hook installs, and creates no tag when it does not: write the version first
+(`make set-release-version VERSION=1.2.3`, see [RELEASE_PROCESS.md](RELEASE_PROCESS.md)), merge
+that change, and run the script on the merged commit. `./scripts/version-helper.sh bump`,
+`release`, `tag` and `push` check the same.
+
 ### Check Version Status
 ```bash
 ./scripts/version-helper.sh status
