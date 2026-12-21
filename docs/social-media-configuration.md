@@ -295,6 +295,31 @@ redacted.
 - Prefer a pattern with a path prefix where the platform has one (`linkedin.com/in/…` rather than
   `linkedin.com/…`); a prefix-less pattern makes every system page on that host a candidate handle
 
+### Patterns with and without a protocol
+
+A platform may list a pattern with the protocol (`https?://(?:www\.)?linkedin\.com/in/…`) and one without
+it (`(?:www\.)?linkedin\.com/in/…`), as the repository's `config.yaml` does. Two rules keep that from
+reporting more than the link says:
+
+- **One finding per value.** A match that lies inside another match of the same platform on the same
+  line is not reported on its own. `https://www.linkedin.com/in/jane-roe-48213` is one finding, the
+  longer one, and `linkedin.com/in/jane-roe-48213` written alone on a line is one finding. A match that
+  only overlaps another one, and a match inside a link of another platform, are both reported. The same
+  address written twice on a line is two values and two findings. The rule applies to every pattern you
+  configure, so listing both forms costs nothing.
+- **A match does not start inside another host name.** A match that begins with a letter or a digit
+  directly after a letter, a digit or a hyphen is not reported: `x\.com/…` would otherwise match the end of
+  `https://nginx.com/resources`, and `linkedin\.com/in/…` the end of `https://notlinkedin.com/in/jane`.
+  A match after a dot is reported (`https://uk.linkedin.com/in/jane-roe-48213`, `www.linkedin.com/…`), and
+  so is one after a space, a quote, a bracket, `=`, `:`, `/`, `_` or a character that is not ASCII. The
+  letter of an escape sequence is not read as a host name: `"a\nlinkedin.com/in/jane-roe"` is an address after a
+  line break. A match that begins with `http://` or `https://` is always a link. A pattern of your own that
+  is meant to match from the middle of a word, and begins with a letter or a digit, is no longer
+  reported there; begin it with a byte that is not a letter or a digit instead.
+
+Write `(?:www\.)?` before the domain of a pattern without a protocol so that the finding, and the mask
+that redaction writes, cover the `www.` the link starts with.
+
 ### Security Considerations
 - Social media detection is disabled by default
 - Only configure platforms you need to detect
