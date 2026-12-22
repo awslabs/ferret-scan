@@ -986,7 +986,8 @@ func isBinaryDocument(ext string) bool {
 		extValidator.IsPDFFile(p) ||
 		extValidator.IsImageFile(p) ||
 		extValidator.IsVideoFile(p) ||
-		extValidator.IsAudioFile(p)
+		extValidator.IsAudioFile(p) ||
+		extValidator.IsArchiveFile(p)
 }
 
 // isMetadataCapableFile determines if a file extension indicates metadata capability
