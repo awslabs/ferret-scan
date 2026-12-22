@@ -66,6 +66,14 @@ func RelativeToRootOK(path, root string) (string, bool) {
 }
 
 // ReportPath is RelativeToRoot bound to these options' SourceRoot, for the common call.
+//
+// Unless the operator passed --show-match, sensitive values embedded in the
+// path itself are masked (MaskSensitivePath): a report that hides the matched
+// text must not carry the same value verbatim in the filename beside it.
 func (o FormatterOptions) ReportPath(path string) string {
-	return RelativeToRoot(path, o.SourceRoot)
+	rel := RelativeToRoot(path, o.SourceRoot)
+	if o.ShowMatch {
+		return rel
+	}
+	return MaskSensitivePath(rel)
 }

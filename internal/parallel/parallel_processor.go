@@ -206,6 +206,7 @@ func (pp *ParallelProcessor) ProcessFilesWithProgress(filePaths []string, valida
 	var unredactedFiles []FileDiagnostic
 	var emptyExtractionFiles []FileDiagnostic
 	var failedFiles []FileDiagnostic
+	seenDirFindings := make(map[string]bool)
 
 	for i := 0; i < jobCount; i++ {
 		result := <-pp.workerPool.Results()
@@ -281,7 +282,19 @@ func (pp *ParallelProcessor) ProcessFilesWithProgress(filePaths []string, valida
 				})
 			}
 		} else {
-			allMatches = append(allMatches, result.Matches...)
+			// A sensitive DIRECTORY name is one disclosure, however many
+			// files sit beneath it: report it once per run, on the first
+			// file that surfaces it, instead of once per file.
+			for _, m := range result.Matches {
+				if dirPath, ok := m.Metadata["filename_component_path"].(string); ok && dirPath != "" {
+					key := dirPath + "\x00" + m.Validator + "\x00" + m.Type + "\x00" + m.Text
+					if seenDirFindings[key] {
+						continue
+					}
+					seenDirFindings[key] = true
+				}
+				allMatches = append(allMatches, m)
+			}
 			processedCount++
 		}
 		totalDuration += result.Duration
