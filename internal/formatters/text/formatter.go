@@ -45,6 +45,15 @@ func NewFormatter() *Formatter {
 // not whether the secret is exposed. Every site that would otherwise print
 // match.Text must go through this helper so verbose output cannot re-leak a
 // value that ShowMatch is meant to hide.
+// displayPath masks sensitive values embedded in a path unless --show-match
+// was passed, matching formatters.ReportPath for the machine formats.
+func displayPath(path string, options formatters.FormatterOptions) string {
+	if options.ShowMatch {
+		return path
+	}
+	return formatters.MaskSensitivePath(path)
+}
+
 func displayMatchText(match detector.Match, options formatters.FormatterOptions) string {
 	if !options.ShowMatch {
 		return "[HIDDEN]"
@@ -589,7 +598,7 @@ func (f *Formatter) appendSummaryLine(w io.Writer, match detector.Match, confide
 	// Sanitized BEFORE colouring: colour wraps the string, so escaping afterwards would
 	// have to reach inside ferret's own ANSI. The filename is borrowed from the scanned
 	// tree, so its control bytes are attacker input at a display sink (#381).
-	filename := displaytext.SanitizeDisplayText(f.getSmartFilename(match.Filename, allMatches))
+	filename := displaytext.SanitizeDisplayText(displayPath(f.getSmartFilename(match.Filename, allMatches), options))
 	filenameStr := filename
 	if !options.NoColor {
 		filenameStr = f.colors["white"].Sprint(filename)
@@ -623,7 +632,7 @@ func (f *Formatter) appendDetailedMatch(w io.Writer, match detector.Match, confi
 	// leaked control bytes on the DEFAULT invocation and was clean only when the operator
 	// happened to pass --no-color. Measured: 1 raw ESC byte on stdout with colour, 0 without.
 	// Deriving both arms from one value is what stops the next edit reintroducing the asymmetry.
-	safeName := displaytext.SanitizeDisplayText(match.Filename)
+	safeName := displaytext.SanitizeDisplayText(displayPath(match.Filename, options))
 	if !options.NoColor {
 		f.colors["cyan"].Fprintf(w, "Match found in ")
 		f.colors["white"].Fprintf(w, "%s", safeName)
@@ -854,7 +863,7 @@ func (f *Formatter) appendDetailedSuppressedMatch(w io.Writer, suppressed detect
 	// Both arms printed the filename raw here — unlike the detail path above, where only the
 	// coloured arm did. A suppressed finding is displayed from the same borrowed path as any
 	// other, so it needs the same escaping.
-	safeName := displaytext.SanitizeDisplayText(match.Filename)
+	safeName := displaytext.SanitizeDisplayText(displayPath(match.Filename, options))
 	if !options.NoColor {
 		f.colors["cyan"].Fprintf(w, "Suppressed match found in ")
 		f.colors["white"].Fprintf(w, "%s", safeName)
@@ -1073,7 +1082,7 @@ func (f *Formatter) formatPrecommitOutput(matches []detector.Match, suppressedMa
 
 		if len(issueParts) > 0 {
 			fmt.Fprintf(&builder, "%s: %s confidence issues found\n",
-				displaytext.SanitizeDisplayText(f.getSmartFilename(filename, matches)),
+				displaytext.SanitizeDisplayText(displayPath(f.getSmartFilename(filename, matches), options)),
 				strings.Join(issueParts, ", "))
 
 			// Add specific issue details for actionable guidance
