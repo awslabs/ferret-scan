@@ -23,6 +23,11 @@ func RegisterDefaultPreprocessors(router *FileRouter) {
 		return preprocessors.NewTextPreprocessor()
 	})
 
+	// Archive preprocessor factory (text members of zip/tar/gzip bundles)
+	router.RegisterPreprocessor("archive", func(config map[string]interface{}) preprocessors.Preprocessor {
+		return preprocessors.NewArchivePreprocessor()
+	})
+
 	// Image metadata preprocessor factory (for EXIF data from images)
 	router.RegisterPreprocessor("image_metadata", func(config map[string]interface{}) preprocessors.Preprocessor {
 		processor := preprocessors.NewImageMetadataPreprocessor()

@@ -191,6 +191,7 @@ var containerExtensions = map[string]bool{
 	".odt": true, ".ods": true, ".odp": true,
 	".ott": true, ".ots": true, ".otp": true,
 	".pdf": true,
+	".zip": true, ".tar": true, ".tgz": true, ".gz": true,
 }
 
 // Process extracts text content from the file
