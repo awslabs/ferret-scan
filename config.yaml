@@ -313,7 +313,7 @@ validators:
         - "(?i)https?://(?:www\\.)?linkedin\\.com/in/[a-zA-Z0-9_-]+" # Personal profiles
         - "(?i)https?://(?:www\\.)?linkedin\\.com/company/[a-zA-Z0-9_-]+" # Company pages
         - "(?i)https?://(?:www\\.)?linkedin\\.com/pub/[a-zA-Z0-9_/-]+" # Public profiles
-        - "(?i)linkedin\\.com/in/[a-zA-Z0-9_-]+" # Without protocol
+        - "(?i)(?:www\\.)?linkedin\\.com/in/[a-zA-Z0-9_-]+" # Without protocol
 
       # Twitter/X - Microblogging platform
       twitter:
@@ -332,7 +332,7 @@ validators:
         # code instead, by isFalsePositiveHandle: a handle immediately followed by
         # '.', '-' or '@' is a domain or federated address, not a bare handle.
         - "(?i)\\B@[a-zA-Z0-9_]{1,15}\\b" # @mentions and handles
-        - "(?i)(twitter|x)\\.com/[a-zA-Z0-9_]+"
+        - "(?i)(?:www\\.)?(twitter|x)\\.com/[a-zA-Z0-9_]+"
 
       # GitHub - Code repository platform
       # github:
@@ -344,13 +344,13 @@ validators:
       facebook:
         - "(?i)https?://(?:www\\.)?(facebook|fb)\\.com/[a-zA-Z0-9._-]+" # Profile/page URLs
         - "(?i)https?://(?:www\\.)?facebook\\.com/profile\\.php\\?id=\\d+" # Numeric profile IDs
-        - "(?i)(facebook|fb)\\.com/[a-zA-Z0-9._-]+" # Without protocol
+        - "(?i)(?:www\\.)?(facebook|fb)\\.com/[a-zA-Z0-9._-]+" # Without protocol
 
       # Instagram - Photo/video sharing platform
       instagram:
         - "(?i)https?://(?:www\\.)?instagram\\.com/[a-zA-Z0-9_.]+" # Profile URLs
         - "(?i)https?://(?:www\\.)?instagr\\.am/[a-zA-Z0-9_.]+" # Short domain
-        - "(?i)instagram\\.com/[a-zA-Z0-9_.]+" # Without protocol
+        - "(?i)(?:www\\.)?instagram\\.com/[a-zA-Z0-9_.]+" # Without protocol
 
       # YouTube - Video sharing platform
       youtube:
@@ -375,7 +375,7 @@ validators:
       reddit:
         - "(?i)https?://(?:www\\.)?reddit\\.com/u(?:ser)?/[a-zA-Z0-9_-]+" # User profiles
         - "(?i)https?://(?:www\\.)?reddit\\.com/r/[a-zA-Z0-9_]+" # Subreddits
-        - "(?i)reddit\\.com/u(?:ser)?/[a-zA-Z0-9_-]+" # Without protocol
+        - "(?i)(?:www\\.)?reddit\\.com/u(?:ser)?/[a-zA-Z0-9_-]+" # Without protocol
 
       # Snapchat - Multimedia messaging platform
       snapchat:

@@ -16,6 +16,7 @@ import (
 	"github.com/awslabs/ferret-scan/v2/internal/detector"
 	"github.com/awslabs/ferret-scan/v2/internal/execguard"
 	"github.com/awslabs/ferret-scan/v2/internal/observability"
+	"github.com/awslabs/ferret-scan/v2/internal/validators/kwmatch"
 )
 
 // Compiled once at package init rather than per call.
@@ -2827,8 +2828,10 @@ func (v *Validator) processLineForAllPatterns(line string, lineNum int, original
 	// cluster partition and therefore a different number of collapsed rows —
 	// the same file reported 14–21 findings across runs of one binary.
 	type offsetMatch struct {
-		offset int
-		match  detector.Match
+		offset, end  int
+		platform     string
+		patternIndex int
+		match        detector.Match
 	}
 	var found []offsetMatch
 
@@ -2859,6 +2862,13 @@ func (v *Validator) processLineForAllPatterns(line string, lineNum int, original
 					continue
 				}
 
+				// A match that begins in the middle of a longer host name ("x.com/resources" inside
+				// "nginx.com/resources") is the end of another host, not this platform (#1246). RE2 has no
+				// look-behind, so a pattern written without a protocol cannot refuse the byte before it.
+				if !startsWithURLScheme(match) && kwmatch.StartsInsideHostLabel(line, loc[0]) {
+					continue
+				}
+
 				// An operator's allowlist entry is an instruction, not a heuristic, so it is a
 				// veto here rather than a score adjustment (#429) — for the same measured
 				// reason as the reserved paths in processMatchOptimized:
@@ -2883,11 +2893,20 @@ func (v *Validator) processLineForAllPatterns(line string, lineNum int, original
 				// Process match with optimized confidence calculation
 				processedMatch := v.processMatchOptimized(match, platform, patternIndex, line, lineLower, loc[0], lineNum, originalPath, contextExtractor, docCorroborated)
 				if processedMatch != nil {
-					found = append(found, offsetMatch{offset: loc[0], match: *processedMatch})
+					// The finding is placed at the bytes this match covers. Without it the column is searched
+					// for by text and goes to the first occurrence of that text on the line, so dropping
+					// an earlier copy (inside another host, #1246, or inside a longer match, #1227) would
+					// hand its column to the later copy that is reported and redaction would mask the
+					// dropped one.
+					found = append(found, offsetMatch{offset: loc[0], end: loc[1], platform: platform, patternIndex: patternIndex, match: detector.AtLineOffset(*processedMatch, loc[0])})
 				}
 			}
 		}
 	}
+
+	found = dropContainedMatches(found, func(m offsetMatch) (string, int, int, int) {
+		return m.platform, m.offset, m.end, m.patternIndex
+	})
 
 	// Order matches within the line deterministically: left to right by byte
 	// offset, then by type and text so two patterns matching at the same offset

@@ -329,3 +329,62 @@ func isEmailLocalChar(c byte) bool {
 }
 
 func isEmailDomainChar(c byte) bool { return isAlnum(c) || c == '.' || c == '-' }
+
+// StartsInsideHostLabel reports whether a match that begins at byte offset start of line starts in the
+// middle of a longer host label: its first byte is an ASCII letter or digit and the byte before it is an
+// ASCII letter, a digit or a hyphen.
+//
+// A pattern for a platform's address without a protocol ("x\.com/...", "linkedin\.com/in/...") has to
+// begin at the platform's name, and RE2 has no look-behind to refuse a byte before it, so it also matches
+// the tail of another host: "x.com/resources" inside "nginx.com/resources", "linkedin.com/in/..." inside
+// "notlinkedin.com/in/...". The caller drops such a match (#1246); it never demotes it, because the bytes
+// are the end of an unrelated host name and not a weaker reading of the platform's address.
+//
+// A '.' before the match is not a reason to drop it: "uk.linkedin.com/in/..." is a sub-domain of the
+// platform and "www.x.com/..." the platform itself. Every other byte is not one either: a space, a quote,
+// a bracket, '=', ':', '/', '@', '_' and a byte of a multi-byte character (text in a language written
+// without spaces runs straight into an address, and a letter of a non-ASCII host label is not read here).
+//
+// One letter before the match is not a host label either: the letter of an escape sequence. A string in
+// source code or JSON writes a tab as \t and a line break as \n, so "\nlinkedin.com/in/jane-roe" holds
+// an address after a line break and not a host named "nlinkedin.com". The letters are n, t, r, f, v, b and
+// a, and the backslash before one has to be an odd one of its run ("\\nginx.com" is a backslash and the
+// host nginx.com). A run of more than maxBackslashRun backslashes is not counted and the match is kept:
+// keeping a finding is the safe side of a doubt.
+//
+// A match whose first byte is not a letter or a digit (the '@' of a handle) never starts inside a host
+// label, whatever stands before it. A match that begins with a URL scheme is not read as a host label by
+// the caller either: "\thttps://..." and "xhttps://..." begin a link, whatever letter stands before them.
+//
+// SHAPE-BASED: it reads the bytes around the start and nothing else, so the cost per call is bounded
+// (at most maxBackslashRun+2 bytes) and it allocates nothing. An offset outside the line, or at its
+// start, reports false.
+func StartsInsideHostLabel(line string, start int) bool {
+	if start <= 0 || start >= len(line) || !isAlnum(line[start]) {
+		return false
+	}
+	before := line[start-1]
+	if before == '-' || before >= '0' && before <= '9' || before >= 'A' && before <= 'Z' {
+		return true
+	}
+	if !(before >= 'a' && before <= 'z') {
+		return false
+	}
+	switch before {
+	case 'n', 't', 'r', 'f', 'v', 'b', 'a':
+		// The letter of an escape sequence when an odd number of backslashes stands before it.
+		run := 0
+		for i := start - 2; i >= 0 && line[i] == '\\'; i-- {
+			if run++; run > maxBackslashRun {
+				return false
+			}
+		}
+		if run%2 == 1 {
+			return false
+		}
+	}
+	return true
+}
+
+// maxBackslashRun bounds how many backslashes StartsInsideHostLabel counts before an escape letter.
+const maxBackslashRun = 64
