@@ -142,6 +142,10 @@ type Metadata struct {
 	WordCount      int
 	CharCount      int
 	Properties     map[string]string
+	// LegacyBody is the text recovered from the streams of a legacy .doc, .xls or .ppt. It is the document's
+	// text, not a property: a reader that renders properties must not offer it to the METADATA check as
+	// one (#1267). Properties[LegacyBodyKey] holds the same string for callers that read it there.
+	LegacyBody     string
 	EmbeddedImages []string // EXIF data from embedded images
 	// High-risk metadata fields
 	Template          string
