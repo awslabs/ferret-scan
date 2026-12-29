@@ -186,11 +186,18 @@ func (m *VulnerabilityMapper) buildArtifactLocation(match detector.Match, option
 	}
 
 	if rel, ok := formatters.RelativeToRootOK(match.Filename, options.SourceRoot); ok {
+		if !options.ShowMatch {
+			rel = formatters.MaskSensitivePath(rel)
+		}
 		return SARIFArtifactLocation{URI: rel, URIBaseID: srcRootBaseID}
 	}
 
+	abs := filepath.ToSlash(filepath.Clean(match.Filename))
+	if !options.ShowMatch {
+		abs = formatters.MaskSensitivePath(abs)
+	}
 	return SARIFArtifactLocation{
-		URI: absoluteFileURI(filepath.ToSlash(filepath.Clean(match.Filename))),
+		URI: absoluteFileURI(abs),
 	}
 }
 
@@ -461,8 +468,11 @@ func (m *VulnerabilityMapper) buildMessage(match detector.Match, options formatt
 	// while artifactLocation falls back to an absolute file: URI — the one place the two
 	// deliberately differ, because the URI has to be resolvable where the message is prose,
 	// and prose repeating an absolute host path is the disclosure #715 is about.
-	message.WriteString(fmt.Sprintf(" in %s at line %d",
-		formatters.RelativeToRoot(match.Filename, options.SourceRoot), match.LineNumber))
+	reportPath := formatters.RelativeToRoot(match.Filename, options.SourceRoot)
+	if !options.ShowMatch {
+		reportPath = formatters.MaskSensitivePath(reportPath)
+	}
+	message.WriteString(fmt.Sprintf(" in %s at line %d", reportPath, match.LineNumber))
 
 	// Add confidence information
 	confidenceLevel := shared.GetConfidenceLevel(match.Confidence)

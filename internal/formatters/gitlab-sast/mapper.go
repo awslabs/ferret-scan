@@ -89,7 +89,7 @@ func (m *VulnerabilityMapper) reportPath(match detector.Match, sourceRoot string
 	if match.IsVirtual() {
 		return match.Filename
 	}
-	return m.normalizeFilePath(match.Filename, sourceRoot)
+	return formatters.MaskSensitivePath(m.normalizeFilePath(match.Filename, sourceRoot))
 }
 
 // GenerateVulnerabilityID creates a deterministic ID using SHA256 hash

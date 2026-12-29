@@ -97,6 +97,7 @@ type FileExtensionValidator struct {
 	videoExtensions    map[string]bool
 	vectorExtensions   map[string]bool
 	richTextExtensions map[string]bool
+	archiveExtensions  map[string]bool
 }
 
 // NewFileExtensionValidator creates a new file extension validator
@@ -234,6 +235,15 @@ func NewFileExtensionValidator() *FileExtensionValidator {
 		richTextExtensions: map[string]bool{
 			".rtf": true,
 		},
+		// Archives whose text members the archive preprocessor extracts.
+		// .tar.gz/.tgz resolve through .gz/.tgz here; the extractor
+		// distinguishes tar.gz from a single-file gzip by full suffix.
+		archiveExtensions: map[string]bool{
+			".zip": true,
+			".tar": true,
+			".tgz": true,
+			".gz":  true,
+		},
 	}
 }
 
@@ -276,6 +286,12 @@ func (fev *FileExtensionValidator) IsAudioFile(filePath string) bool {
 func (fev *FileExtensionValidator) IsVideoFile(filePath string) bool {
 	ext := strings.ToLower(filepath.Ext(filePath))
 	return fev.videoExtensions[ext]
+}
+
+// IsArchiveFile checks if the file is an archive handled by the archive preprocessor
+func (fev *FileExtensionValidator) IsArchiveFile(filePath string) bool {
+	ext := strings.ToLower(filepath.Ext(filePath))
+	return fev.archiveExtensions[ext]
 }
 
 // IsVectorFile checks if the file is a vector graphic handled by an SVG-aware reader

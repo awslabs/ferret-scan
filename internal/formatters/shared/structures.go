@@ -193,7 +193,11 @@ func SanitizeMetadata(meta map[string]interface{}, matchText string, showMatch b
 		// from 19 validators, not archive-only as #715 assumed.
 		if pathValuedMetadataKeys[k] {
 			if str, ok := v.(string); ok {
-				out[k] = formatters.RelativeToRoot(str, sourceRoot)
+				rel := formatters.RelativeToRoot(str, sourceRoot)
+				if !showMatch {
+					rel = formatters.MaskSensitivePath(rel)
+				}
+				out[k] = rel
 				continue
 			}
 		}

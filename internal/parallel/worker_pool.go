@@ -42,6 +42,10 @@ type WorkerPool struct {
 	// path is byte-identical.
 	bytesLimiterOnce sync.Once
 	bytesLimiter     *execguard.BytesLimiter
+
+	// filenameCache memoizes per-component filename validation for the run;
+	// see filename_scan.go.
+	filenameCache sync.Map
 }
 
 // Job represents a file processing task
@@ -389,7 +393,10 @@ func (wp *WorkerPool) processJob(job *Job, workerID int) *Result {
 			validationErr = verr
 		}
 
-		allMatches = matches
+		// The name is scanned as well as the content: a clean-content file
+		// named with an SSN is a disclosure the content validators cannot
+		// see. See filename_scan.go.
+		allMatches = append(matches, wp.scanFilenameComponents(ctx, job.Validators, job.FilePath)...)
 		return nil
 	}
 
@@ -434,7 +441,14 @@ func (wp *WorkerPool) processJob(job *Job, workerID int) *Result {
 		// its findings erased from every output format while the scan still
 		// reported "0 skipped" and exited 0.
 		// Only unsuppressed matches reach the redactor. See JobConfig.SuppressionFilter.
-		redactable := allMatches
+		// Filename findings are never redactable: their spans index a path
+		// component, not the document (see isFilenameMatch).
+		redactable := make([]detector.Match, 0, len(allMatches))
+		for _, m := range allMatches {
+			if !isFilenameMatch(m) {
+				redactable = append(redactable, m)
+			}
+		}
 		if job.Config.SuppressionFilter != nil {
 			redactable = make([]detector.Match, 0, len(allMatches))
 			for _, m := range allMatches {

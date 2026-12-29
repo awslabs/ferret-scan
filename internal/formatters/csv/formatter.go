@@ -131,7 +131,7 @@ func (f *Formatter) createCSVRow(match detector.Match, options formatters.Format
 		// Simplified format for pre-commit: File, Issue, Line, Confidence
 		issueDesc := f.getPrecommitIssueDescription(match)
 		row = []string{
-			f.escapeCSVField(f.getSmartFilename(match.Filename)),
+			f.escapeCSVField(maskPath(f.getSmartFilename(match.Filename), options)),
 			f.escapeCSVField(issueDesc),
 			fmt.Sprintf("%d", match.LineNumber),
 			f.escapeCSVField(confidenceLevel),
@@ -218,6 +218,14 @@ func (f *Formatter) getPrecommitIssueDescription(match detector.Match) string {
 	default:
 		return strings.ReplaceAll(match.Type, "_", " ")
 	}
+}
+
+// maskPath masks sensitive values embedded in a path unless --show-match.
+func maskPath(path string, options formatters.FormatterOptions) string {
+	if options.ShowMatch {
+		return path
+	}
+	return formatters.MaskSensitivePath(path)
 }
 
 // getSmartFilename returns a simplified filename for pre-commit output
