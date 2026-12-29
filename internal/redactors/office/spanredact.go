@@ -17,10 +17,23 @@ import (
 // ranges are half-open. The two are NOT the same length when the token holds escaped text — `&amp;` is
 // five source bytes and one decoded byte — which is why nothing here does offset arithmetic across the
 // boundary. See the note on rewriteSpan.
+//
+// A span with sep set is not character data. It is the byte the scanner's Word reader writes where an
+// empty w:noBreakHyphen element stands (#1295): one "-" in the run text, and the element's own bytes in
+// the part. No node holds it, so a rewrite never changes it in place: an occurrence that covers it
+// removes the element (see redactAcrossRuns).
 type charSpan struct {
 	runStart, runEnd int
 	srcStart, srcEnd int
+	sep              bool
 }
+
+// noBreakHyphenElement is the local name of the Word element that stands for a non-breaking hyphen, and
+// noBreakHyphenByte is what the scanner's Word reader writes for it (keepWordText).
+const (
+	noBreakHyphenElement = "noBreakHyphen"
+	noBreakHyphenByte    = '-'
+)
 
 // partSpans tokenises an XML part once and returns the run-joined text with a span per character-data
 // token.
@@ -32,6 +45,10 @@ type charSpan struct {
 // Offsets come from dec.InputOffset() read either side of Token(), which brackets a token's byte span
 // exactly -- the same idiom rewritePartText already uses.
 //
+// With accept set, a w:noBreakHyphen element that stands where text may stand is a span of its own, one
+// "-" in the run text, as the scanner's Word reader writes it (#1295). With accept nil the view stays
+// what decodedPartText returns, the character data only.
+//
 // ok is false for a part encoding/xml refuses, which is the same signal decodedPartText gives and leaves
 // the caller's behaviour unchanged for such a part.
 func partSpans(content []byte, accept func(path []string) bool) (runText string, spans []charSpan, ok bool) {
@@ -39,6 +56,7 @@ func partSpans(content []byte, accept func(path []string) bool) (runText string,
 	runs.Grow(len(content) / 2)
 
 	var path []string
+	hyphen := -1 // the index in spans of the w:noBreakHyphen element now open, or -1
 	dec := xml.NewDecoder(bytes.NewReader(content))
 	for {
 		start := int(dec.InputOffset())
@@ -54,7 +72,20 @@ func partSpans(content []byte, accept func(path []string) bool) (runText string,
 		switch t := tok.(type) {
 		case xml.StartElement:
 			path = append(path, t.Name.Local)
+			if accept != nil && t.Name.Local == noBreakHyphenElement && hyphen < 0 &&
+				accept(append(path[:len(path)-1:len(path)-1], "t")) {
+				at := runs.Len()
+				runs.WriteByte(noBreakHyphenByte)
+				spans = append(spans, charSpan{runStart: at, runEnd: runs.Len(), srcStart: start, srcEnd: end, sep: true})
+				hyphen = len(spans) - 1
+			}
 		case xml.EndElement:
+			if hyphen >= 0 && len(path) > 0 && path[len(path)-1] == noBreakHyphenElement {
+				// The element ends here: with its start tag when it is empty (<w:noBreakHyphen/>
+				// reports its end at the same offset), or at its end tag.
+				spans[hyphen].srcEnd = end
+				hyphen = -1
+			}
 			if len(path) > 0 {
 				path = path[:len(path)-1]
 			}
@@ -150,6 +181,7 @@ func redactAcrossRuns(content []byte, values []string, repl map[string]string, a
 	// Sub-edits per token index. A token can be touched by more than one occurrence, and by occurrences
 	// of different values, so they accumulate rather than being applied as they are found.
 	subs := map[int][]subEdit{}
+	var removed []spanEdit // w:noBreakHyphen elements an occurrence covers, removed with it (#1295)
 	occurrences := 0
 
 	// covered tracks which runText bytes an accepted occurrence already owns, so two overlapping values
@@ -175,6 +207,16 @@ func redactAcrossRuns(content []byte, values []string, repl map[string]string, a
 			from = a + 1 // overlapping occurrences of the same value are considered, not skipped
 
 			k0, k1 := spanRange(spans, a, b)
+			// The replacement lands in the first node that holds text. A leading hyphen element is not
+			// one: it is removed with the rest, and a value of nothing but such elements has no place
+			// to hold a mask, so it is left to the check that refuses the copy.
+			carrier := k0
+			for carrier >= 0 && carrier <= k1 && spans[carrier].sep {
+				carrier++
+			}
+			if k0 >= 0 && carrier > k1 {
+				continue
+			}
 			if k0 < 0 || k0 == k1 {
 				// Not found in any span, or entirely inside one token.
 				//
@@ -195,11 +237,15 @@ func redactAcrossRuns(content []byte, values []string, repl map[string]string, a
 				if lo == hi {
 					continue
 				}
+				if spans[k].sep {
+					removed = append(removed, spanEdit{srcStart: spans[k].srcStart, srcEnd: spans[k].srcEnd})
+					continue
+				}
 				// The replacement lands in the FIRST token; the rest of the value is deleted. Putting it
 				// in one place keeps the masked value contiguous and leaves the markup between the runs
 				// -- fonts, language, spellcheck state -- untouched.
 				sub := subEdit{lo: lo - spans[k].runStart, hi: hi - spans[k].runStart}
-				if k == k0 {
+				if k == carrier {
 					sub.with = with
 				}
 				subs[k] = append(subs[k], sub)
@@ -215,10 +261,11 @@ func redactAcrossRuns(content []byte, values []string, repl map[string]string, a
 		return content, 0
 	}
 
-	edits := make([]spanEdit, 0, len(subs))
+	edits := make([]spanEdit, 0, len(subs)+len(removed))
 	for k, list := range subs {
 		edits = append(edits, rewriteSpan(runText, spans[k], list))
 	}
+	edits = append(edits, removed...)
 	return applyEdits(content, edits), occurrences
 }
 

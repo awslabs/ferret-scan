@@ -29,6 +29,14 @@ import "strings"
 // A manual line break (w:br of any type, w:cr) is written as a line break (#1293), so that the text on
 // the two sides of a break is two lines, as it is on the page.
 //
+// A non-breaking hyphen (w:noBreakHyphen, Ctrl+Shift+Hyphen) is not a character in the part but an empty
+// element between two pieces of text. It is written as a hyphen (#1295), as the document shows it, so
+// that a value written with them is read as it is typed: "Castillo", the element and "Reyes" is
+// "Castillo-Reyes". It is written like text: a drawing before it puts the same space before it that it
+// puts before a word. w:softHyphen stays nothing: it marks a place where a word may break, and is no
+// character of the word. The Office redactor writes the same byte at the same place in its view of the
+// part (partSpans in internal/redactors/office/spanredact.go); the two are pinned by a test there.
+//
 // One pass, linear in the part.
 func keepWordText(xml string) string {
 	var out strings.Builder
@@ -105,6 +113,16 @@ func keepWordText(xml string) string {
 		// w:softHyphen and w:lastRenderedPageBreak stay nothing.
 		if (name == "br" || name == "cr") && !closing && !inText {
 			out.WriteByte('\n')
+		}
+		if name == "noBreakHyphen" && !closing && !inText {
+			if pending {
+				if last != 0 && !isLineSpace(last) {
+					out.WriteByte(' ')
+				}
+				pending = false
+			}
+			out.WriteByte('-')
+			last = '-'
 		}
 		switch name {
 		case "t", "delText", "instrText", "delInstrText":

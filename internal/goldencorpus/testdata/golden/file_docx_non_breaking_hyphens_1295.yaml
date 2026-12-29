@@ -1,0 +1,92 @@
+results:
+    - text: 498-62-7315
+      line_number: 3
+      start_column: 15
+      end_column: 26
+      type: SSN
+      confidence: 100
+      confidence_level: HIGH
+      filename: non-breaking-hyphens.docx
+      validator: ssn
+      metadata:
+        confidence_adjustment: 0
+        context_impact: 45
+        original_confidence: 100
+        original_file: non-breaking-hyphens.docx
+        source: preprocessed_content
+        validation_checks:
+            digits: true
+            format: true
+            not_common_pattern: true
+            not_repeating: true
+            not_sequential: true
+            not_test_number: true
+            valid_area: true
+        validation_path: document
+    - text: Deborah Castillo-Reyes
+      line_number: 1
+      start_column: 14
+      end_column: 36
+      type: PERSON_NAME
+      confidence: 91
+      confidence_level: HIGH
+      filename: non-breaking-hyphens.docx
+      validator: PERSON_NAME
+      metadata:
+        confidence_adjustment: 0
+        context_impact: 0
+        context_keywords: []
+        cultural_context:
+            - western
+            - modern
+            - compound
+        name_components:
+            fullname: Deborah Castillo-Reyes
+            title: ""
+            firstname: Deborah
+            middlename: ""
+            lastname: Castillo-Reyes
+            suffix: ""
+            pattern: hyphenated_last_name
+            cultural:
+                - western
+                - modern
+                - compound
+        original_confidence: 91
+        pattern: hyphenated_last_name
+        pattern_priority: 7
+        validation_checks:
+            both_names_known: true
+            has_known_name_component: true
+            has_middle_name: false
+            has_suffix: false
+            has_title: false
+            known_first_name: true
+            known_last_name: true
+            not_business_name: true
+            not_technical_term: true
+            not_test_data: true
+            proper_case: true
+            reasonable_length: true
+            valid_pattern: true
+        validation_path: document
+    - text: "1984-07-19"
+      line_number: 5
+      start_column: 16
+      end_column: 26
+      type: DATE_OF_BIRTH
+      confidence: 90
+      confidence_level: HIGH
+      filename: non-breaking-hyphens.docx
+      validator: dob
+      metadata:
+        confidence_adjustment: 0
+        context_impact: 75
+        original_confidence: 90
+        original_file: non-breaking-hyphens.docx
+        source: preprocessed_content
+        validation_checks:
+            not_test: true
+            plausible_year: true
+            valid_date: true
+        validation_path: document
