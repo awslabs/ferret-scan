@@ -66,6 +66,17 @@ func genDOB(i int) string {
 	return fmt.Sprintf("date of birth %02d/%02d/%04d ", 1+i%12, 1+i%28, 1900+i%110)
 }
 
+// genDOBDotted emits distinct dotted two-digit-year dates with no label and no
+// version word, so every one is a candidate of the reNumericDate2Y path whose
+// version-context test reads the whole line (#1242). genDOB cannot reach it: its
+// dates are slashed four-digit-year dates. Month, day and year advance by 12, 28
+// and 100, whose least common multiple is 2100, so the values do not repeat
+// within the 1,600 used by the 4x input (the validator dedups equal spans, and a
+// repeated value would pin the candidate count).
+func genDOBDotted(i int) string {
+	return fmt.Sprintf("%02d.%02d.%02d ", 1+i%12, 1+i%28, i%100)
+}
+
 // genIntellectualProperty emits a distinct legal-notice line per index. This
 // validator consolidates its candidates into one aggregate finding, so the
 // target asserts a floor of 1 rather than match growth; the distinct indices

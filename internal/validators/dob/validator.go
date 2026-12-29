@@ -474,6 +474,7 @@ func (v *Validator) extractDates(line string) []dateCandidate {
 	}
 
 	// Numeric dates with two-digit years: MM/DD/YY or DD/MM/YY
+	versionLine := -1 // reVersionContext verdict for this line, computed on demand
 	for _, loc := range reNumericDate2Y.FindAllStringSubmatchIndex(line, -1) {
 		text := line[loc[0]:loc[1]]
 		if seen[dateSpan{loc[0], loc[1]}] {
@@ -486,8 +487,18 @@ func (v *Validator) extractDates(line string) []dateCandidate {
 		}
 		// Dotted two-digit-year candidates are shaped like semver versions
 		// ("2.14.87"); refuse them on version-context lines (see reVersionContext).
-		if sep == "." && reVersionContext.MatchString(line) {
-			continue
+		// The verdict is a property of the line, so it is read once, the first
+		// time a dotted candidate needs it (#1242).
+		if sep == "." {
+			if versionLine < 0 {
+				versionLine = 0
+				if reVersionContext.MatchString(line) {
+					versionLine = 1
+				}
+			}
+			if versionLine == 1 {
+				continue
+			}
 		}
 		seen[dateSpan{loc[0], loc[1]}] = true
 		part1, _ := strconv.Atoi(line[loc[2]:loc[3]])
