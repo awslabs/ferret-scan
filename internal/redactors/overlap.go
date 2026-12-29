@@ -336,27 +336,34 @@ func resolveSpansPerType(matches []detector.Match) []detector.LineSpan {
 	// preceding line keeps a dense single line linear, for the reason detector.ResolveLineSpans gives
 	// for its own identical memo (matches from one line arrive together, and Go's string equality
 	// short-circuits on a shared data pointer).
+	//
+	// The finding's Filename is part of the key: a finding read from a part of the document (a
+	// picture, an audio clip, an attached document) carries "<file> -> <part>", and every part
+	// numbers its own lines from 1. Two parts holding one value are on one line number with one line
+	// text, but they share no bytes, so they must not become one group.
 	type lineKey struct {
+		file   string
 		number int
 		text   string
 	}
 	lineIDs := make(map[lineKey]int)
 	var (
+		lastFile   string
 		lastLine   string
 		lastNumber int
 		lastID     int
 	)
 	lineID := func(m *detector.Match) int {
-		if lastID != 0 && m.LineNumber == lastNumber && m.Context.FullLine == lastLine {
+		if lastID != 0 && m.LineNumber == lastNumber && m.Filename == lastFile && m.Context.FullLine == lastLine {
 			return lastID
 		}
-		key := lineKey{number: m.LineNumber, text: m.Context.FullLine}
+		key := lineKey{file: m.Filename, number: m.LineNumber, text: m.Context.FullLine}
 		id, ok := lineIDs[key]
 		if !ok {
 			id = len(lineIDs) + 1
 			lineIDs[key] = id
 		}
-		lastLine, lastNumber, lastID = m.Context.FullLine, m.LineNumber, id
+		lastFile, lastLine, lastNumber, lastID = m.Filename, m.Context.FullLine, m.LineNumber, id
 		return id
 	}
 
