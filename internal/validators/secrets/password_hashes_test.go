@@ -93,7 +93,7 @@ func findText(ms []detector.Match, text string) *detector.Match {
 
 // TestPasswordHashSaltSweep is the issue's acceptance sweep: every `$id$` scheme, 200 hashes each
 // (half letter-led salts), on four carriers, is reported at >= 60, whatever its salt. The other
-// schemes run 20 each.
+// schemes run 20 each. Under the race detector the `$id$` schemes run 40 each.
 func TestPasswordHashSaltSweep(t *testing.T) {
 	v := NewValidator()
 	r := rand.New(rand.NewSource(902))
@@ -101,6 +101,12 @@ func TestPasswordHashSaltSweep(t *testing.T) {
 		n := 20
 		if idSchemes[scheme] {
 			n = 200
+			if raceEnabled {
+				// The race detector makes this sweep take about 23 s; 40 hashes per scheme keep
+				// every scheme and carrier and half letter-led salts, and the full 200 run
+				// in the plain `go test` step.
+				n = 40
+			}
 		}
 		for _, c := range hashCarriers {
 			missed := 0
