@@ -48,6 +48,7 @@ package rtf
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -127,6 +128,14 @@ func (r *RTFRedactor) RedactDocument(originalPath string, outputPath string,
 		return result, fmt.Errorf("rtf redaction of %s did not succeed", filepath.Base(originalPath))
 	}
 
+	// A file named .rtf that never was RTF (UTF-8, UTF-16 or single-byte text) was read as the text it
+	// is, and the plain-text redactor wrote its copy, in the file's own encoding. Everything below
+	// asks the copy to be RTF, which the original was not: it would refuse the copy of a file that
+	// the same bytes named .txt get (#1265). The plain-text redactor checks its own work.
+	if !startsLikeRTF(originalPath) {
+		return result, nil
+	}
+
 	// VERIFY THE SINK. A redactor reporting success with a populated RedactionMap is the same
 	// evidence that has been wrong before in this codebase, so the only claim worth making is
 	// that the value is no longer in the bytes that were written.
@@ -183,6 +192,19 @@ func (r *RTFRedactor) RedactDocument(originalPath string, outputPath string,
 	}
 
 	return result, nil
+}
+
+// startsLikeRTF reports whether the file at path begins with the RTF signature (looksLikeRTF). A file
+// that cannot be read is taken for RTF, which keeps every check below in force for it.
+func startsLikeRTF(path string) bool {
+	f, err := os.Open(filepath.Clean(path)) // #nosec G304 -- the scan target the operator supplied
+	if err != nil {
+		return true
+	}
+	defer func() { _ = f.Close() }()
+	head := make([]byte, 8) // a UTF-8 byte order mark and the five bytes of the signature
+	n, _ := io.ReadFull(f, head)
+	return looksLikeRTF(head[:n])
 }
 
 // looksLikeRTF checks the signature the specification requires, tolerating a UTF-8 BOM.
