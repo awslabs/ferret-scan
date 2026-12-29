@@ -314,6 +314,9 @@ func (f *Formatter) groupSuppressedMatchesByFile(suppressedMatches []detector.Su
 // createTestCaseForFile creates a JUnit test case for a file with its matches
 func (f *Formatter) createTestCaseForFile(filename string, matches []detector.Match, options formatters.FormatterOptions) TestCase {
 	basename := filepath.Base(filename)
+	if !options.ShowMatch {
+		basename = formatters.MaskSensitivePath(basename)
+	}
 
 	testCase := TestCase{
 		Name:      basename,
@@ -334,6 +337,9 @@ func (f *Formatter) createTestCaseForFile(filename string, matches []detector.Ma
 // createTestCaseForSuppressedFile creates a JUnit test case for suppressed findings
 func (f *Formatter) createTestCaseForSuppressedFile(filename string, suppressedMatches []detector.SuppressedMatch, options formatters.FormatterOptions) TestCase {
 	basename := filepath.Base(filename)
+	if !options.ShowMatch {
+		basename = formatters.MaskSensitivePath(basename)
+	}
 
 	// Suppressed findings don't create failures - they're informational - so
 	// their detail goes in <system-out> rather than <failure>. We still honor
