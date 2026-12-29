@@ -13,7 +13,7 @@ Multi-architecture images (linux/amd64 + linux/arm64) are published to **Amazon 
 docker pull public.ecr.aws/awslabs/ferret-scan:latest   # or: finch pull ...
 
 # Pin to a specific version (recommended for CI)
-docker pull public.ecr.aws/awslabs/ferret-scan:1.10.0
+docker pull public.ecr.aws/awslabs/ferret-scan:2.9.1
 ```
 
 Gallery: <https://gallery.ecr.aws/awslabs/ferret-scan>

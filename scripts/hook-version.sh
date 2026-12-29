@@ -19,6 +19,10 @@
 # version, before anything is built or published. A release whose hook names an older scanner would
 # be the same defect again, and quieter. scripts/hookversion tests this script and that wiring.
 #
+# A maintainer does not run `set` here: scripts/release-version.sh (`make set-release-version
+# VERSION=X.Y.Z`) calls it, and writes the same version into every `rev:` and image tag the README
+# and the guides tell a user to copy.
+#
 # Usage:
 #   hook-version.sh show [<file>]              print the version the hook file pins
 #   hook-version.sh check [<file>]             the file pins one plain version, and nothing else
@@ -66,7 +70,7 @@ read_pin() {
     bad=$(grep -v -E "^[[:space:]]*additional_dependencies: \['ferret-scan==${plain_version}'\]\$" <<< "$lines" || true)
     if [ -n "$bad" ]; then
         bad=$(head -n 1 <<< "$bad" | sed 's/^[[:space:]]*//')
-        fail 1 "$file does not pin the scanner to one release: '$bad'. Write the line with: make set-hook-version VERSION=X.Y.Z"
+        fail 1 "$file does not pin the scanner to one release: '$bad'. Write the line with: make set-release-version VERSION=X.Y.Z"
     fi
     versions=$(sed -E "s/^.*'ferret-scan==(${plain_version})'.*\$/\1/" <<< "$lines" | sort -u)
     if ! [[ "$versions" =~ ^${plain_version}$ ]]; then
@@ -100,7 +104,7 @@ check-tag)
     [[ "$tag" =~ ^v${plain_version}$ ]] || fail 2 "'$tag' is not a release tag this script knows (vX.Y.Z)"
     read_pin "$file"
     if [ "$pinned" != "${tag#v}" ]; then
-        fail 1 "tag $tag: the hook file pins ferret-scan==$pinned, so a hook pinned with rev: $tag would run scanner $pinned. This job stops here and has published nothing. Write the pin on main (make set-hook-version VERSION=X.Y.Z), merge it, and tag that commit; a tag that was pushed should not be moved, so use the next version number."
+        fail 1 "tag $tag: the hook file pins ferret-scan==$pinned, so a hook pinned with rev: $tag would run scanner $pinned. This job stops here and has published nothing. Write the pin on main (make set-release-version VERSION=X.Y.Z), merge it, and tag that commit; a tag that was pushed should not be moved, so use the next version number."
     fi
     echo "tag $tag: the hook installs ferret-scan==$pinned"
     ;;

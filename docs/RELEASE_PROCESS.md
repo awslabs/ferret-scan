@@ -21,28 +21,37 @@ We use a **Go-native release pipeline** that eliminates NPM dependencies:
 
 ### 1. Automated Releases (Recommended)
 
-#### Before the tag: the hook's scanner version
+#### Before the tag: the release version, in every place
 The pre-commit hook installs the scanner that `.pre-commit-hooks.yaml` names
 (`additional_dependencies: ['ferret-scan==X.Y.Z']`). A hook pinned with `rev: v1.2.3` has to run
 scanner 1.2.3, so the commit that is tagged `v1.2.3` has to name 1.2.3 in that file, and nothing
-in the tree knows the version before the tag exists. Write it first:
+in the tree knows the version before the tag exists. The README, the guides, the example
+configuration and the install scripts name a release too (`rev: v1.2.3`, an image tag). One command
+writes them all, before the tag:
 
 ```bash
-# On a branch from main: writes additional_dependencies: ['ferret-scan==1.2.3']
-make set-hook-version VERSION=1.2.3
-# Open a pull request with that one line (label it no-changelog: the release's own notes cover
-# it), merge it, and tag the commit it merged as. On that commit, before the tag:
-make check-hook-version VERSION=1.2.3
+# On a branch from main: the hook file, and every `rev:` and image tag a user is told to copy
+make set-release-version VERSION=1.2.3
+git diff          # one line per place; `scripts/release-version.sh list` names them
+# Open a pull request with that change (label it no-changelog: the release's own notes cover it),
+# merge it, and tag the commit it merged as. On that commit, before the tag:
+make check-release-version VERSION=1.2.3
 ```
 
-Every workflow the tag starts (`release.yml`, `python-package.yml`, `docker-multiarch.yml`,
-`changelog-promote.yml`) runs the same check as its first step and stops when the file names
-another version, before anything is built or published. A tag that was pushed should not be moved:
-if that happens, write the pin for the next version number and tag that.
+There is no pull request after the release to move the documented pins: they were moved by this one.
 
-Merge the pin only when the release is going ahead. From that merge until the release's package is
-on PyPI (a few minutes after the tag), a hook built from `main` names a scanner that cannot be
-installed yet. Hooks pinned to a released tag are not affected.
+Every workflow the tag starts (`release.yml`, `python-package.yml`, `docker-multiarch.yml`,
+`changelog-promote.yml`) checks the hook file as its first step and stops when it names another
+version, before anything is built or published. `scripts/create-release.sh` and
+`scripts/version-helper.sh` check the same before they create or push a tag, so a tag is not spent
+on finding out. A tag that was pushed should not be moved: if that happens, write the next version
+number and tag that. Between releases, `release-version-check.yml` fails a pull request in which a
+place names another release than the hook file (`make check-release-version`).
+
+Merge the change only when the release is going ahead. From that merge until the release is
+published (about a quarter of an hour: the tag's workflows build and push the package and the
+images), `main` names a release that cannot be installed yet, in the hook file and in the guides.
+Hooks pinned to a released tag are not affected.
 
 #### Tag-based Releases
 Create a git tag to trigger a full release:

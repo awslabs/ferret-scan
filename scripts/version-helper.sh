@@ -156,6 +156,41 @@ show_status() {
     fi
 }
 
+# require_hook_pin <version> <commit>: the commit about to be tagged, or pushed as a tag, names that
+# version as the scanner the pre-commit hook installs (#1315).
+#
+# A hook pinned with `rev: vX.Y.Z` installs the scanner .pre-commit-hooks.yaml names at that tag,
+# so the file has to name X.Y.Z there. Every workflow a release tag starts checks it and publishes
+# nothing when it names another version; by then the tag is public and its number is spent. Asked
+# here, before the tag exists, the answer costs nothing: write the version
+# (`make set-release-version VERSION=X.Y.Z`), merge that, and tag the merged commit.
+#
+# The file is read from the commit, not from the working tree, which this script does not require to
+# be clean. A repository with no hook file at that commit publishes no hook, and nothing is asked.
+require_hook_pin() {
+    local version="$1" commit="$2" hook_script file pinned
+    git cat-file -e "${commit}:.pre-commit-hooks.yaml" 2>/dev/null || return 0
+
+    hook_script="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/hook-version.sh"
+    if [ ! -f "$hook_script" ]; then
+        print_error "Cannot find $hook_script, which reads the version the pre-commit hook installs"
+        return 1
+    fi
+    file=$(mktemp)
+    git show "${commit}:.pre-commit-hooks.yaml" > "$file"
+    if ! pinned=$(bash "$hook_script" show "$file"); then
+        rm -f -- "$file"
+        print_error ".pre-commit-hooks.yaml at $commit does not pin the scanner to one release, so $version cannot be released from it"
+        return 1
+    fi
+    rm -f -- "$file"
+    if [ "$pinned" != "${version#v}" ]; then
+        print_error "The pre-commit hook file at $commit installs ferret-scan==$pinned, not ${version#v}: a hook pinned with rev: $version would run scanner $pinned, and the release workflows publish nothing from such a tag."
+        print_info "Run: make set-release-version VERSION=${version#v}, merge that change, and tag the merged commit."
+        return 1
+    fi
+}
+
 # Create release tag
 create_tag() {
     local version="$1"
@@ -163,6 +198,11 @@ create_tag() {
 
     if [ "$version" = "$current_version" ]; then
         print_warning "Version $version already exists"
+        return 1
+    fi
+
+    if ! require_hook_pin "$version" HEAD; then
+        print_error "No tag was created"
         return 1
     fi
 
@@ -188,6 +228,12 @@ push_and_release() {
     # SIGPIPE and an existing tag reads as missing.
     if ! git rev-parse -q --verify "refs/tags/$version" >/dev/null; then
         print_error "Tag $version does not exist locally"
+        return 1
+    fi
+
+    # A tag made by hand (`git tag`) did not pass create_tag: asked again of the tagged commit.
+    if ! require_hook_pin "$version" "refs/tags/$version"; then
+        print_error "The tag was not pushed"
         return 1
     fi
 
@@ -220,6 +266,15 @@ case "${1:-status}" in
         # what to do with none (scripts/create-release.sh, #1313), so that it asks this script and
         # does not read the commits a second time with rules of its own.
         determine_bump_type
+        ;;
+    "check-pin")
+        # Whether HEAD may be tagged as <version>: for a caller that creates the tag itself
+        # (scripts/create-release.sh), so that it asks this script and keeps no rule of its own.
+        if [ -z "${2:-}" ]; then
+            print_error "Usage: $0 check-pin <version>"
+            exit 1
+        fi
+        require_hook_pin "$2" HEAD
         ;;
     "bump")
         next_version=$(calculate_next_version)
@@ -269,6 +324,7 @@ case "${1:-status}" in
         echo "  status    - Show current version status and next version"
         echo "  next      - Show next version number"
         echo "  bump-type - Show what the commits since the last tag call for: major, minor, patch or none"
+        echo "  check-pin <ver> - Check that HEAD names <ver> as the scanner the pre-commit hook installs"
         echo "  bump      - Create next version tag locally"
         echo "  release   - Create and push next version tag (triggers CI)"
         echo "  tag <ver> - Create specific version tag locally"

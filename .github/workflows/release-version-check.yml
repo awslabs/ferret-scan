@@ -1,0 +1,37 @@
+name: Release version pins
+
+# Every place that tells a user which release to copy names one release: the one the pre-commit hook
+# installs (.pre-commit-hooks.yaml). The places are every `rev: vX.Y.Z` of this hook in the README,
+# the guides, the example configuration and the install scripts, and every image tag in a guide.
+# scripts/release-version.sh finds them by their shape and compares them; `make set-release-version
+# VERSION=X.Y.Z` writes them all, before a release is tagged (docs/RELEASE_PROCESS.md).
+#
+# WHY A CHECK. The places were moved by hand, in a pull request after each release, and nothing
+# compared them (#1320): with v2.9.1 released, one guide told CI users to pin image 1.10.0 (33
+# releases old), another showed an image that was never published, and both install scripts printed
+# `rev: v1.0.0` under a repository that does not exist.
+#
+# WHY ON EVERY PULL REQUEST, WITH NO PATH FILTER. A place can be in any file git tracks (a new guide,
+# say), so no list of paths names them all, and the check is one shell script over the tree: a few
+# seconds, no toolchain. The release itself is held to the hook file by the first step of every
+# workflow a tag starts (scripts/hook-version.sh check-tag); this check keeps the rest in step with it
+# between releases.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  release-pins:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Every place names the release the hook installs
+        run: scripts/release-version.sh check

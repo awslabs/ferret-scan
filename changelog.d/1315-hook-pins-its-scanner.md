@@ -7,7 +7,7 @@
   the hook's environment: hooks pinned to v2.8.0, v2.9.0 and v2.9.1 all ran scanner 2.9.1, and the
   same `rev:` could block a commit on one machine and pass it on another. The file now reads
   `additional_dependencies: ['ferret-scan==X.Y.Z']`. `scripts/hook-version.sh` writes the line
-  before a release is tagged (`make set-hook-version VERSION=X.Y.Z`), and every workflow a release
+  before a release is tagged (`make set-release-version VERSION=X.Y.Z`), and every workflow a release
   tag starts stops at its first step, before anything is built or published, when the line names
   another version. Releases up to v2.9.1 cannot be changed: to hold the scanner at one of them, add
   `additional_dependencies: ['ferret-scan==X.Y.Z']` under the hook id

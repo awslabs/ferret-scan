@@ -113,7 +113,7 @@ func TestShowAndCheck(t *testing.T) {
 		{"one release", []string{pin("2.9.1")}, 0, "the hook installs ferret-scan==2.9.1"},
 		{"a release with two digits", []string{pin("12.0.34")}, 0, "ferret-scan==12.0.34"},
 		{"two hooks, one release", []string{pin("2.9.1"), pin("2.9.1")}, 0, "ferret-scan==2.9.1"},
-		{"no version", []string{"  additional_dependencies: ['ferret-scan']"}, 1, "make set-hook-version VERSION=X.Y.Z"},
+		{"no version", []string{"  additional_dependencies: ['ferret-scan']"}, 1, "make set-release-version VERSION=X.Y.Z"},
 		{"a range", []string{"  additional_dependencies: ['ferret-scan>=2.9.1']"}, 1, "does not pin the scanner to one release"},
 		{"a compatible release", []string{"  additional_dependencies: ['ferret-scan~=2.9.1']"}, 1, "does not pin"},
 		{"two parts", []string{pin("2.9")}, 1, "does not pin"},
@@ -194,7 +194,7 @@ func TestCheckTag(t *testing.T) {
 				t.Errorf("exit %d, want %d, and the output should say %q:\n%s", status, c.status, c.says, out)
 			}
 			if c.status == 1 {
-				for _, want := range []string{"::error title=hook scanner pin::", "published nothing", "make set-hook-version VERSION=X.Y.Z", "should not be moved"} {
+				for _, want := range []string{"::error title=hook scanner pin::", "published nothing", "make set-release-version VERSION=X.Y.Z", "should not be moved"} {
 					if !strings.Contains(out, want) {
 						t.Errorf("the failure does not say %q:\n%s", want, out)
 					}
