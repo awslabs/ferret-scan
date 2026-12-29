@@ -1,0 +1,502 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/refs/heads/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "columnKind": "utf16CodeUnits",
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_hex_digit_recovery_codes>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Recovery codes: 7d3a0-f2c91 e84b6-1a5fd \nRecovery codes: 7d3a0-f2c91 e84b6-1a5fd 0c9e2-b7d43"
+                  },
+                  "startLine": 1
+                },
+                "region": {
+                  "endColumn": 52,
+                  "snippet": {
+                    "text": "Recovery codes: 7d3a0-f2c91 e84b6-1a5fd 0c9e2-b7d43"
+                  },
+                  "startColumn": 41,
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Multi-Factor Authentication Secret Detected in <golden:otp_hex_digit_recovery_codes> at line 1 (confidence: 60.0% - MEDIUM). Matched text: '0c9e2-b7d43'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "1bcfc914f233d54e2504568023381f8805f5a4e880f5b2651a7743f1074812ce"
+          },
+          "properties": {
+            "confidence": 60,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 0,
+              "original_confidence": 60,
+              "original_file": "<golden:otp_hex_digit_recovery_codes>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "format": true,
+                "not_excluded": true,
+                "valid_chars": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "otp"
+          },
+          "rank": 75,
+          "ruleId": "RECOVERY_CODES"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_hex_digit_recovery_codes>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Recovery codes: \nRecovery codes: 7d3a0-f2c91 e84b6-1a5fd 0c9e2-b7d43\n e84b6-1a5fd 0c9e2-b7d43"
+                  },
+                  "startLine": 1
+                },
+                "region": {
+                  "endColumn": 28,
+                  "snippet": {
+                    "text": "Recovery codes: 7d3a0-f2c91 e84b6-1a5fd 0c9e2-b7d43"
+                  },
+                  "startColumn": 17,
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Multi-Factor Authentication Secret Detected in <golden:otp_hex_digit_recovery_codes> at line 1 (confidence: 60.0% - MEDIUM). Matched text: '7d3a0-f2c91'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "b474a9c8b963e1a9fc290f289ad8b2b93e00370cff4fa24ccf5649f9fe8914dd"
+          },
+          "properties": {
+            "confidence": 60,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 0,
+              "original_confidence": 60,
+              "original_file": "<golden:otp_hex_digit_recovery_codes>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "format": true,
+                "not_excluded": true,
+                "valid_chars": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "otp"
+          },
+          "rank": 75,
+          "ruleId": "RECOVERY_CODES"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_hex_digit_recovery_codes>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Recovery codes: 7d3a0-f2c91 \nRecovery codes: 7d3a0-f2c91 e84b6-1a5fd 0c9e2-b7d43\n 0c9e2-b7d43"
+                  },
+                  "startLine": 1
+                },
+                "region": {
+                  "endColumn": 40,
+                  "snippet": {
+                    "text": "Recovery codes: 7d3a0-f2c91 e84b6-1a5fd 0c9e2-b7d43"
+                  },
+                  "startColumn": 29,
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Multi-Factor Authentication Secret Detected in <golden:otp_hex_digit_recovery_codes> at line 1 (confidence: 60.0% - MEDIUM). Matched text: 'e84b6-1a5fd'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "1ad223020be4f5966f8aee1a4f4a9ee867906b6da71b1f88d3125161fcc97cb9"
+          },
+          "properties": {
+            "confidence": 60,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 0,
+              "original_confidence": 60,
+              "original_file": "<golden:otp_hex_digit_recovery_codes>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "format": true,
+                "not_excluded": true,
+                "valid_chars": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "otp"
+          },
+          "rank": 75,
+          "ruleId": "RECOVERY_CODES"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_hex_digit_recovery_codes>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Backup codes: \nBackup codes: 3819-2047 5562-9031 7740-1286\n 5562-9031 7740-1286"
+                  },
+                  "startLine": 2
+                },
+                "region": {
+                  "endColumn": 24,
+                  "snippet": {
+                    "text": "Backup codes: 3819-2047 5562-9031 7740-1286"
+                  },
+                  "startColumn": 15,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Multi-Factor Authentication Secret Detected in <golden:otp_hex_digit_recovery_codes> at line 2 (confidence: 60.0% - MEDIUM). Matched text: '3819-2047'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "94a6c4c397493ad96ac2b7c9f843e334f6d61cab49072ba07c448c54a7a7d585"
+          },
+          "properties": {
+            "confidence": 60,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 0,
+              "original_confidence": 60,
+              "original_file": "<golden:otp_hex_digit_recovery_codes>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "format": true,
+                "not_excluded": true,
+                "valid_chars": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "otp"
+          },
+          "rank": 75,
+          "ruleId": "RECOVERY_CODES"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_hex_digit_recovery_codes>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Backup codes: 3819-2047 \nBackup codes: 3819-2047 5562-9031 7740-1286\n 7740-1286"
+                  },
+                  "startLine": 2
+                },
+                "region": {
+                  "endColumn": 34,
+                  "snippet": {
+                    "text": "Backup codes: 3819-2047 5562-9031 7740-1286"
+                  },
+                  "startColumn": 25,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Multi-Factor Authentication Secret Detected in <golden:otp_hex_digit_recovery_codes> at line 2 (confidence: 60.0% - MEDIUM). Matched text: '5562-9031'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "d59f1ffcb2f31771215e06d6ebe0d4e52233d7da655457a1b8a27f3efffe4204"
+          },
+          "properties": {
+            "confidence": 60,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 0,
+              "original_confidence": 60,
+              "original_file": "<golden:otp_hex_digit_recovery_codes>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "format": true,
+                "not_excluded": true,
+                "valid_chars": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "otp"
+          },
+          "rank": 75,
+          "ruleId": "RECOVERY_CODES"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_hex_digit_recovery_codes>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Backup codes: 3819-2047 5562-9031 \nBackup codes: 3819-2047 5562-9031 7740-1286"
+                  },
+                  "startLine": 2
+                },
+                "region": {
+                  "endColumn": 44,
+                  "snippet": {
+                    "text": "Backup codes: 3819-2047 5562-9031 7740-1286"
+                  },
+                  "startColumn": 35,
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Multi-Factor Authentication Secret Detected in <golden:otp_hex_digit_recovery_codes> at line 2 (confidence: 60.0% - MEDIUM). Matched text: '7740-1286'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "848a5da08127c42601158f6bb2f4c0fca9a441b2c00c5c7134b070ff49bd9821"
+          },
+          "properties": {
+            "confidence": 60,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 0,
+              "original_confidence": 60,
+              "original_file": "<golden:otp_hex_digit_recovery_codes>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "format": true,
+                "not_excluded": true,
+                "valid_chars": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "otp"
+          },
+          "rank": 75,
+          "ruleId": "RECOVERY_CODES"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_hex_digit_recovery_codes>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Recovery codes: \nRecovery codes: 4f9k2-8xq3m 7b2n9-k4p8w a3m7q-9x2k5\n 7b2n9-k4p8w a3m7q-9x2k5"
+                  },
+                  "startLine": 3
+                },
+                "region": {
+                  "endColumn": 28,
+                  "snippet": {
+                    "text": "Recovery codes: 4f9k2-8xq3m 7b2n9-k4p8w a3m7q-9x2k5"
+                  },
+                  "startColumn": 17,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Multi-Factor Authentication Secret Detected in <golden:otp_hex_digit_recovery_codes> at line 3 (confidence: 60.0% - MEDIUM). Matched text: '4f9k2-8xq3m'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "42b2471c56c6cf8566f652df847d137d8951988b3e19568da630d90ced071226"
+          },
+          "properties": {
+            "confidence": 60,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 0,
+              "original_confidence": 60,
+              "original_file": "<golden:otp_hex_digit_recovery_codes>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "format": true,
+                "not_excluded": true,
+                "valid_chars": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "otp"
+          },
+          "rank": 75,
+          "ruleId": "RECOVERY_CODES"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_hex_digit_recovery_codes>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Recovery codes: 4f9k2-8xq3m \nRecovery codes: 4f9k2-8xq3m 7b2n9-k4p8w a3m7q-9x2k5\n a3m7q-9x2k5"
+                  },
+                  "startLine": 3
+                },
+                "region": {
+                  "endColumn": 40,
+                  "snippet": {
+                    "text": "Recovery codes: 4f9k2-8xq3m 7b2n9-k4p8w a3m7q-9x2k5"
+                  },
+                  "startColumn": 29,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Multi-Factor Authentication Secret Detected in <golden:otp_hex_digit_recovery_codes> at line 3 (confidence: 60.0% - MEDIUM). Matched text: '7b2n9-k4p8w'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "64bfa581a309cf2c8add5f7f3ee3c49c56a999718f7c5e2783e5e4f4e439e1da"
+          },
+          "properties": {
+            "confidence": 60,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 0,
+              "original_confidence": 60,
+              "original_file": "<golden:otp_hex_digit_recovery_codes>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "format": true,
+                "not_excluded": true,
+                "valid_chars": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "otp"
+          },
+          "rank": 75,
+          "ruleId": "RECOVERY_CODES"
+        },
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "<golden:otp_hex_digit_recovery_codes>"
+                },
+                "contextRegion": {
+                  "snippet": {
+                    "text": "Recovery codes: 4f9k2-8xq3m 7b2n9-k4p8w \nRecovery codes: 4f9k2-8xq3m 7b2n9-k4p8w a3m7q-9x2k5"
+                  },
+                  "startLine": 3
+                },
+                "region": {
+                  "endColumn": 52,
+                  "snippet": {
+                    "text": "Recovery codes: 4f9k2-8xq3m 7b2n9-k4p8w a3m7q-9x2k5"
+                  },
+                  "startColumn": 41,
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "Multi-Factor Authentication Secret Detected in <golden:otp_hex_digit_recovery_codes> at line 3 (confidence: 60.0% - MEDIUM). Matched text: 'a3m7q-9x2k5'"
+          },
+          "partialFingerprints": {
+            "ferretFindingIdentity/v1": "f3e584de73677cfcb8468ba6953587bd08c07eb530d29b71f4d1b5486beee39d"
+          },
+          "properties": {
+            "confidence": 60,
+            "confidenceLevel": "MEDIUM",
+            "metadata": {
+              "confidence_adjustment": 0,
+              "context_impact": 0,
+              "original_confidence": 60,
+              "original_file": "<golden:otp_hex_digit_recovery_codes>",
+              "source": "preprocessed_content",
+              "validation_checks": {
+                "format": true,
+                "not_excluded": true,
+                "valid_chars": true
+              },
+              "validation_path": "document"
+            },
+            "validator": "otp"
+          },
+          "rank": 75,
+          "ruleId": "RECOVERY_CODES"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "informationUri": "https://github.com/awslabs/ferret-scan",
+          "name": "Ferret Scan",
+          "rules": [
+            {
+              "fullDescription": {
+                "text": "A multi-factor authentication secret — a TOTP/HOTP shared secret, an otpauth:// provisioning URI or a set of account recovery codes — was detected in the scanned content. These are not transient codes: the SEED generates every future code for the account, so disclosing it defeats the second factor permanently until the account is re-enrolled."
+              },
+              "help": {
+                "text": "Treat this as a credential disclosure, not a configuration mistake. Re-enrol the account's second factor and regenerate its recovery codes; removing the value from the file does not undo the exposure, because whoever saw the seed can still generate codes. Provisioning URIs are commonly pasted from a QR-code export, so check for others nearby."
+              },
+              "helpUri": "https://github.com/awslabs/ferret-scan/blob/main/docs/checks.md#recovery_codes",
+              "id": "RECOVERY_CODES",
+              "shortDescription": {
+                "text": "Multi-Factor Authentication Secret Detected"
+              }
+            }
+          ],
+          "semanticVersion": "0.0.0-development",
+          "version": "0.0.0-development"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

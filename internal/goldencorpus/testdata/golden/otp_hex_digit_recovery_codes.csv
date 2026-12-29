@@ -1,0 +1,10 @@
+Filename,Type,Confidence Level,Confidence %,Line Number,Text,Start Column,End Column
+<golden:otp_hex_digit_recovery_codes>,RECOVERY_CODES,MEDIUM,60.0,1,0c9e2-b7d43,41,52
+<golden:otp_hex_digit_recovery_codes>,RECOVERY_CODES,MEDIUM,60.0,1,7d3a0-f2c91,17,28
+<golden:otp_hex_digit_recovery_codes>,RECOVERY_CODES,MEDIUM,60.0,1,e84b6-1a5fd,29,40
+<golden:otp_hex_digit_recovery_codes>,RECOVERY_CODES,MEDIUM,60.0,2,3819-2047,15,24
+<golden:otp_hex_digit_recovery_codes>,RECOVERY_CODES,MEDIUM,60.0,2,5562-9031,25,34
+<golden:otp_hex_digit_recovery_codes>,RECOVERY_CODES,MEDIUM,60.0,2,7740-1286,35,44
+<golden:otp_hex_digit_recovery_codes>,RECOVERY_CODES,MEDIUM,60.0,3,4f9k2-8xq3m,17,28
+<golden:otp_hex_digit_recovery_codes>,RECOVERY_CODES,MEDIUM,60.0,3,7b2n9-k4p8w,29,40
+<golden:otp_hex_digit_recovery_codes>,RECOVERY_CODES,MEDIUM,60.0,3,a3m7q-9x2k5,41,52

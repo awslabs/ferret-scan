@@ -1,0 +1,264 @@
+{
+  "remediations": [],
+  "scan": {
+    "analyzer": {
+      "id": "ferret-scan",
+      "name": "Ferret Scan",
+      "url": "https://github.com/awslabs/ferret-scan",
+      "vendor": {
+        "name": "Amazon Web Services"
+      },
+      "version": "0.0.0-development"
+    },
+    "end_time": "<TIMESTAMP>",
+    "scanner": {
+      "id": "ferret-scan",
+      "name": "Ferret Scan",
+      "url": "https://github.com/awslabs/ferret-scan",
+      "vendor": {
+        "name": "Amazon Web Services"
+      },
+      "version": "0.0.0-development"
+    },
+    "start_time": "<TIMESTAMP>",
+    "status": "success",
+    "type": "sast"
+  },
+  "version": "15.0.4",
+  "vulnerabilities": [
+    {
+      "category": "sast",
+      "confidence": "Medium",
+      "description": "Ferret Scan detected multi-factor authentication secret in this file.\n\n**Location:** <golden:otp_hex_digit_recovery_codes> (line 1)\n**Confidence:** MEDIUM (60.0%)\n**Detected by:** otp validator\n\n**Context:**\n```\nRecovery codes: 7d3a0-f2c91 e84b6-1a5fd 0c9e2-b7d43\n```\n\n**Additional Information:**\n- context_impact: 0\n- source: preprocessed_content\n\n**Remediation:**\nRe-enrol the account's second factor and regenerate recovery codes — the seed generates all future codes, so deleting the value is not sufficient. Then remove the value and store any required seed in a secret manager.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "RECOVERY_CODES"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "otp"
+        }
+      ],
+      "location": {
+        "end_line": 1,
+        "file": "<golden:otp_hex_digit_recovery_codes>",
+        "start_line": 1
+      },
+      "message": "Multi-factor authentication secret detected: [HIDDEN] (confidence: MEDIUM)",
+      "name": "MFA Secret Detected",
+      "severity": "High"
+    },
+    {
+      "category": "sast",
+      "confidence": "Medium",
+      "description": "Ferret Scan detected multi-factor authentication secret in this file.\n\n**Location:** <golden:otp_hex_digit_recovery_codes> (line 1)\n**Confidence:** MEDIUM (60.0%)\n**Detected by:** otp validator\n\n**Context:**\n```\nRecovery codes: 7d3a0-f2c91 e84b6-1a5fd 0c9e2-b7d43\n```\n\n**Additional Information:**\n- context_impact: 0\n- source: preprocessed_content\n\n**Remediation:**\nRe-enrol the account's second factor and regenerate recovery codes — the seed generates all future codes, so deleting the value is not sufficient. Then remove the value and store any required seed in a secret manager.",
+      "id": "ferret-<HASH>-1",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "RECOVERY_CODES"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "otp"
+        }
+      ],
+      "location": {
+        "end_line": 1,
+        "file": "<golden:otp_hex_digit_recovery_codes>",
+        "start_line": 1
+      },
+      "message": "Multi-factor authentication secret detected: [HIDDEN] (confidence: MEDIUM)",
+      "name": "MFA Secret Detected",
+      "severity": "High"
+    },
+    {
+      "category": "sast",
+      "confidence": "Medium",
+      "description": "Ferret Scan detected multi-factor authentication secret in this file.\n\n**Location:** <golden:otp_hex_digit_recovery_codes> (line 1)\n**Confidence:** MEDIUM (60.0%)\n**Detected by:** otp validator\n\n**Context:**\n```\nRecovery codes: 7d3a0-f2c91 e84b6-1a5fd 0c9e2-b7d43\n```\n\n**Additional Information:**\n- context_impact: 0\n- source: preprocessed_content\n\n**Remediation:**\nRe-enrol the account's second factor and regenerate recovery codes — the seed generates all future codes, so deleting the value is not sufficient. Then remove the value and store any required seed in a secret manager.",
+      "id": "ferret-<HASH>-2",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "RECOVERY_CODES"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "otp"
+        }
+      ],
+      "location": {
+        "end_line": 1,
+        "file": "<golden:otp_hex_digit_recovery_codes>",
+        "start_line": 1
+      },
+      "message": "Multi-factor authentication secret detected: [HIDDEN] (confidence: MEDIUM)",
+      "name": "MFA Secret Detected",
+      "severity": "High"
+    },
+    {
+      "category": "sast",
+      "confidence": "Medium",
+      "description": "Ferret Scan detected multi-factor authentication secret in this file.\n\n**Location:** <golden:otp_hex_digit_recovery_codes> (line 2)\n**Confidence:** MEDIUM (60.0%)\n**Detected by:** otp validator\n\n**Context:**\n```\nBackup codes: 3819-2047 5562-9031 7740-1286\n```\n\n**Additional Information:**\n- context_impact: 0\n- source: preprocessed_content\n\n**Remediation:**\nRe-enrol the account's second factor and regenerate recovery codes — the seed generates all future codes, so deleting the value is not sufficient. Then remove the value and store any required seed in a secret manager.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "RECOVERY_CODES"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "otp"
+        }
+      ],
+      "location": {
+        "end_line": 2,
+        "file": "<golden:otp_hex_digit_recovery_codes>",
+        "start_line": 2
+      },
+      "message": "Multi-factor authentication secret detected: [HIDDEN] (confidence: MEDIUM)",
+      "name": "MFA Secret Detected",
+      "severity": "High"
+    },
+    {
+      "category": "sast",
+      "confidence": "Medium",
+      "description": "Ferret Scan detected multi-factor authentication secret in this file.\n\n**Location:** <golden:otp_hex_digit_recovery_codes> (line 2)\n**Confidence:** MEDIUM (60.0%)\n**Detected by:** otp validator\n\n**Context:**\n```\nBackup codes: 3819-2047 5562-9031 7740-1286\n```\n\n**Additional Information:**\n- context_impact: 0\n- source: preprocessed_content\n\n**Remediation:**\nRe-enrol the account's second factor and regenerate recovery codes — the seed generates all future codes, so deleting the value is not sufficient. Then remove the value and store any required seed in a secret manager.",
+      "id": "ferret-<HASH>-1",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "RECOVERY_CODES"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "otp"
+        }
+      ],
+      "location": {
+        "end_line": 2,
+        "file": "<golden:otp_hex_digit_recovery_codes>",
+        "start_line": 2
+      },
+      "message": "Multi-factor authentication secret detected: [HIDDEN] (confidence: MEDIUM)",
+      "name": "MFA Secret Detected",
+      "severity": "High"
+    },
+    {
+      "category": "sast",
+      "confidence": "Medium",
+      "description": "Ferret Scan detected multi-factor authentication secret in this file.\n\n**Location:** <golden:otp_hex_digit_recovery_codes> (line 2)\n**Confidence:** MEDIUM (60.0%)\n**Detected by:** otp validator\n\n**Context:**\n```\nBackup codes: 3819-2047 5562-9031 7740-1286\n```\n\n**Additional Information:**\n- context_impact: 0\n- source: preprocessed_content\n\n**Remediation:**\nRe-enrol the account's second factor and regenerate recovery codes — the seed generates all future codes, so deleting the value is not sufficient. Then remove the value and store any required seed in a secret manager.",
+      "id": "ferret-<HASH>-2",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "RECOVERY_CODES"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "otp"
+        }
+      ],
+      "location": {
+        "end_line": 2,
+        "file": "<golden:otp_hex_digit_recovery_codes>",
+        "start_line": 2
+      },
+      "message": "Multi-factor authentication secret detected: [HIDDEN] (confidence: MEDIUM)",
+      "name": "MFA Secret Detected",
+      "severity": "High"
+    },
+    {
+      "category": "sast",
+      "confidence": "Medium",
+      "description": "Ferret Scan detected multi-factor authentication secret in this file.\n\n**Location:** <golden:otp_hex_digit_recovery_codes> (line 3)\n**Confidence:** MEDIUM (60.0%)\n**Detected by:** otp validator\n\n**Context:**\n```\nRecovery codes: 4f9k2-8xq3m 7b2n9-k4p8w a3m7q-9x2k5\n```\n\n**Additional Information:**\n- context_impact: 0\n- source: preprocessed_content\n\n**Remediation:**\nRe-enrol the account's second factor and regenerate recovery codes — the seed generates all future codes, so deleting the value is not sufficient. Then remove the value and store any required seed in a secret manager.",
+      "id": "ferret-<HASH>",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "RECOVERY_CODES"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "otp"
+        }
+      ],
+      "location": {
+        "end_line": 3,
+        "file": "<golden:otp_hex_digit_recovery_codes>",
+        "start_line": 3
+      },
+      "message": "Multi-factor authentication secret detected: [HIDDEN] (confidence: MEDIUM)",
+      "name": "MFA Secret Detected",
+      "severity": "High"
+    },
+    {
+      "category": "sast",
+      "confidence": "Medium",
+      "description": "Ferret Scan detected multi-factor authentication secret in this file.\n\n**Location:** <golden:otp_hex_digit_recovery_codes> (line 3)\n**Confidence:** MEDIUM (60.0%)\n**Detected by:** otp validator\n\n**Context:**\n```\nRecovery codes: 4f9k2-8xq3m 7b2n9-k4p8w a3m7q-9x2k5\n```\n\n**Additional Information:**\n- context_impact: 0\n- source: preprocessed_content\n\n**Remediation:**\nRe-enrol the account's second factor and regenerate recovery codes — the seed generates all future codes, so deleting the value is not sufficient. Then remove the value and store any required seed in a secret manager.",
+      "id": "ferret-<HASH>-1",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "RECOVERY_CODES"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "otp"
+        }
+      ],
+      "location": {
+        "end_line": 3,
+        "file": "<golden:otp_hex_digit_recovery_codes>",
+        "start_line": 3
+      },
+      "message": "Multi-factor authentication secret detected: [HIDDEN] (confidence: MEDIUM)",
+      "name": "MFA Secret Detected",
+      "severity": "High"
+    },
+    {
+      "category": "sast",
+      "confidence": "Medium",
+      "description": "Ferret Scan detected multi-factor authentication secret in this file.\n\n**Location:** <golden:otp_hex_digit_recovery_codes> (line 3)\n**Confidence:** MEDIUM (60.0%)\n**Detected by:** otp validator\n\n**Context:**\n```\nRecovery codes: 4f9k2-8xq3m 7b2n9-k4p8w a3m7q-9x2k5\n```\n\n**Additional Information:**\n- context_impact: 0\n- source: preprocessed_content\n\n**Remediation:**\nRe-enrol the account's second factor and regenerate recovery codes — the seed generates all future codes, so deleting the value is not sufficient. Then remove the value and store any required seed in a secret manager.",
+      "id": "ferret-<HASH>-2",
+      "identifiers": [
+        {
+          "name": "Ferret Scan Check Type",
+          "type": "ferret_scan_check_type",
+          "value": "RECOVERY_CODES"
+        },
+        {
+          "name": "Ferret Scan Validator",
+          "type": "ferret_scan_validator",
+          "value": "otp"
+        }
+      ],
+      "location": {
+        "end_line": 3,
+        "file": "<golden:otp_hex_digit_recovery_codes>",
+        "start_line": 3
+      },
+      "message": "Multi-factor authentication secret detected: [HIDDEN] (confidence: MEDIUM)",
+      "name": "MFA Secret Detected",
+      "severity": "High"
+    }
+  ]
+}

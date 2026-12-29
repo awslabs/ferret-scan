@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="ferret-scan" tests="1" failures="1" errors="0" time="0.000">
+  <testsuite name="security-scan" tests="1" failures="1" errors="0" time="0.000">
+    <testcase name="&lt;golden:otp_hex_digit_recovery_codes&gt;" classname="security-scan" time="0.001">
+      <failure message="9 security findings detected" type="SECURITY_FINDINGS">Line 1, column 41: RECOVERY_CODES detected with 60.0% confidence (MEDIUM)&#xA;Match: 0c9e2-b7d43&#xA;Validator: otp&#xA;Line 1, column 17: RECOVERY_CODES detected with 60.0% confidence (MEDIUM)&#xA;Match: 7d3a0-f2c91&#xA;Validator: otp&#xA;Line 1, column 29: RECOVERY_CODES detected with 60.0% confidence (MEDIUM)&#xA;Match: e84b6-1a5fd&#xA;Validator: otp&#xA;Line 2, column 15: RECOVERY_CODES detected with 60.0% confidence (MEDIUM)&#xA;Match: 3819-2047&#xA;Validator: otp&#xA;Line 2, column 25: RECOVERY_CODES detected with 60.0% confidence (MEDIUM)&#xA;Match: 5562-9031&#xA;Validator: otp&#xA;Line 2, column 35: RECOVERY_CODES detected with 60.0% confidence (MEDIUM)&#xA;Match: 7740-1286&#xA;Validator: otp&#xA;Line 3, column 17: RECOVERY_CODES detected with 60.0% confidence (MEDIUM)&#xA;Match: 4f9k2-8xq3m&#xA;Validator: otp&#xA;Line 3, column 29: RECOVERY_CODES detected with 60.0% confidence (MEDIUM)&#xA;Match: 7b2n9-k4p8w&#xA;Validator: otp&#xA;Line 3, column 41: RECOVERY_CODES detected with 60.0% confidence (MEDIUM)&#xA;Match: a3m7q-9x2k5&#xA;Validator: otp</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

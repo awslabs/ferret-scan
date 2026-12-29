@@ -1,0 +1,18 @@
+=== REDACTED ===
+Recovery codes: 13xbQHAdddS KFjtXruZtb0 JHz2hpgbOTN
+Backup codes: rFI9YhrvT OYp6NR5Gs cq3mhuiuh
+Recovery codes: VSPEwJ9elS8 piQ4gCEOWhh DAEXkdmXvEr
+Backup codes: 1234-5678 8765-4321 2468-1357
+Recovery codes: abcde-12345 01234-56789
+MFA session: aabb1122-ccdd-3344 eeff5566-7788-9900
+5c8e1-d07fa 2b9d4-6e3c8 are the recovery codes
+=== FINDINGS (sorted) ===
+type=RECOVERY_CODES line=1 conf=60.00 match=0c9e2-b7d43
+type=RECOVERY_CODES line=1 conf=60.00 match=7d3a0-f2c91
+type=RECOVERY_CODES line=1 conf=60.00 match=e84b6-1a5fd
+type=RECOVERY_CODES line=2 conf=60.00 match=3819-2047
+type=RECOVERY_CODES line=2 conf=60.00 match=5562-9031
+type=RECOVERY_CODES line=2 conf=60.00 match=7740-1286
+type=RECOVERY_CODES line=3 conf=60.00 match=4f9k2-8xq3m
+type=RECOVERY_CODES line=3 conf=60.00 match=7b2n9-k4p8w
+type=RECOVERY_CODES line=3 conf=60.00 match=a3m7q-9x2k5
